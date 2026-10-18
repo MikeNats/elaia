@@ -2,8 +2,8 @@ import path from 'node:path';
 import { z } from 'zod';
 import { readJson, writeJson } from './files';
 
-// The workflow tool plugins you gave Elaia in a chat, on this machine. Only your own typed line
-// adds one; a repo or an agent cannot.
+// The workflow tool plugins you gave Elaia in a chat, on this machine. Elaia adds one only for
+// your typed line. Chats are denied writes here, but that is no sandbox: code they run still can.
 const SavedPluginSchema = z.object({
   id: z.string().min(1),
   command: z.string().min(1),

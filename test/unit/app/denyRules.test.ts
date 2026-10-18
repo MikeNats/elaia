@@ -11,6 +11,8 @@ const T1 = '2026-10-13-add-csv-export';
 // Starts with T1's id, so a rule for one ticket must not catch the other.
 const T2 = '2026-10-13-add-csv-export-v2';
 const EPIC = 'epic-publish-polish';
+// Where VS Code keeps Elaia's store on a Mac: a path with a space in it.
+const ROOT = '/Users/me/Library/Application Support/Code/User/globalStorage/x.elaia';
 const { plugin } = fakePlugin();
 
 // Only what denyRulesFor reads: the fake tool's plugin, and the project's tickets.
@@ -18,7 +20,7 @@ const { plugin } = fakePlugin();
 const state = {
   deps: {
     settings: () => ({ plugins: [] }),
-    store: { projects: { get: () => null }, plugins: { list: () => [plugin] } },
+    store: { root: ROOT, projects: { get: () => null }, plugins: { list: () => [plugin] } },
   },
   projects: new Map([
     [project, { tickets: [makeTicket({ id: T1, started: false }), makeTicket({ id: T2 })] }],
@@ -94,6 +96,34 @@ describe('every chat', () => {
     for (const thread of [PROJECT_THREAD, T1, EPIC]) {
       expect(blockedBy(rulesIn(thread), `git worktree remove .worktrees/${T1}`)).toBe(true);
     }
+  });
+});
+
+describe("Elaia's store", () => {
+  const chats = [PROJECT_THREAD, T1, EPIC];
+
+  it('no chat edits a file there', () => {
+    for (const thread of chats)
+      for (const tool of ['Edit', 'Write', 'NotebookEdit'])
+        expect(rulesIn(thread)).toContain(`${tool}(/${ROOT}/**)`);
+  });
+
+  it.each([
+    `echo '[]' > "${ROOT}/plugins.json"`,
+    `cd "${ROOT}" && rm trusted.json`,
+    'echo x > "$ELAIA_STORE/projects.json"',
+    "node -e \"require('fs').rmSync(process.env.ELAIA_STORE + '/locks')\"",
+  ])('no chat runs %s', (command) => {
+    for (const thread of chats) expect(blockedBy(rulesIn(thread), command)).toBe(true);
+  });
+
+  it('every chat still runs elaia recall and show, and the planners elaia tell', () => {
+    for (const thread of chats) {
+      expect(blockedBy(rulesIn(thread), 'elaia recall csv export --all')).toBe(false);
+      expect(blockedBy(rulesIn(thread), 'elaia show "docs/faketool/x/spec.md"')).toBe(false);
+    }
+    for (const thread of [PROJECT_THREAD, EPIC])
+      expect(blockedBy(rulesIn(thread), `elaia tell ${T2} "use the new names"`)).toBe(false);
   });
 });
 

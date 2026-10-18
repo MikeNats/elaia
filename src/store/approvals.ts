@@ -4,7 +4,7 @@ import { APPROVALS } from '@/epics';
 import { readJson, writeJson } from './files';
 
 // Your epic approvals, kept here and not in the repo: an agent or a commit can write epic.json,
-// but only the Approve button writes this file.
+// but in Elaia only the Approve button writes this file (chats are denied writes to the store).
 const ApprovalSchema = z.object({
   approval: z.enum(APPROVALS),
   // The plan you approved (planHash). A changed plan needs a new approval.
