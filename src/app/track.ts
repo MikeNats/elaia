@@ -1,8 +1,8 @@
 import { diffTicket } from '@/track';
-import type { Ticket } from '@/shared';
+import type { FinishedRun, Ticket } from '@/shared';
 import { closeTicket } from './close';
 import { copyRuns } from './runs';
-import { notifyIfNeeded, record } from './record';
+import { notifyIfNeeded, record, workflowOf } from './record';
 import { explainStop, stopMoved } from './nextStep';
 import { offerGoneWorktrees } from './worktreeGone';
 import type { AppState } from './types';
@@ -15,18 +15,26 @@ export async function track(
 ): Promise<{ id: string; roles: string[] }[]> {
   const { store, now } = app.deps;
   const old = store.views.read(projectPath);
+  const refOf = (id: string) => ({ project: projectPath, thread: id });
+  // One ask for every ticket's ended runs. Not now (a close running, say): the next look again.
+  const runs = await workflowOf(app, projectPath)
+    .finishedRuns(
+      projectPath,
+      tickets.map((t) => t.id),
+    )
+    .catch(() => ({}) as Record<string, FinishedRun[]>);
   // Just updated: the last look was kept in an older shape. Copy what is there quietly.
   if (store.views.upgrading(projectPath)) {
-    for (const t of tickets) await copyRuns(app, projectPath, t.id, false);
+    for (const t of tickets) copyRuns(app, refOf(t.id), runs[t.id] ?? [], false);
     store.views.write(projectPath, Object.fromEntries(tickets.map((t) => [t.id, t])));
     return [];
   }
   const ended: { id: string; roles: string[] }[] = [];
   for (const ticket of tickets) {
-    const ref = { project: projectPath, thread: ticket.id };
+    const ref = refOf(ticket.id);
     const seen = old[ticket.id] !== undefined;
     // A run's end first, then what changed: "Review finished" comes before the Ready card.
-    const roles = await copyRuns(app, projectPath, ticket.id, seen);
+    const roles = copyRuns(app, ref, runs[ticket.id] ?? [], seen);
     if (roles.length > 0) {
       ended.push({ id: ticket.id, roles });
       stopMoved(app, ref);

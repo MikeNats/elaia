@@ -23,7 +23,8 @@ export const RESULTS = {
   tickets: z.array(TicketSchema),
   ticket: TicketSchema.nullable(),
   tokens: z.array(TokenRowSchema),
-  runs: z.array(FinishedRunSchema),
+  // For each ticket asked about, by id: its background runs that ended.
+  runs: z.record(z.string(), z.array(FinishedRunSchema)),
   create: z.object({ id: z.string() }),
   next: z.array(NextEventSchema),
   'start-work': CommandResultSchema,

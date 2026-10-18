@@ -46,7 +46,7 @@ export const noTool: Workflow = {
   startCoder: refused,
   close: refused,
   cancel: refused,
-  finishedRuns: nothing,
+  finishedRuns: async () => ({}),
   cannotRunAlone: async () => NOT_HERE,
   chatRules: '',
   newTicketRules: `${NOT_HERE} Help with the code itself; do not plan tickets.`,

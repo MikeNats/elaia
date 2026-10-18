@@ -45,7 +45,16 @@ export function handlers(bin: string): Record<CallName, Handler> {
     tickets: (p) => client.tickets(p),
     ticket: (p, a) => client.ticket(p, id(a)),
     tokens: (p) => client.tokens(p),
-    runs: (p, a) => endedRuns(p, id(a)).map((r) => ({ ...runOf(r), lastWords: lastWords(r.log) })),
+    runs: (p, a) =>
+      Object.fromEntries(
+        z
+          .array(z.string())
+          .parse(a.ids)
+          .map((t) => [
+            t,
+            endedRuns(p, t).map((r) => ({ ...runOf(r), lastWords: lastWords(r.log) })),
+          ]),
+      ),
     create: async (p, a) => ({ id: await client.create(p, textArg(a, 'idea')) }),
     next: (p, a) => client.advance(p, id(a)),
     'start-work': (p, a) => runGlafka(bin, ['plan', id(a), planFileOf(id(a))], p, PLAN_TIMEOUT),

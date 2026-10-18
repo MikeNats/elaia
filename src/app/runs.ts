@@ -1,5 +1,5 @@
-import type { FinishedRun, ThreadEntry } from '@/shared';
-import { record, workflowOf } from './record';
+import type { FinishedRun, ThreadEntry, ThreadRef } from '@/shared';
+import { record } from './record';
 import type { AppState } from './types';
 import { noteRun } from './usage';
 
@@ -33,18 +33,13 @@ function orNull<T>(read: () => T): T | null {
 
 // Copies every finished background run once, before the tool deletes it. A copy is also how a run's
 // end is noticed: its exit-code file appeared. Returns the roles of the runs that ended since the last look.
-export async function copyRuns(
+export function copyRuns(
   app: AppState,
-  projectPath: string,
-  ticketId: string,
+  ref: ThreadRef,
+  runs: FinishedRun[],
   announce: boolean,
-): Promise<string[]> {
-  const ref = { project: projectPath, thread: ticketId };
+): string[] {
   const ended: string[] = [];
-  // The tool could not list them now (a close running, say): the next refresh looks again.
-  const runs = await workflowOf(app, projectPath)
-    .finishedRuns(projectPath, ticketId)
-    .catch(() => []);
   for (const run of runs) {
     // A run deleted while we copy it (a ticket closing) is tried again on the next refresh.
     if (!orNull(() => app.deps.store.runs.copy(ref, run.key, run.log))) continue;

@@ -82,7 +82,8 @@ export interface Workflow {
   close(project: string, id: string): Promise<CommandResult>;
   // Drop a ticket without its work.
   cancel(project: string, id: string): Promise<CommandResult>;
-  finishedRuns(project: string, id: string): Promise<FinishedRun[]>;
+  // Background runs that ended, for several tickets in one ask, by ticket id.
+  finishedRuns(project: string, ids: string[]): Promise<Record<string, FinishedRun[]>>;
   // Why tickets cannot run on their own here yet, in words for you; null when they can.
   cannotRunAlone(project: string): Promise<string | null>;
   // Told to every chat: how to run the tool's own commands, if the agent may.
