@@ -8,7 +8,7 @@ const ProjectEntrySchema = z.object({
   // The workflow tool plugin this project uses, and its docs folder (relative), once known.
   tool: z.string().nullable().default(null),
   docsDir: z.string().nullable().default(null),
-  // Added since tools are picked: Elaia waits for your pick. Older entries are picked quietly.
+  // Elaia waits for your pick: set when you add a project. An entry with no tool waits too.
   ask: z.boolean().default(false),
 });
 export type ProjectEntry = z.infer<typeof ProjectEntrySchema>;

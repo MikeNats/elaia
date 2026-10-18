@@ -10,8 +10,9 @@ const fill = (template: string, id: string) => template.split('{id}').join(id);
 const cannot = (what: string) => ({ code: 1, stdout: '', stderr: `This tool cannot ${what}.` });
 
 // What a tool the plugin does not offer stands for: the feature is off, nothing fails.
+// No detect: the plugin claims no repo.
 const DEFAULTS: { [C in CallName]?: ResultOf<C> } = {
-  detect: { installed: true },
+  detect: { installed: false },
   tickets: [],
   ticket: null,
   tokens: [],

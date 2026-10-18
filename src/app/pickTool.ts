@@ -4,7 +4,7 @@ import { chatEntry, note, postSnapshot, record } from './record';
 import { refresh } from './refresh';
 import { offerSetup } from './setup';
 import { projectRef } from './setupCards';
-import { saveTool, toolsFound, usableTools, waitsForTool } from './tools';
+import { saveTool, toolOf, toolsFound, usableTools, waitsForTool } from './tools';
 import { offerTrust } from './trustCard';
 import { inTurn } from './serial';
 import type { AppState } from './types';
@@ -54,6 +54,13 @@ export function offerPickIfMissing(app: AppState, project: string): Promise<void
   });
 }
 
+// The project has its tool: what an old card's button says instead of a change.
+function alreadyText(app: AppState, project: string): string {
+  const tool = app.deps.store.projects.get(project)?.tool;
+  if (tool === NO_TOOL) return 'This project already has no workflow tool (you picked None).';
+  return `This project already uses ${toolOf(app, project).name}.`;
+}
+
 // Your pick: saved for this project, then Trust and Set up go on as for any project.
 // `typed`: you typed its command, so your line is in the chat already.
 export async function useTool(
@@ -63,6 +70,8 @@ export async function useTool(
   typed = false,
 ): Promise<void> {
   const ref = projectRef(project);
+  // Only a project waiting for its pick takes one: an old card never switches tools.
+  if (!waitsForTool(app, project)) return note(app, ref, 'progress', alreadyText(app, project));
   const tool = id === NO_TOOL ? noTool : (await usableTools(app)).tools.find((t) => t.id === id);
   if (!tool) return note(app, ref, 'error', `There is no workflow tool called ${id}.`);
   if (!typed)

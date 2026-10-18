@@ -17,16 +17,13 @@ const STARTING = 'The workflow tool is starting.';
 export const pluginsOf = (app: AppState): PluginCommand[] =>
   pluginList(app.deps.store.plugins.list(), app.deps.settings().plugins ?? []);
 
-// The project waits for a workflow tool: new here, or its tool is not known on this machine.
+// The project waits for your pick of a workflow tool: none saved yet (new here, or added
+// before tools were picked), or its tool is not known on this machine.
 export function waitsForTool(app: AppState, project: string): boolean {
   const entry = app.deps.store.projects.get(project);
   if (!entry) return false;
-  if (entry.ask) return true;
-  return (
-    Boolean(entry.tool) &&
-    entry.tool !== NO_TOOL &&
-    !pluginsOf(app).some((p) => p.id === entry.tool)
-  );
+  if (entry.ask || !entry.tool) return true;
+  return entry.tool !== NO_TOOL && !pluginsOf(app).some((p) => p.id === entry.tool);
 }
 
 // A tool that cannot be used now: no tickets, nothing runs, and `problem` says why.
@@ -78,10 +75,8 @@ export async function toolReady(app: AppState, project: string): Promise<void> {
 // when you picked None. A saved tool that is gone is an error, never another tool.
 export function toolOf(app: AppState, project: string): Workflow {
   const entry = app.deps.store.projects.get(project);
-  if (entry?.ask || entry?.tool === NO_TOOL) return noTool;
-  const plugins = pluginsOf(app);
-  if (!entry?.tool) return plugins[0] ? workflowSafe(app, plugins[0]) : noTool;
-  const plugin = plugins.find((p) => p.id === entry.tool);
+  if (!entry?.tool || entry.ask || entry.tool === NO_TOOL) return noTool;
+  const plugin = pluginsOf(app).find((p) => p.id === entry.tool);
   if (plugin) return workflowSafe(app, plugin);
   return broken(
     entry.tool,
@@ -109,14 +104,4 @@ export async function toolsFound(app: AppState, project: string): Promise<Workfl
   const { tools } = await usableTools(app);
   const found = await Promise.all(tools.map((t) => t.isInstalled(project).catch(() => false)));
   return tools.filter((_, i) => found[i]);
-}
-
-// A project added before tools were picked: the first tool set up there, else the first plugin.
-// Saved, so it is asked only once. A project added since waits for your pick instead.
-export async function chooseTool(app: AppState, project: string): Promise<void> {
-  const entry = app.deps.store.projects.get(project);
-  if (!entry || entry.tool || entry.ask) return;
-  const [found] = await toolsFound(app, project);
-  const tool = found ?? (await usableTools(app)).tools[0];
-  if (tool) saveTool(app, project, tool);
 }

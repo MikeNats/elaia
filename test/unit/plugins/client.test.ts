@@ -52,7 +52,8 @@ describe('a plugin over MCP', () => {
     expect(shook.info.name).toBe('Fake tool');
     const workflow = pluginWorkflow(fake.plugin, shook);
     await expect(workflow.tokens('/repo')).resolves.toEqual([]);
-    await expect(workflow.isInstalled('/repo')).resolves.toBe(true);
+    // No detect: the plugin claims no repo.
+    await expect(workflow.isInstalled('/repo')).resolves.toBe(false);
     // Only the handshake asked it anything.
     expect(fake.calls().map((c) => c.tool)).toEqual(['describe']);
   });

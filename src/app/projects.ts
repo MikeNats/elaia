@@ -8,7 +8,7 @@ import { offerSetup } from './setup';
 import { offerTrust } from './trustCard';
 import { loadAttention } from './attention';
 import { offerPick } from './pickTool';
-import { chooseTool } from './tools';
+import { waitsForTool } from './tools';
 import type { AppState } from './types';
 
 function stateFor(app: AppState, projectPath: string): ProjectState {
@@ -35,12 +35,11 @@ export function loadProjects(app: AppState): void {
 
 // Adds a project and shows what it still needs. Nothing is installed until you press Set up.
 export async function addProject(app: AppState, projectPath: string): Promise<void> {
-  const entry = app.deps.store.projects.add(projectPath);
+  app.deps.store.projects.add(projectPath);
   app.projects.set(projectPath, stateFor(app, projectPath));
   postSnapshot(app);
-  // New here: it waits for your pick of a workflow tool. Trust and Set up come after it.
-  if (entry.ask) return offerPick(app, projectPath);
-  await chooseTool(app, projectPath);
+  // No tool saved yet: it waits for your pick of a workflow tool. Trust and Set up come after it.
+  if (waitsForTool(app, projectPath)) return offerPick(app, projectPath);
   await refresh(app, projectPath);
   // In any window: you added it here. The Set up card waits until it is trusted.
   await offerTrust(app, projectPath);

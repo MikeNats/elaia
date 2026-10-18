@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp, type App, type Settings } from '@/app';
 import { createStore } from '@/store';
 import { PROJECT_THREAD } from '@/shared';
-import { FAKE_CLAUDE } from '../../support/fakeClaude';
+import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
 
@@ -88,15 +88,61 @@ describe('picking the workflow tool when you add a project', { timeout: 20_000 }
     ).toBe(false);
   });
 
-  it('keeps the tool of a project added before, with no card', async () => {
-    fake.answer('detect', { installed: true });
-    writeFileSync(path.join(root, 'projects.json'), JSON.stringify([{ path: project, name: 'p' }]));
+  it('does not offer a plugin with no detect as the tool this repo uses', async () => {
+    fake.offer(['describe', 'tickets']);
     const a = app();
+    await a.addProject(project);
+    expect(cards(a).at(-1)?.text).toContain('Which workflow tool');
+    expect(buttons(a)).toEqual(['Fake tool', 'None']);
+  });
+});
+
+describe('a project added before tools were picked', { timeout: 20_000 }, () => {
+  const T = '2026-10-12-old-ticket';
+
+  it.each([
+    ['an entry with only its path and name', { path: '', name: 'p' }],
+    ['an entry with no tool', { path: '', name: 'p', tool: null, docsDir: null, ask: false }],
+  ])('%s waits for your pick: nothing is saved quietly, no ticket closes', async (_, entry) => {
+    fake.answer('detect', { installed: true });
+    writeFileSync(path.join(root, 'projects.json'), JSON.stringify([{ ...entry, path: project }]));
+    const a = app();
+    a.store.views.write(project, { [T]: makeTicket({ id: T }) });
     a.load();
     await a.refresh(project);
-    expect(cards(a)).toEqual([]);
-    expect(a.store.projects.get(project)?.tool).toBe('faketool');
+    expect(cards(a).at(-1)?.text).toContain('This repo uses Fake tool.');
+    expect(a.store.projects.get(project)?.tool).toBeNull();
+    expect(tickets(a)).toBeNull();
+    expect(a.store.threads.read({ project, thread: T }).map((e) => e.text)).toEqual([]);
+  });
+
+  it('takes a typed line as the plugin command, not as a message for the agent', async () => {
+    const claude = fakeClaude('turn');
+    writeFileSync(
+      path.join(root, 'projects.json'),
+      JSON.stringify([{ path: project, name: 'p', tool: null, docsDir: null, ask: false }]),
+    );
+    const a = app();
+    a.load();
+    await a.send(main(), '/nowhere/not-a-plugin');
+    expect(claude.calls()).toEqual([]);
+  });
+});
+
+describe('an old Use or None button', { timeout: 20_000 }, () => {
+  it('never switches the tool of a project that has one, and closes no ticket', async () => {
+    fake.answer('detect', { installed: true });
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
     expect(tickets(a)?.id).toBe('2026-10-13-add-csv-export');
+    await a.useTool(project, 'none');
+    expect(a.store.projects.get(project)?.tool).toBe('faketool');
+    const said = a.store.threads.read(main()).map((e) => `${e.kind}: ${e.text}`);
+    expect(said.at(-1)).toBe('progress: This project already uses Fake tool.');
+    expect(tickets(a)?.id).toBe('2026-10-13-add-csv-export');
+    const ticketLines = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
+    expect(ticketLines.map((e) => e.text)).not.toContain('Ticket closed');
   });
 });
 
