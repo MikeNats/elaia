@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Workflow } from '@/workflow';
 import { keyOf, type PluginCommand } from './client';
-import { handshakeNow } from './handshake';
+import { forgetHandshake, handshakeNow } from './handshake';
 import { pluginWorkflow } from './workflow';
 
 // A plugin you list in your User settings. With a built-in one's id and no command, it only adds
@@ -44,4 +44,13 @@ export function workflowOfPlugin(plugin: PluginCommand): Workflow | null {
   const workflow = pluginWorkflow(plugin, shook);
   made.set(key, workflow);
   return workflow;
+}
+
+// The plugin with this id now has another command: every trace of the old one goes, and its
+// process stops. The same command again changes nothing.
+export function forgetPlugin(old: PluginCommand, now: PluginCommand): void {
+  if (keyOf(old) === keyOf(now)) return;
+  forgetHandshake(old);
+  const start = `${keyOf(old)}\n`;
+  for (const key of [...made.keys()]) if (key.startsWith(start)) made.delete(key);
 }

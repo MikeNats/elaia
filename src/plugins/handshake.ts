@@ -96,3 +96,12 @@ export function startHandshake(plugin: PluginCommand): Promise<Handshake> | null
   if (kept.has(key) || (!running.has(key) && failedLately(key))) return null;
   return runningOf(plugin, key);
 }
+
+// A plugin given a new command: what Elaia kept of the old one goes, and its process stops.
+export function forgetHandshake(plugin: PluginCommand): void {
+  const key = keyOf(plugin);
+  kept.delete(key);
+  running.delete(key);
+  failed.delete(key);
+  void dropClient(plugin);
+}
