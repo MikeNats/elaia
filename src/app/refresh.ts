@@ -9,7 +9,7 @@ import { offerTrust } from './trustCard';
 import { track } from './track';
 import { offerPickIfMissing } from './pickTool';
 import { trustedNow } from './repoTrust';
-import { toolReady, waitsForTool } from './tools';
+import { toolOf, toolReady, waitsForTool } from './tools';
 import type { AppState } from './types';
 
 // One refresh per project at a time. A request that lands mid-refresh runs once more after.
@@ -59,19 +59,16 @@ function keepTickets(app: AppState, projectPath: string, problem: string): void 
 async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   const state = app.projects.get(projectPath);
   if (!state) return;
-  // Waiting for a workflow tool (new here, or one not known on this machine): only its card.
+  // Its plugin may still be starting, or be due another try: wait for it, so the tickets come
+  // from the tool itself.
+  await toolReady(app, projectPath);
+  // Waiting for a workflow tool (new here, not known on this machine, or its plugin failed):
+  // only its card.
   if (waitsForTool(app, projectPath)) {
     if (app.deps.isLeader()) await offerPickIfMissing(app, projectPath);
-    const tool = app.deps.store.projects.get(projectPath)?.tool;
-    if (!tool) return noTickets(app, projectPath, null);
-    return keepTickets(
-      app,
-      projectPath,
-      `The workflow tool "${tool}" is not known on this machine.`,
-    );
+    const { problem } = toolOf(app, projectPath);
+    return problem ? keepTickets(app, projectPath, problem) : noTickets(app, projectPath, null);
   }
-  // Its plugin may still be starting: wait for it, so the tickets come from the tool itself.
-  await toolReady(app, projectPath);
   // A repo that can run things you have not trusted: its card in the main chat. It comes before
   // the not-installed return: a repo with no workflow tool can still ship Claude hooks.
   if (app.deps.isLeader()) await offerTrust(app, projectPath);

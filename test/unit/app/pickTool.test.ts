@@ -130,6 +130,48 @@ describe('a project added before tools were picked', { timeout: 20_000 }, () => 
   });
 });
 
+describe('a project still waiting for its pick runs no agent', { timeout: 20_000 }, () => {
+  const T = '2026-10-13-add-csv-export';
+  const EPIC = 'epic-publish-polish';
+  const PICK_FIRST = "error: Pick this project's workflow tool in the main chat first.";
+  const lines = (a: App, thread: string) =>
+    a.store.threads.read({ project, thread }).map((e) => `${e.kind}: ${e.text}`);
+
+  it.each([
+    ['added before tools were picked', { tool: null, ask: false }],
+    ['just added, the card not answered yet', { tool: null, ask: true }],
+  ])('%s: a ticket or epic chat keeps your line and says why', async (_, entry) => {
+    const claude = fakeClaude('turn');
+    writeFileSync(
+      path.join(root, 'projects.json'),
+      JSON.stringify([{ path: project, name: 'p', docsDir: null, ...entry }]),
+    );
+    const a = app();
+    a.load();
+    await a.send({ project, thread: T }, 'fix it');
+    await a.send({ project, thread: EPIC }, 'plan it');
+    expect(claude.calls()).toEqual([]);
+    expect(lines(a, T)).toEqual(['you: fix it', PICK_FIRST]);
+    expect(lines(a, EPIC)).toEqual(['you: plan it', PICK_FIRST]);
+  });
+});
+
+describe('a plugin that never answers', { timeout: 20_000 }, () => {
+  it('holds the card up for about 5 seconds, then shows as still starting', async () => {
+    // It connects, then never answers describe.
+    const hung = fakePlugin('hungtool');
+    hung.slow('describe', 60_000);
+    hung.mode('quit');
+    const a = app();
+    a.store.plugins.add(hung.plugin);
+    const started = Date.now();
+    await a.addProject(project);
+    expect(Date.now() - started).toBeLessThan(8_000);
+    expect(buttons(a)).toEqual(['Fake tool', 'None']);
+    expect(cards(a).at(-1)?.text).toContain('- The hungtool plugin is still starting.');
+  });
+});
+
 describe('an old Use or None button', { timeout: 20_000 }, () => {
   it('never switches the tool of a project that has one, and closes no ticket', async () => {
     fake.answer('detect', { installed: true });

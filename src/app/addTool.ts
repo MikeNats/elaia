@@ -61,9 +61,22 @@ export async function runPlugin(app: AppState, project: string, id: string): Pro
     const why = `That did not answer as an Elaia plugin. ${messageOf(err)}`;
     return note(app, ref, 'error', `${why} Type another command, or press None.`);
   }
-  savePlugin(app, { id: tool, command, args, env: {} });
+  // Picked meanwhile (a button, say): nothing changes.
+  if (alreadyPicked(app, project)) return;
+  const typed = { id: tool, command, args, env: {} };
+  if (settingsWin(app, typed)) return note(app, ref, 'error', inSettings(tool));
+  savePlugin(app, typed);
   await useTool(app, project, tool, true);
 }
+
+// Your User settings give this id another command: that one is used, never the typed one.
+const settingsWin = (app: AppState, typed: PluginCommand) =>
+  (app.deps.settings().plugins ?? []).some(
+    (p) => p.id === typed.id && p.command && commandOf(p) !== commandOf(typed),
+  );
+const commandOf = (p: { command?: string; args: string[] }) => JSON.stringify([p.command, p.args]);
+const inSettings = (id: string) =>
+  `Your User settings give the plugin "${id}" another command, and they come first. Change or remove it there (elaia.plugins).`;
 
 // Cancel: the line is dropped, and nothing ran.
 export function notRunPlugin(app: AppState, project: string, id: string): void {

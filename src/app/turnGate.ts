@@ -2,19 +2,32 @@ import type { ThreadRef } from '@/shared';
 import { note, workflowOf } from './record';
 import { trustedNow } from './repoTrust';
 import { stoppedNow } from './stopChat';
-import { toolReady } from './tools';
+import { pluginFailed, toolReady, waitsForTool } from './tools';
 import { holdForTrust, NOT_TRUSTED_TURN, offerTrust } from './trustCard';
 import type { TurnOptions } from './turnOnce';
 import type { AppState } from './types';
 
+const PICK_FIRST = "Pick this project's workflow tool in the main chat first.";
+const TYPE_AGAIN = 'Type its plugin command again in the main chat, or pick another tool.';
+
 // Without its tool a project has no block rules and no tickets, so no chat of it starts an agent.
-export function toolWaits(problem: string): string {
+export function toolWaits(problem: string, then = ''): string {
   const said = problem.trim();
   const end = /[.!?]$/.test(said) ? '' : '.';
-  return `${said}${end} No chat in this project starts an agent until the tool works.`;
+  const next = then ? ` ${then}` : '';
+  return `${said}${end} No chat in this project starts an agent until the tool works.${next}`;
 }
 
-// What stands between a turn and its agent: your Stop, the tool's problem, your Trust.
+// Why no agent may start for this project's tool, or null when it may.
+function toolStops(app: AppState, project: string): string | null {
+  const problem = workflowOf(app, project).problem;
+  if (problem) return toolWaits(problem, pluginFailed(app, project) ? TYPE_AGAIN : '');
+  // No tool picked yet: an agent would run with none of the tool's block rules.
+  return waitsForTool(app, project) ? PICK_FIRST : null;
+}
+
+// What stands between a turn and its agent: your Stop, the tool (its problem, or no pick yet),
+// your Trust.
 // True when the agent may start now.
 export async function agentMayStart(
   app: AppState,
@@ -25,9 +38,9 @@ export async function agentMayStart(
   if (stoppedNow(app, ref)) return false;
   // Just opened: wait for the tool's handshake, so "starting" never refuses a turn.
   await toolReady(app, ref.project);
-  const problem = workflowOf(app, ref.project).problem;
-  if (problem) {
-    note(app, ref, 'error', toolWaits(problem));
+  const stops = toolStops(app, ref.project);
+  if (stops) {
+    note(app, ref, 'error', stops);
     return false;
   }
   const trusted = await trustedNow(app, ref.project);

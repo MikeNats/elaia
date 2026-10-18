@@ -1,24 +1,33 @@
 import { entriesLeftOut } from '@/plugins';
-import type { EntryAction } from '@/shared';
+import type { EntryAction, ThreadEntry } from '@/shared';
 import { NO_TOOL, noTool } from './noTool';
 import { chatEntry, note, postSnapshot, record } from './record';
 import { refresh } from './refresh';
 import { offerSetup } from './setup';
 import { projectRef } from './setupCards';
-import { saveTool, toolOf, toolsFound, usableTools, waitsForTool } from './tools';
+import { pluginsOf, saveTool, toolOf, waitsForTool } from './tools';
 import { offerTrust } from './trustCard';
 import { inTurn } from './serial';
 import type { AppState } from './types';
+import { toolsFound, usableTools } from './usableTools';
 
 const use = (id: string, label: string): EntryAction => ({ kind: 'use-tool', label, value: id });
 const TYPE_IT =
   'Or type its plugin command here (the program that connects the tool to Elaia), and press Send.';
+const PICKED = 'Workflow tool: ';
+const NONE_PICKED =
+  'No workflow tool: this project has no tickets. The main chat still helps with the code.';
+// Your pick, as the chat said it: a card above it was for an older wait.
+const isPick = (e: ThreadEntry) =>
+  e.kind === 'progress' && (e.text.startsWith(PICKED) || e.text === NONE_PICKED);
 
-// The card's question: a new project, or one whose tool is not known on this machine.
+// The card's question: a new project, or one whose tool is not known here or will not start.
 function whichText(app: AppState, project: string): string {
   const entry = app.deps.store.projects.get(project);
   if (entry?.ask || !entry?.tool) return '**Which workflow tool should this project use?**';
-  return `**This project uses the workflow tool "${entry.tool}", which is not known on this machine.**`;
+  const known = pluginsOf(app).some((p) => p.id === entry.tool);
+  const why = known ? 'whose plugin cannot start now' : 'which is not known on this machine';
+  return `**This project uses the workflow tool "${entry.tool}", ${why}.**`;
 }
 
 // Your settings entries with no command and an id no plugin has, with why they are not used.
@@ -32,7 +41,7 @@ const leftOut = (app: AppState) =>
 // `all` is Pick another: every tool, and None.
 export async function offerPick(app: AppState, project: string, all = false): Promise<void> {
   const { tools, broken } = await usableTools(app);
-  const found = all ? [] : await toolsFound(app, project);
+  const found = all ? [] : await toolsFound(tools, project);
   const only = found.length === 1 ? found[0] : undefined;
   const card = only
     ? {
@@ -56,7 +65,7 @@ export function offerPickIfMissing(app: AppState, project: string): Promise<void
   return inTurn(app, `pick:${project}`, async () => {
     if (!waitsForTool(app, project)) return;
     const thread = app.deps.store.threads.read(projectRef(project));
-    const shown = thread.slice(thread.findLastIndex((e) => e.kind === 'cleared') + 1);
+    const shown = thread.slice(thread.findLastIndex((e) => e.kind === 'cleared' || isPick(e)) + 1);
     if (shown.some((e) => e.actions?.some((a) => a.kind === 'use-tool'))) return;
     await offerPick(app, project);
   });
@@ -75,7 +84,8 @@ export function alreadyPicked(app: AppState, project: string): boolean {
 }
 
 // Your pick: saved for this project, then Trust and Set up go on as for any project.
-// `typed`: you typed its command, so your line is in the chat already.
+// `typed`: you typed its command, so your line is in the chat already, and Run it checked the
+// wait just before it saved the plugin (a plugin that failed, given again, ends the wait).
 export async function useTool(
   app: AppState,
   project: string,
@@ -83,16 +93,13 @@ export async function useTool(
   typed = false,
 ): Promise<void> {
   const ref = projectRef(project);
-  if (alreadyPicked(app, project)) return;
+  if (!typed && alreadyPicked(app, project)) return;
   const tool = id === NO_TOOL ? noTool : (await usableTools(app)).tools.find((t) => t.id === id);
   if (!tool) return note(app, ref, 'error', `There is no workflow tool called ${id}.`);
   if (!typed)
     record(app, ref, [chatEntry(app, 'you', id === NO_TOOL ? 'None' : `Use ${tool.name}`)]);
   saveTool(app, project, tool);
-  const said =
-    id === NO_TOOL
-      ? 'No workflow tool: this project has no tickets. The main chat still helps with the code.'
-      : `Workflow tool: ${tool.name}.`;
+  const said = id === NO_TOOL ? NONE_PICKED : `${PICKED}${tool.name}.`;
   note(app, ref, 'progress', said);
   postSnapshot(app);
   await refresh(app, project);

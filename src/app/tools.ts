@@ -1,5 +1,6 @@
 import path from 'node:path';
 import {
+  handshakeFailed,
   handshakeNow,
   pluginList,
   startHandshake,
@@ -11,19 +12,26 @@ import { NO_TOOL, noTool } from './noTool';
 import { refresh } from './refresh';
 import type { AppState } from './types';
 
-const STARTING = 'The workflow tool is starting.';
+const starting = (id: string) => `The ${id} plugin is still starting.`;
 
 // Every workflow tool plugin: the ones you gave Elaia in a chat, then your User settings.
 export const pluginsOf = (app: AppState): PluginCommand[] =>
   pluginList(app.deps.store.plugins.list(), app.deps.settings().plugins ?? []);
 
+// The project's saved plugin could not start (not still starting): you can give it again.
+export function pluginFailed(app: AppState, project: string): boolean {
+  const plugin = pluginOf(app, project);
+  return plugin !== undefined && handshakeFailed(plugin);
+}
+
 // The project waits for your pick of a workflow tool: none saved yet (new here, or added
-// before tools were picked), or its tool is not known on this machine.
+// before tools were picked), its tool is not known on this machine, or its plugin failed.
 export function waitsForTool(app: AppState, project: string): boolean {
   const entry = app.deps.store.projects.get(project);
   if (!entry) return false;
   if (entry.ask || !entry.tool) return true;
-  return entry.tool !== NO_TOOL && !pluginsOf(app).some((p) => p.id === entry.tool);
+  if (entry.tool === NO_TOOL) return false;
+  return !pluginsOf(app).some((p) => p.id === entry.tool) || pluginFailed(app, project);
 }
 
 // A tool that cannot be used now: no tickets, nothing runs, and `problem` says why.
@@ -52,7 +60,7 @@ export function workflowSafe(app: AppState, plugin: PluginCommand): Workflow {
   const work = startHandshake(plugin);
   if (work) hearEnd(app, plugin, work);
   const known = handshakeNow(plugin);
-  return broken(plugin.id, known instanceof Error ? known.message : STARTING);
+  return broken(plugin.id, known instanceof Error ? known.message : starting(plugin.id));
 }
 
 // The plugin of the tool saved for a project, if it has one.
@@ -84,24 +92,7 @@ export function toolOf(app: AppState, project: string): Workflow {
   );
 }
 
-// Every plugin that starts, for the pick card; the ones that do not, with why.
-export async function usableTools(
-  app: AppState,
-): Promise<{ tools: Workflow[]; broken: Workflow[] }> {
-  const plugins = pluginsOf(app);
-  await Promise.all(plugins.map((p) => startHandshake(p)?.catch(() => undefined)));
-  const all = plugins.map((p) => workflowSafe(app, p));
-  return { tools: all.filter((t) => !t.problem), broken: all.filter((t) => t.problem) };
-}
-
 export function saveTool(app: AppState, project: string, tool: Workflow): void {
   const docs = tool.id === NO_TOOL ? null : path.relative(project, tool.docsDir(project));
   app.deps.store.projects.setTool(project, tool.id, docs);
-}
-
-// The tools that find themselves set up in this project.
-export async function toolsFound(app: AppState, project: string): Promise<Workflow[]> {
-  const { tools } = await usableTools(app);
-  const found = await Promise.all(tools.map((t) => t.isInstalled(project).catch(() => false)));
-  return tools.filter((_, i) => found[i]);
 }
