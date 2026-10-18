@@ -314,11 +314,12 @@ glafka  ◄── CLI ──  glafka's Elaia plugin  ◄── MCP (tools) ─�
 
 ### Tasks
 
-1. [ ] Elaia: MCP client; tools listed at connect; missing tools mean the feature is off.
-2. [ ] Elaia: plugins you add by chat, saved on this machine; no built-in plugin.
-3. [ ] glafka repo: `elaia-plugin/`, an MCP server (the P1 plugin code moves there), its tests.
-4. [ ] Elaia: no glafka anywhere: code, tests (a fake MCP plugin), README, build.
-5. [ ] Checks, smoke test, install, and your glafka plugin registered.
+1. [x] Elaia: MCP client; tools listed at connect; missing tools mean the feature is off (`dca14ae`).
+2. [x] Elaia: plugins you add by chat, saved on this machine; no built-in plugin (`c9afc7e`).
+3. [x] glafka repo, branch `elaia-plugin`: `elaia-plugin/`, an MCP server, 60 tests + real test (`1ad8184`, `35fb2ac`).
+4. [x] Elaia: no glafka anywhere: code, tests (a fake MCP plugin), README, build (`311d392`).
+5. [x] Checks (473 tests), VS Code smoke test, install. `glafka-elaia` linked on your PATH;
+       you register it by typing `glafka-elaia` in a project's main chat.
 
 ## 8. P4 — Proof (later)
 
