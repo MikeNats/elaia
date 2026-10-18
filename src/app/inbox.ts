@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { inboxDir } from '@/epics';
+import { ignoreElaiaDocs } from '@/memory';
 import { PROJECT_THREAD } from '@/shared';
 import { note } from './record';
 import type { AppState } from './types';
@@ -26,6 +27,7 @@ export function saveInbox(
   // A deleted or moved repo: never make its folder again.
   if (!existsSync(project))
     return note(app, ref, 'error', `The project folder is missing: ${project}`);
+  ignoreElaiaDocs(project, true);
   const dir = inboxDir(project);
   mkdirSync(dir, { recursive: true });
   const saved: string[] = [];

@@ -1,3 +1,4 @@
+import { ignoreElaiaDocs } from '@/memory';
 import type { Ticket } from '@/shared';
 import { epicViews, offerCuts } from './epicCard';
 import { runEpics } from './epicRunner';
@@ -59,6 +60,8 @@ function keepTickets(app: AppState, projectPath: string, problem: string): void 
 async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   const state = app.projects.get(projectPath);
   if (!state) return;
+  // The planner writes epics itself, so each refresh checks git still ignores them.
+  ignoreElaiaDocs(projectPath);
   // Its plugin may still be starting, or be due another try: wait for it, so the tickets come
   // from the tool itself.
   await toolReady(app, projectPath);

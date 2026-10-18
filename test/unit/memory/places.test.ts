@@ -9,10 +9,12 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { chatsDir, elaiaDir, handoffsDir, prepareElaiaDir } from '@/memory';
+import { epicFile } from '@/epics';
+import { chatsDir, elaiaDir, handoffsDir, ignoreElaiaDocs, prepareElaiaDir } from '@/memory';
 
 const IGNORE = '# Elaia keeps chats and handoff notes here, on this machine only.\n*\n';
 let project: string;
@@ -74,5 +76,60 @@ describe('prepareElaiaDir', () => {
 
   it('refuses a folder outside .elaia', () => {
     expect(() => prepareElaiaDir(project, path.join(project, 'docs'))).toThrow('is not in');
+  });
+});
+
+describe('ignoreElaiaDocs', () => {
+  const DOCS_IGNORE = '# Elaia keeps epics and dropped files here, on this machine only.\n*\n';
+  const docsDir = () => path.join(project, 'docs', 'elaia');
+  const docsIgnore = () => path.join(docsDir(), '.gitignore');
+
+  it('git does not see an epic once the folder has its .gitignore', () => {
+    execFileSync('git', ['init', '-q'], { cwd: project });
+    mkdirSync(path.dirname(epicFile(project, 'checkout')), { recursive: true });
+    writeFileSync(epicFile(project, 'checkout'), '{}\n');
+    ignoreElaiaDocs(project);
+    expect(readFileSync(docsIgnore(), 'utf8')).toBe(DOCS_IGNORE);
+    const status = execFileSync('git', ['status', '--porcelain'], {
+      cwd: project,
+      encoding: 'utf8',
+    });
+    expect(status).toBe('');
+  });
+
+  it('makes no folder unless asked', () => {
+    ignoreElaiaDocs(project);
+    expect(existsSync(path.join(project, 'docs'))).toBe(false);
+    ignoreElaiaDocs(project, true);
+    expect(readFileSync(docsIgnore(), 'utf8')).toBe(DOCS_IGNORE);
+  });
+
+  it('replaces a .gitignore that does not ignore everything', () => {
+    mkdirSync(docsDir(), { recursive: true });
+    writeFileSync(docsIgnore(), '# just a comment\n');
+    ignoreElaiaDocs(project);
+    expect(readFileSync(docsIgnore(), 'utf8')).toBe(DOCS_IGNORE);
+  });
+
+  it('never makes a deleted project folder again', () => {
+    rmSync(project, { recursive: true, force: true });
+    ignoreElaiaDocs(project, true);
+    expect(existsSync(project)).toBe(false);
+  });
+
+  it('writes nothing through a symlinked docs/elaia', () => {
+    mkdirSync(path.join(project, 'docs'));
+    symlinkSync(elsewhere, docsDir());
+    ignoreElaiaDocs(project, true);
+    expect(readdirSync(elsewhere)).toEqual([]);
+  });
+
+  it('writes nothing through a symlinked .gitignore', () => {
+    mkdirSync(docsDir(), { recursive: true });
+    const target = path.join(elsewhere, 'tracked.txt');
+    writeFileSync(target, 'keep me\n');
+    symlinkSync(target, docsIgnore());
+    ignoreElaiaDocs(project, true);
+    expect(readFileSync(target, 'utf8')).toBe('keep me\n');
   });
 });

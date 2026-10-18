@@ -99,14 +99,17 @@ another tab and the sidebar closes; come back and it opens again.
 <repo>/.elaia/chats/epic-<slug>.jsonl         an epic's chat     │ git ignores .elaia/
 <repo>/.elaia/chats/<ticket-id>.jsonl         a ticket's chat    │ (it has its own .gitignore)
 <repo>/.elaia/handoffs/<chat>/*.md            handoff notes      ┘
-<repo>/docs/elaia/epics/<slug>/epic.json      an epic: its tickets and their state (tracked)
+<repo>/docs/elaia/epics/<slug>/epic.json      an epic            ┐ on this machine only:
+<repo>/docs/elaia/inbox/                      files you dropped  ┘ git ignores docs/elaia/
 ```
 
 - Chats are written as they happen, one JSON line per message. Only what was **shown**
   is kept; tool output stays in VS Code's storage.
 - Git never sees them: no noise, and a pasted secret never reaches the repo.
-- What matters for the team is still in git: the epic, and the tool's spec, plan and decisions.
-- The cost: chats do not travel with the repo. A new clone or another machine starts empty.
+- Both folders hold their own `.gitignore`, so your repo's `.gitignore` is never touched.
+- What is in git: only the tool's own spec, plan and decisions.
+- The cost: chats and epics do not travel with the repo. A new clone or another machine
+  starts empty.
 
 ## Searching it: `elaia recall`
 

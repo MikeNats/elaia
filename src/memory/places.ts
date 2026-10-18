@@ -1,5 +1,6 @@
 import { lstatSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { elaiaDocs } from '@/epics';
 
 // Elaia's own folder in each repo, for chats and handoff notes. Git ignores it: it holds
 // its own .gitignore, so the repo's .gitignore is never touched.
@@ -60,5 +61,24 @@ export function prepareElaiaDir(project: string, dir: string): void {
     folder = path.join(folder, part);
     noLink(folder);
     if (kindOf(folder) === null) mkdirSync(folder);
+  }
+}
+
+const DOCS_IGNORE = '# Elaia keeps epics and dropped files here, on this machine only.\n*\n';
+
+// docs/elaia is ignored the same way. Only a folder that is there gets it, unless `make`.
+// Never throws, and never writes through a symlink.
+export function ignoreElaiaDocs(project: string, make = false): void {
+  const dir = elaiaDocs(project);
+  const ignore = path.join(dir, '.gitignore');
+  try {
+    if (!isDir(project) || [path.dirname(dir), dir, ignore].some((p) => kindOf(p) === 'link'))
+      return;
+    if (make && kindOf(dir) === null) mkdirSync(dir, { recursive: true });
+    if (kindOf(dir) !== 'dir' || kindOf(ignore) === 'dir') return;
+    if (kindOf(ignore) === null || readFileSync(ignore, 'utf8') !== DOCS_IGNORE)
+      writeFileSync(ignore, DOCS_IGNORE);
+  } catch {
+    // A folder Elaia cannot write to: git sees its files, and nothing else breaks.
   }
 }
