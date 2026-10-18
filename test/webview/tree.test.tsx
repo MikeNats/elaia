@@ -14,12 +14,14 @@ const project: ProjectState = {
     makeTicket({
       id: 't-ready',
       title: 'ready one',
-      summary: { rank: 0, text: 't  ✔ ready for you  — clean' },
+      stage: 'ready',
+      summary: 'ready for you  — clean',
     }),
     makeTicket({
       id: 't-stuck',
       title: 'stuck one',
-      summary: { rank: 0, text: 't  ⚠ needs you  — x' },
+      waitsForYou: 'x',
+      summary: 'needs you  — x',
     }),
   ],
   tokens: [
@@ -73,8 +75,8 @@ describe('TicketFacts', () => {
         { id: 'AC-2', text: 'empty file' },
       ],
       qa: {
-        outcome: null,
-        results: [{ id: 'AC-1', result: 'pass', evidence: 'ok', verified: true }],
+        state: 'running',
+        results: [{ id: 'AC-1', result: 'pass', evidence: 'ok' }],
       },
     });
     render(

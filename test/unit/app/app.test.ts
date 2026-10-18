@@ -14,7 +14,7 @@ import { createStore } from '@/store';
 import type { ToWebview } from '@/shared';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
-import { makeTicket } from '../../support/ticket';
+import { makeGlafkaTicket } from '../../support/ticket';
 
 let project: string;
 let posted: ToWebview[];
@@ -54,7 +54,7 @@ beforeEach(() => {
   notified = [];
   leader = true;
   fake = fakeGlafkaDir();
-  fake.answer('poreia', { contract: 1, tickets: [makeTicket()] });
+  fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket()] });
   fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
   settings = {
     workflow: 'glafka',
@@ -100,7 +100,9 @@ describe('app', { timeout: 30_000 }, () => {
     await a.addProject(project);
     fake.answer('poreia', {
       contract: 1,
-      tickets: [makeTicket({ summary: { rank: 0, text: 'x  ⚠ needs you  — checks failed' } })],
+      tickets: [
+        makeGlafkaTicket({ summary: { rank: 0, text: 'x  ⚠ needs you  — checks failed' } }),
+      ],
     });
     await a.refresh(project);
     expect(notified).toEqual(['2026-10-13-add-csv-export: Needs you: checks failed']);
@@ -185,7 +187,9 @@ describe('app', { timeout: 30_000 }, () => {
   it('does not ring for old tickets on the first look, but still shows them', async () => {
     fake.answer('poreia', {
       contract: 1,
-      tickets: [makeTicket({ summary: { rank: 0, text: 'x  ⚠ needs you  — checks failed' } })],
+      tickets: [
+        makeGlafkaTicket({ summary: { rank: 0, text: 'x  ⚠ needs you  — checks failed' } }),
+      ],
     });
     const a = app();
     await a.addProject(project);
@@ -228,7 +232,7 @@ describe('app', { timeout: 30_000 }, () => {
     mkdirSync(worktree, { recursive: true });
     fake.answer('poreia', {
       contract: 1,
-      tickets: [makeTicket({ worktree, coder: { state: 'running' } })],
+      tickets: [makeGlafkaTicket({ worktree, coder: { state: 'running' } })],
     });
     const a = app();
     await a.addProject(project);
@@ -264,7 +268,10 @@ describe('app', { timeout: 30_000 }, () => {
 
   it('keeps edits blocked while the coder works', async () => {
     const claude = fakeClaude('turn');
-    fake.answer('poreia', { contract: 1, tickets: [makeTicket({ coder: { state: 'running' } })] });
+    fake.answer('poreia', {
+      contract: 1,
+      tickets: [makeGlafkaTicket({ coder: { state: 'running' } })],
+    });
     const a = app();
     await a.addProject(project);
     const ref = { project, thread: '2026-10-13-add-csv-export' };
@@ -286,7 +293,7 @@ describe('app', { timeout: 30_000 }, () => {
       fakeClaude('turn');
       fake.answer('poreia', {
         contract: 1,
-        tickets: [makeTicket({ coder: { state: 'running' } })],
+        tickets: [makeGlafkaTicket({ coder: { state: 'running' } })],
       });
       const a = app();
       await a.addProject(project);
@@ -298,7 +305,10 @@ describe('app', { timeout: 30_000 }, () => {
 
   it('saves rules with no edit in them while the coder works', async () => {
     fakeClaude('turn');
-    fake.answer('poreia', { contract: 1, tickets: [makeTicket({ coder: { state: 'running' } })] });
+    fake.answer('poreia', {
+      contract: 1,
+      tickets: [makeGlafkaTicket({ coder: { state: 'running' } })],
+    });
     const a = app();
     await a.addProject(project);
     const ref = { project, thread: '2026-10-13-add-csv-export' };
@@ -308,7 +318,7 @@ describe('app', { timeout: 30_000 }, () => {
 
   // A ticket the main chat could have made: open, no spec, nothing said in its own chat.
   const newIdea = (created?: string) =>
-    makeTicket({
+    makeGlafkaTicket({
       id: '2026-10-13-new-idea',
       title: 'new idea',
       position: 'brainstorming',

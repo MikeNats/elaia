@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ChatTokens, TicketView, TokenRow } from './glafka';
+import type { ChatTokens, Ticket, TokenRow } from './ticket';
 import type { ProviderLimits } from './limits';
 import type { LiveAgent } from './live';
 import { isSafeName, isThreadName, type ThreadEntry, type ThreadRef } from './thread';
@@ -74,7 +74,7 @@ export interface EpicView {
 export interface ProjectState {
   path: string;
   name: string;
-  tickets: TicketView[];
+  tickets: Ticket[];
   // Token use of glafka's own runs, one row per ticket.
   tokens: TokenRow[];
   // Token use of Elaia's chat turns, by thread name.

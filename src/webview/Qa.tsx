@@ -1,4 +1,4 @@
-import type { TicketView } from '@/shared';
+import type { Ticket } from '@/shared';
 import { Fact } from './Fact';
 import { QA_ICONS } from './format';
 
@@ -30,9 +30,9 @@ function Steps({ text }: { text: string }) {
   );
 }
 
-export function Qa({ ticket }: { ticket: TicketView }) {
+export function Qa({ ticket }: { ticket: Ticket }) {
   if (ticket.criteria.length === 0) return <Fact label="QA" value="no acceptance criteria" />;
-  const results = new Map((ticket.qa?.results ?? []).map((r) => [r.id, r]));
+  const results = new Map(ticket.qa.results.map((r) => [r.id, r]));
   const passed = ticket.criteria.filter((c) => results.get(c.id)?.result === 'pass').length;
   return (
     <section className="facts-section">

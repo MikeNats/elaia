@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { threadKey, type ThreadEntry, type TicketView } from '@/shared';
+import { isEnded, threadKey, type ThreadEntry, type Ticket } from '@/shared';
 import { chatEntry, record, workflowOf } from './record';
 import { plannerOf, startTicket } from './ticketStart';
 import type { AppState } from './types';
@@ -27,13 +27,7 @@ function planFacts(file: string): string[] {
 }
 
 // The time in the text makes a changed plan a new card.
-function planCard(
-  app: AppState,
-  t: TicketView,
-  file: string,
-  full: string,
-  at: number,
-): ThreadEntry {
+function planCard(app: AppState, t: Ticket, file: string, full: string, at: number): ThreadEntry {
   const title = t.title ?? t.id;
   const written = new Date(at).toTimeString().slice(0, 5);
   return {
@@ -55,10 +49,10 @@ function planCard(
 
 // After a planning turn: a ticket with its spec and plan written but no worktree yet gets a
 // Start card in the chat that planned it. An epic approved as a whole starts it at once.
-export function offerPlans(app: AppState, project: string, tickets: TicketView[]): void {
+export function offerPlans(app: AppState, project: string, tickets: Ticket[]): void {
   const workflow = workflowOf(app, project);
   for (const t of tickets) {
-    if (t.planned || t.closed || !t.specPath) continue;
+    if (t.started || isEnded(t) || !t.specPath) continue;
     const file = workflow.planFile(t.id);
     const full = path.join(project, file);
     const at = planTime(full);

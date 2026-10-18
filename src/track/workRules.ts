@@ -1,7 +1,7 @@
-import type { ThreadEntry, TicketView } from '@/shared';
+import type { ThreadEntry, Ticket } from '@/shared';
 
-// One rule per thing glafka can change. Each returns the entries for that change only.
-export type Rule = (old: TicketView, now: TicketView, at: string) => ThreadEntry[];
+// One rule per thing a ticket can change. Each returns the entries for that change only.
+export type Rule = (old: Ticket, now: Ticket, at: string) => ThreadEntry[];
 
 export const ACTIVE_STATES = ['running', 'stalled'] as const;
 const isActive = (state: string) => (ACTIVE_STATES as readonly string[]).includes(state);
@@ -16,30 +16,30 @@ export function glafkaEntry(
 }
 
 export const stageRule: Rule = (old, now, at) =>
-  old.position === now.position
+  old.stage === now.stage
     ? []
-    : [{ ...glafkaEntry(at, 'progress', `Stage: ${now.position}`), shown: false }];
+    : [{ ...glafkaEntry(at, 'progress', `Stage: ${now.stage}`), shown: false }];
 
 // Only the start. A run's end is read from its exit-code file, so a run that ends between
 // two looks is never missed (see copyRuns in the app).
 export const coderRule: Rule = (old, now, at) =>
-  isActive(now.coder.state) && !isActive(old.coder.state)
+  isActive(now.builder) && !isActive(old.builder)
     ? [glafkaEntry(at, 'progress', 'Coder started')]
     : [];
 
 export const stepsRule: Rule = (old, now, at) =>
-  now.steps
-    .filter((step) => !old.steps.includes(step))
+  now.commits
+    .filter((step) => !old.commits.includes(step))
     .map((step) => glafkaEntry(at, 'progress', `Commit: ${step}`));
 
 export const checksRule: Rule = (old, now, at) =>
-  old.checksOutcome !== now.checksOutcome && now.checksOutcome === 'ok'
+  old.checks !== now.checks && now.checks === 'passed'
     ? [glafkaEntry(at, 'progress', 'Checks passed.')]
     : [];
 
 export const qaRule: Rule = (old, now, at) => {
-  const seen = new Set((old.qa?.results ?? []).map((r) => `${r.id}:${r.result}:${r.evidence}`));
-  return (now.qa?.results ?? [])
+  const seen = new Set(old.qa.results.map((r) => `${r.id}:${r.result}:${r.evidence}`));
+  return now.qa.results
     .filter((r) => !seen.has(`${r.id}:${r.result}:${r.evidence}`))
     .map((r) =>
       r.result === 'pass'

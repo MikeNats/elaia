@@ -1,13 +1,8 @@
 import type { z } from 'zod';
-import {
-  AuditSummarySchema,
-  CreateJsonSchema,
-  PoreiaJsonSchema,
-  VimaJsonSchema,
-  type TicketView,
-  type TokenRow,
-} from '@/shared';
+import type { Ticket, TokenRow } from '@/shared';
 import { runGlafka, type RunResult } from './run';
+import { AuditSummarySchema, CreateJsonSchema, PoreiaJsonSchema, VimaJsonSchema } from './schemas';
+import { toTicket } from './toTicket';
 
 const tail = (text: string) => text.trim().slice(-400);
 
@@ -47,10 +42,12 @@ export function glafkaClient(bin: string) {
     parse(args.slice(0, 2).join(' '), await runGlafka(bin, args, cwd, timeoutMs), schema);
 
   return {
-    tickets: async (cwd: string): Promise<TicketView[]> =>
-      (await call(cwd, ['poreia', '--all', '--json'], PoreiaJsonSchema)).tickets,
-    ticket: async (cwd: string, id: string): Promise<TicketView | null> =>
-      (await call(cwd, ['poreia', id, '--json'], PoreiaJsonSchema)).tickets[0] ?? null,
+    tickets: async (cwd: string): Promise<Ticket[]> =>
+      (await call(cwd, ['poreia', '--all', '--json'], PoreiaJsonSchema)).tickets.map(toTicket),
+    ticket: async (cwd: string, id: string): Promise<Ticket | null> => {
+      const found = (await call(cwd, ['poreia', id, '--json'], PoreiaJsonSchema)).tickets[0];
+      return found ? toTicket(found) : null;
+    },
     advance: async (cwd: string, id: string) =>
       (await call(cwd, ['vima', id, '--json'], VimaJsonSchema, NO_TIME_LIMIT)).results,
     create: async (cwd: string, idea: string): Promise<string> =>

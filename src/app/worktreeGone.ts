@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { threadKey, type ThreadEntry, type TicketView } from '@/shared';
+import { threadKey, type ThreadEntry, type Ticket } from '@/shared';
 import { notifyIfNeeded, record } from './record';
 import type { AppState } from './types';
 
@@ -11,7 +11,7 @@ const goneOnce = new WeakMap<AppState, Set<string>>();
 
 // A worktree deleted by hand, not by the tool, leaves its ticket open for ever.
 // Gone on two refreshes in a row, so a close still running is not caught half-way.
-export function offerGoneWorktrees(app: AppState, project: string, tickets: TicketView[]): void {
+export function offerGoneWorktrees(app: AppState, project: string, tickets: Ticket[]): void {
   const seen = goneOnce.get(app) ?? new Set<string>();
   goneOnce.set(app, seen);
   for (const t of tickets) {

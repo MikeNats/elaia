@@ -7,7 +7,7 @@ import { createStore } from '@/store';
 import { threadKey, type ThreadRef, type ToWebview } from '@/shared';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
-import { makeTicket } from '../../support/ticket';
+import { makeGlafkaTicket } from '../../support/ticket';
 
 // Two VS Code windows on one shared store: A leads, B does not.
 
@@ -46,7 +46,10 @@ const lastDots = (posts: ToWebview[]) => {
 
 // The leader sees a new commit on T and writes one line about it.
 async function leaderWritesALine(a: Window) {
-  fake.answer('poreia', { contract: 1, tickets: [makeTicket({ steps: ['add the button'] })] });
+  fake.answer('poreia', {
+    contract: 1,
+    tickets: [makeGlafkaTicket({ steps: ['add the button'] })],
+  });
   await a.app.refresh(project);
 }
 
@@ -64,7 +67,7 @@ beforeEach(() => {
   mkdirSync(path.join(project, '.glafka'));
   root = mkdtempSync(path.join(tmpdir(), 'elaia-shared-store-'));
   fake = fakeGlafkaDir();
-  fake.answer('poreia', { contract: 1, tickets: [makeTicket()] });
+  fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket()] });
   fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
   settings = {
     workflow: 'glafka',

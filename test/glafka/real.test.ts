@@ -30,8 +30,8 @@ describe('Elaia against the real glafka', () => {
     const id = await glafka.create(repo, 'add csv export');
     expect(id).toMatch(/add-csv-export$/);
     const tickets = await glafka.tickets(repo);
-    expect(tickets.map((t) => [t.id, t.position])).toEqual([[id, 'brainstorming']]);
-    expect((await glafka.ticket(repo, id))?.summary.text).toContain(id);
+    expect(tickets.map((t) => [t.id, t.stage, t.summary])).toEqual([[id, 'new', 'brainstorming']]);
+    expect((await glafka.ticket(repo, id))?.id).toBe(id);
     expect(await glafka.tokens(repo)).toEqual([]);
   });
 

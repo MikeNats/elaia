@@ -4,7 +4,7 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { glafkaClient, endedRuns, lastResult, agentCommandFor, isTicketChange } from '@/glafka';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
-import { makeTicket } from '../../support/ticket';
+import { makeGlafkaTicket } from '../../support/ticket';
 
 let fake: ReturnType<typeof fakeGlafkaDir>;
 let project: string;
@@ -17,7 +17,7 @@ beforeEach(() => {
 
 describe('glafka client', { timeout: 20_000 }, () => {
   it('reads every open ticket with poreia --all --json, inside the project', async () => {
-    fake.answer('poreia', { contract: 1, tickets: [makeTicket()] });
+    fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket()] });
     const tickets = await glafka.tickets(project);
     expect(tickets.map((t) => t.id)).toEqual(['2026-10-13-add-csv-export']);
     expect(fake.calls()[0]).toMatch(/\tporeia --all --json$/);

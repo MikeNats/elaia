@@ -6,7 +6,7 @@ import {
   type Epic,
   type EpicTicket,
 } from '@/epics';
-import { epicThread } from '@/shared';
+import { epicThread, isEnded } from '@/shared';
 import { startTickets, withTicket } from './epicStart';
 import { trustedEpic, trustedEpics } from './epicTrust';
 import { note, workflowOf } from './record';
@@ -25,9 +25,9 @@ async function settle(
     const view = await workflowOf(app, project)
       .ticket(project, t.ticketId)
       .catch(() => null);
-    if (view?.closed)
+    if (view && isEnded(view))
       updateEpic(project, slug, (e) =>
-        withTicket(e, t.key, { state: view.cancelled ? 'cancelled' : 'merged' }),
+        withTicket(e, t.key, { state: view.stage === 'cancelled' ? 'cancelled' : 'merged' }),
       );
   }
 }

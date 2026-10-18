@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { WINDOW_ONLY_TOOLS } from '@/agents';
 import type { AgentChoice } from '@/chat';
 import { MEMORY_TOOLS } from '@/memory';
-import { epicSlugOf, PROJECT_THREAD, type ThreadRef, type TicketView } from '@/shared';
+import { epicSlugOf, PROJECT_THREAD, type ThreadRef, type Ticket } from '@/shared';
 import { workflowOf } from './record';
 import { CHAT_RULES, EPIC_RULES, TICKET_RULES } from './chatRules';
 import { epicChatContext } from './epicChat';
@@ -12,7 +12,7 @@ import type { AppState } from './types';
 
 const ACTIVE = new Set(['running', 'stalled']);
 
-export function ticketOf(app: AppState, ref: ThreadRef): TicketView | null {
+export function ticketOf(app: AppState, ref: ThreadRef): Ticket | null {
   if (ref.thread === PROJECT_THREAD) return null;
   return app.projects.get(ref.project)?.tickets.find((t) => t.id === ref.thread) ?? null;
 }
@@ -25,7 +25,7 @@ export function folderFor(app: AppState, ref: ThreadRef): string {
 
 // While a background coder owns the files, the chat may read but not edit.
 export function coderWorking(app: AppState, ref: ThreadRef): boolean {
-  return ACTIVE.has(ticketOf(app, ref)?.coder.state ?? '');
+  return ACTIVE.has(ticketOf(app, ref)?.builder ?? '');
 }
 
 // A ticket's chat: its worktree, and rules that keep it to this one ticket. In its worktree it

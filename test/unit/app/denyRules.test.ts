@@ -16,7 +16,7 @@ const EPIC = 'epic-publish-polish';
 const state = {
   deps: { settings: () => ({ workflow: 'glafka', glafkaPath: 'glafka' }) },
   projects: new Map([
-    [project, { tickets: [makeTicket({ id: T1, planned: false }), makeTicket({ id: T2 })] }],
+    [project, { tickets: [makeTicket({ id: T1, started: false }), makeTicket({ id: T2 })] }],
   ]),
 } as unknown as AppState;
 

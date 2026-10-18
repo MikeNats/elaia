@@ -1,4 +1,4 @@
-import type { LiveAgent, ProjectState, ThreadRef, TicketView } from '@/shared';
+import type { LiveAgent, ProjectState, ThreadRef, Ticket } from '@/shared';
 import { Fact } from './Fact';
 import { prLabel } from './format';
 import type { Post } from './host';
@@ -9,7 +9,7 @@ import { TokenTable } from './TokenTable';
 
 interface FactsProps {
   project: ProjectState;
-  ticket: TicketView | null;
+  ticket: Ticket | null;
   threadRef: ThreadRef;
   post: Post;
   permissions?: 'ask' | 'auto';
@@ -23,7 +23,7 @@ function PullRequest({
   post,
 }: {
   project: ProjectState;
-  ticket: TicketView;
+  ticket: Ticket;
   post: Post;
 }) {
   return (
@@ -65,7 +65,7 @@ function PullRequest({
 
 // The right column: the facts about this ticket, and the buttons that act on it.
 export function TicketFacts({ project, ticket, threadRef, post, ...live }: FactsProps) {
-  const blocking = ticket?.review.findings.filter((f) => f.verdict === 'blocking') ?? [];
+  const blocking = ticket?.review.findings ?? [];
   return (
     <div className="facts">
       <LiveAgents agents={live.agents ?? []} />
@@ -73,16 +73,13 @@ export function TicketFacts({ project, ticket, threadRef, post, ...live }: Facts
         <h2>{ticket ? 'Ticket' : 'Project'}</h2>
         {ticket && (
           <>
-            <Fact label="Stage" value={ticket.position} />
-            <Fact label="Coder" value={ticket.coder.state} />
-            <Fact label="Checks" value={ticket.checksOutcome ?? '—'} />
-            <Fact
-              label="Review"
-              value={ticket.review.verdict.verdict ?? ticket.review.status.state}
-            />
+            <Fact label="Stage" value={ticket.summary} />
+            <Fact label="Coder" value={ticket.builder} />
+            <Fact label="Checks" value={ticket.checks ?? '—'} />
+            <Fact label="Review" value={ticket.review.state} />
             {blocking.map((f, i) => (
               <p key={i} className="finding">
-                ⚠️ {f.finding}
+                ⚠️ {f}
               </p>
             ))}
           </>

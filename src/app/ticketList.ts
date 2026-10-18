@@ -14,7 +14,7 @@ export function ticketList(app: AppState, project: string): string {
     'because a coder may be working there. Ticket — title — stage — worktree:',
     ...tickets.map(
       (t) =>
-        `- ${t.id} — ${t.title ?? 'untitled'} — ${t.position} — ${t.worktree ?? 'no worktree yet'}`,
+        `- ${t.id} — ${t.title ?? 'untitled'} — ${t.stage} — ${t.worktree ?? 'no worktree yet'}`,
     ),
   ].join('\n');
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TokenRowSchema } from '@/shared';
 
 // What `glafka poreia --json` reports per ticket. Response schemas stay loose:
 // unknown fields are dropped, never rejected, so a newer glafka still parses.
@@ -21,12 +22,13 @@ const ReviewSchema = z.object({
 
 const QaSchema = z.object({
   outcome: z.string().nullable(),
+  openedAt: z.string().nullable().optional(),
   results: z.array(
     z.object({ id: z.string(), result: z.string(), evidence: z.string(), verified: z.boolean() }),
   ),
 });
 
-export const TicketViewSchema = z.object({
+export const GlafkaTicketSchema = z.object({
   id: z.string(),
   title: z.string().nullable(),
   position: z.string(),
@@ -47,16 +49,18 @@ export const TicketViewSchema = z.object({
   planPath: z.string().nullable(),
   stages: z.array(StageSchema),
   criteria: z.array(z.object({ id: z.string(), text: z.string() })),
+  // Criteria a person chose not to check. An older glafka does not print it.
+  criteriaSkips: z.array(z.object({ id: z.string() })).optional(),
   qa: QaSchema.nullable(),
   summary: z.object({ rank: z.number(), text: z.string() }),
   // When glafka made the ticket. An older glafka does not print it.
   created: z.string().nullable().optional(),
 });
-export type TicketView = z.infer<typeof TicketViewSchema>;
+export type GlafkaTicket = z.infer<typeof GlafkaTicketSchema>;
 
 export const PoreiaJsonSchema = z.object({
   contract: z.literal(1),
-  tickets: z.array(TicketViewSchema),
+  tickets: z.array(GlafkaTicketSchema),
 });
 
 export const VimaJsonSchema = z.object({
@@ -66,28 +70,8 @@ export const VimaJsonSchema = z.object({
 
 export const CreateJsonSchema = z.object({ contract: z.literal(1), id: z.string() });
 
-// One row of `glafka audit --json`. Cache fields arrived in audit schema 3.
-export const TokenRowSchema = z.object({
-  ticket: z.string(),
-  runs: z.number(),
-  durationMs: z.number().nullable(),
-  tokensIn: z.number().nullable(),
-  tokensOut: z.number().nullable(),
-  tokensCacheRead: z.number().nullable().optional(),
-  tokensCacheWrite: z.number().nullable().optional(),
-});
-export type TokenRow = z.infer<typeof TokenRowSchema>;
-
+// One row per ticket of `glafka audit --json`. Cache fields arrived in audit schema 3.
 export const AuditSummarySchema = z.object({
   schema: z.number(),
   tickets: z.array(TokenRowSchema),
 });
-
-// Tokens one chat thread spent, summed over its turns.
-export interface ChatTokens {
-  in: number;
-  out: number;
-  cacheRead: number;
-  cacheWrite: number;
-  costUsd: number;
-}

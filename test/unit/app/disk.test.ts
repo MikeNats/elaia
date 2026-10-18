@@ -20,7 +20,7 @@ import { createStore } from '@/store';
 import { threadKey, type ToWebview } from '@/shared';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
-import { makeTicket } from '../../support/ticket';
+import { makeGlafkaTicket } from '../../support/ticket';
 
 const NOW = '2026-10-13T10:00:00Z';
 let project: string;
@@ -57,7 +57,7 @@ beforeEach(() => {
   posted = [];
   leader = true;
   const fake = fakeGlafkaDir();
-  fake.answer('poreia', { contract: 1, tickets: [makeTicket()] });
+  fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket()] });
   fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
   settings = {
     workflow: 'glafka',

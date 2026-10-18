@@ -4,7 +4,7 @@ import {
   type Attention,
   type EpicView,
   type ThreadRef,
-  type TicketView,
+  type Ticket,
 } from '@/shared';
 import { IDLE, ticketStatus } from './format';
 import { Sprig } from './Sprig';
@@ -25,7 +25,7 @@ export function TicketRow({
   ticket,
   name,
   ...rest
-}: RowsProps & { ticket: TicketView; project: string; name?: string }) {
+}: RowsProps & { ticket: Ticket; project: string; name?: string }) {
   const status = ticketStatus(ticket);
   const working = rest.working?.includes(threadKey({ project: rest.project, thread: ticket.id }));
   return (

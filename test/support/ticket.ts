@@ -1,7 +1,34 @@
-import type { TicketView } from '@/shared';
+import type { Ticket } from '@/shared';
+import type { GlafkaTicket } from '../../src/glafka/schemas';
+
+// A full, valid generic ticket. Override what a test cares about.
+export function makeTicket(overrides: Partial<Ticket> = {}): Ticket {
+  return {
+    id: '2026-10-13-add-csv-export',
+    title: 'add csv export',
+    created: null,
+    stage: 'planned',
+    summary: 'planned',
+    working: false,
+    waitsForYou: null,
+    builder: 'idle',
+    commits: [],
+    checks: null,
+    review: { state: 'none', findings: [] },
+    criteria: [],
+    qa: { state: 'none', results: [] },
+    started: true,
+    specPath: 'docs/glafka/tickets/2026-10-13-add-csv-export/spec.md',
+    planPath: 'docs/glafka/tickets/2026-10-13-add-csv-export/plan.md',
+    worktree: null,
+    branch: null,
+    prUrl: null,
+    ...overrides,
+  };
+}
 
 // A full, valid ticket as `glafka poreia --json` prints it. Override what a test cares about.
-export function makeTicket(overrides: Partial<TicketView> = {}): TicketView {
+export function makeGlafkaTicket(overrides: Partial<GlafkaTicket> = {}): GlafkaTicket {
   return {
     id: '2026-10-13-add-csv-export',
     title: 'add csv export',
@@ -28,7 +55,7 @@ export function makeTicket(overrides: Partial<TicketView> = {}): TicketView {
     stages: [],
     criteria: [],
     qa: null,
-    summary: { rank: 2, text: '2026-10-13-add-csv-export  ○ planned' },
+    summary: { rank: 2, text: '2026-10-13-add-csv-export  planned' },
     ...overrides,
   };
 }

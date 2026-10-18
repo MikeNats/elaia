@@ -8,7 +8,7 @@ import { createStore } from '@/store';
 import { PROJECT_THREAD, threadKey, type ThreadRef, type ToWebview } from '@/shared';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
-import { makeTicket } from '../../support/ticket';
+import { makeGlafkaTicket } from '../../support/ticket';
 
 // afterTurn runs for real unless a test makes one call fail.
 vi.mock('@/app/setup', async (importOriginal) => {
@@ -64,7 +64,7 @@ beforeEach(() => {
   mkdirSync(path.join(project, '.glafka'));
   posted = [];
   fake = fakeGlafkaDir();
-  fake.answer('poreia', { contract: 1, tickets: [makeTicket()] });
+  fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket()] });
   fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
   claude = fakeClaude('turn');
   claude.slow(400);
@@ -180,7 +180,9 @@ describe('turns Elaia starts itself', { timeout: 15_000 }, () => {
     const { done } = await startBusy(a, ref);
     fake.answer('poreia', {
       contract: 1,
-      tickets: [makeTicket({ summary: { rank: 0, text: 'x  ⚠ needs you  — checks failed' } })],
+      tickets: [
+        makeGlafkaTicket({ summary: { rank: 0, text: 'x  ⚠ needs you  — checks failed' } }),
+      ],
     });
     await a.refresh(project);
     expect(lastSnapshot()?.queued?.[threadKey(ref)]).toBe(1);

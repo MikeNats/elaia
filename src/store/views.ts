@@ -1,16 +1,11 @@
+import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import {
-  TicketViewSchema,
-  threadKey,
-  type ChatTokens,
-  type ThreadRef,
-  type TicketView,
-} from '@/shared';
+import { TicketSchema, threadKey, type ChatTokens, type ThreadRef, type Ticket } from '@/shared';
 import { readJson, writeJson } from './files';
 import { projectKey } from './keys';
 
-const ViewsSchema = z.record(z.string(), TicketViewSchema);
+const ViewsSchema = z.record(z.string(), TicketSchema);
 const TokensSchema = z.object({
   in: z.number(),
   out: z.number(),
@@ -22,11 +17,18 @@ const TokenFileSchema = z.record(z.string(), TokensSchema);
 const PublishedSchema = z.array(z.string());
 
 // What we saw last time per ticket. The tracker compares against it, even across restarts.
+// Kept in `tickets/`; `views/` held an older ticket shape and goes after the first write.
 export function viewsStore(root: string) {
-  const file = (project: string) => path.join(root, 'views', `${projectKey(project)}.json`);
+  const file = (project: string) => path.join(root, 'tickets', `${projectKey(project)}.json`);
+  const oldFile = (project: string) => path.join(root, 'views', `${projectKey(project)}.json`);
   return {
-    read: (project: string): Record<string, TicketView> => readJson(file(project), ViewsSchema, {}),
-    write: (project: string, views: Record<string, TicketView>) => writeJson(file(project), views),
+    read: (project: string): Record<string, Ticket> => readJson(file(project), ViewsSchema, {}),
+    write: (project: string, views: Record<string, Ticket>) => {
+      writeJson(file(project), views);
+      rmSync(oldFile(project), { force: true });
+    },
+    // Only the old file is there: Elaia was just updated, and these tickets are not news.
+    upgrading: (project: string) => existsSync(oldFile(project)) && !existsSync(file(project)),
   };
 }
 

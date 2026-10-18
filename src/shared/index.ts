@@ -1,5 +1,5 @@
 export * from './thread';
-export * from './glafka';
+export * from './ticket';
 export * from './messages';
 export * from './limits';
 export * from './live';

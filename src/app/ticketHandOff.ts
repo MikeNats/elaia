@@ -1,4 +1,4 @@
-import { PROJECT_THREAD, type TicketView } from '@/shared';
+import { isEnded, PROJECT_THREAD, type Ticket } from '@/shared';
 import type { TicketBrief } from '@/workflow';
 import { chatTurn } from './chat';
 import { trustedEpics } from './epicTrust';
@@ -29,7 +29,7 @@ export interface TurnStart {
 
 // Made during this turn. An older ticket (from a terminal, or from before the project was
 // added) stays where it is. A ticket with no created time counts as old.
-const madeSince = (t: TicketView, since: string) =>
+const madeSince = (t: Ticket, since: string) =>
   t.created != null && Date.parse(t.created) >= Date.parse(since);
 
 // After a main-chat turn: a ticket made during it (no spec, not in an epic, nothing said in its
@@ -38,7 +38,7 @@ export function handOffNewTickets(app: AppState, project: string, turn: TurnStar
   const main = { project, thread: PROJECT_THREAD };
   for (const t of app.projects.get(project)?.tickets ?? []) {
     if (!madeSince(t, turn.since)) continue;
-    if (t.closed || t.planned || t.specPath || inEpic(app, project, t.id)) continue;
+    if (isEnded(t) || t.started || t.specPath || inEpic(app, project, t.id)) continue;
     const ref = { project, thread: t.id };
     if (app.deps.store.threads.read(ref).some((e) => e.kind === 'you')) continue;
     const title = t.title ?? t.id;

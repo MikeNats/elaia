@@ -29,7 +29,7 @@ function otherTickets(app: AppState, ref: ThreadRef): string[] {
 // A ticket still being planned in its own chat: the Start button makes its worktree and coder.
 function stillPlanning(app: AppState, ref: ThreadRef): string[] {
   const ticket = app.projects.get(ref.project)?.tickets.find((t) => t.id === ref.thread);
-  return ticket && !ticket.planned ? workflowOf(app, ref.project).plannerDenied : [];
+  return ticket && !ticket.started ? workflowOf(app, ref.project).plannerDenied : [];
 }
 
 // What a chat may never do, as Claude deny rules. `push` is set only for the Push button's turn.

@@ -1,4 +1,4 @@
-import type { Runnable, TicketView, TokenRow } from '@/shared';
+import type { Runnable, Ticket, TokenRow } from '@/shared';
 
 export interface SetupItem {
   key: string;
@@ -110,8 +110,8 @@ export interface Workflow {
   setupFiles(project: string): string[];
   setupPrompt(missing: string[]): string;
   // Tickets.
-  tickets(project: string): Promise<TicketView[]>;
-  ticket(project: string, id: string): Promise<TicketView | null>;
+  tickets(project: string): Promise<Ticket[]>;
+  ticket(project: string, id: string): Promise<Ticket | null>;
   tokens(project: string): Promise<TokenRow[]>;
   create(project: string, idea: string): Promise<string>;
   advance(project: string, id: string): Promise<NextStep[]>;

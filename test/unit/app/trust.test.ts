@@ -15,7 +15,7 @@ import { PROJECT_THREAD, type ThreadRef } from '@/shared';
 import { NOT_TRUSTED_GLAFKA } from '@/workflow';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
-import { makeTicket } from '../../support/ticket';
+import { makeGlafkaTicket } from '../../support/ticket';
 
 const TICKET = '2026-10-13-add-csv-export';
 let project: string;
@@ -62,7 +62,7 @@ beforeEach(() => {
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-trust-project-')));
   mkdirSync(path.join(project, '.glafka'));
   fake = fakeGlafkaDir();
-  fake.answer('poreia', { contract: 1, tickets: [makeTicket()] });
+  fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket()] });
   fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
   claude = fakeClaude('turn');
   settings = {
@@ -273,7 +273,7 @@ describe('glafka on a repo you have not trusted', { timeout: 15_000 }, () => {
 
   it('still lists tickets, but Start, Close and vima run no glafka and say why', async () => {
     write('.glafka.json', { agents: { coder: 'claude -p' } });
-    fake.answer('poreia', { contract: 1, tickets: [makeTicket({ planned: false })] });
+    fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket({ planned: false })] });
     fake.answer('vima', { contract: 1, results: [] });
     fake.answer('lysis', {});
     fake.answer('plan', {});
@@ -292,7 +292,7 @@ describe('glafka on a repo you have not trusted', { timeout: 15_000 }, () => {
 
   it('after Not now, Start, Close and vima say why and show the card again', async () => {
     write('.glafka.json', { agents: { coder: 'claude -p' } });
-    fake.answer('poreia', { contract: 1, tickets: [makeTicket({ planned: false })] });
+    fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket({ planned: false })] });
     const a = app();
     await a.addProject(project);
     const ref = { project, thread: TICKET };

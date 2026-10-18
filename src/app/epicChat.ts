@@ -9,7 +9,7 @@ export function epicChatContext(app: AppState, project: string, slug: string): s
   const open = app.projects.get(project)?.tickets ?? [];
   const lines = epic.tickets.map((t) => {
     const live = open.find((o) => o.id === t.ticketId);
-    const where = live ? `${live.position}, ${live.summary.text}` : t.state;
+    const where = live ? `${live.stage}, ${live.summary}` : t.state;
     return `- ${t.key} — ${t.title} — ${t.ticketId ?? 'not started'} — ${where}`;
   });
   return [

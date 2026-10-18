@@ -1,5 +1,5 @@
 import { diffTicket } from '@/track';
-import type { TicketView } from '@/shared';
+import type { Ticket } from '@/shared';
 import { closeTicket } from './close';
 import { epicViews, offerCuts } from './epicCard';
 import { runEpics } from './epicRunner';
@@ -44,7 +44,7 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
     postSnapshot(app);
     return;
   }
-  let tickets: TicketView[];
+  let tickets: Ticket[];
   try {
     tickets = await workflow.tickets(projectPath);
   } catch (err) {
@@ -78,10 +78,16 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
 async function track(
   app: AppState,
   projectPath: string,
-  tickets: TicketView[],
+  tickets: Ticket[],
 ): Promise<{ id: string; roles: string[] }[]> {
   const { store, now } = app.deps;
   const old = store.views.read(projectPath);
+  // Just updated: the last look was kept in an older shape. Copy what is there quietly.
+  if (store.views.upgrading(projectPath)) {
+    for (const t of tickets) copyRuns(app, projectPath, t.id, false);
+    store.views.write(projectPath, Object.fromEntries(tickets.map((t) => [t.id, t])));
+    return [];
+  }
   const ended: { id: string; roles: string[] }[] = [];
   for (const ticket of tickets) {
     const ref = { project: projectPath, thread: ticket.id };

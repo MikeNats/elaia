@@ -44,7 +44,7 @@ export async function startTicket(
   const title = ticket?.title ?? id;
   try {
     if (pressed) record(app, from, [chatEntry(app, 'you', `Start the coder: ${title}`)]);
-    if (ticket?.planned) return note(app, from, 'progress', `"${title}" has already started.`);
+    if (ticket?.started) return note(app, from, 'progress', `"${title}" has already started.`);
     const blocked = workflow.cannotRunAlone(project);
     if (blocked) return note(app, from, 'error', blocked);
     note(app, from, 'progress', `Making the worktree for "${title}". This can take a minute.`);
