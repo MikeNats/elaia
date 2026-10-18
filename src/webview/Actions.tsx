@@ -29,7 +29,7 @@ function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
         type: 'terminal',
         project: ref.project,
         ticket: ref.thread,
-        step: Number(action.value),
+        command: action.value,
       });
     case 'setup-step': {
       const [step = '', choice = ''] = action.value.split(':');

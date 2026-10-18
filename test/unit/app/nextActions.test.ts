@@ -35,7 +35,7 @@ describe('the next step a ticket chat shows at its bottom', () => {
     expect(nextFor(t, false)).toEqual({
       text: 'Waits for you: QA could not check AC-4',
       actions: [
-        { kind: 'terminal', label: 'Skip AC-4 (QA could not check it)', value: '0' },
+        { kind: 'terminal', label: 'Skip AC-4 (QA could not check it)', value: 'x', thread: ID },
         { kind: 'advance', label: 'Next step', value: ID },
       ],
     });

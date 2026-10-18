@@ -14,10 +14,12 @@ export function nextFor(t: Ticket, planWritten: boolean): TicketNext | null {
   if (isEnded(t)) return null;
   if (t.working) return { text: `Working: ${t.summary}. Progress shows here.`, actions: [] };
   if (t.waitsForYou) {
-    const steps = t.personSteps.map((s, i): EntryAction => ({
+    // By ticket and command, not place: the steps may change before you press it.
+    const steps = t.personSteps.map((s): EntryAction => ({
       kind: 'terminal',
       label: s.label,
-      value: String(i),
+      value: s.command,
+      thread: t.id,
     }));
     return {
       text: `Waits for you: ${t.waitsForYou}`,

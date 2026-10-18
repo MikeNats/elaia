@@ -19,7 +19,12 @@ describe('the next-step bar in a ticket chat', () => {
         next={{
           text: 'Waits for you: QA could not check AC-4',
           actions: [
-            { kind: 'terminal', label: 'Skip AC-4 (QA could not check it)', value: '0' },
+            {
+              kind: 'terminal',
+              label: 'Skip AC-4 (QA could not check it)',
+              value: 'tool skip AC-4',
+              thread: ref.thread,
+            },
             { kind: 'advance', label: 'Next step', value: ref.thread },
           ],
         }}
@@ -34,7 +39,7 @@ describe('the next-step bar in a ticket chat', () => {
       type: 'terminal',
       project: ref.project,
       ticket: ref.thread,
-      step: 0,
+      command: 'tool skip AC-4',
     });
     fireEvent.click(screen.getByText('Next step'));
     expect(post).toHaveBeenCalledWith({
