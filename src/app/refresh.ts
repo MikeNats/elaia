@@ -7,6 +7,7 @@ import { offerPlans } from './planCard';
 import { nextOfAll } from './nextActions';
 import { offerTrust } from './trustCard';
 import { track } from './track';
+import { offerPickIfMissing } from './pickTool';
 import { trustedNow } from './repoTrust';
 import { chooseTool } from './tools';
 import type { AppState } from './types';
@@ -48,8 +49,11 @@ function noTickets(app: AppState, projectPath: string, error: string | null): vo
 async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   const state = app.projects.get(projectPath);
   if (!state) return;
-  // Waiting for your pick of a workflow tool: nothing to read or offer yet.
-  if (app.deps.store.projects.get(projectPath)?.ask) return noTickets(app, projectPath, null);
+  // Waiting for your pick of a workflow tool: nothing to read yet, only its card to show.
+  if (app.deps.store.projects.get(projectPath)?.ask) {
+    if (app.deps.isLeader()) await offerPickIfMissing(app, projectPath);
+    return noTickets(app, projectPath, null);
+  }
   // A repo that can run things you have not trusted: its card in the main chat. It comes before
   // the not-installed return: a repo with no workflow tool can still ship Claude hooks.
   await chooseTool(app, projectPath);

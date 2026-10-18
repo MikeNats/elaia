@@ -98,3 +98,20 @@ describe('picking the workflow tool when you add a project', { timeout: 20_000 }
     expect(tickets(a)?.id).toBe('2026-10-13-add-csv-export');
   });
 });
+
+describe('a project waiting for its pick', { timeout: 20_000 }, () => {
+  it('gets the card back when Clear hid it, after a restart', async () => {
+    const a = app();
+    await a.addProject(project);
+    a.clearChat(main());
+    const b = app();
+    b.load();
+    b.openThread(main());
+    await b.refresh(project);
+    const thread = b.store.threads.read(main());
+    const sinceClear = thread.slice(thread.findLastIndex((e) => e.kind === 'cleared') + 1);
+    const card = sinceClear.find((e) => e.actions?.some((x) => x.kind === 'use-tool'));
+    expect(card?.text).toContain('Which workflow tool');
+    expect(cards(b).length).toBe(2);
+  });
+});

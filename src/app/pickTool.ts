@@ -6,6 +6,7 @@ import { offerSetup } from './setup';
 import { projectRef } from './setupCards';
 import { saveTool, toolsFound, usableTools } from './tools';
 import { offerTrust } from './trustCard';
+import { inTurn } from './serial';
 import type { AppState } from './types';
 
 const use = (id: string, label: string): EntryAction => ({ kind: 'use-tool', label, value: id });
@@ -31,6 +32,17 @@ export async function offerPick(app: AppState, project: string, all = false): Pr
   const notes = broken.map((t) => `- ${t.problem}`);
   const text = notes.length > 0 ? `${card.text}\n\n${notes.join('\n')}` : card.text;
   record(app, projectRef(project), [{ ...chatEntry(app, 'approval', text), ...card, text }]);
+}
+
+// Still waiting for your pick and no card on screen (Clear hid it, say): show it again.
+export function offerPickIfMissing(app: AppState, project: string): Promise<void> {
+  return inTurn(app, `pick:${project}`, async () => {
+    if (!app.deps.store.projects.get(project)?.ask) return;
+    const thread = app.deps.store.threads.read(projectRef(project));
+    const shown = thread.slice(thread.findLastIndex((e) => e.kind === 'cleared') + 1);
+    if (shown.some((e) => e.actions?.some((a) => a.kind === 'use-tool'))) return;
+    await offerPick(app, project);
+  });
 }
 
 // Your pick: saved for this project, then Trust and Set up go on as for any project.
