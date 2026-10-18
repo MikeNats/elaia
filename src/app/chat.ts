@@ -78,8 +78,10 @@ async function runTurnNow(
   await runNext(app, ref);
 }
 
-// The next waiting turn, if any. Its line is already in the thread.
+// The next waiting turn, if any. Its line is already in the thread. A Stop pressed during the
+// turn that ended was for that turn only.
 async function runNext(app: AppState, ref: ThreadRef): Promise<void> {
+  app.stopPressed.delete(threadKey(ref));
   const next = takeQueued(app, ref);
   if (next)
     await runTurn(app, ref, next.text, { prompt: next.prompt, push: next.push, queued: true });

@@ -1,6 +1,7 @@
 import type { ThreadRef } from '@/shared';
 import { note, workflowOf } from './record';
 import { trustedNow } from './repoTrust';
+import { stoppedNow } from './stopChat';
 import { holdForTrust, NOT_TRUSTED_TURN, offerTrust } from './trustCard';
 import type { TurnOptions } from './turnOnce';
 import type { AppState } from './types';
@@ -12,7 +13,7 @@ export function toolWaits(problem: string): string {
   return `${said}${end} No chat in this project starts an agent until the tool works.`;
 }
 
-// What stands between a turn and its agent: the tool's problem, your Trust.
+// What stands between a turn and its agent: your Stop, the tool's problem, your Trust.
 // True when the agent may start now.
 export async function agentMayStart(
   app: AppState,
@@ -20,12 +21,15 @@ export async function agentMayStart(
   text: string,
   opts: TurnOptions,
 ): Promise<boolean> {
+  if (stoppedNow(app, ref)) return false;
   const problem = workflowOf(app, ref.project).problem;
   if (problem) {
     note(app, ref, 'error', toolWaits(problem));
     return false;
   }
-  if (await trustedNow(app, ref.project)) return true;
+  const trusted = await trustedNow(app, ref.project);
+  if (stoppedNow(app, ref)) return false;
+  if (trusted) return true;
   // The queue still moves on. This turn waits for your Trust.
   holdForTrust(app, ref, text, opts);
   note(app, ref, 'error', NOT_TRUSTED_TURN);

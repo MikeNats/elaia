@@ -3,6 +3,7 @@
 // <FAKE_PLUGIN_DIR>/<tool>.json (or fails with <tool>.error) and logs every call.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { setTimeout } from 'node:timers';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -36,6 +37,10 @@ const input = { project: z.string(), args: z.record(z.string(), z.unknown()).opt
 for (const tool of offers) {
   server.registerTool(tool, { inputSchema: input }, async ({ project, args }) => {
     appendFileSync(file('calls.log'), `${JSON.stringify({ tool, project, args: args ?? {} })}\n`);
+    // A slow tool: <tool>.delay holds how many ms it waits before it answers.
+    if (existsSync(file(`${tool}.delay`))) {
+      await new Promise((r) => setTimeout(r, Number(readFileSync(file(`${tool}.delay`), 'utf8'))));
+    }
     if (existsSync(file(`${tool}.error`))) {
       return { isError: true, content: [{ type: 'text', text: readFileSync(file(`${tool}.error`), 'utf8') }] };
     }

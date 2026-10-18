@@ -4,6 +4,7 @@ import { turnAgent } from './permissions';
 import { noteAgent } from './liveAgents';
 import { promptAndAgent } from './promptFor';
 import { postSnapshot, showKept } from './record';
+import { stoppedNow } from './stopChat';
 import type { AppState } from './types';
 
 // What a turn asks of the agent, beyond what you typed.
@@ -30,6 +31,8 @@ export async function turnOnce(
   // An epic you typed in the main chat: the turn may only write the epic file.
   const typed = opts.prompt === null ? text : '';
   const chosen = await turnAgent(app, ref, typed, opts.push);
+  // Stop pressed while the agent was made ready: it never starts.
+  if (stoppedNow(app, ref)) return { resumeFailed: false, context: null, folder };
   const { prompt, agent } = promptAndAgent(app, ref, folder, chosen, opts.prompt ?? text);
   const turn = app.turns.run(
     {

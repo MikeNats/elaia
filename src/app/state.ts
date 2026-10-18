@@ -22,6 +22,7 @@ export function newState(deps: AppDeps): AppState {
     liveTokens: new Map(),
     queued: new Map(),
     startingTurns: new Set(),
+    stopPressed: new Set(),
     heldForTrust: new Map(),
     trustDeclined: new Set(),
     disposed: false,

@@ -78,6 +78,9 @@ export interface AppState {
   // Chats whose turn has begun but whose agent may not run yet (it waits for trust and the
   // plugin), by thread key. They count as busy, so a second message waits its turn.
   startingTurns: Set<string>;
+  // Starting turns whose Stop you pressed, by thread key: their agent never starts, and they
+  // no longer show busy.
+  stopPressed: Set<string>;
   // Turns that waited for your Trust, by project. They run once you press it; a reload drops them.
   heldForTrust: Map<string, QueuedTurn[]>;
   // Projects whose trust card you answered Not now: refresh does not show it again.
