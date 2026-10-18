@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { glafkaTrust } from '@/glafka';
+import { glafkaTrust } from '../../../plugins/glafka';
 
 const ISO = 'docs/glafka/architecture/isolation.json';
 

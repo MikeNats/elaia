@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '@/app';
-import { glafkaClient, runGlafka } from '@/glafka';
+import { glafkaClient, runGlafka } from '../../../../plugins/glafka';
 import { createStore } from '@/store';
-import { FAKE_CLAUDE } from '../support/fakeClaude';
-import { glafkaPlugin } from '../support/plugins';
+import { FAKE_CLAUDE } from '../../../support/fakeClaude';
+import { glafkaPlugin } from '../../../support/plugins';
 
 // Runs the real glafka on PATH (or GLAFKA_BIN). It must be a version with --json.
 const BIN = process.env.GLAFKA_BIN ?? 'glafka';

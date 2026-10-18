@@ -5,7 +5,8 @@ import prettier from 'eslint-config-prettier';
 // Module boundaries: a folder's index.ts is its only public surface.
 const AREAS = [
   'shared',
-  'glafka',
+  'contract',
+  'plugins',
   'agents',
   'chat',
   'filter',
@@ -29,6 +30,18 @@ const boundaries = AREAS.map((name) => ({
 const NO_VSCODE = {
   name: 'vscode',
   message: 'only src/host/ may import vscode — pass what you need in as an argument',
+};
+
+// A workflow tool plugin is its own program: the core never imports one.
+const NO_PLUGIN = {
+  group: ['../../plugins/**', '../../../plugins/**', '../../../../plugins/**'],
+  message: 'the core never imports a plugin: plugins run as their own program',
+};
+
+// A plugin sees only the contract and the shared shapes, never Elaia's insides.
+const CONTRACT_ONLY = {
+  group: ['@/*', '!@/contract', '!@/shared'],
+  message: 'a plugin may import only @/contract and @/shared',
 };
 
 // The webview and shared types run in a browser too, so no Node built-ins.
@@ -58,13 +71,23 @@ export default [
       // Mandatory, not advisory. Over the limit? Split into a folder with an index.
       'max-lines': ['error', { max: 100, skipBlankLines: true, skipComments: true }],
       'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
-      'no-restricted-imports': ['error', { paths: [NO_VSCODE], patterns: boundaries }],
+      'no-restricted-imports': [
+        'error',
+        { paths: [NO_VSCODE], patterns: [...boundaries, NO_PLUGIN] },
+      ],
+    },
+  },
+
+  {
+    files: ['plugins/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: [NO_VSCODE], patterns: [CONTRACT_ONLY] }],
     },
   },
 
   {
     files: ['src/host/**/*.ts'],
-    rules: { 'no-restricted-imports': ['error', { patterns: boundaries }] },
+    rules: { 'no-restricted-imports': ['error', { patterns: [...boundaries, NO_PLUGIN] }] },
   },
 
   {
@@ -72,7 +95,7 @@ export default [
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: [NO_VSCODE], patterns: [...boundaries, NO_NODE] },
+        { paths: [NO_VSCODE], patterns: [...boundaries, NO_PLUGIN, NO_NODE] },
       ],
     },
   },

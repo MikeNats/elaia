@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { pluginWorkflow } from '@/plugins';
 import { guarded, NOT_TRUSTED_TOOL, NotTrustedError, type Workflow } from '@/workflow';
-import { GLAFKA_INFO } from '../../../src/glafka/info';
+import { GLAFKA_INFO } from '../../../plugins/glafka/info';
 
 const OK = { code: 0, stdout: '', stderr: '' };
 // A plugin that is not there: a call that got through would fail with "was not found".

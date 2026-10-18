@@ -2,7 +2,13 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { glafkaClient, endedRuns, lastResult, agentCommandFor, isTicketChange } from '@/glafka';
+import {
+  glafkaClient,
+  endedRuns,
+  lastResult,
+  agentCommandFor,
+  isTicketChange,
+} from '../../../plugins/glafka';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { makeGlafkaTicket } from '../../support/ticket';
 

@@ -12,7 +12,8 @@ export default defineConfig({
         test: {
           name: 'unit',
           globalSetup: ['test/support/buildPlugins.ts'],
-          include: ['test/unit/**/*.test.ts'],
+          include: ['test/unit/**/*.test.ts', 'test/plugins/**/*.test.ts'],
+          exclude: ['test/plugins/**/real/**'],
           environment: 'node',
           // The unit suite stays fast: no test waits on a real agent.
           testTimeout: 5_000,
@@ -32,7 +33,7 @@ export default defineConfig({
         test: {
           name: 'glafka',
           globalSetup: ['test/support/buildPlugins.ts'],
-          include: ['test/glafka/**/*.test.ts'],
+          include: ['test/plugins/glafka/real/**/*.test.ts'],
           environment: 'node',
           // Runs the real glafka CLI on a temp git repo.
           testTimeout: 60_000,

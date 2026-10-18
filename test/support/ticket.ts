@@ -1,5 +1,5 @@
 import type { Ticket } from '@/shared';
-import type { GlafkaTicket } from '../../src/glafka/schemas';
+import type { GlafkaTicket } from '../../plugins/glafka/schemas';
 
 // A full, valid generic ticket. Override what a test cares about.
 export function makeTicket(overrides: Partial<Ticket> = {}): Ticket {

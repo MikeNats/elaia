@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { endedRuns } from '@/glafka';
+import { endedRuns } from '../../../plugins/glafka';
 
 const runsOf = (project: string) => path.join(project, '.glafka', 'tickets', 'T', 'runs');
 

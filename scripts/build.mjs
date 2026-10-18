@@ -1,6 +1,6 @@
 // Two bundles: the extension host (Node, CommonJS) and the webview (browser).
 import { build } from 'esbuild';
-import { writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { bundledPackages, noticesText } from './notices.mjs';
 
 // The @/ alias comes from tsconfig paths, which esbuild reads itself.
@@ -27,10 +27,19 @@ const cli = await build({
   target: 'node18',
 });
 
+// plugins/<id>/main.ts → dist/plugins/<id>.cjs.
+function pluginEntries() {
+  return Object.fromEntries(
+    readdirSync('plugins')
+      .filter((id) => existsSync(`plugins/${id}/main.ts`))
+      .map((id) => [id, `plugins/${id}/main.ts`]),
+  );
+}
+
 // Workflow tool plugins that ship with Elaia: each is its own program, run as a command.
 const plugins = await build({
   ...common,
-  entryPoints: { glafka: 'src/glafka/main.ts' },
+  entryPoints: pluginEntries(),
   outdir: 'dist/plugins',
   platform: 'node',
   format: 'cjs',

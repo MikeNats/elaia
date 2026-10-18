@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toTicket } from '../../../src/glafka/toTicket';
+import { toTicket } from '../../../plugins/glafka/toTicket';
 import { makeGlafkaTicket } from '../../support/ticket';
 
 const ID = '2026-10-13-add-csv-export';

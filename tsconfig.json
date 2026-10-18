@@ -21,6 +21,13 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx", "*.config.ts"],
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "plugins/**/*.ts",
+    "test/**/*.ts",
+    "test/**/*.tsx",
+    "*.config.ts"
+  ],
   "exclude": ["node_modules", "dist", ".worktrees", ".glafka", ".vscode-test"]
 }

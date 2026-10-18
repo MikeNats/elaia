@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runOf, toNextEvent } from '../../../src/glafka/next';
+import { runOf, toNextEvent } from '../../../plugins/glafka/next';
 
 describe('toNextEvent: glafka vima results in plain events', () => {
   it('maps what vima started', () => {

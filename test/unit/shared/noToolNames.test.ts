@@ -8,8 +8,6 @@ const WORDS =
 // The same step words inside a name, like startGenesis.
 const IN_NAMES = /[a-z](Genesis|Vima|Epistle|Lysis|Ergon|Poreia|Krisis|Aporia|Heureka|Odysse)/;
 const SRC = path.resolve(__dirname, '../../../src');
-// The glafka plugin still lives here until it moves to plugins/glafka/.
-const PLUGIN = [/^glafka\//];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -22,7 +20,6 @@ describe('the core names no workflow tool', () => {
   it('has no tool name or tool step word in src/', () => {
     const hits = files(SRC)
       .map((file) => path.relative(SRC, file))
-      .filter((rel) => !PLUGIN.some((p) => p.test(rel)))
       .flatMap((rel) =>
         readFileSync(path.join(SRC, rel), 'utf8')
           .split('\n')
