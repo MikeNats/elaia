@@ -1,5 +1,13 @@
 import type { Stage, Ticket } from '@/shared';
 import type { GlafkaTicket } from './schemas';
+import { activeCriteria, NO_QA_AGENT, personSteps, waitsOf } from './waits';
+
+// What the ticket alone does not say: the glafka command, and whether a QA agent is set.
+export interface TicketContext {
+  bin: string;
+  hasVerifier: boolean;
+}
+const DEFAULT_CONTEXT: TicketContext = { bin: 'glafka', hasVerifier: true };
 
 const ACTIVE = new Set(['running', 'stalled', 'timed-out']);
 const BUILDER: Record<string, Ticket['builder']> = {
@@ -10,12 +18,6 @@ const BUILDER: Record<string, Ticket['builder']> = {
   failed: 'failed',
   crashed: 'failed',
 };
-
-// The criteria still to check: a person may skip some.
-function activeCriteria(g: GlafkaTicket) {
-  const skipped = new Set((g.criteriaSkips ?? []).map((s) => s.id));
-  return g.criteria.filter((c) => !skipped.has(c.id));
-}
 
 function reviewOf(g: GlafkaTicket): Ticket['review'] {
   const findings = g.review.findings.flatMap((f) =>
@@ -39,6 +41,19 @@ function qaOf(g: GlafkaTicket): Ticket['qa'] {
   return { state: g.qa.outcome === 'passed' ? 'passed' : 'failed', results };
 }
 
+// QA passed on this code: its round opened after the last coder run. glafka keeps an old pass
+// until a new round opens, and refuses to push on it.
+function qaPassedNow(g: GlafkaTicket, qa: Ticket['qa']): boolean {
+  if (qa.state !== 'passed') return false;
+  const opened = g.qa?.openedAt;
+  const lastCoder = g.stages
+    .filter((s) => s.stage === 'ergon')
+    .map((s) => s.at)
+    .sort()
+    .at(-1);
+  return !opened || !lastCoder || opened >= lastCoder;
+}
+
 // glafka says "ready for you" once the review is clean, before QA. Ready here waits for QA.
 function stageOf(g: GlafkaTicket, review: Ticket['review'], qa: Ticket['qa']): Stage {
   if (g.cancelled) return 'cancelled';
@@ -47,56 +62,41 @@ function stageOf(g: GlafkaTicket, review: Ticket['review'], qa: Ticket['qa']): S
   if (ACTIVE.has(g.coder.state)) return 'building';
   if (review.state === 'running') return 'reviewing';
   if (qa.state === 'running') return 'testing';
-  const qaDone = activeCriteria(g).length === 0 || qa.state === 'passed';
+  const qaDone = activeCriteria(g).length === 0 || qaPassedNow(g, qa);
   if (g.summary.text.includes('ready for you')) return qaDone ? 'ready' : 'testing';
   if (review.state === 'clean' && !qaDone) return 'testing';
   if (g.planned) return g.steps.length > 0 ? 'building' : 'planned';
   return g.specPath ? 'planning' : 'new';
 }
 
-// glafka's own line, "<id>  ⚠ needs you  — <reason>": the reason, when it waits for you.
-function waitsOf(g: GlafkaTicket): string | null {
-  const { rank, text } = g.summary;
-  if (rank !== 0 || !text.includes('needs you')) return null;
-  return text.split('—').slice(1).join('—').trim() || text;
-}
-
-const SKIP_REASON = 'could not be checked here';
-
-// What glafka lets only a person do, at a terminal: skip a check QA could not do, or check by hand.
-function personSteps(g: GlafkaTicket, waits: string | null): Ticket['personSteps'] {
-  if (!waits) return [];
-  if (/verify manually/.test(waits))
-    return [{ label: 'Check it by hand', command: `glafka ergon ${g.id} --review` }];
-  const latest = new Map((g.qa?.results ?? []).map((r) => [r.id, r.result]));
-  const active = new Set(activeCriteria(g).map((c) => c.id));
-  const cannot = [...latest]
-    .filter(([id, r]) => r === 'cannot' && active.has(id))
-    .map(([id]) => id);
-  if (cannot.length === 0) return [];
-  const skip = (id: string) => `glafka epalitheusis ${g.id} --skip ${id} --reason "${SKIP_REASON}"`;
-  const label =
-    cannot.length === 1
-      ? `Skip ${cannot[0]} (QA could not check it)`
-      : `Skip the ${cannot.length} checks QA could not do`;
-  return [{ label, command: cannot.map(skip).join(' && ') }];
-}
-
 const withoutId = (g: GlafkaTicket) =>
   (g.summary.text.startsWith(g.id) ? g.summary.text.slice(g.id.length) : g.summary.text).trim();
 
+// The line for tooltips and the bar. While QA is still to come, glafka's own line says
+// "ready for you", which is not true yet.
+function summaryOf(g: GlafkaTicket, stage: Stage, qa: Ticket['qa']): string {
+  if (stage !== 'testing' || !g.summary.text.includes('ready for you')) return withoutId(g);
+  return qa.state === 'running'
+    ? 'QA is checking the acceptance criteria'
+    : 'review clean — QA has not checked it yet';
+}
+
 // One glafka ticket in Elaia's own shape.
-export function toTicket(g: GlafkaTicket): Ticket {
+export function toTicket(g: GlafkaTicket, ctx: TicketContext = DEFAULT_CONTEXT): Ticket {
   const review = reviewOf(g);
   const qa = qaOf(g);
-  const waits = waitsOf(g);
+  const stage = stageOf(g, review, qa);
+  // glafka ranks a QA run as nothing running; it is running.
+  const working = g.summary.rank === 1 || qa.state === 'running';
+  const noAgent = stage === 'testing' && !working && !ctx.hasVerifier;
+  const waits = waitsOf(g) ?? (noAgent ? NO_QA_AGENT : null);
   return {
     id: g.id,
     title: g.title,
     created: g.created ?? null,
-    stage: stageOf(g, review, qa),
-    summary: withoutId(g),
-    working: g.summary.rank === 1,
+    stage,
+    summary: summaryOf(g, stage, qa),
+    working,
     waitsForYou: waits,
     builder: BUILDER[g.coder.state] ?? 'idle',
     commits: g.steps,
@@ -105,7 +105,7 @@ export function toTicket(g: GlafkaTicket): Ticket {
     review,
     criteria: g.criteria,
     qa,
-    personSteps: personSteps(g, waits),
+    personSteps: personSteps(g, waits, ctx.bin),
     started: g.planned,
     specPath: g.specPath,
     planPath: g.planPath,

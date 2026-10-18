@@ -5,6 +5,7 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '@/app';
 import { glafkaClient, runGlafka } from '../../../../plugins/glafka';
+import { toTicket } from '../../../../plugins/glafka/toTicket';
 import { createStore } from '@/store';
 import { FAKE_CLAUDE } from '../../../support/fakeClaude';
 import { glafkaPlugin } from '../../../support/plugins';
@@ -31,7 +32,9 @@ describe('Elaia against the real glafka', () => {
     const id = await glafka.create(repo, 'add csv export');
     expect(id).toMatch(/add-csv-export$/);
     const tickets = await glafka.tickets(repo);
-    expect(tickets.map((t) => [t.id, t.stage, t.summary])).toEqual([[id, 'new', 'brainstorming']]);
+    expect(tickets.map((t) => [t.id, toTicket(t).stage, toTicket(t).summary])).toEqual([
+      [id, 'new', 'brainstorming'],
+    ]);
     expect((await glafka.ticket(repo, id))?.id).toBe(id);
     expect(await glafka.tokens(repo)).toEqual([]);
   });

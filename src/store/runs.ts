@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { ThreadRef } from '@/shared';
 import { appendLines } from './files';
@@ -13,6 +13,14 @@ export function runsStore(root: string) {
     // Every line a chat turn printed, unfiltered.
     appendChat(ref: ThreadRef, lines: string[]): void {
       appendLines(path.join(dir(ref), 'chat.log'), lines);
+    },
+    // The keys of the runs copied for this chat so far.
+    keys(ref: ThreadRef): string[] {
+      const folder = dir(ref);
+      if (!existsSync(folder)) return [];
+      return readdirSync(folder)
+        .filter((f) => f.endsWith('.log') && f !== 'chat.log')
+        .map((f) => f.slice(0, -'.log'.length));
     },
     // Copies a finished run once, by its key. Returns false when it was already copied.
     copy(ref: ThreadRef, key: string, source: string): boolean {

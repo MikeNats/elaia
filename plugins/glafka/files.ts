@@ -1,4 +1,13 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  fstatSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  readSync,
+  statSync,
+} from 'node:fs';
 import path from 'node:path';
 
 // glafka's own files that Elaia reads. Kept in one place, so a layout change is one fix.
@@ -51,9 +60,22 @@ function endedRun(dir: string, role: string): EndedRun[] {
 
 const TAIL_BYTES = 256 * 1024;
 
+// The end of a log, without reading all of it (a coder's log can be many megabytes).
+function tailOf(logPath: string): string {
+  const fd = openSync(logPath, 'r');
+  try {
+    const size = fstatSync(fd).size;
+    const buffer = Buffer.alloc(Math.min(TAIL_BYTES, size));
+    readSync(fd, buffer, 0, buffer.length, size - buffer.length);
+    return buffer.toString('utf8');
+  } finally {
+    closeSync(fd);
+  }
+}
+
 // The agent's own closing words, from the last result line of a stream-json log.
 export function lastResult(logPath: string): string | null {
-  const text = readFileSync(logPath, 'utf8').slice(-TAIL_BYTES);
+  const text = tailOf(logPath);
   const lines = text.split('\n').reverse();
   for (const line of lines) {
     if (!line.includes('"type":"result"')) continue;

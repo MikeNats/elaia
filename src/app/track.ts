@@ -17,11 +17,10 @@ export async function track(
   const old = store.views.read(projectPath);
   const refOf = (id: string) => ({ project: projectPath, thread: id });
   // One ask for every ticket's ended runs. Not now (a close running, say): the next look again.
+  const ids = tickets.map((t) => t.id);
+  const copied = ids.flatMap((id) => store.runs.keys(refOf(id)));
   const runs = await workflowOf(app, projectPath)
-    .finishedRuns(
-      projectPath,
-      tickets.map((t) => t.id),
-    )
+    .finishedRuns(projectPath, ids, copied)
     .catch(() => ({}) as Record<string, FinishedRun[]>);
   // Just updated: the last look was kept in an older shape. Copy what is there quietly.
   if (store.views.upgrading(projectPath)) {

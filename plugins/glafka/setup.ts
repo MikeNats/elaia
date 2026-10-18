@@ -36,6 +36,12 @@ function branchExists(project: string, branch: string): boolean {
   }
 }
 
+// A QA agent glafka can start for the acceptance criteria (the same lookup glafka makes).
+export function hasVerifier(project: string): boolean {
+  const agents = readConfig(project).agents;
+  return Boolean(agents?.verifier ?? agents?.default ?? process.env.GLAFKA_AGENT_CMD);
+}
+
 // A coder that runs with nobody watching: what `plan --background` needs to start one.
 export function hasCoder(project: string): boolean {
   const agents = readConfig(project).agents;

@@ -56,7 +56,7 @@ export function pluginWorkflow(plugin: PluginCommand, info: PluginInfo): Workflo
     startCoder: (p, id) => call(p, 'start-build', { id }),
     close: (p, id) => call(p, 'close', { id }),
     cancel: (p, id) => call(p, 'cancel', { id }),
-    finishedRuns: (p, ids) => call(p, 'runs', { ids }),
+    finishedRuns: (p, ids, copied) => call(p, 'runs', { ids, copied }),
     cannotRunAlone: (p) => call(p, 'cannot-run-alone'),
     chatRules: info.chatRules,
     newTicketRules: info.newTicketRules,

@@ -9,9 +9,17 @@ import { GLAFKA_INFO } from './info';
 import { runOf } from './next';
 import { runGlafka } from './run';
 import { glafkaTrust } from './runnables';
-import { hasCoder, SETUP_KEYS, setupPrompt, setupStatus, type SetupKey } from './setup';
+import {
+  hasCoder,
+  hasVerifier,
+  SETUP_KEYS,
+  setupPrompt,
+  setupStatus,
+  type SetupKey,
+} from './setup';
 import { glafkaSetupSteps } from './setupSteps';
 import { glafkaTicketGenesisPrompt, glafkaTicketRules, planFileOf } from './text';
+import { toTicket } from './toTicket';
 
 type Args = Record<string, unknown>;
 type Handler = (project: string, args: Args) => unknown;
@@ -42,19 +50,30 @@ export function handlers(bin: string): Record<CallName, Handler> {
   return {
     describe: () => GLAFKA_INFO,
     detect: (p) => ({ installed: existsSync(glafkaDir(p)) }),
-    tickets: (p) => client.tickets(p),
-    ticket: (p, a) => client.ticket(p, id(a)),
+    tickets: async (p) => {
+      const ctx = { bin, hasVerifier: hasVerifier(p) };
+      return (await client.tickets(p)).map((g) => toTicket(g, ctx));
+    },
+    ticket: async (p, a) => {
+      const found = await client.ticket(p, id(a));
+      return found ? toTicket(found, { bin, hasVerifier: hasVerifier(p) }) : null;
+    },
     tokens: (p) => client.tokens(p),
-    runs: (p, a) =>
-      Object.fromEntries(
+    runs: (p, a) => {
+      // Runs Elaia already has: listed, but their logs are not read again.
+      const copied = new Set(z.array(z.string()).parse(a.copied ?? []));
+      const runsOf = (t: string) =>
+        endedRuns(p, t).map((r) => {
+          const run = runOf(r);
+          return { ...run, lastWords: copied.has(run.key) ? null : lastWords(r.log) };
+        });
+      return Object.fromEntries(
         z
           .array(z.string())
           .parse(a.ids)
-          .map((t) => [
-            t,
-            endedRuns(p, t).map((r) => ({ ...runOf(r), lastWords: lastWords(r.log) })),
-          ]),
-      ),
+          .map((t) => [t, runsOf(t)]),
+      );
+    },
     create: async (p, a) => ({ id: await client.create(p, textArg(a, 'idea')) }),
     next: (p, a) => client.advance(p, id(a)),
     'start-work': (p, a) => runGlafka(bin, ['plan', id(a), planFileOf(id(a))], p, PLAN_TIMEOUT),
