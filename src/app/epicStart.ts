@@ -3,7 +3,7 @@ import { epicThread } from '@/shared';
 import type { TicketBrief } from '@/workflow';
 import { trustedEpic } from './epicTrust';
 import { messageOf, note, workflowOf } from './record';
-import { startGenesis } from './ticketHandOff';
+import { startPlanning } from './ticketHandOff';
 import type { AppState } from './types';
 
 export const withTicket = (epic: Epic, key: string, change: Partial<EpicTicket>): Epic => ({
@@ -57,5 +57,5 @@ export async function startTickets(
   const names = made.map((t) => t.title).join(', ');
   const where = made.length === 1 ? 'its own chat' : 'their own chats, all at once';
   note(app, ref, 'progress', `Created ${names}. They are planned in ${where}.`);
-  for (const ticket of made) startGenesis(app, project, ticket);
+  for (const ticket of made) startPlanning(app, project, ticket);
 }

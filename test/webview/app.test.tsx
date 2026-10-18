@@ -58,9 +58,7 @@ describe('App', () => {
     fromHost({
       type: 'thread',
       ref: { project: '/r/frontline', thread: 't1' },
-      entries: [
-        { at: 'x', kind: 'progress', text: 'Coder started', shown: true, source: 'glafka' },
-      ],
+      entries: [{ at: 'x', kind: 'progress', text: 'Coder started', shown: true, source: 'tool' }],
     });
     expect(screen.getByText('Coder started')).toBeTruthy();
     expect(screen.getByText('frontline › add csv export')).toBeTruthy();

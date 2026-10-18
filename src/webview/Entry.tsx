@@ -7,9 +7,9 @@ import { Markdown } from './Markdown';
 // Cards that ask you something (permissions, setup) and run reports are Markdown;
 // one-line events are plain text.
 const needsMarkdown = (entry: ThreadEntry) =>
-  entry.kind === 'approval' || (entry.source === 'glafka' && entry.text.includes('\n'));
+  entry.kind === 'approval' || (entry.source === 'tool' && entry.text.includes('\n'));
 
-// A glafka event, a tool call, an error: a short line with its icon.
+// A workflow tool event, a tool call, an error: a short line with its icon.
 // What the ticket is, at the top of its chat: a card, not an event line.
 function Intro({ entry }: { entry: ThreadEntry }) {
   return (

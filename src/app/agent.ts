@@ -40,9 +40,10 @@ function ticketChat(app: AppState, ref: ThreadRef) {
     worktree: inWorktree ? (ticket?.worktree ?? null) : null,
     branch: ticket?.branch ?? null,
   };
+  const rules = [CHAT_RULES, workflow.chatRules, workflow.ticketRules(place), TICKET_RULES];
   return {
     addDirs: inWorktree ? [workflow.docsDir(ref.project)] : [],
-    extraSystemPrompt: [CHAT_RULES, workflow.ticketRules(place), TICKET_RULES].join('\n\n'),
+    extraSystemPrompt: rules.join('\n\n'),
   };
 }
 
@@ -64,7 +65,7 @@ export function agentFor(
     const command = workflowOf(app, ref.project).agentCommand(ref.project, s.agentCommand);
     if (!command) {
       throw new Error(
-        'No agent command. Set elaia.agentCommand, or agents.default in .glafka.json.',
+        "No agent command. Set elaia.agentCommand, or a default agent in the workflow tool's settings.",
       );
     }
     return { kind: 'command', command };
@@ -93,7 +94,7 @@ export function agentFor(
     const context = epicChatContext(app, ref.project, slug);
     return {
       ...claude,
-      extraSystemPrompt: `${CHAT_RULES}\n\n${context}`,
+      extraSystemPrompt: [CHAT_RULES, workflow.chatRules, context].join('\n\n'),
     };
   }
   if (ref.thread !== PROJECT_THREAD) return { ...claude, ...ticketChat(app, ref) };
@@ -103,6 +104,7 @@ export function agentFor(
     ...claude,
     extraSystemPrompt: [
       CHAT_RULES,
+      workflow.chatRules,
       workflow.newTicketRules,
       EPIC_RULES,
       ticketList(app, ref.project),

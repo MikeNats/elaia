@@ -56,7 +56,7 @@ function PullRequest({
           className="secondary"
           onClick={() => post({ type: 'advance', project: project.path, ticket: ticket.id })}
         >
-          Next step (vima)
+          Next step
         </button>
       </div>
     </section>

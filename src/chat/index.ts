@@ -3,3 +3,4 @@ export { startProcess } from './process';
 export { contextPrompt } from './prompt';
 export type { AgentChoice } from './choice';
 export type { ChatDeps, TurnRequest, TurnResult } from './turn';
+export { cleanEnv } from './env';

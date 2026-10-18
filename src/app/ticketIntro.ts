@@ -18,7 +18,7 @@ const card = (lines: string[]): ThreadEntry => ({
   kind: 'intro',
   text: lines.join('\n'),
   shown: true,
-  source: 'glafka',
+  source: 'tool',
 });
 
 // The spec's first paragraph after its headings: what the ticket is about, in short.

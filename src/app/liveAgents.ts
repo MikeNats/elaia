@@ -28,7 +28,7 @@ export function noteAgent(app: AppState, ref: ThreadRef, e: AgentEvent): void {
   snapshotSoon(app);
 }
 
-// The turn ended: nothing it started is still running. glafka's own step (glafka-…) is not
+// The turn ended: nothing it started is still running. The tool's own step (tool-…) is not
 // the turn's; it ends on its own.
 export function clearAgents(app: AppState, ref: ThreadRef): void {
   const key = threadKey(ref);
@@ -38,7 +38,7 @@ export function clearAgents(app: AppState, ref: ThreadRef): void {
   if (state) state.chatTokens = app.deps.store.tokens.read(ref.project);
   const now = app.live.get(key);
   if (!now) return;
-  for (const id of now.keys()) if (!id.startsWith('glafka-')) now.delete(id);
+  for (const id of now.keys()) if (!id.startsWith('tool-')) now.delete(id);
   if (now.size === 0) app.live.delete(key);
   snapshotSoon(app);
 }

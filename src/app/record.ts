@@ -39,17 +39,17 @@ export function showKept(app: AppState, ref: ThreadRef, entries: ThreadEntry[]):
   if (epic) record(app, epic.epicRef, epic.copies);
 }
 
-// glafka entries that mean "your move" also become a VS Code notification.
+// Tool entries that mean "your move" also become a VS Code notification.
 export function notifyIfNeeded(app: AppState, ref: ThreadRef, entries: ThreadEntry[]): void {
   for (const e of entries) {
-    if (e.source === 'glafka' && (e.kind === 'needs-you' || e.kind === 'approval')) {
+    if (e.source === 'tool' && (e.kind === 'needs-you' || e.kind === 'approval')) {
       app.deps.notify(`${ref.thread}: ${e.text}`, ref);
     }
   }
 }
 
 export function note(app: AppState, ref: ThreadRef, kind: ThreadEntry['kind'], text: string): void {
-  record(app, ref, [{ at: app.deps.now(), kind, text, shown: true, source: 'glafka' }]);
+  record(app, ref, [{ at: app.deps.now(), kind, text, shown: true, source: 'tool' }]);
 }
 
 export function snapshot(app: AppState): Snapshot {

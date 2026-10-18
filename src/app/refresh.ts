@@ -34,7 +34,7 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   const state = app.projects.get(projectPath);
   if (!state) return;
   // A repo that can run things you have not trusted: its card in the main chat. It comes before
-  // the not-installed return: a repo without glafka can still ship Claude hooks.
+  // the not-installed return: a repo with no workflow tool can still ship Claude hooks.
   if (app.deps.isLeader()) offerTrust(app, projectPath);
   const workflow = workflowOf(app, projectPath);
   // Not set up yet: no tickets to read. The setup card in the project chat says what to do.

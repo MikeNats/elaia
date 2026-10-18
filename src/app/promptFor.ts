@@ -34,7 +34,7 @@ export function promptFor(
   });
 }
 
-// What the agent gets, and the agent itself. A skill command (`/glafka:epistle 12`) works only
+// What the agent gets, and the agent itself. A skill command (`/push 12`, say) works only
 // as the first word of the prompt, so a fresh agent gets the thread in its system prompt instead.
 export function promptAndAgent(
   app: AppState,

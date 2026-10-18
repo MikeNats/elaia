@@ -57,7 +57,7 @@ export interface AppState {
   // One refresh per project at a time; a request during a refresh runs once more after it.
   refreshing: Map<string, Promise<void>>;
   again: Set<string>;
-  // Tickets with a `glafka vima` running, so a ticket never gets two at once.
+  // Tickets with a next step running, so a ticket never gets two at once.
   advancing: Set<string>;
   // Ticket chats whose current stop the agent already explained, by thread key.
   explainedStops: Set<string>;

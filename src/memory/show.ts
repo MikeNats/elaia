@@ -10,7 +10,7 @@ import { elaiaDir } from './places';
 const PAGE = 12_000;
 
 const speaker = (e: ThreadEntry) =>
-  e.kind === 'you' ? 'You' : e.source === 'glafka' ? 'Elaia' : 'Agent';
+  e.kind === 'you' ? 'You' : e.source === 'tool' ? 'Elaia' : 'Agent';
 
 // Pages of one item, so a long chat never floods the agent's context.
 function page(items: string[], from: number, more: (next: number) => string): string {
@@ -39,11 +39,12 @@ export function show(store: Store, project: MemoryProject, ref: string, from: nu
   // Every chat may run this without asking, so it reads only the docs that recall searches.
   // Real paths, so a link inside docs/ cannot point outside.
   const handoffs = path.join(elaiaDir(project.path), 'handoffs');
-  const roots = [project.docsDir, elaiaDocs(project.path), handoffs].filter((r) =>
-    insideProject(project.path, r),
-  );
+  const allowed = [project.docsDir, elaiaDocs(project.path), handoffs];
+  const roots = allowed.filter((r) => insideProject(project.path, r));
   const real = realpathSync(file);
-  if (!roots.some((root) => real.startsWith(`${realpathSync(root)}${path.sep}`)))
-    return 'elaia show reads only files under docs/glafka/, docs/elaia/ or .elaia/handoffs/.';
+  if (!roots.some((root) => real.startsWith(`${realpathSync(root)}${path.sep}`))) {
+    const names = allowed.map((root) => `${path.relative(project.path, root)}/`);
+    return `elaia show reads only files under ${names.slice(0, -1).join(', ')} or ${names.at(-1)}.`;
+  }
   return page(readFileSync(file, 'utf8').split('\n'), from, more);
 }

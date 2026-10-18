@@ -1,7 +1,11 @@
-import type { TicketBrief, TicketPlace, TypedStep } from './types';
+import type { TicketBrief, TicketPlace } from './types';
 
 export const ticketDocs = (id: string) => `docs/glafka/tickets/${id}`;
 export const planFileOf = (id: string) => `${ticketDocs(id)}/plan.md`;
+
+// Every chat: glafka is on PATH, and npx could fetch some other package.
+export const GLAFKA_CHAT_RULES =
+  'Run glafka as `glafka …`; it is on your PATH. Never `npx glafka`: npx may download another package.';
 
 // The main chat only sizes the work and makes the ticket. Its own chat plans it with you.
 export const GLAFKA_NEW_TICKET_RULES = [
@@ -47,24 +51,4 @@ export function glafkaTicketRules(t: TicketPlace): string {
     `ticket's worktree or the main checkout (except this ticket's own ${ticketDocs(t.id)}/).`,
     'Pushing runs only from the Push it button.',
   ].join('\n');
-}
-
-// "lysis", "glafka vima", "/glafka:cancel": one glafka step, typed alone.
-const TYPED = /^\s*\/?(?:glafka[:\s]+)?(lysis|epistle|vima|ergon|cancel|poreia)\s*[.!]?\s*$/i;
-
-// A step you typed in a ticket's chat is for that ticket. lysis and epistle are Elaia's Close
-// and Push buttons; ergon starts the coder in the background, as in the rest of Elaia.
-export function glafkaTypedStep(id: string, text: string): TypedStep | null {
-  const step = TYPED.exec(text)?.[1]?.toLowerCase();
-  if (!step) return null;
-  if (step === 'lysis') return { kind: 'close' };
-  if (step === 'epistle') return { kind: 'push' };
-  const command = `glafka ${step} ${id}${step === 'ergon' ? ' --background' : ''}`;
-  return {
-    kind: 'run',
-    prompt: [
-      `Run exactly this one command: ${command}`,
-      'Then show me what it printed, in plain words. Do nothing else: no skill, no edits, no other command.',
-    ].join('\n'),
-  };
 }

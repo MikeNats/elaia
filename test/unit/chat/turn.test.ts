@@ -174,7 +174,7 @@ describe('contextPrompt', () => {
       tail: [{ at: 'x', kind: 'agent', text: 'Plan approved.', shown: true, source: 'chat' }],
       text: 'how far is it?',
     });
-    expect(prompt).toContain('glafka ticket t1 (add csv)');
+    expect(prompt).toContain('continuing ticket t1 (add csv)');
     expect(prompt).toContain('Spec: docs/spec.md');
     expect(prompt).toContain('[Agent] Plan approved.');
     expect(prompt.trim().endsWith('My new message:\nhow far is it?')).toBe(true);

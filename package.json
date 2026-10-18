@@ -1,7 +1,7 @@
 {
   "name": "elaia",
   "displayName": "Elaia",
-  "description": "Every ticket a worktree. Every worktree an agent. Every project at once. A multi-agent orchestrator for glafka.",
+  "description": "Every ticket a worktree. Every worktree an agent. Every project at once. A multi-agent orchestrator for agentic workflow tools.",
   "version": "0.1.0",
   "publisher": "mtsougkranis",
   "icon": "media/icon.png",
@@ -15,7 +15,7 @@
   },
   "homepage": "https://github.com/MikeNats/elaia#readme",
   "keywords": [
-    "glafka",
+    "workflow",
     "claude",
     "agents",
     "worktree",
@@ -97,7 +97,7 @@
             "github"
           ],
           "default": "claude",
-          "description": "Platform passed to `glafka install` when you add a project."
+          "description": "The agent platform the workflow tool sets up when you add a project."
         },
         "elaia.agent": {
           "type": "string",
@@ -119,7 +119,7 @@
           "type": "string",
           "scope": "machine",
           "default": "",
-          "description": "Shell command for `command` agents. Empty = the project's glafka `agents.default`."
+          "description": "Shell command for `command` agents. Empty = the workflow tool's default agent."
         },
         "elaia.permissionMode": {
           "type": "string",
@@ -143,7 +143,6 @@
             "Bash(ls:*)",
             "Bash(tree:*)",
             "Bash(mkdir:*)",
-            "Bash(glafka:*)",
             "Bash(git status:*)",
             "Bash(git log:*)",
             "Bash(git diff:*)"
@@ -154,7 +153,7 @@
           "type": "boolean",
           "scope": "machine",
           "default": true,
-          "description": "Run `glafka vima` when a background run ends."
+          "description": "Take the next step on its own when a background run ends."
         },
         "elaia.permissions": {
           "type": "string",

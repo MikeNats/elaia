@@ -49,10 +49,10 @@ async function runTurn(
     app.deps.store.locks.release(key);
   }
   postSnapshot(app);
-  // Stopped because VS Code is closing: afterTurn could start glafka's next agent.
+  // Stopped because VS Code is closing: afterTurn could start the tool's next agent.
   if (app.disposed) return;
   try {
-    // The agent may have run glafka commands; pick up what changed.
+    // The agent may have run the tool's commands; pick up what changed.
     await afterTurn(app, ref, { since, text, ran });
   } catch (err) {
     // A run file deleted under us, say. The chat says so, and the queue still moves.

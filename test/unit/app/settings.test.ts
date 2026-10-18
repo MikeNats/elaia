@@ -63,7 +63,9 @@ describe('settingsFrom', () => {
     const s = settingsFrom(config({}));
     expect(s.glafkaPath).toBe('glafka');
     expect(s.permissions).toBe('auto');
-    expect(s.allowedTools).toContain('Bash(glafka:*)');
+    expect(s.allowedTools).toContain('Bash(git status:*)');
+    // The tool's own commands come from its workflow, not from this default.
+    expect(s.allowedTools).not.toContain('Bash(glafka:*)');
   });
 
   it('names the setting when your User value is wrong', () => {

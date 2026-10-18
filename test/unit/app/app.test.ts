@@ -253,7 +253,7 @@ describe('app', { timeout: 30_000 }, () => {
     await a.send({ project, thread: '2026-10-13-add-csv-export' }, 'how far?');
     const [call] = claude.calls();
     expect(call?.cwd).toBe(worktree);
-    expect(call?.stdin).toContain('glafka ticket 2026-10-13-add-csv-export');
+    expect(call?.stdin).toContain('continuing ticket 2026-10-13-add-csv-export');
     expect(call?.args.join(' ')).toContain(
       '--disallowedTools AskUserQuestion,Edit,Write,NotebookEdit',
     );

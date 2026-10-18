@@ -55,7 +55,7 @@ export async function startTicket(
       return record(app, from, [{ ...chatEntry(app, 'error', text), actions: [retry] }]);
     }
     const ref = { project, thread: id };
-    // glafka's own run line says the coder started; only a failure is said here.
+    // The tool's own run line says the coder started; only a failure is said here.
     const coder = await workflow.startCoder(project, id);
     if (coder.code !== 0) note(app, ref, 'error', `The coder did not start:\n${why(coder)}`);
     // Started from its own chat: the coder's run lines follow here. Started elsewhere: point to it.

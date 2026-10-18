@@ -27,7 +27,7 @@ export function setupCard(app: AppState, project: string, text: string, actions:
     .filter((e) => e.actions?.some((a) => a.kind === 'setup-step'));
   if (cards.at(-1)?.text === text) return;
   record(app, ref, [
-    { at: app.deps.now(), kind: 'approval', text, shown: true, source: 'glafka', actions },
+    { at: app.deps.now(), kind: 'approval', text, shown: true, source: 'tool', actions },
   ]);
 }
 

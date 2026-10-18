@@ -2,10 +2,10 @@ import * as vscode from 'vscode';
 import type { ElaiaApi } from './extension';
 import { readSettings } from './settings';
 
-// Agents and glafka need POSIX processes and paths (process groups, sh, no .cmd launchers).
+// Agents and workflow tools need POSIX processes and paths (process groups, sh, no .cmd launchers).
 export const WINDOWS = 'Elaia runs on macOS and Linux for now.';
 
-// One message, and Open Panel shows it again. Nothing else starts: no app, no agent, no glafka.
+// One message, and Open Panel shows it again. Nothing else starts: no app, no agent, no workflow tool.
 function stopWith(context: vscode.ExtensionContext, text: string): ElaiaApi {
   void vscode.window.showErrorMessage(text);
   context.subscriptions.push(

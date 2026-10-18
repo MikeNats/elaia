@@ -14,7 +14,7 @@ const RowSchema = z.object({
 });
 export type UsageRow = z.infer<typeof RowSchema>;
 
-// Everything Elaia ran, with when: chat turns and glafka's runs. The usage bar sums it.
+// Everything Elaia ran, with when: chat turns and the tool's runs. The usage bar sums it.
 export function usageStore(root: string) {
   const file = path.join(root, 'usage.jsonl');
   return {

@@ -31,7 +31,7 @@ export function offerGoneWorktrees(app: AppState, project: string, tickets: Tick
       kind: 'approval',
       text: GONE,
       shown: true,
-      source: 'glafka',
+      source: 'tool',
       actions: [
         { kind: 'close', label: 'Yes: Close ticket', value: t.id },
         { kind: 'cancel', label: 'No: Cancel ticket', value: t.id },

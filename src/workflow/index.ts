@@ -8,7 +8,6 @@ export type {
   SetupRun,
   TicketBrief,
   TicketPlace,
-  TypedStep,
   Workflow,
 } from './types';
 
@@ -33,4 +32,8 @@ export function workflowFor(project: string, settings: WorkflowSettings): Workfl
   );
   return installed ?? MAKERS[settings.workflow](settings);
 }
-export { guarded, NotTrustedError, NOT_TRUSTED_GLAFKA } from './guarded';
+export { guarded, NotTrustedError, NOT_TRUSTED_TOOL } from './guarded';
+
+// The docs folder of the tool a project uses, for the `elaia` command (it has no settings).
+export const docsDirOf = (project: string) =>
+  workflowFor(project, { workflow: WORKFLOW_IDS[0], glafkaPath: 'glafka' }).docsDir(project);

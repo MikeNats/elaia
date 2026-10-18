@@ -2,7 +2,7 @@ import type { AgentAdapter } from './types';
 import { failed } from './types';
 
 // Any agent CLI that reads a prompt on stdin and prints an answer — the same
-// contract glafka uses for its own agents. No sessions, so the caller replays context.
+// contract workflow tools use for their own agents. No sessions, so the caller replays context.
 export function commandAdapter({
   command,
   prompt,

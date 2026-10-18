@@ -15,14 +15,14 @@ function endEntries(run: FinishedRun, said: string | null, at: string): ThreadEn
     kind: ok ? 'progress' : 'finding',
     text: ok ? `${name} finished.` : `${name} stopped with an error (exit ${run.exitCode ?? '?'}).`,
     shown: true,
-    source: 'glafka',
+    source: 'tool',
   };
   if (!said?.trim()) return [line];
   const report = said.trim().slice(0, REPORT_MAX);
-  return [line, { at, kind: 'progress', text: report, shown: false, source: 'glafka' }];
+  return [line, { at, kind: 'progress', text: report, shown: false, source: 'tool' }];
 }
 
-// A read that may find the file gone: glafka deletes its runs at close.
+// A read that may find the file gone: the tool may delete its runs at close.
 function orNull<T>(read: () => T): T | null {
   try {
     return read();
@@ -43,7 +43,7 @@ export function copyRuns(
   const ended: string[] = [];
   const workflow = workflowOf(app, projectPath);
   for (const run of workflow.finishedRuns(projectPath, ticketId)) {
-    // A run deleted while we copy it (glafka lysis) is tried again on the next refresh.
+    // A run deleted while we copy it (a ticket closing) is tried again on the next refresh.
     if (!orNull(() => app.deps.store.runs.copy(ref, run.key, run.log))) continue;
     // The first look at a ticket copies old runs quietly; they are history, not news.
     if (!announce) continue;

@@ -1,5 +1,5 @@
 export { glafkaClient, type Glafka } from './client';
-export { runGlafka, cleanEnv, type RunResult } from './run';
+export { runGlafka, type RunResult } from './run';
 export {
   endedRuns,
   lastResult,

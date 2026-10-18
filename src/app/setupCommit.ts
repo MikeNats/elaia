@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { cleanEnv } from '@/glafka';
+import { cleanEnv } from '@/chat';
 import { messageOf, note, workflowOf } from './record';
 import { projectRef, setupCard, stepButton } from './setupCards';
 import type { AppState } from './types';

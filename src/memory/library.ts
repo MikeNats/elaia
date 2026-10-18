@@ -7,7 +7,7 @@ import { chatsDir, elaiaDir } from './places';
 
 export interface MemoryProject {
   path: string;
-  // The ticket tool's docs folder (glafka: docs/glafka).
+  // The workflow tool's docs folder.
   docsDir: string;
 }
 

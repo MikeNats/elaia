@@ -13,7 +13,7 @@ import { Row } from './TreeRow';
 export interface RowsProps {
   selected: ThreadRef | null;
   busy: string[];
-  // Thread keys with an agent or glafka step running now: their ticket shows ⏳.
+  // Thread keys with an agent or a tool step running now: their ticket shows ⏳.
   working?: string[];
   attention?: Record<string, Attention>;
   onSelect(ref: ThreadRef): void;

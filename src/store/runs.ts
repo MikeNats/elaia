@@ -4,7 +4,7 @@ import type { ThreadRef } from '@/shared';
 import { appendLines } from './files';
 import { projectKey, safeName } from './keys';
 
-// Raw agent output. glafka deletes its run logs at close, so we keep our own copy.
+// Raw agent output. A tool may delete its run logs at close, so we keep our own copy.
 export function runsStore(root: string) {
   const dir = (ref: ThreadRef) =>
     path.join(root, 'raw', projectKey(ref.project), safeName(ref.thread));
@@ -14,7 +14,7 @@ export function runsStore(root: string) {
     appendChat(ref: ThreadRef, lines: string[]): void {
       appendLines(path.join(dir(ref), 'chat.log'), lines);
     },
-    // Copies a finished glafka run once, by its key. Returns false when it was already copied.
+    // Copies a finished run once, by its key. Returns false when it was already copied.
     copy(ref: ThreadRef, key: string, source: string): boolean {
       const target = path.join(dir(ref), `${safeName(key)}.log`);
       if (existsSync(target)) return false;

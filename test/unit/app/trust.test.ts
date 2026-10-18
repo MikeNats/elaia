@@ -12,7 +12,7 @@ import {
 } from '@/app/trustCard';
 import { createStore } from '@/store';
 import { PROJECT_THREAD, type ThreadRef } from '@/shared';
-import { NOT_TRUSTED_GLAFKA } from '@/workflow';
+import { NOT_TRUSTED_TOOL } from '@/workflow';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { makeGlafkaTicket } from '../../support/ticket';
@@ -285,7 +285,7 @@ describe('glafka on a repo you have not trusted', { timeout: 15_000 }, () => {
     await a.closeTicket(ref);
     await a.startTicket(ref, TICKET);
     for (const command of ['vima', 'lysis', 'plan', 'ergon']) expect(ran(command)).toBe(false);
-    expect(errors(a, ref).filter((t) => t.includes(NOT_TRUSTED_GLAFKA))).toHaveLength(3);
+    expect(errors(a, ref).filter((t) => t.includes(NOT_TRUSTED_TOOL))).toHaveLength(3);
     // A refused vima is not handed to the agent to explain.
     expect(errors(a, ref)).not.toContain(NOT_TRUSTED_TURN);
   });
@@ -298,7 +298,7 @@ describe('glafka on a repo you have not trusted', { timeout: 15_000 }, () => {
     const ref = { project, thread: TICKET };
     a.notNowTrust(project);
     await a.startTicket(ref, TICKET);
-    expect(errors(a, ref)).toContain(NOT_TRUSTED_GLAFKA);
+    expect(errors(a, ref)).toContain(NOT_TRUSTED_TOOL);
     expect(trustCards(a)).toHaveLength(2);
     a.notNowTrust(project);
     await a.closeTicket(ref);

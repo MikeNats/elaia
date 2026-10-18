@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { createStore } from '@/store';
-import { workflowFor } from '@/workflow';
+import { docsDirOf } from '@/workflow';
 import type { MemoryProject } from './library';
 import { recall } from './recall';
 import { show } from './show';
@@ -17,7 +17,7 @@ Options: --limit N (recall, default 5) · --from N (show: start at line or messa
 
 const memoryProject = (p: string): MemoryProject => ({
   path: p,
-  docsDir: workflowFor(p, { workflow: 'glafka', glafkaPath: 'glafka' }).docsDir(p),
+  docsDir: docsDirOf(p),
 });
 
 // The project this folder belongs to; a ticket's worktree sits inside its project.

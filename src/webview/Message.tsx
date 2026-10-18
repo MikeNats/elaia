@@ -6,7 +6,7 @@ import { Markdown } from './Markdown';
 
 export type Speaker = 'you' | 'agent';
 
-// You and the agent talk in messages. Everything else (glafka, tools, errors) is an Entry.
+// You and the agent talk in messages. Everything else (the tool, tool calls, errors) is an Entry.
 export function speakerOf(entry: ThreadEntry): Speaker | null {
   if (entry.kind === 'you') return 'you';
   if (entry.source !== 'chat') return null;

@@ -43,7 +43,9 @@ export const ACTION_KINDS = [
 ] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
 
-export const SOURCES = ['chat', 'glafka'] as const;
+export const SOURCES = ['chat', 'tool'] as const;
+// Older chat files call the workflow tool's lines by the tool's name.
+const sourceOf = (raw: unknown) => (raw === 'chat' ? 'chat' : 'tool');
 
 export const EntryActionSchema = z.object({
   kind: z.enum(ACTION_KINDS),
@@ -60,7 +62,7 @@ export const ThreadEntrySchema = z.object({
   text: z.string(),
   // Hidden entries sit behind "show details".
   shown: z.boolean(),
-  source: z.enum(SOURCES),
+  source: z.preprocess(sourceOf, z.enum(SOURCES)),
   actions: z.array(EntryActionSchema).optional(),
 });
 export type ThreadEntry = z.infer<typeof ThreadEntrySchema>;
@@ -84,7 +86,7 @@ export function todoOf(thread: string): { slug: string; key: string } | null {
 }
 
 // A ticket id, epic slug or epic ticket key from outside: no '/', no '..', and no leading '-'
-// (glafka would read it as an option).
+// (a tool would read it as an option).
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 export const isSafeName = (name: string): boolean =>
   name.length <= 200 && SAFE_NAME.test(name) && !name.includes('..');

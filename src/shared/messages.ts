@@ -5,7 +5,7 @@ import type { LiveAgent } from './live';
 import { isSafeName, isThreadName, type ThreadEntry, type ThreadRef } from './thread';
 
 // Webview → host. Requests are strict: an unknown field is a bug, not a no-op.
-// Names become paths and glafka arguments: only safe ones get through.
+// Names become paths and tool arguments: only safe ones get through.
 const name = z.string().refine(isSafeName, 'not a safe name');
 const ref = { project: z.string(), thread: z.string().refine(isThreadName, 'not a thread name') };
 
@@ -75,7 +75,7 @@ export interface ProjectState {
   path: string;
   name: string;
   tickets: Ticket[];
-  // Token use of glafka's own runs, one row per ticket.
+  // Token use of the tool's own runs, one row per ticket.
   tokens: TokenRow[];
   // Token use of Elaia's chat turns, by thread name.
   chatTokens: Record<string, ChatTokens>;

@@ -22,7 +22,7 @@ const pathCovered = (file: string, dir: string) =>
 const fromRule = (spec: string) => (spec.startsWith('//') ? spec.slice(1) : spec);
 const fileCovered = (file: string, rule: string) => file === rule || file.endsWith(`/${rule}`);
 
-// A refusal that a deny rule caused on purpose (`Bash(glafka create:*)`, `Edit(.worktrees/**)`).
+// A refusal that a deny rule caused on purpose (`Bash(git push:*)`, `Edit(.worktrees/**)`).
 // An Allow button could never undo it, so none is offered.
 export function blockedOnPurpose(denial: Denial, rules: readonly string[]): boolean {
   return rules.some((rule) => {

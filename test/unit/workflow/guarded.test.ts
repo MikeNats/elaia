@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { glafkaWorkflow } from '@/workflow/glafka';
-import { guarded, NOT_TRUSTED_GLAFKA, NotTrustedError, type Workflow } from '@/workflow';
+import { guarded, NOT_TRUSTED_TOOL, NotTrustedError, type Workflow } from '@/workflow';
 
 const OK = { code: 0, stdout: '', stderr: '' };
 // A glafka that is not there: a call that got through would fail with "was not found".
@@ -21,7 +21,7 @@ describe('guarded', () => {
       g.close('/p', 'T'),
       g.cancel('/p', 'T'),
     ];
-    for (const call of calls) await expect(call).rejects.toThrow(NOT_TRUSTED_GLAFKA);
+    for (const call of calls) await expect(call).rejects.toThrow(NOT_TRUSTED_TOOL);
   });
 
   it('lets reads through, and checks each setup step when it runs', async () => {

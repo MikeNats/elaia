@@ -7,7 +7,7 @@ function Inline({ text }: { text: string }) {
   return <>{text.split('`').map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))}</>;
 }
 
-// glafka writes each criterion as "start → action → what you see": one line each.
+// A criterion often reads "start → action → what you see": one line each.
 function Steps({ text }: { text: string }) {
   const parts = text.split(' → ');
   if (parts.length < 3) return <Inline text={text} />;

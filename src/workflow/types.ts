@@ -37,9 +37,6 @@ export interface TicketBrief {
   epic: { title: string; file: string; sources: string[] } | null;
 }
 
-// close and push are Elaia's own buttons; run asks the agent for exactly this one command.
-export type TypedStep = { kind: 'close' } | { kind: 'push' } | { kind: 'run'; prompt: string };
-
 // Which ticket a ticket chat belongs to, and where its worktree is.
 export interface TicketPlace {
   id: string;
@@ -48,8 +45,8 @@ export interface TicketPlace {
   branch: string | null;
 }
 
-// What Elaia needs from a ticket tool. glafka is the default; another tool
-// plugs in by answering the same questions. Elaia's core never names a tool.
+// What Elaia needs from a workflow tool. Each tool plugs in by answering the same questions.
+// Elaia's core never names a tool.
 export interface Workflow {
   id: string;
   name: string;
@@ -104,25 +101,25 @@ export interface Workflow {
   advance(project: string, id: string): Promise<NextEvent[]>;
   // Where the planning chat writes a ticket's plan, relative to the project.
   planFile(id: string): string;
-  // A planned ticket gets its worktree (glafka: plan), then its coder (glafka: ergon --background).
+  // A planned ticket gets its worktree, then its coder, running in the background.
   startWork(project: string, id: string): Promise<CommandResult>;
   startCoder(project: string, id: string): Promise<CommandResult>;
   // Close a ticket: its worktree goes; the tool may refuse and say why.
   close(project: string, id: string): Promise<CommandResult>;
-  // Drop a ticket without its work (glafka: cancel).
+  // Drop a ticket without its work.
   cancel(project: string, id: string): Promise<CommandResult>;
   finishedRuns(project: string, id: string): FinishedRun[];
   lastWords(log: string): string | null;
   // What the chat is asked to run.
   // Why tickets cannot run on their own here yet, in words for you; null when they can.
   cannotRunAlone(project: string): string | null;
+  // Told to every chat: how to run the tool's own commands, if the agent may.
+  chatRules: string;
   // The main chat: how to tell one ticket from an epic. It plans neither itself.
   newTicketRules: string;
   // A ticket's own chat plans it with you: questions, spec, plan. Then a Start button.
-  ticketGenesisPrompt(ticket: TicketBrief): string;
+  planPrompt(ticket: TicketBrief): string;
   // A ticket chat: which ticket and worktree it belongs to, and that it keeps to them.
   ticketRules(ticket: TicketPlace): string;
-  // A step typed alone in a ticket chat ("lysis"): what it does for this ticket, or null.
-  typedStep(id: string, text: string): TypedStep | null;
   pushPrompt(id: string): string;
 }

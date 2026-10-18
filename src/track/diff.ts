@@ -1,5 +1,5 @@
 import type { ThreadEntry, Ticket } from '@/shared';
-import { checksRule, coderRule, glafkaEntry, qaRule, stageRule, stepsRule } from './workRules';
+import { checksRule, coderRule, toolEntry, qaRule, stageRule, stepsRule } from './workRules';
 import { closeRule, prRule, pushedRule, readyRule, reviewRule, waitsRule } from './resultRules';
 
 // In the order things happen: the work, its checks and review, then what you do next.
@@ -23,7 +23,7 @@ export function diffTicket(old: Ticket | undefined, now: Ticket, at: string): Th
   if (old) return RULES.flatMap((rule) => rule(old, now, at));
   const unseen: Ticket = { ...now, stage: 'new', waitsForYou: null };
   return [
-    glafkaEntry(at, 'progress', `Ticket found — ${now.summary}`),
+    toolEntry(at, 'progress', `Ticket found — ${now.summary}`),
     ...readyRule(unseen, now, at),
     ...waitsRule(unseen, now, at),
   ];

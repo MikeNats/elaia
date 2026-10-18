@@ -22,8 +22,8 @@ import {
 import {
   GLAFKA_NEW_TICKET_RULES,
   glafkaTicketGenesisPrompt,
+  GLAFKA_CHAT_RULES,
   glafkaTicketRules,
-  glafkaTypedStep,
   planFileOf,
 } from './glafkaText';
 import { glafkaRules } from './glafkaRules';
@@ -83,9 +83,9 @@ export function glafkaWorkflow(bin: string): Workflow {
         : 'No coder agent is set (agents.coder in .glafka.json), so tickets cannot run on their own. ' +
           'Press Set up in this chat to add one.',
     newTicketRules: GLAFKA_NEW_TICKET_RULES,
-    ticketGenesisPrompt: glafkaTicketGenesisPrompt,
+    chatRules: GLAFKA_CHAT_RULES,
+    planPrompt: glafkaTicketGenesisPrompt,
     ticketRules: glafkaTicketRules,
-    typedStep: glafkaTypedStep,
     pushPrompt: (id) => `/glafka:epistle ${id}`,
   };
 }

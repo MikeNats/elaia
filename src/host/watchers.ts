@@ -10,7 +10,7 @@ const REFRESH_MS = 60_000;
 const THREAD_FILE = /^threads\/[^/]+\/[^/]+\.jsonl$/;
 const storeFile = (p: string) => THREAD_FILE.test(p) || p === 'seen.json';
 
-// One watcher per project on its .glafka/ folder, one on the shared store, plus a slow timer for
+// One watcher per project on its workflow tool's folder, one on the shared store, plus a slow timer for
 // everything else. `tick` runs before each timed refresh (the window renews its leader lease there).
 export function createWatchers(app: App, tick: () => void, panelOpen: () => boolean = () => false) {
   const stops = new Map<string, () => void>();

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import { cleanEnv } from '@/glafka';
+import { cleanEnv } from './env';
 
 export interface Ended {
   code: number | null;

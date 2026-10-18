@@ -20,12 +20,12 @@ export function epicChatContext(app: AppState, project: string, slug: string): s
       : [`No tickets yet: your job is to work them out (brief: ${epic.brief || epic.goal}).`]),
     '',
     'Answer my questions about this epic and its tickets, and help me coordinate them.',
-    'For live status run `glafka poreia --all`; to move a ticket on run `glafka vima <id>`.',
+    'The list above is the live state of each ticket.',
     'While the status is "proposed" you may edit epic.json (tickets, briefs, dependsOn) when I ask.',
     'Never edit status, approval, ticketId or state. Elaia makes the tickets, and each ticket is',
-    'planned in its own chat, with its own questions. Never write a spec or plan, and never run',
-    '`glafka create`, `glafka plan` or `glafka ergon`: a ticket gets its worktree and its coder',
-    "from Elaia's Start button in its own chat.",
+    'planned in its own chat, with its own questions. Never write a spec or plan, never create a',
+    "ticket, and never start a worktree or a coder: a ticket gets them from Elaia's Start button",
+    'in its own chat.',
     'If I say "approve", tell me to press an Approve button on the epic card above.',
   ].join('\n');
 }

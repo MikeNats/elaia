@@ -36,7 +36,7 @@ export async function runSetup(app: AppState, project: string): Promise<void> {
   record(app, ref, [
     { at: app.deps.now(), kind: 'you', text: 'Set up', shown: true, source: 'chat' },
   ]);
-  // Set up runs glafka, which runs the repo's commands. The card stays until you trust it.
+  // Set up runs the workflow tool, which runs the repo's commands. The card stays until you trust it.
   if (!trustedNow(app, project)) {
     note(app, ref, 'error', NOT_TRUSTED_SETUP);
     return offerTrust(app, project, true);
@@ -60,7 +60,7 @@ export async function runSetup(app: AppState, project: string): Promise<void> {
     }
     await nextSetup(app, project, true);
   } catch (err) {
-    // glafka could not run at all (missing, say). Every next step would fail the same way.
+    // The tool could not run at all (missing, say). Every next step would fail the same way.
     note(app, ref, 'error', messageOf(err));
   }
 }

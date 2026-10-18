@@ -1,7 +1,7 @@
 import type { ThreadEntry } from '@/shared';
 
 const speaker = (e: ThreadEntry) =>
-  e.kind === 'you' ? 'User' : e.source === 'glafka' ? 'glafka' : 'Agent';
+  e.kind === 'you' ? 'User' : e.source === 'tool' ? 'Elaia' : 'Agent';
 
 // A new session knows nothing. This hands it the ticket and the recent thread, so it can carry on.
 export function contextPrompt(opts: {
@@ -18,7 +18,7 @@ export function contextPrompt(opts: {
   text: string;
 }): string {
   const about = opts.ticketId
-    ? `You are continuing glafka ticket ${opts.ticketId}${opts.title ? ` (${opts.title})` : ''}, working in ${opts.folder}.`
+    ? `You are continuing ticket ${opts.ticketId}${opts.title ? ` (${opts.title})` : ''}, working in ${opts.folder}.`
     : `You are helping with the project at ${opts.folder}.`;
   const lines = [
     about,

@@ -11,7 +11,7 @@ export const UNREADABLE = 'could not read this file';
 type Lister = (file: string, json: unknown) => Runnable[];
 
 // One file's items. Missing: none. Not JSON: one item holding its raw text, so a broken file
-// still asks (Claude or glafka may read it another way).
+// still asks (Claude or the tool may read it another way).
 function itemsOf(project: string, file: string, list: Lister): Runnable[] {
   const full = path.join(project, file);
   if (!existsSync(full)) return [];

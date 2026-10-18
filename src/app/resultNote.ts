@@ -19,7 +19,7 @@ export function resultNote(
     kind,
     text,
     shown,
-    source: 'glafka',
+    source: 'tool',
   });
   record(app, ref, [
     line(worked ? 'progress' : 'error', worked ? ok : failed, true),

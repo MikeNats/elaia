@@ -1,12 +1,12 @@
 import type { SetupRun, Workflow } from './types';
 
-export const NOT_TRUSTED_GLAFKA =
-  'Elaia did not run glafka: this repo is not trusted yet. Press Trust in the main chat.';
+export const NOT_TRUSTED_TOOL =
+  'Elaia did not run the workflow tool: this repo is not trusted yet. Press Trust in the main chat.';
 
 // A tool command refused because you have not trusted the repo yet.
 export class NotTrustedError extends Error {
   constructor() {
-    super(NOT_TRUSTED_GLAFKA);
+    super(NOT_TRUSTED_TOOL);
     this.name = 'NotTrustedError';
   }
 }
@@ -37,9 +37,8 @@ const KIND: Record<Method, 'reads' | 'runs' | 'steps'> = {
   finishedRuns: 'reads',
   lastWords: 'reads',
   cannotRunAlone: 'reads',
-  ticketGenesisPrompt: 'reads',
+  planPrompt: 'reads',
   ticketRules: 'reads',
-  typedStep: 'reads',
   pushPrompt: 'reads',
   install: 'runs',
   setupFindings: 'runs',

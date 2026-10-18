@@ -27,7 +27,7 @@ export function merge(app: AppState, ref: ThreadRef): Promise<void> {
   return chatTurn(app, ref, 'Merge it', prompt);
 }
 
-// "Close ticket" (glafka: lysis) or "Cancel ticket" (glafka: cancel). If the tool refuses, its reason shows here.
+// "Close ticket" or "Cancel ticket". If the tool refuses, its reason shows here.
 async function endTicket(
   app: AppState,
   ref: ThreadRef,
@@ -36,7 +36,7 @@ async function endTicket(
 ): Promise<void> {
   record(app, ref, [chatEntry(app, 'you', said)]);
   const workflow = workflowOf(app, ref.project);
-  // glafka refused, or could not run at all: both show their reason here.
+  // The tool refused, or could not run at all: both show their reason here.
   const result = await workflow[how](ref.project, ref.thread).catch((err: unknown) => ({
     code: 1,
     stdout: '',

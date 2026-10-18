@@ -9,7 +9,7 @@ function sum(
   return values.length === 0 ? null : values.reduce((a, b) => a + b, 0);
 }
 
-// glafka's runs (coder, reviewer, QA) and Elaia's own chat, side by side.
+// The tool's background runs (coder, reviewer, QA) and Elaia's own chat, side by side.
 export function TokenTable({
   project,
   threadRef,
@@ -36,7 +36,7 @@ export function TokenTable({
         </thead>
         <tbody>
           <tr>
-            <td>glafka runs</td>
+            <td>Background runs</td>
             <td>{tokens(sum(rows, 'tokensIn'))}</td>
             <td>{tokens(sum(rows, 'tokensOut'))}</td>
             <td>{tokens(sum(rows, 'tokensCacheRead'))}</td>

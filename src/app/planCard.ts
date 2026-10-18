@@ -15,7 +15,7 @@ function planTime(file: string): number | null {
   }
 }
 
-// The plan's goal and how many tasks it has, from glafka's plan layout.
+// The plan's goal and how many tasks it has: a **Goal:** line and ## Task headings.
 function planFacts(file: string): string[] {
   const text = readFileSync(file, 'utf8');
   const goal = /^\*\*Goal:\*\*\s*(.+)$/m.exec(text)?.[1]?.trim();

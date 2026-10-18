@@ -30,7 +30,7 @@ export function walk(dir: string, want: (name: string) => boolean = wanted): str
 }
 
 // A docs folder counts only when no link sits between the project and it: a link could point
-// back at the project (docs/glafka -> ..) or anywhere on the machine, and every chat may read
+// back at the project (docs/x -> ..) or anywhere on the machine, and every chat may read
 // these docs without asking. The project folder itself may be a link (/tmp on macOS).
 export function insideProject(project: string, dir: string): boolean {
   if (!existsSync(dir)) return false;

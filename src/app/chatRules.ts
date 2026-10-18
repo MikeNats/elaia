@@ -10,7 +10,6 @@ export const CHAT_RULES = [
   'Use 2 to 5 short options. Then stop and wait for the reply.',
   'Elaia hides tool output from me. Before you ask me to decide about something a command',
   'printed (a list, findings, a diff), show it in your message, in plain words.',
-  'Run glafka as `glafka …`; it is on your PATH. Never `npx glafka`: npx may download another package.',
   '',
   'Memory: past epics, tickets, specs, plans, decisions and chats are searchable.',
   'Run `elaia recall <words>` (add --all for every project), then `elaia show <ref>` to read one.',

@@ -21,7 +21,7 @@ function card(app: AppState, project: string, items: SetupItem[]): ThreadEntry {
     kind: 'approval',
     text: [`**Set up ${path.basename(project)} for ${name}**`, '', ...lines].join('\n'),
     shown: true,
-    source: 'glafka',
+    source: 'tool',
     actions: [
       { kind: 'setup', label: 'Set up', value: project },
       { kind: 'skip-setup', label: 'Skip', value: project },
@@ -33,7 +33,7 @@ function card(app: AppState, project: string, items: SetupItem[]): ThreadEntry {
 // files only; nothing runs until you press Set up. Shown again only when it changed.
 export function offerSetup(app: AppState, project: string): void {
   if (app.setupAnswered.has(project)) return;
-  // The trust card comes first: Set up runs glafka.
+  // The trust card comes first: Set up runs the workflow tool.
   if (!trustedNow(app, project)) return;
   const items = workflowOf(app, project).setupStatus(project);
   if (items.every((i) => i.done || i.optional)) return;

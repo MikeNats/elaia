@@ -17,7 +17,7 @@ describe('diffTicket', () => {
   it('keeps a stage change in the details (the plain step lines say what happens)', () => {
     const entries = diffTicket(makeTicket(), makeTicket({ stage: 'building' }), at);
     expect(entries).toEqual([
-      { at, kind: 'progress', text: 'Stage: building', shown: false, source: 'glafka' },
+      { at, kind: 'progress', text: 'Stage: building', shown: false, source: 'tool' },
     ]);
   });
 

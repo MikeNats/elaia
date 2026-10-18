@@ -6,14 +6,9 @@ import { chatEntry, record, workflowOf } from './record';
 import type { AppState } from './types';
 
 // A ticket's own chat plans it with you: Elaia starts that turn, the questions come there.
-export function startGenesis(app: AppState, project: string, ticket: TicketBrief): void {
+export function startPlanning(app: AppState, project: string, ticket: TicketBrief): void {
   const ref = { project, thread: ticket.id };
-  void chatTurn(
-    app,
-    ref,
-    'Plan this ticket with me',
-    workflowOf(app, project).ticketGenesisPrompt(ticket),
-  );
+  void chatTurn(app, ref, 'Plan this ticket with me', workflowOf(app, project).planPrompt(ticket));
 }
 
 const inEpic = (app: AppState, project: string, id: string) =>
@@ -42,7 +37,7 @@ export function handOffNewTickets(app: AppState, project: string, turn: TurnStar
     const ref = { project, thread: t.id };
     if (app.deps.store.threads.read(ref).some((e) => e.kind === 'you')) continue;
     const title = t.title ?? t.id;
-    startGenesis(app, project, { id: t.id, title, brief: turn.text || title, epic: null });
+    startPlanning(app, project, { id: t.id, title, brief: turn.text || title, epic: null });
     const open = { kind: 'open' as const, label: 'Open ticket chat', value: t.id };
     const text = `"${title}" goes on in its own chat: its questions, spec and plan come there.`;
     record(app, main, [{ ...chatEntry(app, 'progress', text), actions: [open] }]);

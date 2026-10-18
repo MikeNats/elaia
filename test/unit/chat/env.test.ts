@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanEnv } from '@/glafka';
+import { cleanEnv } from '@/chat';
 
 // What a running Claude Code session sets for the programs it starts, and Node's IPC channel.
 const MARKERS = [

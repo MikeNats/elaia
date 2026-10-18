@@ -6,10 +6,10 @@ import { messageOf, note, record, workflowOf } from './record';
 import { refresh } from './refresh';
 import type { AppState } from './types';
 
-// The "agent" that stands for glafka's own step in the right panel.
-const STEP = 'glafka-vima';
+// The "agent" that stands for the tool's own step in the right panel.
+const STEP = 'tool-next';
 
-// vima can run for many minutes (checks, e2e), so it runs outside the refresh, once per ticket.
+// A next step can run for many minutes (checks, e2e), so it runs outside the refresh, once per ticket.
 // After the coder it runs the checks first, which can be slow: the chat says so. While it runs
 // it shows as a running agent (⏳ in the tree).
 export async function autoAdvance(app: AppState, projectPath: string, id: string, roles: string[]) {
@@ -22,9 +22,9 @@ export async function autoAdvance(app: AppState, projectPath: string, id: string
       app,
       ref,
       'progress',
-      'Next, glafka runs the checks, then QA and the review. This can take a few minutes.',
+      'Next: the checks, then the review and QA. This can take a few minutes.',
     );
-  noteAgent(app, ref, { kind: 'agent-start', id: STEP, about: 'glafka: next step' });
+  noteAgent(app, ref, { kind: 'agent-start', id: STEP, about: 'Next step' });
   noteAgent(app, ref, {
     kind: 'agent-step',
     id: STEP,
@@ -39,14 +39,14 @@ export async function autoAdvance(app: AppState, projectPath: string, id: string
   await refresh(app, projectPath);
 }
 
-// glafka's next step, in plain words. "ready" says nothing here: the Ready card says it.
+// The tool's next step, in plain words. "ready" says nothing here: the Ready card says it.
 function plain(e: NextEvent, at: string): ThreadEntry | null {
   const line = (kind: ThreadEntry['kind'], text: string, shown = true): ThreadEntry => ({
     at,
     kind,
     text,
     shown,
-    source: 'glafka',
+    source: 'tool',
   });
   switch (e.kind) {
     case 'started':
@@ -60,7 +60,7 @@ function plain(e: NextEvent, at: string): ThreadEntry | null {
     case 'error':
       return line(
         'error',
-        `glafka could not take the next step${e.reason ? `: ${e.reason}` : '.'}`,
+        `The workflow tool could not take the next step${e.reason ? `: ${e.reason}` : '.'}`,
       );
     case 'waits':
       return line('progress', `Next step: none — ${e.reason}`, false);
@@ -69,7 +69,7 @@ function plain(e: NextEvent, at: string): ThreadEntry | null {
   }
 }
 
-// Let glafka take the next step (start QA or the reviewer, send findings back…). It never pushes.
+// Let the tool take the next step (start QA or the reviewer, send findings back…). It never pushes.
 export async function advance(app: AppState, projectPath: string, id: string): Promise<void> {
   const ref = { project: projectPath, thread: id };
   try {
@@ -94,6 +94,6 @@ export async function advanceByHand(app: AppState, projectPath: string, id: stri
   await advance(app, projectPath, id);
 }
 
-// glafka did nothing because you must act, or failed: the chat must not just go quiet.
+// The tool did nothing because you must act, or failed: the chat must not just go quiet.
 const waitsForYou = (e: NextEvent): e is Extract<NextEvent, { reason: string }> =>
   e.kind === 'error' || e.kind === 'waits';
