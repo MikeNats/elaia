@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { TELL_MAX, tellDir } from '@/memory';
@@ -14,6 +14,7 @@ const TellSchema = z.object({
   from: z.string(),
   target: z.string(),
   text: z.string().min(1).max(TELL_MAX),
+  token: z.string().min(1).max(200),
 });
 
 export const isTellFile = (relativePath: string) => TELL_FILE.test(relativePath);
@@ -29,7 +30,9 @@ function targetThread(app: AppState, project: string, target: string): string | 
 // One note: taken (deleted) first, so two looks never run it twice; then that chat answers it.
 function takeOne(app: AppState, file: string): void {
   let raw: string;
+  let writtenAt: number;
   try {
+    writtenAt = statSync(file).mtimeMs;
     raw = readFileSync(file, 'utf8');
     rmSync(file);
   } catch {
@@ -42,13 +45,14 @@ function takeOne(app: AppState, file: string): void {
     return;
   }
   if (!parsed.success) return;
-  const { project, from, target, text } = parsed.data;
+  const { project, from, target, text, token } = parsed.data;
   // A project added in another window a moment ago: pick it up first.
   if (!app.projects.has(project)) syncProjects(app);
   if (!app.projects.has(project) || (from !== PROJECT_THREAD && !epicSlugOf(from))) return;
   const fromRef = { project, thread: from };
-  // Only a chat that is answering now can have sent it: another chat cannot pass as this one.
-  if (!app.deps.store.locks.running(threadKey(fromRef)))
+  // Only a turn of this chat has its token: another chat or project cannot pass as this one.
+  // A turn that ended still counts for a note it wrote before it ended.
+  if (!app.deps.store.locks.cameFromTurn(threadKey(fromRef), token, writtenAt))
     return note(
       app,
       fromRef,

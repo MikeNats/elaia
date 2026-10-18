@@ -4,6 +4,7 @@ import { turnAgent } from './permissions';
 import { noteAgent } from './liveAgents';
 import { promptAndAgent } from './promptFor';
 import { postSnapshot, showKept } from './record';
+import { stoppedNow } from './stopChat';
 import type { AppState } from './types';
 
 // What a turn asks of the agent, beyond what you typed.
@@ -14,6 +15,8 @@ export interface TurnOptions {
   push?: boolean;
   // A queued message: it is already in the thread, so it is not shown again.
   queued?: boolean;
+  // Main and epic chats: this turn's secret for `elaia tell` (its lock keeps only a hash).
+  tellToken?: string;
 }
 
 // One agent turn. `shown` is what appears as your message; `text` is what you meant.
@@ -28,6 +31,8 @@ export async function turnOnce(
   // An epic you typed in the main chat: the turn may only write the epic file.
   const typed = opts.prompt === null ? text : '';
   const chosen = await turnAgent(app, ref, typed, opts.push);
+  // Stop pressed while the agent was made ready: it never starts.
+  if (stoppedNow(app, ref)) return { resumeFailed: false, context: null, folder };
   const { prompt, agent } = promptAndAgent(app, ref, folder, chosen, opts.prompt ?? text);
   const turn = app.turns.run(
     {
@@ -36,7 +41,7 @@ export async function turnOnce(
       emit: (r, entries) => showKept(app, r, entries),
       agents: (r, e) => noteAgent(app, r, e),
     },
-    { ref, folder, text: shown, prompt, agent },
+    { ref, folder, text: shown, prompt, agent, tellToken: opts.tellToken },
   );
   postSnapshot(app);
   return { ...(await turn), folder };

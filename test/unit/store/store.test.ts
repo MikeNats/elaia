@@ -1,5 +1,13 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+  mkdirSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -83,6 +91,22 @@ describe('runs', () => {
     writeFileSync(src, 'line\n');
     expect(store.runs.copy(ref, 'coder-1700000000000', src)).toBe(true);
     expect(store.runs.copy(ref, 'coder-1700000000000', src)).toBe(false);
+    const copied = path.join(store.runs.dir(ref), 'coder-1700000000000.log');
+    expect(readFileSync(copied, 'utf8')).toBe('line\n');
+  });
+
+  it('copies no symlink and no folder: a short note takes the place of each log', () => {
+    const secret = path.join(root, 'secret');
+    writeFileSync(secret, 'my secret\n');
+    const link = path.join(root, 'link.log');
+    symlinkSync(secret, link);
+    expect(store.runs.copy(ref, 'qa-1', link)).toBe(true);
+    expect(store.runs.copy(ref, 'qa-2', root)).toBe(true);
+    const read = (key: string) =>
+      readFileSync(path.join(store.runs.dir(ref), `${key}.log`), 'utf8');
+    expect(read('qa-1')).toBe(`Elaia did not copy ${link}: it is not a plain file.\n`);
+    expect(read('qa-2')).toBe(`Elaia did not copy ${root}: it is not a plain file.\n`);
+    expect(store.runs.copy(ref, 'qa-1', link)).toBe(false);
   });
 });
 
@@ -156,6 +180,50 @@ describe('locks', () => {
     store.locks.release('k');
     expect(existsSync(lockFile('k'))).toBe(false);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('keeps an ended turn that could tell as ended: never running, free to take', () => {
+    expect(store.locks.take('k', 'tok')).toBe(true);
+    expect(store.locks.running('k')).toBe(true);
+    store.locks.release('k');
+    const lock = JSON.parse(readFileSync(lockFile('k'), 'utf8')) as Record<string, unknown>;
+    expect(lock.endedAt).toEqual(expect.any(Number));
+    expect(lock).not.toHaveProperty('token');
+    expect(JSON.stringify(lock)).not.toContain('"tok"');
+    expect(store.locks.running('k')).toBe(false);
+    // Another window: an ended record is free, and not a running turn there either.
+    leave('k', { ...lock, pid: other });
+    expect(createStore(root).locks.running('k')).toBe(false);
+    expect(createStore(root).locks.take('k')).toBe(true);
+  });
+
+  it('a turn with no tell token leaves no record when it ends', () => {
+    store.locks.take('k');
+    store.locks.release('k');
+    expect(existsSync(lockFile('k'))).toBe(false);
+  });
+
+  it('knows a note by its token: from the running turn, or written before an ended one', () => {
+    store.locks.take('k', 'tok');
+    expect(store.locks.cameFromTurn('k', 'tok', Date.now())).toBe(true);
+    expect(store.locks.cameFromTurn('k', 'other', Date.now())).toBe(false);
+    const before = Date.now() - 1_000;
+    store.locks.release('k');
+    expect(store.locks.cameFromTurn('k', 'tok', before)).toBe(true);
+    expect(store.locks.cameFromTurn('k', 'tok', Date.now() + 5_000)).toBe(false);
+    expect(store.locks.cameFromTurn('k', '', before)).toBe(false);
+  });
+
+  it('forgets an ended turn after ten minutes, and drops its old record', () => {
+    vi.useFakeTimers();
+    store.locks.take('old', 'tok');
+    const written = Date.now();
+    store.locks.release('old');
+    vi.advanceTimersByTime(11 * 60_000);
+    expect(store.locks.cameFromTurn('old', 'tok', written)).toBe(false);
+    store.locks.take('k');
+    store.locks.release('k');
+    expect(existsSync(lockFile('old'))).toBe(false);
   });
 
   it('never takes back a lock another window took meanwhile', () => {

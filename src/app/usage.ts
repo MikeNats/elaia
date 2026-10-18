@@ -1,4 +1,4 @@
-import { closeSync, openSync, readSync, statSync } from 'node:fs';
+import { closeSync, lstatSync, openSync, readSync } from 'node:fs';
 import { parseClaudeLine } from '@/agents';
 import type { ProviderLimits, ThreadRef } from '@/shared';
 import type { AppState } from './types';
@@ -7,9 +7,12 @@ const HOUR = 3_600_000;
 const TAIL = 64 * 1024;
 
 // The end of a background run's log: its last lines say what it cost and the plan's limits.
+// Only a plain file, as the copy: a symlink is not followed.
 function logTail(log: string): string[] {
   try {
-    const size = statSync(log).size;
+    const stat = lstatSync(log);
+    if (!stat.isFile()) return [];
+    const size = stat.size;
     const fd = openSync(log, 'r');
     const buffer = Buffer.alloc(Math.min(TAIL, size));
     readSync(fd, buffer, 0, buffer.length, size - buffer.length);

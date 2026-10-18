@@ -168,7 +168,7 @@ describe('handleMessage: a step only a person may do', () => {
 
   it("types the ticket's own command into a terminal in the project, and does not run it", async () => {
     vi.spyOn(app, 'ticket').mockReturnValue(makeTicket({ id: ticket, personSteps: [step] }));
-    await handleMessage({ type: 'terminal', project, ticket, step: 0 }, ctx);
+    await handleMessage({ type: 'terminal', project, ticket, command: step.command }, ctx);
     expect(createTerminal).toHaveBeenCalledWith(expect.objectContaining({ cwd: project }));
     expect(terminal.sendText).toHaveBeenCalledWith(step.command, false);
     expect(errors()).toEqual([]);
@@ -176,13 +176,21 @@ describe('handleMessage: a step only a person may do', () => {
 
   it('says so when the step is gone, and opens nothing', async () => {
     vi.spyOn(app, 'ticket').mockReturnValue(makeTicket({ id: ticket, personSteps: [] }));
-    await handleMessage({ type: 'terminal', project, ticket, step: 0 }, ctx);
+    await handleMessage({ type: 'terminal', project, ticket, command: step.command }, ctx);
     expect(createTerminal).not.toHaveBeenCalled();
     expect(errors()).toEqual(['That step is gone. The ticket moved on.']);
   });
 
-  it('refuses a step number out of range, and the tool buttons of an unknown project', async () => {
-    await handleMessage({ type: 'terminal', project, ticket, step: 99 }, ctx);
+  it('types nothing that is not one of the ticket steps now, whatever its place', async () => {
+    const other = { label: 'Close it', command: 'tool close --force' };
+    vi.spyOn(app, 'ticket').mockReturnValue(makeTicket({ id: ticket, personSteps: [other] }));
+    await handleMessage({ type: 'terminal', project, ticket, command: step.command }, ctx);
+    expect(createTerminal).not.toHaveBeenCalled();
+    expect(errors()).toEqual(['That step is gone. The ticket moved on.']);
+  });
+
+  it('refuses a step sent by its place, and the tool buttons of an unknown project', async () => {
+    await handleMessage({ type: 'terminal', project, ticket, step: 0 }, ctx);
     await handleMessage({ type: 'use-tool', project: stranger, tool: 'faketool' }, ctx);
     await handleMessage({ type: 'run-plugin', project: stranger, id: 'c1' }, ctx);
     expect(createTerminal).not.toHaveBeenCalled();

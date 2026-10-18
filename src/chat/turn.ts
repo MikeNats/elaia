@@ -23,6 +23,8 @@ export interface TurnRequest {
   // What the agent receives: your text, maybe with context in front.
   prompt: string;
   agent: AgentChoice;
+  // Main and epic chats: the secret `elaia tell` puts in its notes, new for each turn.
+  tellToken?: string;
 }
 
 export interface TurnResult {
@@ -89,7 +91,7 @@ export function startTurn(deps: ChatDeps, req: TurnRequest): Turn {
     args: adapter.args,
     cwd: req.folder,
     input: adapter.input,
-    env: memoryEnv(deps.store.root, req.ref),
+    env: memoryEnv(deps.store.root, req.ref, req.tellToken),
     onLine(line) {
       deps.store.runs.appendChat(req.ref, [line]);
       events.handle(adapter.parseLine(line));

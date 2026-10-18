@@ -1,19 +1,10 @@
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isEnded, threadKey, type ThreadEntry, type Ticket } from '@/shared';
+import { planTime } from './planTime';
 import { chatEntry, record, workflowOf } from './record';
 import { plannerOf, startTicket } from './ticketStart';
 import type { AppState } from './types';
-
-// When the plan file was last written, or null when there is none yet.
-function planTime(file: string): number | null {
-  try {
-    const stat = statSync(file);
-    return stat.size > 0 ? stat.mtimeMs : null;
-  } catch {
-    return null;
-  }
-}
 
 // The plan's goal and how many tasks it has: a **Goal:** line and ## Task headings.
 function planFacts(file: string): string[] {

@@ -16,6 +16,14 @@ const lockRules = (project: string, files: string[]) =>
 // A worktree goes only with its ticket's close; removed by hand, the ticket stays open for ever.
 const WORKTREE_REMOVE = ['Bash(git worktree remove:*)', 'Bash(git -C * worktree remove *)'];
 
+// Elaia's store says which plugin commands run and what you trusted: no chat writes there, nor
+// names it in a command. `elaia` itself is on PATH by its plain name, so it still works.
+const storeRules = (root: string) => [
+  ...EDIT_TOOLS.map((tool) => `${tool}(/${root}/**)`),
+  `Bash(*${root}*)`,
+  'Bash(*ELAIA_STORE*)',
+];
+
 // A ticket chat keeps to its own ticket: no step of another ticket, and no edit in its worktree.
 function otherTickets(app: AppState, ref: ThreadRef): string[] {
   const workflow = workflowOf(app, ref.project);
@@ -36,10 +44,11 @@ function stillPlanning(app: AppState, ref: ThreadRef): string[] {
 // What a chat may never do, as Claude deny rules. `push` is set only for the Push button's turn.
 export function denyRulesFor(app: AppState, ref: ThreadRef, turn: { push?: boolean }): string[] {
   const workflow = workflowOf(app, ref.project);
-  // Every chat: the tool's own files stay as they are, only the Push button pushes,
-  // and no worktree is removed by hand.
+  // Every chat: the tool's own files and Elaia's store stay as they are, only the Push button
+  // pushes, and no worktree is removed by hand.
   const rules = [
     ...lockRules(ref.project, workflow.lockedFiles),
+    ...storeRules(app.deps.store.root),
     ...(turn.push ? [] : workflow.pushOnly),
     ...WORKTREE_REMOVE,
   ];

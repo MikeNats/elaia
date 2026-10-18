@@ -1,12 +1,13 @@
 import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, type Settings } from '@/app';
+import { createApp, type App, type Settings } from '@/app';
 import { pluginList } from '@/plugins';
 import { PROJECT_THREAD, type ToWebview } from '@/shared';
 import { createStore } from '@/store';
-import { FAKE_CLAUDE } from '../../support/fakeClaude';
+import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
 
@@ -148,6 +149,84 @@ describe('a plugin that is still starting', { timeout: 20_000 }, () => {
     await a.refresh(project);
     expect(lastProject()?.error).toBeNull();
     expect(lastProject()?.tickets[0]?.id).toBe(makeTicket().id);
+  });
+});
+
+describe('no agent turns while the project has no working tool', { timeout: 20_000 }, () => {
+  const FAKE = fileURLToPath(new URL('../../fixtures/fake-mcp-plugin.mjs', import.meta.url));
+  const ID = '2026-10-13-add-csv-export';
+  const WAITS = 'No chat in this project starts an agent until the tool works.';
+  const saved = (tool: string) =>
+    writeFileSync(
+      path.join(root, 'projects.json'),
+      JSON.stringify([{ path: project, name: 'p', tool, docsDir: 'docs', ask: false }]),
+    );
+  const lines = (a: App, thread: string) =>
+    a.store.threads.read({ project, thread }).map((e) => `${e.kind}: ${e.text}`);
+
+  it('a tool not known here: a ticket or epic chat keeps your line and says why', async () => {
+    const claude = fakeClaude('turn');
+    saved('mytool');
+    const a = app();
+    a.load();
+    await a.send({ project, thread: ID }, 'how far?');
+    await a.send({ project, thread: 'epic-publish-polish' }, 'plan it');
+    expect(claude.calls()).toEqual([]);
+    const why = `error: The workflow tool "mytool" is not known on this machine. Type its plugin command in the main chat. ${WAITS}`;
+    expect(lines(a, ID)).toEqual(['you: how far?', why]);
+    expect(lines(a, 'epic-publish-polish')).toEqual(['you: plan it', why]);
+  });
+
+  it('a broken plugin: the main chat starts no agent, and a button turn neither', async () => {
+    const claude = fakeClaude('turn');
+    settings.plugins = [GONE];
+    saved('mytool');
+    const a = app();
+    a.load();
+    await a.send({ project, thread: PROJECT_THREAD }, 'hello');
+    await a.push({ project, thread: ID });
+    expect(claude.calls()).toEqual([]);
+    const said = lines(a, PROJECT_THREAD);
+    expect(said[0]).toBe('you: hello');
+    expect(said[1]).toMatch(/^error: The mytool plugin could not start/);
+    expect(said[1]).toContain(WAITS);
+    expect(lines(a, ID).at(-1)).toContain(WAITS);
+  });
+
+  it('still takes the plugin command you type for a tool not known here, then chats', async () => {
+    const claude = fakeClaude('turn');
+    saved('faketool');
+    const a = createApp({
+      store: createStore(root),
+      settings: () => settings,
+      post: () => undefined,
+      notify: () => undefined,
+      isLeader: () => true,
+      now: () => '2026-10-17T10:00:00Z',
+    });
+    a.load();
+    await a.send(
+      { project, thread: PROJECT_THREAD },
+      `${process.execPath} ${FAKE} --dir ${fake.dir}`,
+    );
+    const card = a.store.threads
+      .read({ project, thread: PROJECT_THREAD })
+      .findLast((e) => e.actions?.some((x) => x.kind === 'run-plugin'));
+    await a.runPlugin(project, card?.actions?.[0]?.value ?? '');
+    expect(a.store.plugins.list().map((p) => p.id)).toEqual(['faketool']);
+    expect(claude.calls()).toEqual([]);
+    await a.send({ project, thread: PROJECT_THREAD }, 'hello');
+    expect(claude.calls()).toHaveLength(1);
+  });
+
+  it('with None picked, the chat still works', async () => {
+    const claude = fakeClaude('turn');
+    saved('none');
+    const a = app();
+    a.load();
+    await a.send({ project, thread: PROJECT_THREAD }, 'hello');
+    expect(claude.calls()).toHaveLength(1);
+    expect(lines(a, PROJECT_THREAD).some((l) => l.includes(WAITS))).toBe(false);
   });
 });
 

@@ -50,12 +50,16 @@ export function note(app: AppState, ref: ThreadRef, kind: ThreadEntry['kind'], t
   record(app, ref, [{ at: app.deps.now(), kind, text, shown: true, source: 'tool' }]);
 }
 
+// Turns still starting, less the ones you stopped: those end before their agent runs.
+const startingNow = (app: AppState) =>
+  [...app.startingTurns].filter((key) => !app.stopPressed.has(key));
+
 export function snapshot(app: AppState): Snapshot {
   const agentName = app.deps.settings().agent === 'claude' ? 'Claude' : 'Agent';
   return {
     projects: [...app.projects.values()].map((p) => withLiveTokens(app, p)),
     agentName,
-    busy: [...new Set([...app.turns.busyKeys(), ...app.startingTurns])],
+    busy: [...new Set([...app.turns.busyKeys(), ...startingNow(app)])],
     attention: attentionView(app),
     permissions: app.deps.settings().permissions ?? 'auto',
     agents: liveView(app),

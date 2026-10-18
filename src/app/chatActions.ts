@@ -5,6 +5,7 @@ import { send } from './chat';
 import { keepSoon } from './keep';
 import { knowWritten } from './known';
 import { note } from './record';
+import { stopChat } from './stopChat';
 import { threadPage } from './ticketIntro';
 import type { AppState } from './types';
 
@@ -30,8 +31,6 @@ export function clearChat(app: AppState, ref: ThreadRef): void {
 export const chatActions = (app: AppState) => ({
   send: (ref: ThreadRef, text: string) => send(app, ref, text),
   allow: (ref: ThreadRef, rule: string) => allow(app, ref, rule),
-  stop: (ref: ThreadRef): void => {
-    app.turns.stop(ref);
-  },
+  stop: (ref: ThreadRef) => stopChat(app, ref),
   clearChat: (ref: ThreadRef) => clearChat(app, ref),
 });

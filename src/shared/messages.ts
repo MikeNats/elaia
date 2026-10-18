@@ -45,12 +45,12 @@ export const ToHostSchema = z.discriminatedUnion('type', [
     project: z.string(),
     id: z.string().max(100),
   }),
-  // A step only a person may do: the host types the ticket's own command into a terminal.
+  // A step only a person may do: the host types it only while it is one of the ticket's steps.
   z.strictObject({
     type: z.literal('terminal'),
     project: z.string(),
     ticket: name,
-    step: z.number().int().min(0).max(20),
+    command: z.string().min(1).max(4000),
   }),
   z.strictObject({
     type: z.literal('setup-step'),

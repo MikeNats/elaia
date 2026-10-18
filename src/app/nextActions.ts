@@ -1,6 +1,6 @@
-import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { isEnded, type EntryAction, type Ticket, type TicketNext } from '@/shared';
+import { planTime } from './planTime';
 import { workflowOf } from './record';
 import type { AppState } from './types';
 
@@ -14,10 +14,12 @@ export function nextFor(t: Ticket, planWritten: boolean): TicketNext | null {
   if (isEnded(t)) return null;
   if (t.working) return { text: `Working: ${t.summary}. Progress shows here.`, actions: [] };
   if (t.waitsForYou) {
-    const steps = t.personSteps.map((s, i): EntryAction => ({
+    // By ticket and command, not place: the steps may change before you press it.
+    const steps = t.personSteps.map((s): EntryAction => ({
       kind: 'terminal',
       label: s.label,
-      value: String(i),
+      value: s.command,
+      thread: t.id,
     }));
     return {
       text: `Waits for you: ${t.waitsForYou}`,
@@ -55,7 +57,7 @@ export function nextOfAll(app: AppState, project: string, tickets: Ticket[]) {
   if (tickets.length === 0) return {};
   const workflow = workflowOf(app, project);
   const planWritten = (t: Ticket) =>
-    Boolean(t.specPath) && existsSync(path.join(project, workflow.planFile(t.id)));
+    Boolean(t.specPath) && planTime(path.join(project, workflow.planFile(t.id))) !== null;
   const all: Record<string, TicketNext> = {};
   for (const t of tickets) {
     const next = nextFor(t, planWritten(t));

@@ -1,14 +1,14 @@
+import { tellTokenFor } from '@/memory';
 import { threadKey, type ThreadRef } from '@/shared';
 import { queueIfBusy, takeQueued } from './queue';
 import { clearAgents } from './liveAgents';
-import { trustedNow } from './repoTrust';
 import { chatEntry, messageOf, note, postSnapshot, record } from './record';
 import { afterTurn } from './setup';
 import { notNow } from './typedStep';
 import { agentTurn } from './agentTurn';
 import { takeToolLine } from './addTool';
 import type { TurnOptions } from './turnOnce';
-import { holdForTrust, NOT_TRUSTED_TURN, offerTrust } from './trustCard';
+import { agentMayStart } from './turnGate';
 import type { AppState } from './types';
 
 const ANOTHER_WINDOW = 'This chat is answering in another VS Code window. Wait for it there.';
@@ -38,8 +38,9 @@ async function runTurnNow(
   // VS Code is closing: no agent may start now.
   if (app.disposed) return;
   const key = threadKey(ref);
+  const tellToken = tellTokenFor(ref.thread);
   // One agent per chat in every VS Code window, not only in this one.
-  if (!app.deps.store.locks.take(key)) {
+  if (!app.deps.store.locks.take(key, tellToken)) {
     note(app, ref, 'error', ANOTHER_WINDOW);
     // The messages after this one still get their turn.
     return runNext(app, ref);
@@ -50,16 +51,11 @@ async function runTurnNow(
   // Your line shows at once, before trust and the plugin are asked: a message sent meanwhile
   // shows after it, in order.
   if (text && !opts.queued) record(app, ref, [chatEntry(app, 'you', text)]);
-  const shown = { ...opts, queued: true };
+  const shown = { ...opts, queued: true, tellToken };
   try {
     // A button pressed while the old agent writes its handoff note goes to the fresh agent.
     await app.handingOver.get(key);
-    if (!(await trustedNow(app, ref.project))) {
-      // No return: the queue below still moves on. This turn waits for your Trust.
-      holdForTrust(app, ref, text, shown);
-      note(app, ref, 'error', NOT_TRUSTED_TURN);
-      await offerTrust(app, ref.project, true);
-    } else {
+    if (await agentMayStart(app, ref, text, shown)) {
       ran = true;
       await agentTurn(app, ref, text, shown);
     }
@@ -82,8 +78,10 @@ async function runTurnNow(
   await runNext(app, ref);
 }
 
-// The next waiting turn, if any. Its line is already in the thread.
+// The next waiting turn, if any. Its line is already in the thread. A Stop pressed during the
+// turn that ended was for that turn only.
 async function runNext(app: AppState, ref: ThreadRef): Promise<void> {
+  app.stopPressed.delete(threadKey(ref));
   const next = takeQueued(app, ref);
   if (next)
     await runTurn(app, ref, next.text, { prompt: next.prompt, push: next.push, queued: true });

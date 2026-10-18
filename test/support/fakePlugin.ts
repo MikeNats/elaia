@@ -34,8 +34,8 @@ export interface FakeCall {
   args: Record<string, unknown>;
 }
 
-// A fake plugin with its own answer folder: answer(tool, result), fail(tool, words), offer(tools),
-// mode(name, words) for the fixture's test modes, starts() for each process it started.
+// A fake plugin with its own answer folder: answer, fail, offer, mode (test modes), starts (each
+// process it started) and slow (one tool answers late).
 export function fakePlugin(id = 'faketool') {
   const dir = mkdtempSync(path.join(tmpdir(), 'elaia-fake-plugin-'));
   const write = (name: string, text: string) => writeFileSync(path.join(dir, name), text);
@@ -62,6 +62,7 @@ export function fakePlugin(id = 'faketool') {
         .split('\n')
         .map((l) => JSON.parse(l) as { pid: number; cwd: string });
     },
+    slow: (tool: string, ms: number) => write(`${tool}.delay`, String(ms)),
     calls(): FakeCall[] {
       const log = path.join(dir, 'calls.log');
       if (!existsSync(log)) return [];

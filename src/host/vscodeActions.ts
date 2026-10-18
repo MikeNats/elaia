@@ -43,7 +43,7 @@ export async function vscodeAction(msg: ToHost, ctx: MessageContext): Promise<bo
       return true;
     }
     case 'terminal':
-      openStep(ctx, msg.project, msg.ticket, msg.step);
+      openStep(ctx, msg.project, msg.ticket, msg.command);
       return true;
     default:
       return false;
@@ -51,10 +51,10 @@ export async function vscodeAction(msg: ToHost, ctx: MessageContext): Promise<bo
 }
 
 // A terminal in the project with the step's command typed, not run: you read it, then press Enter.
-function openStep(ctx: MessageContext, project: string, ticket: string, step: number): void {
+// Only a command that is still one of the ticket's steps now.
+function openStep(ctx: MessageContext, project: string, ticket: string, command: string): void {
   const found = ctx.app.ticket({ project, thread: ticket });
-  const command = found?.personSteps[step]?.command;
-  if (!command) {
+  if (!found?.personSteps.some((s) => s.command === command)) {
     ctx.post({ type: 'error', text: 'That step is gone. The ticket moved on.' });
     return;
   }

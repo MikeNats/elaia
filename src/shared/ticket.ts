@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isSafeName } from './thread';
+import { isReservedThread, isSafeName } from './thread';
 
 // Where a ticket is, in plain software words. Every workflow tool's plugin maps to these.
 export const STAGES = [
@@ -25,10 +25,19 @@ const QaResultSchema = z.object({
   evidence: z.string(),
 });
 
+// Typed into a terminal: a new line (or any control character) would run it without your Enter.
+const typedText = z
+  .string()
+  .refine((s) => !/[\u0000-\u001f\u007f]/.test(s), 'no new lines or other control characters');
+
 // One ticket, the same shape for every tool. "ready" means review clean and QA done.
 export const TicketSchema = z.object({
-  // Ticket ids go into paths, block rules and tool commands: only safe names.
-  id: z.string().refine(isSafeName, 'not a safe ticket id'),
+  // Ticket ids go into paths, block rules and tool commands: only safe names, and none that
+  // Elaia keeps for its own chats.
+  id: z
+    .string()
+    .refine(isSafeName, 'not a safe ticket id')
+    .refine((id) => !isReservedThread(id), 'project, epic-… and todo-… are kept for Elaia chats'),
   title: z.string().nullable(),
   created: z.string().nullable(),
   stage: z.enum(STAGES),
@@ -51,7 +60,7 @@ export const TicketSchema = z.object({
     results: z.array(QaResultSchema),
   }),
   // Steps only a person may do, at a terminal. Elaia types the command; you press Enter.
-  personSteps: z.array(z.object({ label: z.string(), command: z.string() })).default([]),
+  personSteps: z.array(z.object({ label: typedText, command: typedText })).default([]),
   // Work began: the worktree is made and the plan is registered.
   started: z.boolean(),
   specPath: z.string().nullable(),

@@ -46,7 +46,7 @@ export const ACTION_KINDS = [
   // The card for a plugin command you typed: run it, or not. `value` is the card's id.
   'run-plugin',
   'not-run-plugin',
-  // A step only a person may do: `value` is its place in the ticket's personSteps.
+  // A step only a person may do: `value` is its command, `thread` its ticket.
   'terminal',
 ] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
@@ -98,6 +98,10 @@ export function todoOf(thread: string): { slug: string; key: string } | null {
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 export const isSafeName = (name: string): boolean =>
   name.length <= 200 && SAFE_NAME.test(name) && !name.includes('..');
+
+// Names Elaia keeps for its own chats: never a ticket id, or the ticket gets the wrong chat.
+export const isReservedThread = (name: string): boolean =>
+  name === PROJECT_THREAD || name.startsWith(EPIC_PREFIX) || name.startsWith(TODO_PREFIX);
 
 // 'project', 'epic-<slug>', a ticket id, or 'todo-<slug>~<key>'.
 export function isThreadName(thread: string): boolean {

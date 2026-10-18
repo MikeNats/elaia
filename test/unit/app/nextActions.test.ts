@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { nextFor } from '@/app/nextActions';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { nextFor, nextOfAll } from '@/app/nextActions';
+import type { AppState } from '@/app/types';
+import { handshake } from '@/plugins';
+import { fakePlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
 
 const ID = '2026-10-13-add-csv-export';
@@ -35,7 +41,7 @@ describe('the next step a ticket chat shows at its bottom', () => {
     expect(nextFor(t, false)).toEqual({
       text: 'Waits for you: QA could not check AC-4',
       actions: [
-        { kind: 'terminal', label: 'Skip AC-4 (QA could not check it)', value: '0' },
+        { kind: 'terminal', label: 'Skip AC-4 (QA could not check it)', value: 'x', thread: ID },
         { kind: 'advance', label: 'Next step', value: ID },
       ],
     });
@@ -49,5 +55,38 @@ describe('the next step a ticket chat shows at its bottom', () => {
 
   it('shows nothing for a closed ticket', () => {
     expect(nextFor(makeTicket({ stage: 'closed' }), false)).toBeNull();
+  });
+});
+
+describe('the bar shows Start only for a plan with something in it', () => {
+  const { plugin } = fakePlugin();
+  // Only what nextOfAll reads: the fake tool, whose plan is docs/faketool/<id>/plan.md.
+  const state = {
+    deps: {
+      settings: () => ({ plugins: [] }),
+      store: {
+        projects: { get: () => ({ tool: 'faketool', ask: false }) },
+        plugins: { list: () => [plugin] },
+      },
+    },
+  } as unknown as AppState;
+  // The plan path comes from the plugin's handshake: done before the bar is asked.
+  beforeAll(() => handshake(plugin));
+  const planning = makeTicket({ started: false, stage: 'planning' });
+  const barWith = (plan: string | null) => {
+    const project = mkdtempSync(path.join(tmpdir(), 'elaia-plan-'));
+    const dir = path.join(project, 'docs/faketool', ID);
+    mkdirSync(dir, { recursive: true });
+    if (plan !== null) writeFileSync(path.join(dir, 'plan.md'), plan);
+    return nextOfAll(state, project, [planning])[ID]?.actions.map((a) => a.label);
+  };
+
+  it('no plan file, or an empty one: still planning, as the plan card says', () => {
+    expect(barWith(null)).toEqual([]);
+    expect(barWith('')).toEqual([]);
+  });
+
+  it('a written plan: Start the coder', () => {
+    expect(barWith('# Plan\n')).toEqual(['Start the coder']);
   });
 });

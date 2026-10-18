@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/app';
-import { PROJECT_THREAD } from '@/shared';
+import { PROJECT_THREAD, threadKey, type ToWebview } from '@/shared';
 import { createStore } from '@/store';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
@@ -13,6 +13,7 @@ let project: string;
 let settings: Settings;
 let claude: ReturnType<typeof fakeClaude>;
 let fake: ReturnType<typeof fakePlugin>;
+let posted: ToWebview[];
 
 const app = () =>
   createApp({
@@ -21,7 +22,7 @@ const app = () =>
       fake.plugin,
     ),
     settings: () => settings,
-    post: () => undefined,
+    post: (m) => posted.push(m),
     notify: () => undefined,
     isLeader: () => true,
     now: () => '2026-10-17T10:00:00Z',
@@ -33,7 +34,13 @@ const lines = (a: App, kind: string) =>
     .filter((e) => e.kind === kind)
     .map((e) => e.text);
 
+const busyNow = () => {
+  const snap = posted.filter((m) => m.type === 'snapshot').at(-1);
+  return snap?.type === 'snapshot' ? snap.snapshot.busy : [];
+};
+
 beforeEach(() => {
+  posted = [];
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-busy-project-')));
   fake = fakePlugin();
   fake.answer('detect', { installed: true });
@@ -65,5 +72,60 @@ describe('a message sent while a turn is still starting', { timeout: 20_000 }, (
     expect(lines(a, 'you').slice(-2)).toEqual(['one', 'two']);
     expect(lines(a, 'error')).toEqual([]);
     expect(claude.calls().map((c) => c.stdin.includes('two'))).toEqual([false, true]);
+  });
+});
+
+describe('Stop while a turn is still starting', { timeout: 20_000 }, () => {
+  it('the agent never starts, the chat stops showing busy, and the next message runs', async () => {
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    // Asking the tool what the repo can run (for trust) takes a while: the turn is starting.
+    fake.slow('trust-items', 400);
+    const one = a.send(main(), 'one');
+    await vi.waitFor(() => {
+      a.snapshot();
+      expect(busyNow()).toContain(threadKey(main()));
+    });
+    a.stop(main());
+    expect(busyNow()).not.toContain(threadKey(main()));
+    await one;
+    expect(claude.calls()).toEqual([]);
+    expect(lines(a, 'progress').at(-1)).toBe('Stopped.');
+    await a.send(main(), 'two');
+    await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
+    expect(claude.calls()[0]?.stdin).toContain('two');
+  });
+
+  it('also while the agent is made ready: a ticket chat asking the tool for its rules', async () => {
+    const ticket = { project, thread: '2026-10-13-add-csv-export' };
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    fake.slow('ticket-rules', 400);
+    const one = a.send(ticket, 'one');
+    await vi.waitFor(() => expect(fake.calls().at(-1)?.tool).toBe('ticket-rules'));
+    a.stop(ticket);
+    await one;
+    expect(claude.calls()).toEqual([]);
+    expect(a.store.threads.read(ticket).at(-1)?.text).toBe('Stopped.');
+  });
+
+  it('a message sent after Stop waits for the stopped turn to end, then runs', async () => {
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    fake.slow('trust-items', 400);
+    const one = a.send(main(), 'one');
+    await vi.waitFor(() => {
+      a.snapshot();
+      expect(busyNow()).toContain(threadKey(main()));
+    });
+    a.stop(main());
+    const two = a.send(main(), 'two');
+    await Promise.all([one, two]);
+    await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
+    expect(claude.calls()[0]?.stdin).toContain('two');
+    expect(lines(a, 'error')).toEqual([]);
   });
 });
