@@ -13,7 +13,8 @@
 - Ticket chats know the ticket's live state: `?` gets the real answer and "Your next step".
 - **`elaia tell`:** the main chat or an epic chat passes your words to the chats you name.
 - The epic chat no longer gets a copy of every ticket question.
-- Settings: `elaia.plugins` replaces `elaia.workflow` and `elaia.glafkaPath`.
+- Settings: `elaia.plugins` replaces `elaia.workflow` and `elaia.glafkaPath`. To point the
+  glafka plugin at your glafka: `{ "id": "glafka", "env": { "GLAFKA_BIN": "/path" } }`.
 
 ## 0.1.0
 

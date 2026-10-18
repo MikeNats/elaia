@@ -186,6 +186,9 @@ stdout  {"contract": 1, "ok": false, "error": "the tool was not found"}
 
 - **glafka** — install it with `--json` support and link it:
   `cd glafka && npm install -g .` Its plugin is `plugins/glafka/`.
+  - glafka not on your `PATH`? Tell its plugin where it is:
+    `"elaia.plugins": [{ "id": "glafka", "env": { "GLAFKA_BIN": "/path/to/glafka" } }]`
+    (an entry with a built-in id and no `command` only adds env to it).
 
 ## Settings
 
