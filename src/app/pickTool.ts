@@ -1,0 +1,61 @@
+import { workflowOfPlugin } from '@/plugins';
+import type { EntryAction } from '@/shared';
+import { NO_TOOL, noTool } from './noTool';
+import { chatEntry, note, postSnapshot, record } from './record';
+import { refresh } from './refresh';
+import { offerSetup } from './setup';
+import { projectRef } from './setupCards';
+import { pluginsOf, saveTool, toolsFound } from './tools';
+import { offerTrust } from './trustCard';
+import type { AppState } from './types';
+
+const use = (id: string, label: string): EntryAction => ({ kind: 'use-tool', label, value: id });
+
+// The card in the main chat: the tool this repo already uses, or a pick from all of them.
+// `all` is Pick another: every tool, and None.
+export async function offerPick(app: AppState, project: string, all = false): Promise<void> {
+  const tools = pluginsOf(app).map(workflowOfPlugin);
+  const found = all ? [] : await toolsFound(app, project);
+  const only = found.length === 1 ? found[0] : undefined;
+  const card = only
+    ? {
+        text: `**This repo uses ${only.name}.** Use it for this project?`,
+        actions: [
+          use(only.id, `Use ${only.name}`),
+          { kind: 'pick-tool' as const, label: 'Pick another', value: project },
+        ],
+      }
+    : {
+        text: '**Which workflow tool should this project use?** It plans, builds and checks tickets.',
+        actions: [...tools.map((t) => use(t.id, t.name)), use(NO_TOOL, 'None')],
+      };
+  record(app, projectRef(project), [{ ...chatEntry(app, 'approval', card.text), ...card }]);
+}
+
+// Your pick: saved for this project, then Trust and Set up go on as for any project.
+export async function useTool(app: AppState, project: string, id: string): Promise<void> {
+  const ref = projectRef(project);
+  const tool =
+    id === NO_TOOL
+      ? noTool
+      : pluginsOf(app)
+          .map(workflowOfPlugin)
+          .find((t) => t.id === id);
+  if (!tool) return note(app, ref, 'error', `There is no workflow tool called ${id}.`);
+  record(app, ref, [chatEntry(app, 'you', id === NO_TOOL ? 'None' : `Use ${tool.name}`)]);
+  saveTool(app, project, tool);
+  const said =
+    id === NO_TOOL
+      ? 'No workflow tool: this project has no tickets. The main chat still helps with the code.'
+      : `Workflow tool: ${tool.name}.`;
+  note(app, ref, 'progress', said);
+  postSnapshot(app);
+  await refresh(app, project);
+  await offerTrust(app, project);
+  await offerSetup(app, project);
+}
+
+export const toolActions = (app: AppState) => ({
+  useTool: (p: string, id: string) => useTool(app, p, id),
+  pickTool: (p: string) => offerPick(app, p, true),
+});

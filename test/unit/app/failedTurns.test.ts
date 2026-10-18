@@ -92,6 +92,7 @@ describe('the chat queue', { timeout: 15_000 }, () => {
   it('runs the next waiting message when afterTurn fails, and the queue ends empty', async () => {
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const ref = { project, thread: TICKET };
     vi.mocked(afterTurn).mockRejectedValueOnce(new Error('boom: the run file is gone'));
     const { done } = await startBusy(a, ref);
@@ -106,6 +107,7 @@ describe('the chat queue', { timeout: 15_000 }, () => {
   it('moves the queue on when another window holds the chat', async () => {
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const ref = { project, thread: TICKET };
     const { done } = await startBusy(a, ref);
     await a.send(ref, 'second');
@@ -121,6 +123,7 @@ describe('the chat queue', { timeout: 15_000 }, () => {
   it('moves the queue on when the repo stops being trusted, and holds those turns', async () => {
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const ref = { project, thread: TICKET };
     const { done } = await startBusy(a, ref);
     await a.send(ref, 'second');
@@ -142,6 +145,7 @@ describe('when VS Code closes', { timeout: 15_000 }, () => {
   it('drops a waiting message with a Not sent line and starts no agent', async () => {
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const ref = { project, thread: TICKET };
     const { done } = await startBusy(a, ref);
     await a.send(ref, 'second');
@@ -158,6 +162,7 @@ describe('when VS Code closes', { timeout: 15_000 }, () => {
   it('starts no agent for a message or a button after dispose', async () => {
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const ref = { project, thread: TICKET };
     a.dispose();
     await a.send(ref, 'too late');
@@ -171,17 +176,21 @@ describe('turns Elaia starts itself', { timeout: 15_000 }, () => {
   it('Explain in a busy main chat adds no empty You line', async () => {
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const main = { project, thread: PROJECT_THREAD };
     const { done } = await startBusy(a, main);
     await a.setupStep(project, 'map', 'explain');
     expect(lastSnapshot()?.queued?.[threadKey(main)]).toBe(1);
-    expect(texts(a, main, 'you')).toEqual(['hello', 'Explain']);
+    expect(texts(a, main, 'you')).toEqual(['Use glafka', 'hello', 'Explain']);
     await done;
   });
 
   it('a stop explained while the ticket chat is busy keeps the waiting dot', async () => {
+    // Busy for longer than a refresh takes: each refresh asks the plugin several times.
+    claude.slow(3000);
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const ref = { project, thread: TICKET };
     const { done } = await startBusy(a, ref);
     fake.answer('poreia', {
@@ -210,6 +219,7 @@ describe('errors show in the chat', { timeout: 15_000 }, () => {
   it('Set up shows one error line when glafka is missing, and works again', async () => {
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const main = { project, thread: PROJECT_THREAD };
     await a.setup(project);
     expect(notFound(a, main)).toHaveLength(1);
@@ -220,6 +230,7 @@ describe('errors show in the chat', { timeout: 15_000 }, () => {
   it('a setup button that failed can be pressed again', async () => {
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const main = { project, thread: PROJECT_THREAD };
     await a.setupStep(project, 'workspace', 'keep');
     await a.setupStep(project, 'workspace', 'keep');
@@ -229,6 +240,7 @@ describe('errors show in the chat', { timeout: 15_000 }, () => {
   it('Close ticket says why it failed, every time you press it', async () => {
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const ref = { project, thread: TICKET };
     await a.closeTicket(ref);
     await a.closeTicket(ref);
@@ -240,6 +252,7 @@ describe('errors show in the chat', { timeout: 15_000 }, () => {
   it('Cancel ticket says why it failed, every time you press it', async () => {
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const ref = { project, thread: TICKET };
     await a.cancelTicket(ref);
     await a.cancelTicket(ref);

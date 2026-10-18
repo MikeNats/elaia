@@ -89,6 +89,7 @@ describe('an epic ticket that waits on a cancelled one', { timeout: 30_000 }, ()
     approvedEpic(B_AFTER_A);
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     await trusted(a);
     await a.refresh(project);
     await a.refresh(project);
@@ -104,6 +105,7 @@ describe('an epic ticket that waits on a cancelled one', { timeout: 30_000 }, ()
     approvedEpic(B_AFTER_A);
     const before = app();
     await before.addProject(project);
+    await before.useTool(project, 'glafka');
     await trusted(before);
     const after = app();
     after.load();
@@ -125,6 +127,7 @@ describe('an epic ticket that waits on a cancelled one', { timeout: 30_000 }, ()
     });
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     await trusted(a);
     expect(epicLines(a)).toContain(
       '"Fix C", "Fix D" and "Fix E" wait on "Fix B", which was cancelled. They do not start on their own: change the plan here to go on.',

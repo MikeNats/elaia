@@ -57,6 +57,7 @@ describe('Elaia against the real glafka', () => {
     });
     const id = await glafka.create(repo, 'add csv export');
     await app.addProject(repo);
+    await app.useTool(repo, 'glafka');
     const ref = { project: repo, thread: id };
     expect(app.store.threads.read(ref).map((e) => e.text)).toEqual([
       'Ticket found — brainstorming',

@@ -20,6 +20,10 @@ function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
       return post({ type: 'trust', project: ref.project, hash: action.value });
     case 'not-trust':
       return post({ type: 'not-trust', project: ref.project });
+    case 'use-tool':
+      return post({ type: 'use-tool', project: ref.project, tool: action.value });
+    case 'pick-tool':
+      return post({ type: 'pick-tool', project: ref.project });
     case 'setup-step': {
       const [step = '', choice = ''] = action.value.split(':');
       return post({ type: 'setup-step', project: ref.project, step, choice });

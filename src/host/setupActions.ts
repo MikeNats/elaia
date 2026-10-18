@@ -1,7 +1,7 @@
 import type { ToHost } from '@/shared';
 import type { MessageContext } from './messages';
 
-// The setup and trust cards' buttons in a project's main chat. False: not one of those.
+// The tool, setup and trust cards' buttons in a project's main chat. False: not one of those.
 export async function setupAction(msg: ToHost, ctx: MessageContext): Promise<boolean> {
   const { app } = ctx;
   switch (msg.type) {
@@ -20,6 +20,12 @@ export async function setupAction(msg: ToHost, ctx: MessageContext): Promise<boo
     case 'setup-step':
       await app.setupStep(msg.project, msg.step, msg.choice);
       break;
+    case 'use-tool':
+      await app.useTool(msg.project, msg.tool);
+      break;
+    case 'pick-tool':
+      await app.pickTool(msg.project);
+      return true;
     default:
       return false;
   }

@@ -78,6 +78,7 @@ describe('a deleted project folder', { timeout: 30_000 }, () => {
     const claude = fakeClaude('turn');
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     rmSync(project, { recursive: true, force: true });
     const ref = { project, thread: 'project' };
     await a.send(ref, 'hello');
@@ -102,6 +103,7 @@ describe('a deleted project folder', { timeout: 30_000 }, () => {
   it('gets no dropped file, and the main chat says why', async () => {
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     rmSync(project, { recursive: true, force: true });
     a.saveInbox(project, [{ name: 'notes.txt', data: Buffer.from('hi').toString('base64') }]);
     a.dispose();
@@ -118,6 +120,7 @@ describe('the .elaia folder', { timeout: 30_000 }, () => {
     writeFileSync(path.join(project, '.elaia', '.gitignore'), '# just a comment\n');
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     await a.send({ project, thread: 'project' }, 'hello');
     a.dispose();
     const chat = path.join('.elaia', 'chats', 'project.jsonl');
@@ -132,6 +135,7 @@ describe('the .elaia folder', { timeout: 30_000 }, () => {
     symlinkSync(target, path.join(project, '.elaia'));
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     await a.send({ project, thread: 'project' }, 'hello');
     a.dispose();
     expect(readdirSync(target)).toEqual([]);
@@ -144,6 +148,7 @@ describe('the .elaia folder', { timeout: 30_000 }, () => {
     symlinkSync(target, path.join(project, '.elaia', 'chats'));
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     await a.send({ project, thread: 'project' }, 'hello');
     a.dispose();
     expect(readdirSync(target)).toEqual([]);
@@ -158,6 +163,7 @@ describe('the .elaia folder', { timeout: 30_000 }, () => {
     symlinkSync(target, path.join(project, '.elaia', 'handoffs'));
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     await a.send({ project, thread: 'project' }, 'hello');
     const link = path.join(project, '.elaia', 'handoffs');
     expect(threadTexts(a, 'project')).toContain(
@@ -180,6 +186,7 @@ describe('a chat lock', { timeout: 30_000 }, () => {
     const claude = fakeClaude('turn');
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const ref = { project, thread: 'project' };
     leaveLock(threadKey(ref), Date.now());
     await a.send(ref, 'hello');
@@ -193,6 +200,7 @@ describe('a chat lock', { timeout: 30_000 }, () => {
     const claude = fakeClaude('turn');
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const ref = { project, thread: 'project' };
     leaveLock(threadKey(ref), Date.now() - 200_000);
     await a.send(ref, 'hello');

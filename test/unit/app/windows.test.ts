@@ -59,6 +59,7 @@ async function leaderWritesALine(a: Window) {
 async function twoWindows() {
   const a = windowOn(true);
   await a.app.addProject(project);
+  await a.app.useTool(project, 'glafka');
   const b = windowOn(false);
   b.app.load();
   return { a, b };

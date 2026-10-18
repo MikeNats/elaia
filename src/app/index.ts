@@ -1,4 +1,3 @@
-import { createTurns } from '@/chat';
 import { PROJECT_THREAD, threadKey, type ThreadRef } from '@/shared';
 import { chatActions } from './chatActions';
 import { ticketActions } from './ticketChat';
@@ -16,44 +15,15 @@ import { refresh } from './refresh';
 import { storeChanged } from './storeWatch';
 import { threadPage } from './ticketIntro';
 import { trustActions } from './trustCard';
-import type { AppDeps, AppState } from './types';
+import { toolActions } from './pickTool';
+import { newState } from './state';
+import type { AppDeps } from './types';
 
 export type { AppDeps, Settings, AgentKind } from './types';
 export { AGENT_KINDS, PLATFORMS, PERMISSION_MODES, SettingsSchema } from './types';
 export { REPO_SETTINGS, settingsFrom, type ConfigSource } from './settings';
 
 import { refreshLimits } from './limitsRefresh';
-
-// Everything Elaia keeps in memory while it runs.
-function newState(deps: AppDeps): AppState {
-  return {
-    deps,
-    projects: new Map(),
-    turns: createTurns(),
-    refreshing: new Map(),
-    again: new Set(),
-    advancing: new Set(),
-    explainedStops: new Set(),
-    setupAnswered: new Set(),
-    setupSteps: new Map(),
-    starting: new Set(),
-    autoStarted: new Set(),
-    keeping: new Map(),
-    handingOver: new Map(),
-    attention: new Map(),
-    live: new Map(),
-    liveTokens: new Map(),
-    queued: new Map(),
-    heldForTrust: new Map(),
-    trustDeclined: new Set(),
-    disposed: false,
-    liveTimer: null,
-    viewing: null,
-    known: new Map(),
-    opened: new Set(),
-    limitsAsk: { running: false, failed: false, lastAt: null },
-  };
-}
 
 // The core of Elaia, with no VS Code in it: the host feeds it messages and settings.
 export function createApp(deps: AppDeps) {
@@ -90,6 +60,7 @@ export function createApp(deps: AppDeps) {
     },
     ...setupActions(app),
     ...trustActions(app),
+    ...toolActions(app),
     approveEpic: (p: string, slug: string, approval: Approval) =>
       approveEpic(app, p, slug, approval),
     saveInbox: (p: string, files: { name: string; data: string }[]) => saveInbox(app, p, files),

@@ -30,6 +30,8 @@ export function refresh(app: AppState, projectPath: string): Promise<void> {
 async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   const state = app.projects.get(projectPath);
   if (!state) return;
+  // Waiting for your pick of a workflow tool: nothing to read or offer yet.
+  if (app.deps.store.projects.get(projectPath)?.ask) return postSnapshot(app);
   // A repo that can run things you have not trusted: its card in the main chat. It comes before
   // the not-installed return: a repo with no workflow tool can still ship Claude hooks.
   await chooseTool(app, projectPath);

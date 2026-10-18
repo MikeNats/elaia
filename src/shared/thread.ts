@@ -40,6 +40,9 @@ export const ACTION_KINDS = [
   // The trust card in a project's main chat. trust: `value` is the hash of what it listed.
   'trust',
   'not-trust',
+  // The workflow tool card: use this tool (`value` is its id, or "none"), or see all of them.
+  'use-tool',
+  'pick-tool',
 ] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
 

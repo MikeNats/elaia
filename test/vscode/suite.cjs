@@ -46,6 +46,11 @@ exports.run = async function run() {
 
   const { dir, id } = repoWithTicket();
   await api.app.addProject(dir);
+  // The built-in plugin was found in dist/plugins and knows this repo: its card asks to use it.
+  const main = api.app.store.threads.read({ project: dir, thread: 'project' });
+  const card = main.find((e) => (e.actions ?? []).some((a) => a.kind === 'use-tool'));
+  assert.ok(card && card.text.includes('This repo uses glafka'), 'Elaia offers the repo its tool');
+  await api.app.useTool(dir, 'glafka');
   assert.ok(api.app.ticket({ project: dir, thread: id }), 'the new ticket shows in Elaia');
-  console.log('Elaia smoke test passed: panel opened, project added, ticket listed.');
+  console.log('Elaia smoke test passed: panel opened, project added, tool picked, ticket listed.');
 };

@@ -25,7 +25,7 @@ describe('projects', () => {
     store.projects.add('/repos/frontline');
     store.projects.add('/repos/frontline');
     expect(createStore(root).projects.list()).toEqual([
-      { path: '/repos/frontline', name: 'frontline', tool: null, docsDir: null },
+      { path: '/repos/frontline', name: 'frontline', tool: null, docsDir: null, ask: true },
     ]);
     store.projects.remove('/repos/frontline');
     expect(store.projects.list()).toEqual([]);

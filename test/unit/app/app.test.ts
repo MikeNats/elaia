@@ -74,6 +74,7 @@ describe('app', { timeout: 30_000 }, () => {
   it('adds a project, lists its tickets and opens each ticket thread', async () => {
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const snap = lastSnapshot();
     expect(snap?.type === 'snapshot' && snap.snapshot.projects[0]?.tickets[0]?.id).toBe(
       '2026-10-13-add-csv-export',
@@ -87,6 +88,7 @@ describe('app', { timeout: 30_000 }, () => {
     mkdirSync(path.dirname(old), { recursive: true });
     writeFileSync(old, '{"2026-10-13-add-csv-export": {"position": "planned"}}\n');
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     expect(threadTexts(a, '2026-10-13-add-csv-export')).toEqual([]);
     expect(existsSync(old)).toBe(false);
     // From now on it tracks as usual.
@@ -100,6 +102,7 @@ describe('app', { timeout: 30_000 }, () => {
     fake.answer('install', {});
     const a = app();
     await a.addProject(bare);
+    await a.useTool(bare, 'glafka');
     expect(fake.calls().some((c) => c.includes('\tinstall'))).toBe(false);
     const card = a.store.threads.read({ project: bare, thread: 'project' }).at(-1);
     expect(card?.text).toContain('❌ glafka installed');
@@ -113,6 +116,7 @@ describe('app', { timeout: 30_000 }, () => {
   it('tells you when a ticket needs you', async () => {
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     fake.answer('poreia', {
       contract: 1,
       tickets: [
@@ -126,6 +130,7 @@ describe('app', { timeout: 30_000 }, () => {
   it('notices a finished run by its exit code, shows its summary, and lets glafka go on', async () => {
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const run = path.join(
       project,
       '.glafka',
@@ -159,6 +164,7 @@ describe('app', { timeout: 30_000 }, () => {
   it('keeps a failed run as a finding', async () => {
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const run = path.join(
       project,
       '.glafka',
@@ -181,6 +187,7 @@ describe('app', { timeout: 30_000 }, () => {
     settings.autoAdvance = false;
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const runs = path.join(project, '.glafka', 'tickets', '2026-10-13-add-csv-export', 'runs');
     // The coder's log is a folder: copying it throws, like a log glafka lysis just deleted.
     mkdirSync(path.join(runs, 'coder', 'log'), { recursive: true });
@@ -208,6 +215,7 @@ describe('app', { timeout: 30_000 }, () => {
     });
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     expect(notified).toEqual([]);
     expect(threadTexts(a, '2026-10-13-add-csv-export')).toContain('Needs you: checks failed');
   });
@@ -216,6 +224,7 @@ describe('app', { timeout: 30_000 }, () => {
     leader = false;
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const snap = lastSnapshot();
     expect(snap?.type === 'snapshot' && snap.snapshot.projects[0]?.tickets).toHaveLength(1);
     expect(a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' })).toEqual([]);
@@ -224,6 +233,7 @@ describe('app', { timeout: 30_000 }, () => {
   it("writes the shown thread into the repo's .elaia/ (ignored by git) when the ticket closes", async () => {
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     fake.answer('poreia', { contract: 1, tickets: [] });
     await a.refresh(project);
     expect(readFileSync(path.join(project, '.elaia', '.gitignore'), 'utf8')).toContain('*');
@@ -236,6 +246,7 @@ describe('app', { timeout: 30_000 }, () => {
     const claude = fakeClaude('turn');
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     await a.send({ project, thread: 'project' }, 'hello');
     expect(claude.calls()[0]?.cwd).toBe(project);
     expect(threadTexts(a, 'project').slice(-2)).toEqual(['hello', 'It says hello from file "a".']);
@@ -251,6 +262,7 @@ describe('app', { timeout: 30_000 }, () => {
     });
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     await a.send({ project, thread: '2026-10-13-add-csv-export' }, 'how far?');
     const [call] = claude.calls();
     expect(call?.cwd).toBe(worktree);
@@ -265,6 +277,7 @@ describe('app', { timeout: 30_000 }, () => {
     claude.resumeFails();
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const ref = { project, thread: 'project' };
     a.store.threads.append(ref, [
       { at: 'x', kind: 'agent', text: 'Earlier answer.', shown: true, source: 'chat' },
@@ -289,6 +302,7 @@ describe('app', { timeout: 30_000 }, () => {
     });
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const ref = { project, thread: '2026-10-13-add-csv-export' };
     a.store.sessions.allow(ref, 'Bash(rm:*)');
     await a.allow(ref, 'Write');
@@ -312,6 +326,7 @@ describe('app', { timeout: 30_000 }, () => {
       });
       const a = app();
       await a.addProject(project);
+      await a.useTool(project, 'glafka');
       const ref = { project, thread: '2026-10-13-add-csv-export' };
       await a.allow(ref, rule);
       expect(threadTexts(a, ref.thread).at(-1)).toContain('Edits stay blocked');
@@ -326,6 +341,7 @@ describe('app', { timeout: 30_000 }, () => {
     });
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     const ref = { project, thread: '2026-10-13-add-csv-export' };
     await a.allow(ref, 'Bash(npm test:*),Bash(echo "Edit, done"),Read');
     expect(threadTexts(a, ref.thread).at(-1)).toContain('Saved.');
@@ -348,6 +364,7 @@ describe('app', { timeout: 30_000 }, () => {
     fakeClaude('turn');
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     fake.answer('poreia', { contract: 1, tickets: [newIdea('2026-10-13T10:00:05Z')] });
     await a.send({ project, thread: 'project' }, 'add a new idea');
     expect(threadTexts(a, 'project')).toContain(handedOff);
@@ -366,6 +383,7 @@ describe('app', { timeout: 30_000 }, () => {
     fake.answer('poreia', { contract: 1, tickets: [newIdea('2026-10-13T09:00:00Z')] });
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     await a.send({ project, thread: 'project' }, 'hi');
     expect(threadTexts(a, 'project')).not.toContain(handedOff);
     expect(posted).not.toContainEqual({
@@ -378,6 +396,7 @@ describe('app', { timeout: 30_000 }, () => {
     fakeClaude('turn');
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     fake.answer('poreia', { contract: 1, tickets: [newIdea()] });
     await a.send({ project, thread: 'project' }, 'hi');
     expect(threadTexts(a, 'project')).not.toContain(handedOff);
@@ -388,6 +407,7 @@ describe('app', { timeout: 30_000 }, () => {
     const release = claude.hold();
     const a = app();
     await a.addProject(project);
+    await a.useTool(project, 'glafka');
     fake.answer('poreia', { contract: 1, tickets: [newIdea('2026-10-13T10:00:05Z')] });
     const main = { project, thread: 'project' };
     const first = a.send(main, 'add a new idea');

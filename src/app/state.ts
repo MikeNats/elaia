@@ -1,0 +1,33 @@
+import { createTurns } from '@/chat';
+import type { AppDeps, AppState } from './types';
+
+// Everything Elaia keeps in memory while it runs.
+export function newState(deps: AppDeps): AppState {
+  return {
+    deps,
+    projects: new Map(),
+    turns: createTurns(),
+    refreshing: new Map(),
+    again: new Set(),
+    advancing: new Set(),
+    explainedStops: new Set(),
+    setupAnswered: new Set(),
+    setupSteps: new Map(),
+    starting: new Set(),
+    autoStarted: new Set(),
+    keeping: new Map(),
+    handingOver: new Map(),
+    attention: new Map(),
+    live: new Map(),
+    liveTokens: new Map(),
+    queued: new Map(),
+    heldForTrust: new Map(),
+    trustDeclined: new Set(),
+    disposed: false,
+    liveTimer: null,
+    viewing: null,
+    known: new Map(),
+    opened: new Set(),
+    limitsAsk: { running: false, failed: false, lastAt: null },
+  };
+}
