@@ -1,64 +1,74 @@
-import path from 'node:path';
 import { handOffNewTickets, type TurnStart } from './ticketHandOff';
-import { PROJECT_THREAD, type ThreadEntry, type ThreadRef } from '@/shared';
-import type { SetupItem } from '@/workflow';
-import { note, record, workflowOf } from './record';
+import { PROJECT_THREAD, type ThreadRef } from '@/shared';
+import { cardOpen, cardsInLine, closeCards } from './cards';
+import { note, record } from './record';
 import { keepTrust, trustedNow } from './repoTrust';
 import { refresh } from './refresh';
-import { nextSetup, projectRef } from './setupCards';
-import { runSetup, setupStep } from './setupRun';
-import { cardOpen, cardsInLine, closeCards, dropCards } from './cards';
 import { inTurn } from './serial';
+import { projectRef } from './setupCards';
+import { answersOf, askOf, setupCall, WORKING } from './setupFlow';
 import { waitsForTool } from './tools';
+import { NOT_TRUSTED_SETUP, offerTrust } from './trustCard';
 import type { AppState } from './types';
 
-const mark = (item: SetupItem) => (item.optional ? '⚪' : '❌');
+// The workflow tool leads setup: Elaia asks it what comes next, shows that (one card, or a turn
+// of the main chat), and sends back your answer. Elaia knows no setup step of its own.
 
-// Only what is still missing: a done step is not news.
-function card(app: AppState, project: string, items: SetupItem[]): ThreadEntry {
-  const name = workflowOf(app, project).name;
-  const lines = items
-    .filter((i) => !i.done)
-    .map((i) => `- ${mark(i)} ${i.label}${i.optional ? ' (optional)' : ''}`);
-  return {
-    at: app.deps.now(),
-    kind: 'approval',
-    text: [`**Set up ${path.basename(project)} for ${name}**`, '', ...lines].join('\n'),
-    shown: true,
-    source: 'tool',
-    actions: [
-      { kind: 'setup', label: 'Set up', value: project },
-      { kind: 'skip-setup', label: 'Skip', value: project },
-    ],
-  };
-}
-
-// The setup card in the project chat, while something is still missing. Checked from
-// files only; nothing runs until you press Set up. Shown again only when it changed.
+// Asks the tool what setup does next, unless setup ended, waits for you, or cannot run yet.
 export function offerSetup(app: AppState, project: string): Promise<void> {
-  return inTurn(app, `setup:${project}`, () => offerSetupNow(app, project));
+  return inTurn(app, `setup:${project}`, async () => {
+    if (app.setupAnswered.has(project) || app.setupAgent.has(project)) return;
+    // The workflow tool, then the trust card, come first: setup runs the tool.
+    if (waitsForTool(app, project) || !(await trustedNow(app, project))) return;
+    if (cardOpen(app, projectRef(project))) return;
+    // Under way, or you said yes: a failure is news. Elaia only looking: it says nothing.
+    const asked = app.setupGo.has(project) || app.setupAnswers.has(project);
+    if (app.setupGo.has(project)) note(app, projectRef(project), 'progress', WORKING);
+    await setupCall(app, project, (w) => w.setupNext(project, askOf(app, project)), !asked);
+  });
 }
 
-async function offerSetupNow(app: AppState, project: string): Promise<void> {
-  if (app.setupAnswered.has(project)) return;
+// A button on a setup card: your answer goes to the tool, and its next step comes back.
+export async function setupStep(app: AppState, project: string, id: string, choice: string) {
   const ref = projectRef(project);
-  // The workflow tool, then the trust card, come first: Set up runs the tool.
-  if (waitsForTool(app, project) || !(await trustedNow(app, project))) return;
-  // You took the default workflow: Set up runs now, with no card to press.
-  if (app.autoSetup.delete(project)) return void runSetup(app, project, true);
-  const items = await workflowOf(app, project).setupStatus(project);
-  if (items.every((i) => i.done || i.optional)) return dropCards(app, ref, ['setup']);
-  const next = card(app, project, items);
-  if (cardsInLine(app, ref).some((e) => e.text === next.text)) return;
-  dropCards(app, ref, ['setup']);
-  if (cardOpen(app, ref)) return;
-  record(app, ref, [next]);
+  const answers = answersOf(app, project);
+  if (id in answers) return;
+  const value = `${id}:${choice}`;
+  const pressed = cardsInLine(app, ref)
+    .flatMap((e) => e.actions ?? [])
+    .find((a) => a.kind === 'setup-step' && a.value === value);
+  closeCards(app, ref, ['setup-step']);
+  record(app, ref, [
+    {
+      at: app.deps.now(),
+      kind: 'you',
+      text: pressed?.label ?? choice,
+      shown: true,
+      source: 'chat',
+    },
+  ]);
+  answers[id] = choice;
+  note(app, ref, 'progress', WORKING);
+  const ask = { ...askOf(app, project), id, choice };
+  // Failed: the tool asks it again next time.
+  if (!(await setupCall(app, project, (w) => w.setupAnswer(project, ask)))) delete answers[id];
+}
+
+// An old Set up button, or a Set up you asked for: setup starts with your yes.
+export async function startSetup(app: AppState, project: string): Promise<void> {
+  if (!(await trustedNow(app, project))) {
+    note(app, projectRef(project), 'error', NOT_TRUSTED_SETUP);
+    return offerTrust(app, project, true);
+  }
+  app.setupAnswered.delete(project);
+  app.setupGo.add(project);
+  await offerSetup(app, project);
 }
 
 export function skipSetup(app: AppState, project: string): void {
   app.setupAnswered.add(project);
   const ref = projectRef(project);
-  closeCards(app, ref, ['setup']);
+  closeCards(app, ref, ['setup', 'setup-step']);
   record(app, ref, [
     { at: app.deps.now(), kind: 'you', text: 'Skip', shown: true, source: 'chat' },
   ]);
@@ -66,21 +76,23 @@ export function skipSetup(app: AppState, project: string): void {
 }
 
 export const setupActions = (app: AppState) => ({
-  setup: (p: string) => runSetup(app, p),
+  setup: (p: string) => startSetup(app, p),
   setupStep: (p: string, key: string, choice: string) => setupStep(app, p, key, choice),
   skipSetup: (p: string) => skipSetup(app, p),
 });
 
 // After a chat turn: pick up what the agent changed. In the project chat, setup goes on if it
-// is under way, with no new chat turn from here.
+// is under way: the tool's agent step counts as answered, and the tool says what is next.
 export async function afterTurn(app: AppState, ref: ThreadRef, turn: TurnStart): Promise<void> {
   await refresh(app, ref.project);
   // A ticket the main chat just made is planned in its own chat, not here.
   if (ref.thread === PROJECT_THREAD) handOffNewTickets(app, ref.project, turn);
-  const steps = app.setupSteps.get(ref.project);
-  if (ref.thread === PROJECT_THREAD && steps && !steps.has('complete')) {
-    // The setup chat may have written the repo's settings (checksCmd, say): Elaia's own setup.
-    if (turn.ran) await keepTrust(app, ref.project);
-    await nextSetup(app, ref.project, false);
-  }
+  const setting = app.setupAnswers.has(ref.project) && !app.setupAnswered.has(ref.project);
+  if (ref.thread !== PROJECT_THREAD || !setting) return;
+  const agent = app.setupAgent.get(ref.project);
+  if (agent) answersOf(app, ref.project)[agent] = 'ran';
+  app.setupAgent.delete(ref.project);
+  // The setup chat may have written the repo's settings (an agent command, say).
+  if (turn.ran) await keepTrust(app, ref.project);
+  await offerSetup(app, ref.project);
 }

@@ -3,21 +3,21 @@ import type {
   FinishedRun,
   NextEvent,
   Runnable,
-  SetupFinding,
-  SetupItem,
+  SetupReply,
   Ticket,
   TicketBrief,
   TicketPlace,
   TokenRow,
 } from '@/shared';
 
-export type { CommandResult, SetupFinding, SetupItem, TicketBrief, TicketPlace } from '@/shared';
+export type { CommandResult, SetupReply, SetupStep, TicketBrief, TicketPlace } from '@/shared';
 
-// A setup step the tool does itself, with no agent. `label` is said before, `done` after.
-export interface SetupRun {
-  label: string;
-  done: string;
-  run(): Promise<CommandResult>;
+// What a setup call sends: your answers so far by step id, whether you already said yes to
+// setting up (go), and the agent platform. The tool keeps no memory of its own.
+export interface SetupAsk {
+  answers: Record<string, string>;
+  go: boolean;
+  platform: string;
 }
 
 // What Elaia needs from a workflow tool. Each tool plugs in by answering the same questions.
@@ -57,18 +57,9 @@ export interface Workflow {
   agentCommand(project: string): Promise<string | null>;
   // What this repo can make run through the tool, for the Trust card.
   trustItems(project: string): Promise<Runnable[]>;
-  // Setting a project up.
-  setupStatus(project: string): Promise<SetupItem[]>;
-  install(project: string, platform: string): Promise<CommandResult>;
-  // What the tool does with no agent, for the steps still missing.
-  autoSetup(project: string, missing: string[]): Promise<SetupRun[]>;
-  setupFindings(project: string): Promise<SetupFinding[]>;
-  keepFinding(project: string, key: string): Promise<CommandResult>;
-  // Change: what the main chat is asked instead.
-  changeFinding(project: string, key: string): Promise<string>;
-  // Files setup wrote that git does not have yet: tickets only see committed files.
-  setupFiles(project: string): Promise<string[]>;
-  setupPrompt(project: string, missing: string[]): Promise<string>;
+  // Setting a project up: the tool leads. What comes next, and your answer to a setup card.
+  setupNext(project: string, ask: SetupAsk): Promise<SetupReply>;
+  setupAnswer(project: string, ask: SetupAsk & { id: string; choice: string }): Promise<SetupReply>;
   // Tickets.
   tickets(project: string): Promise<Ticket[]>;
   ticket(project: string, id: string): Promise<Ticket | null>;

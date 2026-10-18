@@ -19,9 +19,7 @@ const read = (name) => JSON.parse(readFileSync(file(name), 'utf8'));
 const ALL = [
   'describe', 'detect', 'tickets', 'ticket', 'tokens', 'runs', 'create', 'next', 'start-work',
   'start-build', 'close', 'cancel', 'base-branch', 'agent-command', 'cannot-run-alone',
-  'setup-status', 'install', 'setup-steps', 'run-setup-step', 'setup-findings', 'keep-finding',
-  'change-finding', 'setup-files', 'setup-prompt', 'plan-prompt', 'ticket-rules', 'push-prompt',
-  'trust-items',
+  'setup-next', 'setup-answer', 'plan-prompt', 'ticket-rules', 'push-prompt', 'trust-items',
 ];
 appendFileSync(file('starts.log'), `${JSON.stringify({ pid: process.pid, cwd: process.cwd() })}\n`);
 if (existsSync(file('crash'))) {
@@ -36,10 +34,9 @@ const ok = { code: 0, stdout: '', stderr: '' };
 const DEFAULTS = {
   detect: { installed: false }, tickets: [], ticket: null, tokens: [], runs: {}, next: [],
   create: { id: 'new-ticket' }, 'start-work': ok, 'start-build': ok, close: ok, cancel: ok,
-  'base-branch': 'main', 'agent-command': null, 'cannot-run-alone': null, 'setup-status': [],
-  install: ok, 'setup-steps': [], 'run-setup-step': ok, 'setup-findings': [], 'keep-finding': ok,
-  'change-finding': '', 'setup-files': [], 'setup-prompt': '', 'plan-prompt': 'Plan it.',
-  'ticket-rules': '', 'push-prompt': 'Push it.', 'trust-items': [],
+  'base-branch': 'main', 'agent-command': null, 'cannot-run-alone': null,
+  'setup-next': { said: [], step: { kind: 'done' } }, 'setup-answer': { said: [], step: { kind: 'done' } },
+  'plan-prompt': 'Plan it.', 'ticket-rules': '', 'push-prompt': 'Push it.', 'trust-items': [],
 };
 const server = new McpServer({ name: 'fake', version: '1.0.0' });
 const input = { project: z.string(), args: z.record(z.string(), z.unknown()).optional() };

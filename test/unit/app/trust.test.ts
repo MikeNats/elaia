@@ -296,8 +296,7 @@ describe('the workflow tool on a repo you have not trusted', { timeout: 15_000 }
     await a.addProject(project);
     await a.useTool(project, 'faketool');
     await a.setup(project);
-    for (const tool of ['install', 'setup-steps', 'run-setup-step', 'setup-findings'])
-      expect(ran(tool)).toBe(false);
+    for (const tool of ['setup-next', 'setup-answer']) expect(ran(tool)).toBe(false);
     expect(errors(a, mainRef())).toContain(NOT_TRUSTED_SETUP);
   });
 
@@ -351,13 +350,11 @@ describe("Elaia's own setup", { timeout: 15_000 }, () => {
     // The tool's install writes its settings with an agent: it is set up, and lists that agent.
     await handshake(fake.plugin);
     const tool = workflowOfPlugin(fake.plugin)!;
-    const install = tool.install;
-    tool.install = async (p, platform) => {
-      const result = await install(p, platform);
+    tool.setupNext = async () => {
       write('.faketool.json', { agents: { coder: 'claude -p' } });
       fake.answer('detect', { installed: true });
       toolAgent('agents.coder', 'claude -p');
-      return result;
+      return { said: ['Fake installed.'], step: { kind: 'done' } };
     };
     // Nothing to run yet: trusted on its own.
     await a.addProject(project);

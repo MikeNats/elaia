@@ -1,4 +1,4 @@
-import type { SetupRun, Workflow } from './types';
+import type { Workflow } from './types';
 
 export const NOT_TRUSTED_TOOL =
   'Elaia did not run the workflow tool: this repo is not trusted yet. Press Trust in the main chat.';
@@ -16,9 +16,9 @@ type Method = {
 }[keyof Workflow];
 
 // What each method can do. reads: files and status only. runs: it can make the repo's own
-// commands run (agents, checks, setup, the dev server). steps: it returns steps that run.
+// commands run (agents, checks, setup, the dev server).
 // A new method must be sorted here, or TypeScript fails.
-const KIND: Record<Method, 'reads' | 'runs' | 'steps'> = {
+const KIND: Record<Method, 'reads' | 'runs'> = {
   isInstalled: 'reads',
   stateDir: 'reads',
   isTicketChange: 'reads',
@@ -27,9 +27,6 @@ const KIND: Record<Method, 'reads' | 'runs' | 'steps'> = {
   baseRef: 'reads',
   agentCommand: 'reads',
   trustItems: 'reads',
-  setupStatus: 'reads',
-  setupFiles: 'reads',
-  setupPrompt: 'reads',
   tickets: 'reads',
   ticket: 'reads',
   tokens: 'reads',
@@ -39,17 +36,14 @@ const KIND: Record<Method, 'reads' | 'runs' | 'steps'> = {
   planPrompt: 'reads',
   ticketRules: 'reads',
   pushPrompt: 'reads',
-  install: 'runs',
-  setupFindings: 'runs',
-  keepFinding: 'runs',
-  changeFinding: 'runs',
+  setupNext: 'runs',
+  setupAnswer: 'runs',
   create: 'runs',
   advance: 'runs',
   startWork: 'runs',
   startCoder: 'runs',
   close: 'runs',
   cancel: 'runs',
-  autoSetup: 'steps',
 };
 
 type Call = (...args: unknown[]) => unknown;
@@ -69,12 +63,8 @@ export function guarded(
   const out: Record<string, unknown> = { ...workflow };
   for (const [key, kind] of Object.entries(KIND) as [Method, string][]) {
     const real = workflow[key] as Call;
-    const checked = (run: () => unknown) => async (): Promise<unknown> =>
-      (await trusted()) ? run() : refuse();
-    if (kind === 'runs') out[key] = (...args: unknown[]) => checked(() => real(...args))();
-    if (kind === 'steps')
-      out[key] = async (...args: unknown[]) =>
-        ((await real(...args)) as SetupRun[]).map((step) => ({ ...step, run: checked(step.run) }));
+    if (kind === 'runs')
+      out[key] = async (...args: unknown[]) => ((await trusted()) ? real(...args) : refuse());
   }
   return out as unknown as Workflow;
 }

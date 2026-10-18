@@ -114,27 +114,43 @@ describe('app', { timeout: 30_000 }, () => {
     expect(threadTexts(a, '2026-10-13-add-csv-export')).toEqual(['Commit: task 1']);
   });
 
-  it('asks before installing the tool, then installs it on Set up', async () => {
+  it("shows the tool's setup question as one card, and sends your answer back", async () => {
     const bare = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-bare-')));
     fake.answer('detect', { installed: false });
-    fake.answer('setup-status', [
-      { key: 'installed', label: 'Fake tool installed', done: false, optional: false },
-    ]);
+    const choices = [
+      { id: 'yes', label: 'Set up' },
+      { id: 'skip', label: 'Skip' },
+    ];
+    fake.answer('setup-next', {
+      said: [],
+      step: { kind: 'ask', id: 'start', text: '**Set up?**', choices },
+    });
+    fake.answer('setup-answer', { said: ['Fake installed.'], step: { kind: 'done' } });
     const a = app();
     await a.addProject(bare);
     await a.useTool(bare, 'faketool');
-    expect(fake.calls().some((c) => c.tool === 'install')).toBe(false);
-    const card = a.store.threads.read({ project: bare, thread: 'project' }).at(-1);
-    expect(card?.text).toContain('❌ Fake tool installed');
-    expect(card?.actions?.map((x) => x.kind)).toEqual(['setup', 'skip-setup']);
+    const main = { project: bare, thread: 'project' };
+    const card = a.store.threads.read(main).at(-1);
+    expect(card?.text).toBe('**Set up?**');
+    expect(card?.actions?.map((x) => x.label)).toEqual(['Set up', 'Skip']);
+    expect(fake.calls().some((c) => c.tool === 'setup-answer')).toBe(false);
 
-    fakeClaude('turn');
-    await a.setup(bare);
+    await a.setupStep(bare, 'start', 'yes');
     expect(fake.calls()).toContainEqual({
-      tool: 'install',
+      tool: 'setup-answer',
       project: bare,
-      args: { platform: 'claude' },
+      args: {
+        answers: { start: 'yes' },
+        go: false,
+        platform: 'claude',
+        id: 'start',
+        choice: 'yes',
+      },
     });
+    const said = a.store.threads.read(main).map((e) => e.text);
+    expect(said).toContain('Set up');
+    expect(said).toContain('Fake installed.');
+    expect(said.at(-1)).toBe('Setup is complete. Tell me the next feature or epic.');
   });
 
   it('tells you when a ticket needs you', async () => {

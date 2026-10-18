@@ -173,10 +173,14 @@ describe('turns Elaia starts itself', { timeout: 15_000 }, () => {
     await a.addProject(project);
     await a.useTool(project, 'faketool');
     const main = { project, thread: PROJECT_THREAD };
+    fake.answer('setup-answer', {
+      said: [],
+      step: { kind: 'agent', id: 'map-explain', prompt: 'Explain the map.' },
+    });
     const { done } = await startBusy(a, main);
     await a.setupStep(project, 'map', 'explain');
     expect(lastSnapshot()?.queued?.[threadKey(main)]).toBe(1);
-    expect(texts(a, main, 'you')).toEqual(['Use Fake tool', 'hello', 'Explain']);
+    expect(texts(a, main, 'you')).toEqual(['Use Fake tool', 'hello', 'explain']);
     await done;
   });
 
@@ -206,15 +210,7 @@ const notFound = (a: App, ref: ThreadRef) =>
 describe('errors show in the chat', { timeout: 15_000 }, () => {
   // The tool fails every command these buttons run.
   beforeEach(() => {
-    for (const tool of [
-      'install',
-      'setup-steps',
-      'run-setup-step',
-      'keep-finding',
-      'close',
-      'cancel',
-    ])
-      fake.fail(tool, BROKEN);
+    for (const tool of ['setup-next', 'setup-answer', 'close', 'cancel']) fake.fail(tool, BROKEN);
   });
 
   it('Set up shows one error line when the tool fails, and works again', async () => {
@@ -222,6 +218,8 @@ describe('errors show in the chat', { timeout: 15_000 }, () => {
     await a.addProject(project);
     await a.useTool(project, 'faketool');
     const main = { project, thread: PROJECT_THREAD };
+    // Elaia only looked when the tool was picked: that failure said nothing.
+    expect(notFound(a, main)).toHaveLength(0);
     await a.setup(project);
     expect(notFound(a, main)).toHaveLength(1);
     await a.setup(project);

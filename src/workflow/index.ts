@@ -1,8 +1,8 @@
 export type {
   CommandResult,
-  SetupFinding,
-  SetupItem,
-  SetupRun,
+  SetupAsk,
+  SetupReply,
+  SetupStep,
   TicketBrief,
   TicketPlace,
   Workflow,

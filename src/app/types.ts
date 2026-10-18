@@ -64,12 +64,14 @@ export interface AppState {
   advancing: Set<string>;
   // Ticket chats whose current stop the agent already explained, by thread key.
   explainedStops: Set<string>;
-  // Projects whose setup card you answered (Set up or Skip): not offered again until Elaia restarts.
+  // Projects whose setup ended this run (done, or you skipped): not asked again until a restart.
   setupAnswered: Set<string>;
-  // Projects that took the default workflow: Set up runs on its own, with no card.
-  autoSetup: Set<string>;
-  // Setup cards you answered this run, by project. A project here has its setup under way.
-  setupSteps: Map<string, Set<string>>;
+  // Projects where you already said yes to setting up (you took the default workflow).
+  setupGo: Set<string>;
+  // Your setup answers by project, then by the tool's step id. A project here is setting up.
+  setupAnswers: Map<string, Record<string, string>>;
+  // The tool's agent step the main chat is running now, by project: answered when it ends.
+  setupAgent: Map<string, string>;
   // Epic tickets being created or tickets being started right now, so a second refresh or
   // click does not start them twice.
   starting: Set<string>;

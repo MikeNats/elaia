@@ -197,13 +197,16 @@ workflow tool  ◄──  its plugin  ◄── MCP ──  Elaia
 - A plugin is an **MCP server** (stdio), in any language. Each of Elaia's calls is one of its
   tools: Elaia calls it with `{ "project": "…", "args": { … } }` and reads `{ "result": … }`
   from its structured content.
-- **The handshake:** Elaia lists the plugin's tools once. A tool it does not offer turns that
-  feature off (no `next` tool, no Next step button).
+- **The handshake:** Elaia lists the plugin's tools once. Only `describe` is required. A tool
+  it does not offer turns that feature off, with no error and no message (no `next` tool, no
+  Next step button).
 - **The tools:** `describe` (first: the tool's name, folders, rules and chat texts), `detect`,
   `tickets`, `ticket`, `tokens`, `runs`, `create`, `next`, `start-work`, `start-build`, `close`,
-  `cancel`, `base-branch`, `agent-command`, `cannot-run-alone`, `setup-status`, `install`,
-  `setup-steps`, `run-setup-step`, `setup-findings`, `keep-finding`, `change-finding`,
-  `setup-files`, `setup-prompt`, `plan-prompt`, `ticket-rules`, `push-prompt`, `trust-items`.
+  `cancel`, `base-branch`, `agent-command`, `cannot-run-alone`, `setup-next`, `setup-answer`,
+  `plan-prompt`, `ticket-rules`, `push-prompt`, `trust-items`.
+- **Setup is led by the plugin:** Elaia asks `setup-next`, shows the plugin's card (or runs its
+  agent prompt in the main chat), and sends the button you pressed to `setup-answer`.
+- **Build one:** [docs/build-a-plugin.md](docs/build-a-plugin.md) says every tool, shape and rule.
 - The shape of every answer: `src/contract/` (zod schemas). A ticket's `stage` is one of: new,
   planning, planned, building, checking, reviewing, testing, ready, pushed, closed, cancelled.
   **ready** means review clean and QA done.

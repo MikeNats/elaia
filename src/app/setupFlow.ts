@@ -1,0 +1,70 @@
+import type { SetupReply, SetupStep } from '@/shared';
+import type { SetupAsk, Workflow } from '@/workflow';
+import { cardOpen, cardsInLine } from './cards';
+import { chatTurn } from './chat';
+import { messageOf, note, record, workflowOf } from './record';
+import { keepingTrust } from './repoTrust';
+import { projectRef, stepButton } from './setupCards';
+import type { AppState } from './types';
+
+// Talking to the workflow tool about setup: what you answered, its cards, its replies.
+
+const DONE = 'Setup is complete. Tell me the next feature or epic.';
+export const WORKING = 'Setting up… this can take a few minutes.';
+
+// Your answers for this project. Kept from the tool's first card on: setup is under way.
+export function answersOf(app: AppState, project: string): Record<string, string> {
+  const answers = app.setupAnswers.get(project) ?? {};
+  app.setupAnswers.set(project, answers);
+  return answers;
+}
+export const askOf = (app: AppState, project: string): SetupAsk => ({
+  answers: app.setupAnswers.get(project) ?? {},
+  go: app.setupGo.has(project),
+  platform: app.deps.settings().platform,
+});
+
+// What the tool asks: one card, its buttons the tool's choices.
+function askCard(app: AppState, project: string, step: Extract<SetupStep, { kind: 'ask' }>) {
+  const ref = projectRef(project);
+  if (cardsInLine(app, ref).some((e) => e.text === step.text) || cardOpen(app, ref)) return;
+  const actions = step.choices.map((c) => stepButton(step.id, c.id, c.label));
+  record(app, ref, [
+    { at: app.deps.now(), kind: 'approval', text: step.text, shown: true, source: 'tool', actions },
+  ]);
+}
+
+// One setup call: the tool's lines, then its next step. False when the call failed; `quiet`
+// (Elaia only looked, you pressed nothing): a failure says nothing.
+export async function setupCall(
+  app: AppState,
+  project: string,
+  call: (w: Workflow) => Promise<SetupReply>,
+  quiet = false,
+) {
+  const ref = projectRef(project);
+  let reply: SetupReply;
+  try {
+    // What setup writes (an agent command, say) stays trusted: you let setup run.
+    reply = await keepingTrust(app, project, () => call(workflowOf(app, project)));
+  } catch (err) {
+    if (!quiet) note(app, ref, 'error', messageOf(err));
+    return false;
+  }
+  for (const line of reply.said) note(app, ref, 'progress', line);
+  const { step } = reply;
+  if (step.kind === 'ask' || step.kind === 'agent') answersOf(app, project);
+  if (step.kind === 'ask') askCard(app, project, step);
+  else if (step.kind === 'agent') {
+    app.setupAgent.set(project, step.id);
+    void chatTurn(app, ref, '', step.prompt);
+  } else {
+    const answered = Object.keys(app.setupAnswers.get(project) ?? {}).length > 0;
+    const started = answered || app.setupGo.has(project);
+    app.setupAnswered.add(project);
+    app.setupGo.delete(project);
+    if (step.kind === 'done' && (started || reply.said.length > 0))
+      note(app, ref, 'progress', DONE);
+  }
+  return true;
+}

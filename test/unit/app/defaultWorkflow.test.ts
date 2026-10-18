@@ -69,11 +69,8 @@ describe('a new project: the default workflow, or your own', { timeout: 30_000 }
     expect(labels(line[0])).toContain('None');
   });
 
-  it('the default, already on this machine: no install, and Set up runs with no card', async () => {
+  it('the default, already on this machine: no install, and setup starts with your yes', async () => {
     const fake = fakePlugin('faketool');
-    fake.answer('setup-status', [
-      { key: 'coder', label: 'Coder agent', done: false, optional: false },
-    ]);
     const marker = path.join(root, 'installed');
     settings.defaultWorkflow = {
       plugin: `${NODE} ${FAKE} --dir ${fake.dir}`,
@@ -85,8 +82,10 @@ describe('a new project: the default workflow, or your own', { timeout: 30_000 }
     await settle();
     expect(a.store.projects.get(project)?.tool).toBe('faketool');
     expect(existsSync(marker)).toBe(false);
-    expect(lines(a)).toContain('progress: Setting up the default workflow…');
-    expect(kept(a).some((e) => e.actions?.some((x) => x.kind === 'setup'))).toBe(false);
+    const next = fake.calls().find((c) => c.tool === 'setup-next');
+    expect(next?.args).toMatchObject({ go: true });
+    expect(lines(a)).toContain('progress: Setting up… this can take a few minutes.');
+    expect(lines(a).at(-1)).toBe('progress: Setup is complete. Tell me the next feature or epic.');
   });
 
   it('the default, not on this machine: installs it first, then uses it', async () => {

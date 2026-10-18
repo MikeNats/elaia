@@ -4,7 +4,8 @@ import { pluginWorkflow } from '@/plugins';
 import { guarded, NOT_TRUSTED_TOOL, NotTrustedError, type Workflow } from '@/workflow';
 import { FAKE_INFO } from '../../support/fakePlugin';
 
-const OK = { code: 0, stdout: '', stderr: '' };
+const DONE = { said: [], step: { kind: 'done' as const } };
+const ASK = { answers: {}, go: false, platform: 'claude' };
 // A plugin that is not there: a call that got through would fail with "was not found".
 const base = () =>
   pluginWorkflow(
@@ -17,10 +18,8 @@ describe('guarded', () => {
   it('refuses every command that can run the repo, with a rejected promise', async () => {
     const g = guarded(base(), no);
     const calls = [
-      g.install('/p', 'claude'),
-      g.setupFindings('/p'),
-      g.keepFinding('/p', 'conventions'),
-      g.changeFinding('/p', 'workspace'),
+      g.setupNext('/p', ASK),
+      g.setupAnswer('/p', { ...ASK, id: 'start', choice: 'yes' }),
       g.create('/p', 'idea'),
       g.advance('/p', 'T'),
       g.startWork('/p', 'T'),
@@ -31,33 +30,22 @@ describe('guarded', () => {
     for (const call of calls) await expect(call).rejects.toThrow(NOT_TRUSTED_TOOL);
   });
 
-  it('lets reads through, and checks each setup step when it runs', async () => {
-    const run = vi.fn(async () => OK);
+  it('lets reads through', async () => {
     const tickets = vi.fn(async () => []);
-    const wf: Workflow = {
-      ...base(),
-      tickets,
-      autoSetup: async () => [{ label: 'Mapping', done: 'Done.', run }],
-    };
-    let trusted = false;
-    const g = guarded(wf, async () => trusted);
+    const wf: Workflow = { ...base(), tickets };
+    const g = guarded(wf, no);
     await expect(g.tickets('/p')).resolves.toEqual([]);
     expect(g.planFile('T')).toBe(wf.planFile('T'));
-    const [step] = await g.autoSetup('/p', ['map']);
-    await expect(step?.run()).rejects.toBeInstanceOf(NotTrustedError);
-    expect(run).not.toHaveBeenCalled();
-    trusted = true;
-    await expect(step?.run()).resolves.toEqual(OK);
-    expect(run).toHaveBeenCalledOnce();
   });
 
   it('asks at each call, so a Trust pressed later counts at once', async () => {
-    const install = vi.fn(async () => OK);
+    const setupNext = vi.fn(async () => DONE);
     let trusted = false;
-    const g = guarded({ ...base(), install }, async () => trusted);
-    await expect(g.install('/p', 'claude')).rejects.toBeInstanceOf(NotTrustedError);
+    const g = guarded({ ...base(), setupNext }, async () => trusted);
+    await expect(g.setupNext('/p', ASK)).rejects.toBeInstanceOf(NotTrustedError);
     trusted = true;
-    await expect(g.install('/p', 'claude')).resolves.toEqual(OK);
+    await expect(g.setupNext('/p', ASK)).resolves.toEqual(DONE);
+    expect(setupNext).toHaveBeenCalledOnce();
   });
 
   it('tells the caller once for each refused call, and not for reads', async () => {

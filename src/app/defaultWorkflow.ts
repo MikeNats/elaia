@@ -58,7 +58,7 @@ export function useDefault(app: AppState, project: string): Promise<void> {
       note(app, ref, 'error', `The default workflow did not start. ${answer.why}`);
       return offerPickIfMissing(app, project);
     }
-    app.autoSetup.add(project);
+    app.setupGo.add(project);
     await usePlugin(app, project, { id: answer.id, command, args, env: {} });
   });
 }

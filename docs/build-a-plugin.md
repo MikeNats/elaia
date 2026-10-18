@@ -14,8 +14,11 @@ A plugin sits between Elaia and one tool, and turns Elaia's questions into the t
 ```
 
 - A plugin is an **MCP server** that talks over **stdio**.
-- Each Elaia question is **one MCP tool**: 28 of them. `describe` is in section 5, the other 27
+- Each Elaia question is **one MCP tool**: 21 of them. `describe` is in section 5, the other 20
   are in section 6.
+- **Only `describe` is required.** Every other tool is optional. Leave one out, and Elaia uses
+  its default (section 6) and goes on with **no error and no message**: that feature is just
+  off. So start small, and add tools one by one.
 - Elaia calls a tool with `{ project, args }`. You answer `{ result }`.
 - Your tool does not need to know Elaia. Only the plugin does.
 - The plugin can be written in any language that has an MCP server library.
@@ -24,11 +27,11 @@ The contract lives in this repo:
 
 | File                        | What it holds                                               |
 | --------------------------- | ----------------------------------------------------------- |
-| `src/contract/protocol.ts`  | `CONTRACT = 2`, the 28 tool names, the input shape          |
+| `src/contract/protocol.ts`  | `CONTRACT = 3`, the 21 tool names, the input shape          |
 | `src/contract/describe.ts`  | what `describe` must answer                                 |
 | `src/contract/results.ts`   | the answer shape of every tool, and which tools are long    |
 | `src/shared/ticket.ts`      | the ticket shape, stages, next-step events, finished runs   |
-| `src/shared/tool.ts`        | setup items, findings, command results, trust items         |
+| `src/shared/tool.ts`        | setup steps and replies, command results, trust items       |
 | `src/shared/thread.ts`      | `isSafeName` and the reserved names that `ticket.ts` checks |
 | `src/contract/spellings.ts` | a helper for block rules (section 5)                        |
 
@@ -252,8 +255,8 @@ is not known on this machine. Then:
   or env changes. So start long background runs (the coder, review, QA) **detached**, so they
   do not die with the plugin.
 - **Time limits:** 150 seconds per call. These calls get 6 hours, because they can run checks,
-  tests, a dev server or an install: `next`, `start-work`, `start-build`, `install`,
-  `run-setup-step`, `setup-findings`, `keep-finding`, `change-finding`, `close`, `cancel`.
+  tests, a dev server or an install: `next`, `start-work`, `start-build`, `setup-next`,
+  `setup-answer`, `close`, `cancel`.
 
 ## 4. Answers and errors
 
@@ -271,9 +274,8 @@ is not known on this machine. Then:
   `code: 0` means it worked. Any other code means it failed. What the person sees:
   - `start-work`, `start-build`, `close`, `cancel`: on failure, the first 8 lines of `stderr`
     (or of `stdout` when `stderr` is empty).
-  - `install`, `run-setup-step`, `keep-finding`: the last 12 lines of `stdout` and `stderr`
-    together. Shown on failure, behind "Show details" when it worked.
   - So put the reason first in `stderr`, in plain words.
+- **Setup replies** carry their own words: the `said` lines (section 6, Setup).
 
 ## 5. `describe`: what the plugin says about itself
 
@@ -332,14 +334,15 @@ the command too.
 
 ## 6. The tools
 
-"Default" is what Elaia uses when you do not offer the tool. In the default, the feature is off.
-"Refused" means Elaia answers it with an error or a failed command result, and nothing runs.
+"Default" is what Elaia uses when you do not offer the tool. In the default, the feature is off,
+and Elaia says nothing about it. "Refused" means Elaia answers it with a failed command result,
+and nothing runs. Only a button the person pressed shows that refusal.
 
 ### Tickets
 
 | Tool          | `args`            | Answer                    | When Elaia calls it                                                                                                                                              | Default                |
 | ------------- | ----------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| `detect`      | —                 | `{ installed }`           | Adding a project (is your tool set up in this repo?), and **every refresh**. `false` hides the tickets. **Set up** runs `install` only while it is `false`.      | `{ installed: false }` |
+| `detect`      | —                 | `{ installed }`           | Adding a project (is your tool set up in this repo?), and **every refresh**. `false` hides the tickets.                                                          | `{ installed: false }` |
 | `tickets`     | —                 | `Ticket[]`                | Every refresh: the **open** tickets. A ticket that leaves this list counts as ended. One bad ticket makes the whole answer fail.                                 | `[]`                   |
 | `ticket`      | `{ id }`          | `Ticket \| null`          | One fresh ticket: when a ticket left `tickets`, to learn closed or cancelled, and for epics. Return the ended ticket with stage `closed` or `cancelled` (below). | `null`                 |
 | `create`      | `{ idea }`        | `{ id }`                  | Making each ticket of an epic. `idea` is the ticket title. The id must follow the ticket id rules (section 7).                                                   | refused                |
@@ -366,22 +369,79 @@ ticket it cannot see end. Return `null` only for an id you do not know.
 | `agent-command`    | —                         | text or `null` | Agents that are not Claude: your tool's default agent command.                                                                                        | `null`   |
 | `cannot-run-alone` | —                         | text or `null` | Before **Start**, and on every refresh (for epics): why tickets cannot run on their own here yet, in words for the person. `null` = they can.         | `null`   |
 
-### Setup and trust
+### Setup
 
-| Tool             | `args`         | Answer           | When Elaia calls it                                                                                                                                        | Default |
-| ---------------- | -------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `setup-status`   | —              | `SetupItem[]`    | The setup card: one line per setup item, done or not. The card shows while an item that is not optional is not done.                                       | `[]`    |
-| `install`        | `{ platform }` | command result   | **Set up**, when `detect` says `false`: set your tool up in this repo. `platform` is the person's agent platform, e.g. `claude`.                           | refused |
-| `setup-steps`    | `{ missing }`  | `SetupStep[]`    | The keys of the items not done yet. Answer the ones your tool can do with **no agent**.                                                                    | `[]`    |
-| `run-setup-step` | `{ key }`      | command result   | Do one of those steps.                                                                                                                                     | refused |
-| `setup-findings` | —              | `SetupFinding[]` | Things setup found for the person to **Keep** or **Change** (one card each).                                                                               | `[]`    |
-| `keep-finding`   | `{ key }`      | command result   | The person pressed Keep.                                                                                                                                   | refused |
-| `change-finding` | `{ key }`      | text             | The person pressed Change: what the main chat agent is asked to do.                                                                                        | `''`    |
-| `setup-files`    | —              | `string[]`       | Files setup wrote that git does not have yet (relative paths). Tickets only see committed files, so Elaia offers to commit them.                           | `[]`    |
-| `setup-prompt`   | `{ missing }`  | text             | What the main chat agent is asked, to finish the missing setup items. Also the **Explain** button of an optional item, with one key.                       | `''`    |
-| `trust-items`    | —              | `Runnable[]`     | The **Trust** card: what this repo can make run through your tool (`{ file, what, run }`). Elaia trusts a hash of **all** items, so any change asks again. | `[]`    |
+Your plugin **leads** setup. Elaia knows no setup step. It only asks "what next?", shows your
+answer, and sends back what the person picked.
+
+```
+Elaia ──► setup-next   { answers, go, platform }                 ──► { said, step }
+Elaia ──► setup-answer { answers, go, platform, id, choice }     ──► { said, step }
+
+step = { kind: 'ask',   id, text, choices: [{ id, label }] }   one card, one button per choice
+     | { kind: 'agent', id, prompt }                           the main chat runs the prompt
+     | { kind: 'done' }                                        set up
+     | { kind: 'stop' }                                        nothing more now (skipped)
+```
+
+| Tool           | `args`                                  | Answer       | When Elaia calls it                                                                                 | Default                                |
+| -------------- | --------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `setup-next`   | `{ answers, go, platform }`             | `SetupReply` | The project has its tool and is trusted, the main chat has no open card, and setup has not ended.   | `{ said: [], step: { kind: 'done' } }` |
+| `setup-answer` | `{ answers, go, platform, id, choice }` | `SetupReply` | The person pressed a button on your `ask` card. Do the work for that answer, then say what is next. | the same                               |
+
+**What Elaia sends:**
+
+- `answers`: every answer so far in this setup, by step id: `{ "start": "yes", "persona": "none" }`.
+  An `agent` step is in it as `"ran"` once its chat turn ended. **Your plugin keeps no memory:**
+  work out the next step from `answers` and from the repo's files.
+- `go: true`: the person already said yes to setting up (they picked your tool as Elaia's
+  default workflow). Do not ask "Set up?" again.
+- `platform`: the person's agent platform, for example `claude`.
+- `id`, `choice` (only `setup-answer`): the step and the button the person pressed.
+
+**What you answer:** `{ said, step }`.
+
+- `said`: lines to show first, in order. Markdown. Say what you did: `"Installed."`,
+  `"Setup committed (abc123)."`. Put an error here too, in plain words.
+- `step`: what comes next.
+  - `ask`: one card. `text` is Markdown. Each choice is one button: `label` is shown, `id` comes
+    back as `choice`. Ids use letters, digits, `_`, `.` and `-` only (no `:`).
+  - `agent`: Elaia runs `prompt` as a turn of the main chat, so the agent can talk with the
+    person. When the turn ends, Elaia asks `setup-next` again, with `answers[id] = "ran"`.
+    If the agent asked the person something, Elaia waits for their answer first.
+  - `done`: setup is finished. Elaia says "Setup is complete. Tell me the next feature or epic."
+    (only when something happened in this setup).
+  - `stop`: the person skipped setup. Elaia says nothing more and asks again after a restart.
+
+**Rules:**
+
+- Ask **one thing per card**. Elaia shows one card at a time.
+- Before the person says yes, **change nothing**. Your first `ask` should be the yes/no
+  (unless `go` is true). With nothing to do, answer `done` at once: Elaia then says nothing.
+- **Commit what setup wrote** before you answer `done`, with a short message (`Set up my-tool`),
+  and only your own files. Tickets only see committed files. Do not ask the person to commit.
+- An answer the person already gave never comes back: do not ask it again.
+- Your answer to `setup-answer` may be another `ask`, an `agent` step, or `done`.
+
+**Example: a whole setup.**
+
+```
+setup-next   { answers: {} }                       → ask   start   "Set up my-repo?"  [Set up] [Skip]
+setup-answer { id: start, choice: yes }            → said ["Installed."]
+                                                     ask   persona "How should answers read?"  [short] [None]
+setup-answer { id: persona, choice: short, ... }   → said ["Persona: short."]
+                                                     agent checks  "Ask the person which command runs the tests…"
+   (the chat turn ends)
+setup-next   { answers: { start, persona, checks: "ran" } }
+                                                   → said ["Setup committed (abc123)."]
+                                                     done
+```
 
 ### Trust: what runs before the person presses Trust
+
+| Tool          | `args` | Answer       | When Elaia calls it                                                                                                                                        | Default |
+| ------------- | ------ | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `trust-items` | —      | `Runnable[]` | The **Trust** card: what this repo can make run through your tool (`{ file, what, run }`). Elaia trusts a hash of **all** items, so any change asks again. | `[]`    |
 
 A repo can hold files that make your tool run commands. So Elaia splits your tools in two.
 
@@ -390,13 +450,12 @@ tool's own state). They must **never run the repo's code**: no scripts, hooks, c
 or dev servers.
 
 `describe`, `detect`, `tickets`, `ticket`, `runs`, `tokens`, `base-branch`, `agent-command`,
-`cannot-run-alone`, `setup-status`, `setup-steps`, `setup-files`, `setup-prompt`,
-`plan-prompt`, `ticket-rules`, `push-prompt`, `trust-items`.
+`cannot-run-alone`, `plan-prompt`, `ticket-rules`, `push-prompt`, `trust-items`.
 
 These are refused until the person presses **Trust** (and again after the trust items change):
 
-`install`, `run-setup-step`, `setup-findings`, `keep-finding`, `change-finding`, `create`,
-`next`, `start-work`, `start-build`, `close`, `cancel`.
+`setup-next`, `setup-answer`, `create`, `next`, `start-work`, `start-build`, `close`,
+`cancel`.
 
 `trust-items` is called **often**: on every refresh, before every call of the second list, and
 before every chat turn. Keep it fast. Read files; run nothing.
@@ -411,15 +470,13 @@ From `src/shared/tool.ts` and `src/shared/ticket.ts`:
 ```ts
 TicketBrief  = { id, title, brief, epic: { title, file, sources: string[] } | null }
 TicketPlace  = { id, title, worktree: string | null, branch: string | null }
-SetupItem    = { key, label, done: boolean, optional: boolean }
-SetupStep    = { key, label, done }       // label: said before the step; done: said after it
-SetupFinding = { key, title, items: string[], keep }  // keep: the Keep button's label
+SetupReply   = { said: string[], step: SetupStep }
+SetupStep    = { kind: 'ask', id, text, choices: SetupChoice[] } | { kind: 'agent', id, prompt }
+             | { kind: 'done' } | { kind: 'stop' }
+SetupChoice  = { id, label }              // id: letters, digits, _ . - (no ':')
 Runnable     = { file, what, run }        // file: relative to the project
 TokenRow     = { ticket, runs, durationMs, tokensIn, tokensOut, tokensCacheRead?, tokensCacheWrite? }
 ```
-
-In a finding's `items`, a line like `"run checks with: npm run check"` shows the part after
-`: ` as code.
 
 ## 7. The ticket
 
@@ -611,6 +668,9 @@ example, it answers `start-work` and `close` with `code: 0`, where Elaia's defau
 - [ ] `ready` only when all checks passed on the current code.
 - [ ] `next` never pushes. `start-build` starts the coder detached, then returns.
 - [ ] The tools called before Trust only read. `trust-items` is fast.
+- [ ] Setup: one question per card, nothing changed before the person says yes, your own files
+      committed before `done`, and no memory kept in the plugin (only `answers`).
+- [ ] Every tool you leave out is fine: Elaia uses its default and says nothing.
 - [ ] Every way to spell a blocked command is blocked, and the tool refuses what matters most.
 - [ ] No text tells the person to type a blocked command.
 - [ ] The README says how to install the plugin and which env variables it reads.
