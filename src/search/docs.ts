@@ -44,8 +44,8 @@ const titleOf = (text: string, fallback: string) =>
 
 // Every written doc in one project: the ticket tool's (specs, plans, decisions, the map)
 // and Elaia's (epics, handoff notes).
-export function projectDocs(project: { path: string; docsDir: string }): Doc[] {
-  const roots = [project.docsDir, elaiaDocs(project.path)];
+export function projectDocs(project: { path: string; docsDir: string | null }): Doc[] {
+  const roots = [project.docsDir, elaiaDocs(project.path)].filter((r): r is string => r !== null);
   return roots
     .filter((root) => insideProject(project.path, root))
     .flatMap((root) => walk(root))

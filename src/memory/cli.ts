@@ -1,7 +1,6 @@
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { createStore } from '@/store';
-import { docsDirOf } from '@/workflow';
+import { createStore, type Store } from '@/store';
 import type { MemoryProject } from './library';
 import { recall } from './recall';
 import { show } from './show';
@@ -15,10 +14,11 @@ const HELP = `elaia — search what Elaia remembers: epics, tickets, specs, plan
 Options: --limit N (recall, default 5) · --from N (show: start at line or message N)
          --project PATH (instead of the folder you are in)`;
 
-const memoryProject = (p: string): MemoryProject => ({
-  path: p,
-  docsDir: docsDirOf(p),
-});
+// The docs folder of the project's workflow tool, as Elaia saved it when the tool was picked.
+const memoryProject = (store: Store, p: string): MemoryProject => {
+  const docs = store.projects.get(p)?.docsDir;
+  return { path: p, docsDir: docs ? path.join(p, docs) : null };
+};
 
 // The project this folder belongs to; a ticket's worktree sits inside its project.
 function projectOf(known: string[], folder: string): string | null {
@@ -53,7 +53,7 @@ function main(argv: string[]): string {
     const limit = Number(values.limit) || 5;
     return recall({
       store,
-      projects: scope.map(memoryProject),
+      projects: scope.map((p) => memoryProject(store, p)),
       here: values.all ? null : here,
       query,
       limit,
@@ -62,7 +62,7 @@ function main(argv: string[]): string {
   if (command === 'show') {
     if (!words[0]) return 'Say what to read: elaia show <ref> (refs come from elaia recall).';
     if (!here) return 'This folder is not an Elaia project. Add --project PATH.';
-    return show(store, memoryProject(here), words[0], Number(values.from) || 0);
+    return show(store, memoryProject(store, here), words[0], Number(values.from) || 0);
   }
   return `Unknown command "${command}".\n\n${HELP}`;
 }

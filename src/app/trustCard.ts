@@ -7,6 +7,7 @@ import { offerSetup } from './setup';
 import { projectRef } from './setupCards';
 import { trustCardText } from './trustText';
 import type { TurnOptions } from './turnOnce';
+import { inTurn } from './serial';
 import type { AppState } from './types';
 
 export const NOT_TRUSTED_TURN =
@@ -20,12 +21,16 @@ export const TRUST_CHANGED =
 
 // The card in the main chat while the repo can run things you have not trusted. Not twice in a
 // row since the last Clear. After Not now only your own action (force) shows it again.
-export function offerTrust(app: AppState, project: string, force = false): void {
-  if (trustedNow(app, project)) return;
+export function offerTrust(app: AppState, project: string, force = false): Promise<void> {
+  return inTurn(app, `trust:${project}`, () => offerTrustNow(app, project, force));
+}
+
+async function offerTrustNow(app: AppState, project: string, force: boolean): Promise<void> {
+  if (await trustedNow(app, project)) return;
   const declined = app.trustDeclined.has(project);
   if (declined && !force) return;
   const ref = projectRef(project);
-  const items = repoRunnables(app, project);
+  const items = await repoRunnables(app, project);
   const hash = trustHash(items);
   const thread = app.deps.store.threads.read(ref);
   const shown = thread.slice(thread.findLastIndex((e) => e.kind === 'cleared') + 1);
@@ -48,14 +53,14 @@ export function offerTrust(app: AppState, project: string, force = false): void 
 export async function trustRepo(app: AppState, project: string, hash: string): Promise<void> {
   const ref = projectRef(project);
   record(app, ref, [chatEntry(app, 'you', 'Trust')]);
-  if (hash !== trustHash(repoRunnables(app, project))) {
+  if (hash !== trustHash(await repoRunnables(app, project))) {
     note(app, ref, 'progress', TRUST_CHANGED);
     return offerTrust(app, project, true);
   }
-  keepTrust(app, project);
+  await keepTrust(app, project);
   app.trustDeclined.delete(project);
   note(app, ref, 'progress', TRUSTED);
-  offerSetup(app, project);
+  await offerSetup(app, project);
   // What waited for Trust goes on now: an epic's tickets, then your held messages.
   await refresh(app, project);
   await runHeld(app, project);

@@ -9,6 +9,7 @@ import { PROJECT_THREAD, threadKey, type ThreadRef, type ToWebview } from '@/sha
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { makeGlafkaTicket } from '../../support/ticket';
+import { glafkaPlugin } from '../../support/plugins';
 
 // afterTurn runs for real unless a test makes one call fail.
 vi.mock('@/app/setup', async (importOriginal) => {
@@ -22,6 +23,8 @@ let project: string;
 let posted: ToWebview[];
 let settings: Settings;
 let fake: ReturnType<typeof fakeGlafkaDir>;
+// The glafka the plugin runs; one test points it at nothing.
+let bin = FAKE_GLAFKA;
 let claude: ReturnType<typeof fakeClaude>;
 
 function app() {
@@ -33,6 +36,9 @@ function app() {
     notify: () => undefined,
     isLeader: () => true,
     now: () => '2026-10-13T10:00:00Z',
+    get builtInPlugins() {
+      return [glafkaPlugin(bin)];
+    },
   });
 }
 
@@ -60,6 +66,7 @@ async function startBusy(a: App, ref: ThreadRef): Promise<{ done: Promise<void> 
 }
 
 beforeEach(() => {
+  bin = FAKE_GLAFKA;
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-failed-project-')));
   mkdirSync(path.join(project, '.glafka'));
   posted = [];
@@ -70,8 +77,7 @@ beforeEach(() => {
   claude.slow(400);
   vi.mocked(afterTurn).mockReset();
   settings = {
-    workflow: 'glafka',
-    glafkaPath: FAKE_GLAFKA,
+    plugins: [],
     platform: 'claude',
     agent: 'claude',
     claudePath: FAKE_CLAUDE,
@@ -198,7 +204,7 @@ const notFound = (a: App, ref: ThreadRef) =>
 
 describe('errors show in the chat', { timeout: 15_000 }, () => {
   beforeEach(() => {
-    settings.glafkaPath = path.join(project, 'no-such-glafka');
+    bin = path.join(project, 'no-such-glafka');
   });
 
   it('Set up shows one error line when glafka is missing, and works again', async () => {

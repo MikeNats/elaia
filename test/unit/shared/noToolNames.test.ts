@@ -9,9 +9,7 @@ const WORDS =
 const IN_NAMES = /[a-z](Genesis|Vima|Epistle|Lysis|Ergon|Poreia|Krisis|Aporia|Heureka|Odysse)/;
 const SRC = path.resolve(__dirname, '../../../src');
 // The glafka plugin still lives here until it moves to plugins/glafka/.
-const PLUGIN = [/^glafka\//, /^workflow\/glafka/, /^workflow\/index\.ts$/];
-// The tool path setting goes when the plugin list replaces it.
-const LATER = ['app/types.ts:17  glafkaPath: z.string().min(1),'];
+const PLUGIN = [/^glafka\//];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -32,6 +30,6 @@ describe('the core names no workflow tool', () => {
             WORDS.test(line) || IN_NAMES.test(line) ? [`${rel}:${i + 1}  ${line.trim()}`] : [],
           ),
       );
-    expect(hits.filter((hit) => !LATER.includes(hit))).toEqual([]);
+    expect(hits).toEqual([]);
   });
 });

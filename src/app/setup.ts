@@ -7,6 +7,7 @@ import { keepTrust, trustedNow } from './repoTrust';
 import { refresh } from './refresh';
 import { nextSetup, projectRef } from './setupCards';
 import { runSetup, setupStep } from './setupRun';
+import { inTurn } from './serial';
 import type { AppState } from './types';
 
 const mark = (item: SetupItem) => (item.done ? '✅' : item.optional ? '⚪' : '❌');
@@ -31,11 +32,15 @@ function card(app: AppState, project: string, items: SetupItem[]): ThreadEntry {
 
 // The setup card in the project chat, while something is still missing. Checked from
 // files only; nothing runs until you press Set up. Shown again only when it changed.
-export function offerSetup(app: AppState, project: string): void {
+export function offerSetup(app: AppState, project: string): Promise<void> {
+  return inTurn(app, `setup:${project}`, () => offerSetupNow(app, project));
+}
+
+async function offerSetupNow(app: AppState, project: string): Promise<void> {
   if (app.setupAnswered.has(project)) return;
   // The trust card comes first: Set up runs the workflow tool.
-  if (!trustedNow(app, project)) return;
-  const items = workflowOf(app, project).setupStatus(project);
+  if (!(await trustedNow(app, project))) return;
+  const items = await workflowOf(app, project).setupStatus(project);
   if (items.every((i) => i.done || i.optional)) return;
   const ref = { project, thread: PROJECT_THREAD };
   const next = card(app, project, items);
@@ -71,7 +76,7 @@ export async function afterTurn(app: AppState, ref: ThreadRef, turn: TurnStart):
   const steps = app.setupSteps.get(ref.project);
   if (ref.thread === PROJECT_THREAD && steps && !steps.has('complete')) {
     // The setup chat may have written the repo's settings (checksCmd, say): Elaia's own setup.
-    if (turn.ran) keepTrust(app, ref.project);
+    if (turn.ran) await keepTrust(app, ref.project);
     await nextSetup(app, ref.project, false);
   }
 }

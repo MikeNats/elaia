@@ -1,4 +1,4 @@
-import { headsOf, spellings } from '@/agents';
+import { headsOf, spellings } from '@/contract';
 import type { AgentChoice } from '@/chat';
 import type { ThreadRef } from '@/shared';
 import { agentFor } from './agent';
@@ -43,8 +43,11 @@ export function withPermissions(app: AppState, agent: AgentChoice): AgentChoice 
 
 // The agent for one turn: who runs it, an epic hand-off's limits, your permission mode and the
 // model you picked for the chat.
-export function turnAgent(app: AppState, ref: ThreadRef, typed: string, push?: boolean) {
-  const agent = withPermissions(app, forEpicHandOff(ref, typed, agentFor(app, ref, { push })));
+export async function turnAgent(app: AppState, ref: ThreadRef, typed: string, push?: boolean) {
+  const agent = withPermissions(
+    app,
+    forEpicHandOff(ref, typed, await agentFor(app, ref, { push })),
+  );
   const model = app.deps.store.models.get(ref);
   return agent.kind === 'claude' && model ? { ...agent, model } : agent;
 }

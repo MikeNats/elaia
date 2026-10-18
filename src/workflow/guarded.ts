@@ -26,7 +26,7 @@ const KIND: Record<Method, 'reads' | 'runs' | 'steps'> = {
   docsDir: 'reads',
   baseRef: 'reads',
   agentCommand: 'reads',
-  runnables: 'reads',
+  trustItems: 'reads',
   setupStatus: 'reads',
   setupFiles: 'reads',
   setupPrompt: 'reads',
@@ -35,7 +35,6 @@ const KIND: Record<Method, 'reads' | 'runs' | 'steps'> = {
   tokens: 'reads',
   planFile: 'reads',
   finishedRuns: 'reads',
-  lastWords: 'reads',
   cannotRunAlone: 'reads',
   planPrompt: 'reads',
   ticketRules: 'reads',
@@ -60,7 +59,7 @@ type Call = (...args: unknown[]) => unknown;
 // `refused` hears of each refusal: the app shows the trust card again.
 export function guarded(
   workflow: Workflow,
-  trusted: () => boolean,
+  trusted: () => Promise<boolean>,
   refused: () => void = () => undefined,
 ): Workflow {
   const refuse = () => {
@@ -70,13 +69,12 @@ export function guarded(
   const out: Record<string, unknown> = { ...workflow };
   for (const [key, kind] of Object.entries(KIND) as [Method, string][]) {
     const real = workflow[key] as Call;
-    if (kind === 'runs') out[key] = (...args: unknown[]) => (trusted() ? real(...args) : refuse());
+    const checked = (run: () => unknown) => async (): Promise<unknown> =>
+      (await trusted()) ? run() : refuse();
+    if (kind === 'runs') out[key] = (...args: unknown[]) => checked(() => real(...args))();
     if (kind === 'steps')
-      out[key] = (...args: unknown[]) =>
-        (real(...args) as SetupRun[]).map((step) => ({
-          ...step,
-          run: () => (trusted() ? step.run() : refuse()),
-        }));
+      out[key] = async (...args: unknown[]) =>
+        ((await real(...args)) as SetupRun[]).map((step) => ({ ...step, run: checked(step.run) }));
   }
   return out as unknown as Workflow;
 }

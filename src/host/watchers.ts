@@ -23,9 +23,10 @@ export function createWatchers(app: App, tick: () => void, panelOpen: () => bool
     for (const project of wanted) {
       if (stops.has(project)) continue;
       const workflow = app.workflowFor(project);
-      // Not set up yet: nothing to watch. Setup calls sync again once it is.
-      if (!existsSync(workflow.stateDir(project))) continue;
-      const stop = watchFolder(workflow.stateDir(project), () => void app.refresh(project), {
+      // Not set up yet, or the tool names no folder: nothing to watch; the timer still refreshes.
+      const dir = workflow.stateDir(project);
+      if (!dir || !existsSync(dir)) continue;
+      const stop = watchFolder(dir, () => void app.refresh(project), {
         relevant: workflow.isTicketChange,
       });
       stops.set(project, stop);

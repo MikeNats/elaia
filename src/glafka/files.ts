@@ -8,7 +8,7 @@ export const glafkaDir = (project: string) => path.join(project, '.glafka');
 export const WORKTREES_DIR = '.worktrees';
 
 // The writes that mean a ticket moved. Logs and tool audits change constantly and mean nothing.
-const TICKET_FILES = /(^|[\\/])(ticket\.json|stages|exit-code)$/;
+export const TICKET_FILES = /(^|[\\/])(ticket\.json|stages|exit-code)$/;
 export const isTicketChange = (relativePath: string) => TICKET_FILES.test(relativePath);
 
 export interface EndedRun {

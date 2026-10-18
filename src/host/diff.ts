@@ -19,7 +19,7 @@ export async function openReview(
   if (!ticket?.worktree)
     throw new Error('This ticket has no worktree yet, so there is nothing to review.');
   const worktree = ticket.worktree;
-  const base = app.workflowFor(ref.project).baseRef(ref.project);
+  const base = await app.workflowFor(ref.project).baseRef(ref.project);
   const { from, changes } = await changesSince(worktree, base);
   if (changes.length === 0) {
     void vscode.window.showInformationMessage(`Elaia: no changes in ${ticket.id} yet.`);

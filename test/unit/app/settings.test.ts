@@ -61,7 +61,7 @@ describe('settingsFrom', () => {
 
   it('uses the default when you set nothing', () => {
     const s = settingsFrom(config({}));
-    expect(s.glafkaPath).toBe('glafka');
+    expect(s.plugins).toEqual([]);
     expect(s.permissions).toBe('auto');
     expect(s.allowedTools).toContain('Bash(git status:*)');
     // The tool's own commands come from its workflow, not from this default.

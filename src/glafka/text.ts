@@ -1,4 +1,4 @@
-import type { TicketBrief, TicketPlace } from './types';
+import type { TicketBrief, TicketPlace } from '@/shared';
 
 export const ticketDocs = (id: string) => `docs/glafka/tickets/${id}`;
 export const planFileOf = (id: string) => `${ticketDocs(id)}/plan.md`;

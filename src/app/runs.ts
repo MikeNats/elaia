@@ -33,30 +33,25 @@ function orNull<T>(read: () => T): T | null {
 
 // Copies every finished background run once, before the tool deletes it. A copy is also how a run's
 // end is noticed: its exit-code file appeared. Returns the roles of the runs that ended since the last look.
-export function copyRuns(
+export async function copyRuns(
   app: AppState,
   projectPath: string,
   ticketId: string,
   announce: boolean,
-): string[] {
+): Promise<string[]> {
   const ref = { project: projectPath, thread: ticketId };
   const ended: string[] = [];
-  const workflow = workflowOf(app, projectPath);
-  for (const run of workflow.finishedRuns(projectPath, ticketId)) {
+  // The tool could not list them now (a close running, say): the next refresh looks again.
+  const runs = await workflowOf(app, projectPath)
+    .finishedRuns(projectPath, ticketId)
+    .catch(() => []);
+  for (const run of runs) {
     // A run deleted while we copy it (a ticket closing) is tried again on the next refresh.
     if (!orNull(() => app.deps.store.runs.copy(ref, run.key, run.log))) continue;
     // The first look at a ticket copies old runs quietly; they are history, not news.
     if (!announce) continue;
     ended.push(run.role);
-    record(
-      app,
-      ref,
-      endEntries(
-        run,
-        orNull(() => workflow.lastWords(run.log)),
-        app.deps.now(),
-      ),
-    );
+    record(app, ref, endEntries(run, run.lastWords, app.deps.now()));
     orNull(() => noteRun(app, ref, run.log));
   }
   return ended;

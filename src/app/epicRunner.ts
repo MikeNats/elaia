@@ -54,7 +54,7 @@ function cancelledLine(cancelled: EpicTicket, waiting: EpicTicket[]): string {
 // Moves every approved epic on: notes merged tickets, makes the ones now free to start.
 // Runs only inside a refresh, so one project never has two runs at once.
 export async function runEpics(app: AppState, project: string, open: Set<string>): Promise<void> {
-  const blocked = workflowOf(app, project).cannotRunAlone(project);
+  const blocked = await workflowOf(app, project).cannotRunAlone(project);
   for (const read of trustedEpics(app, project)) {
     if (!read.epic || read.epic.status !== 'approved') continue;
     const { slug } = read;

@@ -33,11 +33,11 @@ async function runTurn(
   try {
     // A button pressed while the old agent writes its handoff note goes to the fresh agent.
     await app.handingOver.get(key);
-    if (!trustedNow(app, ref.project)) {
+    if (!(await trustedNow(app, ref.project))) {
       // No return: the queue below still moves on. This turn waits for your Trust.
       holdForTrust(app, ref, text, opts);
       note(app, ref, 'error', NOT_TRUSTED_TURN);
-      offerTrust(app, ref.project, true);
+      await offerTrust(app, ref.project, true);
     } else {
       ran = true;
       await agentTurn(app, ref, text, opts);

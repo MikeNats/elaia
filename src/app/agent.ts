@@ -8,6 +8,7 @@ import { CHAT_RULES, EPIC_RULES, TICKET_RULES } from './chatRules';
 import { epicChatContext } from './epicChat';
 import { denyRulesFor } from './denyRules';
 import { ticketList } from './ticketList';
+import { commandAgent } from './commandAgent';
 import type { AppState } from './types';
 
 const ACTIVE = new Set(['running', 'stalled']);
@@ -30,7 +31,7 @@ export function coderWorking(app: AppState, ref: ThreadRef): boolean {
 
 // A ticket's chat: its worktree, and rules that keep it to this one ticket. In its worktree it
 // still needs the spec and plan, which live in the main checkout.
-function ticketChat(app: AppState, ref: ThreadRef) {
+async function ticketChat(app: AppState, ref: ThreadRef) {
   const workflow = workflowOf(app, ref.project);
   const inWorktree = folderFor(app, ref) !== ref.project;
   const ticket = ticketOf(app, ref);
@@ -40,7 +41,8 @@ function ticketChat(app: AppState, ref: ThreadRef) {
     worktree: inWorktree ? (ticket?.worktree ?? null) : null,
     branch: ticket?.branch ?? null,
   };
-  const rules = [CHAT_RULES, workflow.chatRules, workflow.ticketRules(place), TICKET_RULES];
+  const own = await workflow.ticketRules(ref.project, place);
+  const rules = [CHAT_RULES, workflow.chatRules, own, TICKET_RULES];
   return {
     addDirs: inWorktree ? [workflow.docsDir(ref.project)] : [],
     extraSystemPrompt: rules.join('\n\n'),
@@ -48,28 +50,14 @@ function ticketChat(app: AppState, ref: ThreadRef) {
 }
 
 // `push` is set only for the turn the Push button starts: no other turn may push.
-export function agentFor(
+export async function agentFor(
   app: AppState,
   ref: ThreadRef,
   turn: { push?: boolean } = {},
-): AgentChoice {
+): Promise<AgentChoice> {
   const s = app.deps.settings();
   const readOnly = coderWorking(app, ref);
-  if (s.agent === 'command') {
-    if (readOnly) {
-      throw new Error(
-        'A coder is working in this ticket. A `command` agent cannot be kept from editing files, ' +
-          'so this chat waits until the coder finishes.',
-      );
-    }
-    const command = workflowOf(app, ref.project).agentCommand(ref.project, s.agentCommand);
-    if (!command) {
-      throw new Error(
-        "No agent command. Set elaia.agentCommand, or a default agent in the workflow tool's settings.",
-      );
-    }
-    return { kind: 'command', command };
-  }
+  if (s.agent === 'command') return commandAgent(app, ref, readOnly);
   // Tools you allowed in this thread could still edit (a Bash rule, say), so they wait too.
   // An old "Allow AskUserQuestion" from before it was blocked must not come back in.
   const fromThread = app.deps.store.sessions
@@ -97,7 +85,7 @@ export function agentFor(
       extraSystemPrompt: [CHAT_RULES, workflow.chatRules, context].join('\n\n'),
     };
   }
-  if (ref.thread !== PROJECT_THREAD) return { ...claude, ...ticketChat(app, ref) };
+  if (ref.thread !== PROJECT_THREAD) return { ...claude, ...(await ticketChat(app, ref)) };
   // The main chat: the whole repo, worktrees read-only, and today's ticket list. It plans one
   // ticket itself, or writes an epic for more.
   return {

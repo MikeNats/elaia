@@ -52,9 +52,7 @@ describe('glafka client', { timeout: 20_000 }, () => {
   });
 
   it('says what to do when glafka is not installed', async () => {
-    await expect(glafkaClient('/no/such/glafka').tickets(project)).rejects.toThrow(
-      /elaia\.glafkaPath/,
-    );
+    await expect(glafkaClient('/no/such/glafka').tickets(project)).rejects.toThrow(/GLAFKA_BIN/);
   });
 });
 

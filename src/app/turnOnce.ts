@@ -27,7 +27,7 @@ export async function turnOnce(
   const folder = folderFor(app, ref);
   // An epic you typed in the main chat: the turn may only write the epic file.
   const typed = opts.prompt === null ? text : '';
-  const chosen = turnAgent(app, ref, typed, opts.push);
+  const chosen = await turnAgent(app, ref, typed, opts.push);
   const { prompt, agent } = promptAndAgent(app, ref, folder, chosen, opts.prompt ?? text);
   const turn = app.turns.run(
     {

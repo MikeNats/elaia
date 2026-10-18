@@ -3,8 +3,9 @@ import path from 'node:path';
 import { runGlafka, type RunResult } from './run';
 import { setupFiles } from './setupFiles';
 
-// The same shapes as the workflow's SetupRun and SetupFinding.
+// A setup step glafka does itself; `key` is the setup item it fixes.
 interface SetupRun {
+  key: string;
   label: string;
   done: string;
   run(): Promise<RunResult>;
@@ -37,6 +38,7 @@ export function autoSetup(bin: string, project: string, missing: string[]): Setu
   const runs: SetupRun[] = [];
   if (missing.includes('checks') && !proposedChecks(project)) {
     runs.push({
+      key: 'checks',
       label: 'Finding the check command',
       done: 'Check command search done.',
       run: () => runGlafka(bin, ['odysse', '--checks'], project, CHECKS_TIMEOUT),
@@ -44,6 +46,7 @@ export function autoSetup(bin: string, project: string, missing: string[]): Setu
   }
   if (missing.includes('map')) {
     runs.push({
+      key: 'map',
       label: 'Mapping the code',
       done: 'Code map done.',
       run: () => runGlafka(bin, ['odysse'], project, MAP_TIMEOUT),

@@ -8,14 +8,14 @@ import { epicThread } from '@/shared';
 import { createStore } from '@/store';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE } from '../../support/fakeClaude';
+import { glafkaPlugin } from '../../support/plugins';
 
 let project: string;
 let storeRoot: string;
 let fake: ReturnType<typeof fakeGlafkaDir>;
 
 const settings: Settings = {
-  workflow: 'glafka',
-  glafkaPath: FAKE_GLAFKA,
+  plugins: [],
   platform: 'claude',
   agent: 'claude',
   claudePath: FAKE_CLAUDE,
@@ -34,6 +34,7 @@ const app = () =>
     notify: () => {},
     isLeader: () => true,
     now: () => '2026-10-13T10:00:00Z',
+    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
 
 // Writes the epic into the project and approves it as a whole, as the Approve button does.

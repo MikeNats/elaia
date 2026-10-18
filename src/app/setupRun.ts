@@ -11,7 +11,7 @@ import type { AppState } from './types';
 
 async function install(app: AppState, ref: ThreadRef): Promise<boolean> {
   const workflow = workflowOf(app, ref.project);
-  if (workflow.isInstalled(ref.project)) return true;
+  if (await workflow.isInstalled(ref.project)) return true;
   const platform = app.deps.settings().platform;
   note(app, ref, 'progress', `Installing ${workflow.name} (${platform})…`);
   try {
@@ -37,7 +37,7 @@ export async function runSetup(app: AppState, project: string): Promise<void> {
     { at: app.deps.now(), kind: 'you', text: 'Set up', shown: true, source: 'chat' },
   ]);
   // Set up runs the workflow tool, which runs the repo's commands. The card stays until you trust it.
-  if (!trustedNow(app, project)) {
+  if (!(await trustedNow(app, project))) {
     note(app, ref, 'error', NOT_TRUSTED_SETUP);
     return offerTrust(app, project, true);
   }
@@ -47,12 +47,11 @@ export async function runSetup(app: AppState, project: string): Promise<void> {
   try {
     if (!(await install(app, ref))) return;
     const workflow = workflowOf(app, project);
-    if (workflow.isInstalled(project)) {
-      const missing = workflow
-        .setupStatus(project)
+    if (await workflow.isInstalled(project)) {
+      const missing = (await workflow.setupStatus(project))
         .filter((i) => !i.done)
         .map((i) => i.key);
-      for (const step of workflow.autoSetup(project, missing)) {
+      for (const step of await workflow.autoSetup(project, missing)) {
         note(app, ref, 'progress', `${step.label}…`);
         const result = await keepingTrust(app, project, () => step.run());
         resultNote(app, ref, step.done, `${step.label} failed.`, result);
@@ -93,7 +92,8 @@ export async function setupStep(app: AppState, project: string, key: string, cho
     if (choice === 'commit') await commitSetup(app, project);
     if (choice === 'change')
       return await chatTurn(app, ref, '', await workflow.changeFinding(project, key));
-    if (choice === 'explain') return await chatTurn(app, ref, '', workflow.setupPrompt([key]));
+    if (choice === 'explain')
+      return await chatTurn(app, ref, '', await workflow.setupPrompt(project, [key]));
     await nextSetup(app, project, true);
   } catch (err) {
     // The button can be pressed again.

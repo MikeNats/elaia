@@ -7,6 +7,7 @@ import { createStore } from '@/store';
 import { ToHostSchema, type ToWebview } from '@/shared';
 import { FAKE_GLAFKA } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
+import { glafkaPlugin } from '../../support/plugins';
 
 const NOW = '2026-10-13T10:00:00Z';
 let posted: ToWebview[];
@@ -22,6 +23,7 @@ function app() {
     notify: () => undefined,
     isLeader: () => true,
     now: () => clock,
+    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
 }
 
@@ -46,8 +48,7 @@ beforeEach(() => {
   clock = NOW;
   posted = [];
   settings = {
-    workflow: 'glafka',
-    glafkaPath: FAKE_GLAFKA,
+    plugins: [],
     platform: 'claude',
     agent: 'claude',
     claudePath: FAKE_CLAUDE,

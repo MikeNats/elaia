@@ -16,6 +16,7 @@ import { NOT_TRUSTED_TOOL } from '@/workflow';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { makeGlafkaTicket } from '../../support/ticket';
+import { glafkaPlugin } from '../../support/plugins';
 
 const TICKET = '2026-10-13-add-csv-export';
 let project: string;
@@ -31,6 +32,7 @@ function app(root = mkdtempSync(path.join(tmpdir(), 'elaia-trust-store-'))) {
     notify: () => undefined,
     isLeader: () => true,
     now: () => '2026-10-17T10:00:00Z',
+    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
 }
 
@@ -66,8 +68,7 @@ beforeEach(() => {
   fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
   claude = fakeClaude('turn');
   settings = {
-    workflow: 'glafka',
-    glafkaPath: FAKE_GLAFKA,
+    plugins: [],
     platform: 'claude',
     agent: 'claude',
     claudePath: FAKE_CLAUDE,

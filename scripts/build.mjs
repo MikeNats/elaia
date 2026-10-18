@@ -27,6 +27,19 @@ const cli = await build({
   target: 'node18',
 });
 
+// Workflow tool plugins that ship with Elaia: each is its own program, run as a command.
+const plugins = await build({
+  ...common,
+  entryPoints: { glafka: 'src/glafka/main.ts' },
+  outdir: 'dist/plugins',
+  platform: 'node',
+  format: 'cjs',
+  target: 'node20',
+  // Plain names: the host finds them as dist/plugins/<id>.cjs.
+  outExtension: { '.js': '.cjs' },
+  sourcemap: false,
+});
+
 const webview = await build({
   ...common,
   entryPoints: { main: 'src/webview/main.tsx' },
@@ -44,5 +57,6 @@ const webview = await build({
 });
 
 // Every library the bundles hold ships its license with the vsix.
-const packages = bundledPackages([host.metafile, cli.metafile, webview.metafile], process.cwd());
+const metafiles = [host.metafile, cli.metafile, plugins.metafile, webview.metafile];
+const packages = bundledPackages(metafiles, process.cwd());
 writeFileSync('dist/THIRD-PARTY-NOTICES.txt', noticesText(packages));

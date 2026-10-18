@@ -7,6 +7,7 @@ import { createApp } from '@/app';
 import { glafkaClient, runGlafka } from '@/glafka';
 import { createStore } from '@/store';
 import { FAKE_CLAUDE } from '../support/fakeClaude';
+import { glafkaPlugin } from '../support/plugins';
 
 // Runs the real glafka on PATH (or GLAFKA_BIN). It must be a version with --json.
 const BIN = process.env.GLAFKA_BIN ?? 'glafka';
@@ -39,8 +40,7 @@ describe('Elaia against the real glafka', () => {
     const app = createApp({
       store: createStore(mkdtempSync(path.join(tmpdir(), 'elaia-real-store-'))),
       settings: () => ({
-        workflow: 'glafka',
-        glafkaPath: BIN,
+        plugins: [],
         platform: 'claude',
         agent: 'claude',
         claudePath: FAKE_CLAUDE,
@@ -53,6 +53,7 @@ describe('Elaia against the real glafka', () => {
       notify: () => undefined,
       isLeader: () => true,
       now: () => new Date().toISOString(),
+      builtInPlugins: [glafkaPlugin(BIN)],
     });
     const id = await glafka.create(repo, 'add csv export');
     await app.addProject(repo);

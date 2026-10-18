@@ -21,6 +21,7 @@ import { threadKey, type ToWebview } from '@/shared';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { makeGlafkaTicket } from '../../support/ticket';
+import { glafkaPlugin } from '../../support/plugins';
 
 const NOW = '2026-10-13T10:00:00Z';
 let project: string;
@@ -38,6 +39,7 @@ function app() {
     notify: () => undefined,
     isLeader: () => leader,
     now: () => NOW,
+    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
 }
 
@@ -60,8 +62,7 @@ beforeEach(() => {
   fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket()] });
   fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
   settings = {
-    workflow: 'glafka',
-    glafkaPath: FAKE_GLAFKA,
+    plugins: [],
     platform: 'claude',
     agent: 'claude',
     claudePath: FAKE_CLAUDE,

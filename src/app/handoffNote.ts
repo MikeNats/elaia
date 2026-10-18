@@ -29,7 +29,7 @@ export async function askOldAgent(app: AppState, ref: ThreadRef, folder: string,
       forget: () => undefined,
     },
   };
-  const agent = { ...agentFor(app, ref), readOnly: true, allowedTools: MEMORY_TOOLS };
+  const agent = { ...(await agentFor(app, ref)), readOnly: true, allowedTools: MEMORY_TOOLS };
   const deps = {
     store: quiet,
     now: app.deps.now,

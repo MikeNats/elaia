@@ -2,13 +2,16 @@ import { isEnded, PROJECT_THREAD, type Ticket } from '@/shared';
 import type { TicketBrief } from '@/workflow';
 import { chatTurn } from './chat';
 import { trustedEpics } from './epicTrust';
-import { chatEntry, record, workflowOf } from './record';
+import { chatEntry, messageOf, note, record, workflowOf } from './record';
 import type { AppState } from './types';
 
 // A ticket's own chat plans it with you: Elaia starts that turn, the questions come there.
 export function startPlanning(app: AppState, project: string, ticket: TicketBrief): void {
   const ref = { project, thread: ticket.id };
-  void chatTurn(app, ref, 'Plan this ticket with me', workflowOf(app, project).planPrompt(ticket));
+  void workflowOf(app, project)
+    .planPrompt(project, ticket)
+    .then((prompt) => chatTurn(app, ref, 'Plan this ticket with me', prompt))
+    .catch((err: unknown) => note(app, ref, 'error', messageOf(err)));
 }
 
 const inEpic = (app: AppState, project: string, id: string) =>

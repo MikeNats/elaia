@@ -6,6 +6,7 @@ import { refresh } from './refresh';
 import { offerSetup } from './setup';
 import { offerTrust } from './trustCard';
 import { loadAttention } from './attention';
+import { chooseTool } from './tools';
 import type { AppState } from './types';
 
 function stateFor(app: AppState, projectPath: string): ProjectState {
@@ -33,10 +34,11 @@ export async function addProject(app: AppState, projectPath: string): Promise<vo
   app.deps.store.projects.add(projectPath);
   app.projects.set(projectPath, stateFor(app, projectPath));
   postSnapshot(app);
+  await chooseTool(app, projectPath);
   await refresh(app, projectPath);
   // In any window: you added it here. The Set up card waits until it is trusted.
-  offerTrust(app, projectPath);
-  offerSetup(app, projectPath);
+  await offerTrust(app, projectPath);
+  await offerSetup(app, projectPath);
 }
 
 // Projects added or removed in another VS Code window: they share one list, not one memory.

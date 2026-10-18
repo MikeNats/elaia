@@ -40,7 +40,7 @@ export async function commitCard(app: AppState, project: string, files: string[]
 export async function commitSetup(app: AppState, project: string): Promise<void> {
   const ref = projectRef(project);
   const workflow = workflowOf(app, project);
-  const files = workflow.setupFiles(project);
+  const files = await workflow.setupFiles(project);
   if (files.length === 0) return note(app, ref, 'progress', 'Nothing to commit.');
   try {
     await git(project, ['add', '--', ...files]);

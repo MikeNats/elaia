@@ -1,4 +1,4 @@
-import { headsOf, spellings } from '@/agents';
+import { headsOf, spellings } from '@/contract';
 
 // glafka on PATH, by a path, after env or xargs, the project's own copy, and through npx.
 const GLAFKA_HEADS = [...headsOf('glafka'), 'node *glafka.js', 'npx *glafka'];

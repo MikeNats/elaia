@@ -4,6 +4,7 @@ import type { AppState } from '@/app/types';
 import { PROJECT_THREAD } from '@/shared';
 import { blockedBy } from '../../support/claudeRules';
 import { makeTicket } from '../../support/ticket';
+import { glafkaPlugin } from '../../support/plugins';
 
 const project = '/repo';
 const T1 = '2026-10-13-add-csv-export';
@@ -14,7 +15,11 @@ const EPIC = 'epic-publish-polish';
 // Only what denyRulesFor reads: settings that pick glafka, and the project's tickets.
 // T1 is still being planned, so its chat also gets the planner's rules.
 const state = {
-  deps: { settings: () => ({ workflow: 'glafka', glafkaPath: 'glafka' }) },
+  deps: {
+    settings: () => ({ plugins: [] }),
+    builtInPlugins: [glafkaPlugin('glafka')],
+    store: { projects: { get: () => null } },
+  },
   projects: new Map([
     [project, { tickets: [makeTicket({ id: T1, started: false }), makeTicket({ id: T2 })] }],
   ]),

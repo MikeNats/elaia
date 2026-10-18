@@ -39,7 +39,9 @@ export function show(store: Store, project: MemoryProject, ref: string, from: nu
   // Every chat may run this without asking, so it reads only the docs that recall searches.
   // Real paths, so a link inside docs/ cannot point outside.
   const handoffs = path.join(elaiaDir(project.path), 'handoffs');
-  const allowed = [project.docsDir, elaiaDocs(project.path), handoffs];
+  const allowed = [project.docsDir, elaiaDocs(project.path), handoffs].filter(
+    (r): r is string => r !== null,
+  );
   const roots = allowed.filter((r) => insideProject(project.path, r));
   const real = realpathSync(file);
   if (!roots.some((root) => real.startsWith(`${realpathSync(root)}${path.sep}`))) {

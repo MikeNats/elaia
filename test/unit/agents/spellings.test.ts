@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { headsOf, spellings } from '@/agents';
+import { headsOf, spellings } from '@/contract';
 
 describe('spellings', () => {
   it('names a program by name, by a path, after env and after xargs', () => {

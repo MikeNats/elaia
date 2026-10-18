@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { glafkaTrust } from '@/glafka';
-import { workflowFor } from '@/workflow';
 
 const ISO = 'docs/glafka/architecture/isolation.json';
 
 describe('glafkaTrust', () => {
-  it('reads .glafka.json and isolation.json, also from the workflow', () => {
+  it('reads .glafka.json and isolation.json', () => {
     expect(glafkaTrust.trustFiles).toEqual(['.glafka.json', ISO]);
-    const workflow = workflowFor('/nowhere', { workflow: 'glafka', glafkaPath: 'glafka' });
-    expect(workflow.trustFiles).toEqual(['.glafka.json', ISO]);
-    expect(workflow.runnables('.glafka.json', { checksCmd: 'npm test' })).toHaveLength(1);
+    expect(glafkaTrust.runnables('.glafka.json', { checksCmd: 'npm test' })).toHaveLength(1);
   });
 
   it('lists every agent and every key that ends in Cmd', () => {

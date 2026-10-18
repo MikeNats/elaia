@@ -59,15 +59,15 @@ export async function nextSetup(app: AppState, project: string, chat: boolean): 
   const steps = stepsOf(app, project);
   const finding = (await workflow.setupFindings(project)).find((f) => !steps.has(f.key));
   if (finding) return findingCard(app, project, finding);
-  const items = workflow.setupStatus(project);
+  const items = await workflow.setupStatus(project);
   const missing = items.filter((i) => !i.done && !i.optional).map((i) => i.key);
   // Right after a chat turn: the chat is still on it, maybe asking you. One thing at a time.
   if (missing.length > 0 && !chat) return;
   const optional = items.find((i) => i.optional && !i.done && !steps.has(i.key));
   if (optional) return optionalCard(app, project, optional);
   if (missing.length > 0)
-    return chatTurn(app, projectRef(project), '', workflow.setupPrompt(missing));
-  const files = workflow.setupFiles(project);
+    return chatTurn(app, projectRef(project), '', await workflow.setupPrompt(project, missing));
+  const files = await workflow.setupFiles(project);
   if (files.length > 0 && !steps.has('commit')) return commitCard(app, project, files);
   if (steps.has('complete')) return;
   steps.add('complete');

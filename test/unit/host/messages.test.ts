@@ -9,6 +9,7 @@ import { createStore } from '@/store';
 import { FAKE_CLAUDE } from '../../support/fakeClaude';
 import { FAKE_GLAFKA } from '../../support/fakeGlafka';
 import { makeTicket } from '../../support/ticket';
+import { glafkaPlugin } from '../../support/plugins';
 
 // VS Code itself, faked: the host only needs to open a folder here.
 const { executeCommand } = vi.hoisted(() => ({ executeCommand: vi.fn() }));
@@ -18,8 +19,7 @@ vi.mock('vscode', () => ({
 }));
 
 const settings: Settings = {
-  workflow: 'glafka',
-  glafkaPath: FAKE_GLAFKA,
+  plugins: [],
   platform: 'claude',
   agent: 'claude',
   claudePath: FAKE_CLAUDE,
@@ -52,6 +52,7 @@ beforeEach(() => {
     notify: () => {},
     isLeader: () => true,
     now: () => '2026-10-17T10:00:00Z',
+    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
   posted = [];
   ctx = {

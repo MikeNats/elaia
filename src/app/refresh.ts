@@ -1,16 +1,13 @@
-import { diffTicket } from '@/track';
 import type { Ticket } from '@/shared';
-import { closeTicket } from './close';
 import { epicViews, offerCuts } from './epicCard';
 import { runEpics } from './epicRunner';
-import { copyRuns } from './runs';
-import { messageOf, notifyIfNeeded, postSnapshot, record, workflowOf } from './record';
+import { messageOf, postSnapshot, workflowOf } from './record';
 import { autoAdvance } from './advance';
-import { explainStop, stopMoved } from './nextStep';
 import { offerPlans } from './planCard';
-import { offerGoneWorktrees } from './worktreeGone';
 import { offerTrust } from './trustCard';
+import { track } from './track';
 import { trustedNow } from './repoTrust';
+import { chooseTool } from './tools';
 import type { AppState } from './types';
 
 // One refresh per project at a time. A request that lands mid-refresh runs once more after.
@@ -35,10 +32,11 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   if (!state) return;
   // A repo that can run things you have not trusted: its card in the main chat. It comes before
   // the not-installed return: a repo with no workflow tool can still ship Claude hooks.
-  if (app.deps.isLeader()) offerTrust(app, projectPath);
+  await chooseTool(app, projectPath);
+  if (app.deps.isLeader()) await offerTrust(app, projectPath);
   const workflow = workflowOf(app, projectPath);
   // Not set up yet: no tickets to read. The setup card in the project chat says what to do.
-  if (!workflow.isInstalled(projectPath)) {
+  if (!(await workflow.isInstalled(projectPath))) {
     state.tickets = [];
     state.error = null;
     postSnapshot(app);
@@ -57,7 +55,7 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   const ended = leader ? await track(app, projectPath, tickets) : [];
   // Not trusted: an epic's tickets or the next step would only fail again on every refresh, and
   // after Not now the card must not come back without your own action.
-  const trusted = trustedNow(app, projectPath);
+  const trusted = await trustedNow(app, projectPath);
   if (leader) {
     offerCuts(app, projectPath);
     if (trusted) await runEpics(app, projectPath, new Set(tickets.map((t) => t.id)));
@@ -72,44 +70,4 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   postSnapshot(app);
   if (trusted && app.deps.settings().autoAdvance)
     for (const { id, roles } of ended) void autoAdvance(app, projectPath, id, roles);
-}
-
-// Writes what changed into each ticket's thread. Returns the tickets whose background run just ended.
-async function track(
-  app: AppState,
-  projectPath: string,
-  tickets: Ticket[],
-): Promise<{ id: string; roles: string[] }[]> {
-  const { store, now } = app.deps;
-  const old = store.views.read(projectPath);
-  // Just updated: the last look was kept in an older shape. Copy what is there quietly.
-  if (store.views.upgrading(projectPath)) {
-    for (const t of tickets) copyRuns(app, projectPath, t.id, false);
-    store.views.write(projectPath, Object.fromEntries(tickets.map((t) => [t.id, t])));
-    return [];
-  }
-  const ended: { id: string; roles: string[] }[] = [];
-  for (const ticket of tickets) {
-    const ref = { project: projectPath, thread: ticket.id };
-    const seen = old[ticket.id] !== undefined;
-    // A run's end first, then what changed: "Review finished" comes before the Ready card.
-    const roles = copyRuns(app, projectPath, ticket.id, seen);
-    if (roles.length > 0) {
-      ended.push({ id: ticket.id, roles });
-      stopMoved(app, ref);
-    }
-    const entries = diffTicket(old[ticket.id], ticket, now());
-    record(app, ref, entries);
-    // The first look at a project would ring for every old ticket. The tree shows those.
-    if (seen) notifyIfNeeded(app, ref, entries);
-    const stop = seen && entries.find((e) => e.kind === 'needs-you');
-    if (stop) explainStop(app, ref, stop.text);
-  }
-  const open = new Set(tickets.map((t) => t.id));
-  for (const [id, view] of Object.entries(old)) {
-    if (!open.has(id)) await closeTicket(app, projectPath, view);
-  }
-  offerGoneWorktrees(app, projectPath, tickets);
-  store.views.write(projectPath, Object.fromEntries(tickets.map((t) => [t.id, t])));
-  return ended;
 }

@@ -1,5 +1,4 @@
 import { execFile } from 'node:child_process';
-import { cleanEnv } from '@/chat';
 
 export interface RunResult {
   code: number;
@@ -20,12 +19,15 @@ export function runGlafka(
     execFile(
       bin,
       args,
-      { cwd, timeout: timeoutMs, maxBuffer: MAX_OUTPUT, env: cleanEnv() },
+      // Elaia starts this plugin with a clean environment; glafka gets the same one.
+      { cwd, timeout: timeoutMs, maxBuffer: MAX_OUTPUT },
       (err, stdout, stderr) => {
         const missing = err && 'code' in err && err.code === 'ENOENT';
         if (missing) {
           reject(
-            new Error(`glafka was not found at "${bin}". Install it, or set elaia.glafkaPath.`),
+            new Error(
+              `glafka was not found at "${bin}". Install it, or set GLAFKA_BIN in the glafka plugin's env.`,
+            ),
           );
           return;
         }

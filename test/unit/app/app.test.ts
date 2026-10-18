@@ -15,6 +15,7 @@ import type { ToWebview } from '@/shared';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { makeGlafkaTicket } from '../../support/ticket';
+import { glafkaPlugin } from '../../support/plugins';
 
 let project: string;
 let posted: ToWebview[];
@@ -35,6 +36,7 @@ function app() {
     notify: (text) => myNotes.push(text),
     isLeader: () => leader,
     now: () => clock,
+    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
 }
 
@@ -57,8 +59,7 @@ beforeEach(() => {
   fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket()] });
   fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
   settings = {
-    workflow: 'glafka',
-    glafkaPath: FAKE_GLAFKA,
+    plugins: [],
     platform: 'claude',
     agent: 'claude',
     claudePath: FAKE_CLAUDE,
@@ -350,7 +351,10 @@ describe('app', { timeout: 30_000 }, () => {
     fake.answer('poreia', { contract: 1, tickets: [newIdea('2026-10-13T10:00:05Z')] });
     await a.send({ project, thread: 'project' }, 'add a new idea');
     expect(threadTexts(a, 'project')).toContain(handedOff);
-    expect(threadTexts(a, '2026-10-13-new-idea')).toContain('Plan this ticket with me');
+    // The planning prompt comes from the plugin, a moment later.
+    await vi.waitFor(() =>
+      expect(threadTexts(a, '2026-10-13-new-idea')).toContain('Plan this ticket with me'),
+    );
     // Wait for the planning turn's answer, so it does not run on into the next test.
     await vi.waitFor(() =>
       expect(threadTexts(a, '2026-10-13-new-idea')).toContain('It says hello from file "a".'),

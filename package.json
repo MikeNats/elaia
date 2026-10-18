@@ -71,20 +71,40 @@
     "configuration": {
       "title": "Elaia",
       "properties": {
-        "elaia.workflow": {
-          "type": "string",
+        "elaia.plugins": {
+          "type": "array",
           "scope": "machine",
-          "enum": [
-            "glafka"
-          ],
-          "default": "glafka",
-          "description": "The ticket tool for a new project. A project that already has one keeps it. More tools can plug in later."
-        },
-        "elaia.glafkaPath": {
-          "type": "string",
-          "scope": "machine",
-          "default": "glafka",
-          "description": "The glafka command. Elaia runs it inside each project."
+          "default": [],
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "command"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "A short name for the tool."
+              },
+              "command": {
+                "type": "string",
+                "description": "The program to run. It reads one JSON request on stdin and prints one JSON answer."
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "env": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "description": "Workflow tool plugins you add. The built-in ones come with Elaia; an entry with the same id replaces one."
         },
         "elaia.platform": {
           "type": "string",

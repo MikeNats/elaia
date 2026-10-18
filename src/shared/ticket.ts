@@ -82,17 +82,26 @@ export interface ChatTokens {
 }
 
 // What the tool did when asked for a ticket's next step.
-export type NextEvent =
-  | { kind: 'started'; what: 'review' | 'qa' | 'fix'; reason?: string }
-  | { kind: 'waits'; reason: string }
-  | { kind: 'error'; reason: string }
-  | { kind: 'other'; text: string };
+export const NextEventSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('started'),
+    what: z.enum(['review', 'qa', 'fix']),
+    reason: z.string().optional(),
+  }),
+  z.object({ kind: z.literal('waits'), reason: z.string() }),
+  z.object({ kind: z.literal('error'), reason: z.string() }),
+  z.object({ kind: z.literal('other'), text: z.string() }),
+]);
+export type NextEvent = z.infer<typeof NextEventSchema>;
 
 // A background run that ended. `role` is build, review or qa; `key` names this one run.
-export interface FinishedRun {
-  role: string;
-  key: string;
-  startedAt: string;
-  log: string;
-  exitCode: number | null;
-}
+export const FinishedRunSchema = z.object({
+  role: z.string(),
+  key: z.string(),
+  startedAt: z.string(),
+  log: z.string(),
+  exitCode: z.number().nullable(),
+  // The run's own closing words, for the details.
+  lastWords: z.string().nullable(),
+});
+export type FinishedRun = z.infer<typeof FinishedRunSchema>;

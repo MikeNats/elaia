@@ -21,7 +21,7 @@ export function toNextEvent(r: { id: string; action: string; reason?: string }):
 }
 
 // A glafka run folder in plain roles. The key keeps glafka's role: copies made before stay found.
-export const runOf = (run: EndedRun): FinishedRun => ({
+export const runOf = (run: EndedRun): Omit<FinishedRun, 'lastWords'> => ({
   ...run,
   role: ROLES[run.role] ?? run.role,
   key: `${run.role}-${run.startedAt}`,

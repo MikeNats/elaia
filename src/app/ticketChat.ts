@@ -7,16 +7,16 @@ import type { AppState } from './types';
 
 // "Push it" on a ready ticket: the chat runs the tool's own push step.
 // `said` is your line: the button's label, or the word you typed.
-export function push(app: AppState, ref: ThreadRef, said = 'Push it'): Promise<void> {
-  const prompt = workflowOf(app, ref.project).pushPrompt(ref.thread);
+export async function push(app: AppState, ref: ThreadRef, said = 'Push it'): Promise<void> {
+  const prompt = await workflowOf(app, ref.project).pushPrompt(ref.project, ref.thread);
   return chatTurn(app, ref, said, prompt, { push: true });
 }
 
 // "Merge it" after a push with no pull request: the chat merges the branch into the base branch
 // in the main checkout and runs the checks there. Closing stays with the Close button.
-export function merge(app: AppState, ref: ThreadRef): Promise<void> {
+export async function merge(app: AppState, ref: ThreadRef): Promise<void> {
   const ticket = app.projects.get(ref.project)?.tickets.find((t) => t.id === ref.thread);
-  const base = workflowOf(app, ref.project).baseRef(ref.project);
+  const base = await workflowOf(app, ref.project).baseRef(ref.project);
   const branch = ticket?.branch ?? `the branch of ticket ${ref.thread}`;
   const prompt = [
     `Merge ${branch} into ${base} in the main checkout at ${ref.project}:`,

@@ -1,5 +1,5 @@
 import { modelsFor } from '@/agents';
-import { guarded, workflowFor } from '@/workflow';
+import { guarded } from '@/workflow';
 import type { Snapshot, ThreadEntry, ThreadRef } from '@/shared';
 import { copiesForEpic } from './epicMirror';
 import { keepSoon } from './keep';
@@ -8,6 +8,7 @@ import { attentionView, noteAttention } from './attention';
 import { liveView, withLiveTokens } from './liveAgents';
 import { queuedView } from './queue';
 import { trustedNow } from './repoTrust';
+import { toolOf } from './tools';
 import { offerTrust } from './trustCard';
 import { usageView } from './usage';
 import type { AppState } from './types';
@@ -16,9 +17,9 @@ import type { AppState } from './types';
 // refused one (Start, Close, next step, even after Not now) shows the trust card again.
 export const workflowOf = (app: AppState, project: string) =>
   guarded(
-    workflowFor(project, app.deps.settings()),
+    toolOf(app, project),
     () => trustedNow(app, project),
-    () => offerTrust(app, project, true),
+    () => void offerTrust(app, project, true),
   );
 
 // Keep entries in the thread and show them live.

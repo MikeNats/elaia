@@ -8,6 +8,7 @@ import { threadKey, type ThreadRef, type ToWebview } from '@/shared';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { makeGlafkaTicket } from '../../support/ticket';
+import { glafkaPlugin } from '../../support/plugins';
 
 // Two VS Code windows on one shared store: A leads, B does not.
 
@@ -27,6 +28,7 @@ function windowOn(leads: boolean) {
     notify: () => undefined,
     isLeader: () => leads,
     now: () => '2026-10-13T10:00:00Z',
+    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
   return { app, posts };
 }
@@ -70,8 +72,7 @@ beforeEach(() => {
   fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket()] });
   fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
   settings = {
-    workflow: 'glafka',
-    glafkaPath: FAKE_GLAFKA,
+    plugins: [],
     platform: 'claude',
     agent: 'claude',
     claudePath: FAKE_CLAUDE,

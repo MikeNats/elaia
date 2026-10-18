@@ -8,7 +8,7 @@ import { chatsDir, elaiaDir } from './places';
 export interface MemoryProject {
   path: string;
   // The workflow tool's docs folder.
-  docsDir: string;
+  docsDir: string | null;
 }
 
 function readThreadFile(file: string): ThreadEntry[] {
