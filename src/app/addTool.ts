@@ -24,9 +24,8 @@ function savePlugin(app: AppState, plugin: PluginCommand): void {
 // Your line as code, whole even when it has a backtick in it.
 const asCode = (text: string) => (text.includes('`') ? `\`\` ${text} \`\`` : `\`${text}\``);
 
-// While a project waits for its workflow tool, a line you type in its main chat may be the
-// tool's plugin command. Nothing runs yet: a card asks first. The agent never sees the line.
-// Returns false for any other message.
+// While a project waits for its tool, a main-chat line may be its plugin command. Nothing runs
+// yet: a card asks first, and the agent never sees the line. False for any other message.
 export async function takeToolLine(app: AppState, ref: ThreadRef, text: string): Promise<boolean> {
   if (ref.thread !== PROJECT_THREAD || !waitsForTool(app, ref.project)) return false;
   record(app, ref, [chatEntry(app, 'you', text)]);
