@@ -44,9 +44,11 @@ owl (γλαύξ) stands beside an olive sprig.
 - **A main chat per project.** Give it work, and it decides first: one ticket, or more?
   One ticket: its own chat plans it with you (questions, spec, plan) and stops at the
   plan. More: it writes an epic. You can also set the project up there.
-- **Epics.** Each epic has its own chat: it cuts the work into tickets, you approve there,
-  and every question or approval from its tickets shows up there too, with working
-  buttons. Elaia makes the tickets, and the epic chat writes each spec and plan.
+- **Epics.** Each epic has its own chat: it cuts the work into tickets, and you approve there.
+  Elaia makes the tickets, and the epic chat writes each spec and plan. A ticket's questions
+  stay in the ticket's own chat.
+- **Tell the tickets you name.** Ask the main chat or an epic chat to pass something on, and
+  it sends it to just those tickets or epics (`elaia tell`). Their own chats answer.
 - **Start the coder.** A written plan gets a card with **Start the coder**. Elaia then makes
   the ticket's worktree, starts the coder in it, and the ticket gets its own chat. An epic
   you approved as a whole starts its tickets without the card, in parallel where it can.
@@ -54,8 +56,13 @@ owl (γλαύξ) stands beside an olive sprig.
   or `next` alone and that button is pressed for this ticket.
 - **Only what matters is shown:** questions, approvals, progress, QA per criterion.
   Tool calls and full run reports sit behind **Show details**.
-- **Buttons for decisions:** answer a question, approve a plan, push when ready (after the
-  review and QA), then **Merge it** and **Close ticket**. One button for each next step.
+- **The next step, always at the bottom.** Every ticket chat has a bar above the message
+  box: where the ticket is, and the button for what you do next (**Push it** after the
+  review and QA, then **Merge it** and **Close ticket**). It never scrolls away.
+- **No commands to type.** Steps only a person may do (skip a check QA could not do, say)
+  are buttons too: Elaia opens a terminal with the command typed, and you press Enter.
+- **Plain answers.** Ask `?` and the agent knows the ticket's real state; it ends with
+  "Your next step: … — press [button]".
 - **Few permission cards.** If the agent was refused a tool but found another way, you
   get no card (the refusal is in the details). A card shows only when it is stuck.
 - **Dots** on the tree for anything you have not seen yet.
@@ -111,6 +118,7 @@ elaia recall vat rounding         # this project
 elaia recall vat rounding --all   # every project in Elaia
 elaia show thread:epic-checkout-v1
 elaia show docs/<tool>/tickets/<id>/spec.md --from 40
+elaia tell 2026-10-17-csv-export "name the files <name>-<date>"   # main and epic chats only
 ```
 
 It searches docs, epics, handoff notes and chats. `show` reads only the workflow tool's docs

@@ -8,6 +8,11 @@
   None is a choice too.
 - **Push it waits for QA:** a ticket is ready only when the review is clean and QA is done.
 - Plain words everywhere: typed `push`, `close` or `next` press that button.
+- **A next-step bar** at the bottom of every ticket chat, with the button for what you do
+  next. Steps only a person may do open a terminal with the command typed.
+- Ticket chats know the ticket's live state: `?` gets the real answer and "Your next step".
+- **`elaia tell`:** the main chat or an epic chat passes your words to the chats you name.
+- The epic chat no longer gets a copy of every ticket question.
 - Settings: `elaia.plugins` replaces `elaia.workflow` and `elaia.glafkaPath`.
 
 ## 0.1.0

@@ -229,8 +229,7 @@ the tree, the right panel. Only how they get ticket data changes.
 
 ### Found while building (for later)
 
-- Each refresh asks the plugin once per open ticket for its finished runs (~70 ms each).
-  One call for all tickets would be faster.
+- [x] One plugin call for every ticket's finished runs per refresh (`573bb70`).
 - Each ticket chat turn asks the plugin for the ticket's rules (one extra call per turn).
 
 ---
@@ -265,10 +264,11 @@ the tree, the right panel. Only how they get ticket data changes.
 
 ### Tasks
 
-1. [ ] Person-only steps in the generic ticket; the glafka plugin fills them.
-2. [ ] The next step per ticket (app), the bar (webview), the terminal button (host).
-3. [ ] Live state and buttons in every ticket chat turn.
-4. [ ] The chat rule, with a test run: your `?` on real tickets, old rules vs new.
+1. [x] Person-only steps in the generic ticket; the glafka plugin fills them (`8a7f835`).
+2. [x] The next step per ticket (app), the bar (webview), the terminal button (host) (`8a7f835`).
+3. [x] Live state and buttons in every ticket chat turn (`7a08440`).
+4. [x] The chat rule, with a test run: your `?` on real tickets, old rules vs new.
+       Result: old 0/8, new 8/8 (`7a08440`).
 
 ## 6. P3 — Messages
 
@@ -283,8 +283,9 @@ the tree, the right panel. Only how they get ticket data changes.
 
 ### Tasks
 
-1. [ ] Remove the copy into the epic chat.
-2. [ ] `elaia tell`: the command, the store, the leader runs it; rules and blocks per chat.
+1. [x] Remove the copy into the epic chat (`ed3f494`).
+2. [x] `elaia tell`: the command, the store, the leader runs it; rules and blocks per chat.
+       Real check: told exactly the 2 tickets named, 2 runs out of 2 (`dd1dd81`).
 
 ## 7. P4 — Proof (later)
 
