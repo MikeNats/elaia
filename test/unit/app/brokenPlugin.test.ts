@@ -30,6 +30,9 @@ const lastProject = () => {
   return snap?.type === 'snapshot' ? snap.snapshot.projects[0] : undefined;
 };
 const GONE = { id: 'mytool', command: '/nowhere/mytool-plugin', args: [], env: {} };
+const T = makeTicket().id;
+const texts = (a: ReturnType<typeof app>, thread: string) =>
+  a.store.threads.read({ project, thread }).map((e) => e.text);
 
 beforeEach(() => {
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-broken-project-')));
@@ -63,18 +66,34 @@ describe('a plugin that will not start never stops Elaia', { timeout: 20_000 }, 
     expect(card?.text).toContain('The mytool plugin could not start');
   });
 
-  it('a project whose tool is gone shows why, with no tickets, and never runs another tool', async () => {
+  it('a project whose tool is gone shows why, keeps its tickets, and closes none', async () => {
     writeFileSync(
       path.join(root, 'projects.json'),
       JSON.stringify([{ path: project, name: 'p', tool: 'mytool', docsDir: 'docs', ask: false }]),
     );
     const a = app();
+    a.store.views.write(project, { [T]: makeTicket() });
     expect(() => a.load()).not.toThrow();
     await a.refresh(project);
     expect(lastProject()?.error).toContain(
       'The workflow tool "mytool" is not known on this machine',
     );
-    expect(lastProject()?.tickets).toEqual([]);
+    expect(lastProject()?.tickets.map((t) => t.id)).toEqual([T]);
+    expect(lastProject()?.next).toEqual({});
+    expect(texts(a, T)).toEqual([]);
+  });
+
+  it('a tool that breaks after it worked keeps its tickets: no "Ticket closed"', async () => {
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    expect(lastProject()?.tickets.map((t) => t.id)).toEqual([T]);
+    // Your settings now give it a command that does not start.
+    settings.plugins = [{ ...GONE, id: 'faketool' }];
+    await a.refresh(project);
+    expect(lastProject()?.error).toContain('The faketool plugin could not start');
+    expect(lastProject()?.tickets.map((t) => t.id)).toEqual([T]);
+    expect(texts(a, T)).not.toContain('Ticket closed');
   });
 
   it('a broken plugin listed in your settings shows its error, and Elaia keeps going', async () => {

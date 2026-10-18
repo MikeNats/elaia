@@ -46,6 +46,16 @@ function noTickets(app: AppState, projectPath: string, error: string | null): vo
   postSnapshot(app);
 }
 
+// The tool cannot be used now (gone, broken, still starting): the tickets Elaia knew stay, with
+// no buttons, and the error says why. Nothing is tracked, so no ticket looks closed.
+function keepTickets(app: AppState, projectPath: string, problem: string): void {
+  const state = app.projects.get(projectPath);
+  if (!state) return;
+  state.next = {};
+  state.error = problem;
+  postSnapshot(app);
+}
+
 async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   const state = app.projects.get(projectPath);
   if (!state) return;
@@ -53,17 +63,21 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   if (waitsForTool(app, projectPath)) {
     if (app.deps.isLeader()) await offerPickIfMissing(app, projectPath);
     const tool = app.deps.store.projects.get(projectPath)?.tool;
-    const missing = tool ? `The workflow tool "${tool}" is not known on this machine.` : null;
-    return noTickets(app, projectPath, missing);
+    if (!tool) return noTickets(app, projectPath, null);
+    return keepTickets(
+      app,
+      projectPath,
+      `The workflow tool "${tool}" is not known on this machine.`,
+    );
   }
-  // A repo that can run things you have not trusted: its card in the main chat. It comes before
-  // the not-installed return: a repo with no workflow tool can still ship Claude hooks.
   // Its plugin may still be starting: wait for it, so the tickets come from the tool itself.
   await toolReady(app, projectPath);
+  // A repo that can run things you have not trusted: its card in the main chat. It comes before
+  // the not-installed return: a repo with no workflow tool can still ship Claude hooks.
   if (app.deps.isLeader()) await offerTrust(app, projectPath);
   const workflow = workflowOf(app, projectPath);
-  // Its plugin is gone or will not start: say why, and show no tickets.
-  if (workflow.problem) return noTickets(app, projectPath, workflow.problem);
+  // Its plugin is gone or will not start: say why, and keep the tickets it knew.
+  if (workflow.problem) return keepTickets(app, projectPath, workflow.problem);
   // Not set up yet: no tickets to read. The setup card in the project chat says what to do.
   if (!(await workflow.isInstalled(projectPath))) return noTickets(app, projectPath, null);
   let tickets: Ticket[];
