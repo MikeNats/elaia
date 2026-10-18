@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { ToHost } from '@/shared';
+import { PROJECT_THREAD, type ToHost } from '@/shared';
 import type { MessageContext } from './messages';
 
 async function pickProject(ctx: MessageContext): Promise<void> {
@@ -11,7 +11,10 @@ async function pickProject(ctx: MessageContext): Promise<void> {
   });
   const folder = picked?.[0]?.fsPath;
   if (!folder) return;
-  await ctx.app.addProject(folder);
+  // Its main chat opens at once: the first card (which workflow?) comes there.
+  const adding = ctx.app.addProject(folder);
+  ctx.focusThread({ project: folder, thread: PROJECT_THREAD });
+  await adding;
   ctx.projectsChanged();
 }
 
