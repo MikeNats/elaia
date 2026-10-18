@@ -52,9 +52,11 @@ export const RESULTS = {
 export type ResultOf<C extends CallName> = z.infer<(typeof RESULTS)[C]>;
 
 // Calls that may run for many minutes (checks, e2e, an install): the plugin's tool times them.
+// start-build may wait for a dev server before the coder starts.
 export const LONG_CALLS: ReadonlySet<CallName> = new Set([
   'next',
   'start-work',
+  'start-build',
   'install',
   'run-setup-step',
   'setup-findings',

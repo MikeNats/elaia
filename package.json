@@ -83,10 +83,12 @@
             "properties": {
               "id": {
                 "type": "string",
+                "minLength": 1,
                 "description": "A short name for the tool."
               },
               "command": {
                 "type": "string",
+                "minLength": 1,
                 "description": "The program to run: an MCP server over stdio. Leave it out to only add env to the plugin with this id."
               },
               "args": {
@@ -103,7 +105,7 @@
               }
             }
           },
-          "description": "Workflow tool plugins you add. You can also type a plugin command in a project's main chat. How to build one: docs/build-a-plugin.md."
+          "description": "Workflow tool plugins you add. You can also type a plugin command in a project's main chat. How to build one: https://github.com/MikeNats/elaia/blob/main/docs/build-a-plugin.md"
         },
         "elaia.platform": {
           "type": "string",

@@ -5,6 +5,8 @@ import { REPO_SETTINGS, SettingsSchema, settingsFrom, type ConfigSource } from '
 interface Property {
   scope?: string;
   default?: unknown;
+  description?: string;
+  items?: { properties: Record<string, { minLength?: number }> };
 }
 
 interface Manifest {
@@ -84,6 +86,16 @@ describe('package.json settings', () => {
   it('has the same settings as SettingsSchema', () => {
     const declared = Object.keys(properties).map(keyOf).sort();
     expect(declared).toEqual(Object.keys(SettingsSchema.shape).sort());
+  });
+
+  it('wants a plugin id and command that are not empty, and links its doc on the web', () => {
+    const plugins = properties['elaia.plugins'];
+    expect(plugins?.items?.properties.id?.minLength).toBe(1);
+    expect(plugins?.items?.properties.command?.minLength).toBe(1);
+    // docs/ is not in the installed extension: the link must work from anywhere.
+    expect(plugins?.description).toContain(
+      'https://github.com/MikeNats/elaia/blob/main/docs/build-a-plugin.md',
+    );
   });
 
   it('keeps Elaia off in a folder you have not trusted', () => {

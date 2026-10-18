@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LONG_CALLS } from '@/contract';
 import { callPlugin, handshake, pluginWorkflow } from '@/plugins';
 import { fakePlugin } from '../../support/fakePlugin';
 
@@ -51,5 +52,11 @@ describe('a plugin over MCP', () => {
     await expect(workflow.isInstalled('/repo')).resolves.toBe(true);
     // Only the handshake asked it anything.
     expect(fake.calls().map((c) => c.tool)).toEqual(['describe']);
+  });
+});
+
+describe('long calls', () => {
+  it('gives start-build the long time: the tool may wait for a dev server first', () => {
+    expect(LONG_CALLS.has('start-build')).toBe(true);
   });
 });
