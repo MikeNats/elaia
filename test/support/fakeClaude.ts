@@ -10,7 +10,7 @@ export interface FakeCall {
   args: string[];
   cwd: string;
   stdin: string;
-  // The CLAUDE* variables it was started with.
+  // The CLAUDE* and ELAIA_* variables it was started with.
   env: Record<string, string>;
 }
 

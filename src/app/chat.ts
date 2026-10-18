@@ -1,3 +1,4 @@
+import { tellTokenFor } from '@/memory';
 import { threadKey, type ThreadRef } from '@/shared';
 import { queueIfBusy, takeQueued } from './queue';
 import { clearAgents } from './liveAgents';
@@ -38,8 +39,9 @@ async function runTurnNow(
   // VS Code is closing: no agent may start now.
   if (app.disposed) return;
   const key = threadKey(ref);
+  const tellToken = tellTokenFor(ref.thread);
   // One agent per chat in every VS Code window, not only in this one.
-  if (!app.deps.store.locks.take(key)) {
+  if (!app.deps.store.locks.take(key, tellToken)) {
     note(app, ref, 'error', ANOTHER_WINDOW);
     // The messages after this one still get their turn.
     return runNext(app, ref);
@@ -50,7 +52,7 @@ async function runTurnNow(
   // Your line shows at once, before trust and the plugin are asked: a message sent meanwhile
   // shows after it, in order.
   if (text && !opts.queued) record(app, ref, [chatEntry(app, 'you', text)]);
-  const shown = { ...opts, queued: true };
+  const shown = { ...opts, queued: true, tellToken };
   try {
     // A button pressed while the old agent writes its handoff note goes to the fresh agent.
     await app.handingOver.get(key);

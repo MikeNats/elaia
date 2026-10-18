@@ -19,8 +19,10 @@ function reply() {
 const chunks = [];
 process.stdin.on('data', (c) => chunks.push(c));
 process.stdin.on('end', () => {
-  // The CLAUDE* variables it was started with, so a test can see what a child inherits.
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith('CLAUDE')));
+  // The CLAUDE* and ELAIA_* variables it was started with, so a test can see what a child gets.
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([k]) => k.startsWith('CLAUDE') || k.startsWith('ELAIA_')),
+  );
   const call = { args: process.argv.slice(2), cwd: process.cwd(), stdin: Buffer.concat(chunks).toString(), env };
   appendFileSync(process.env.FAKE_CLAUDE_LOG, `${JSON.stringify(call)}\n`);
   if (process.env.FAKE_CLAUDE_HANG) {

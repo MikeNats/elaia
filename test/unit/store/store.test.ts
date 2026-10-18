@@ -182,6 +182,50 @@ describe('locks', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('keeps an ended turn that could tell as ended: never running, free to take', () => {
+    expect(store.locks.take('k', 'tok')).toBe(true);
+    expect(store.locks.running('k')).toBe(true);
+    store.locks.release('k');
+    const lock = JSON.parse(readFileSync(lockFile('k'), 'utf8')) as Record<string, unknown>;
+    expect(lock.endedAt).toEqual(expect.any(Number));
+    expect(lock).not.toHaveProperty('token');
+    expect(JSON.stringify(lock)).not.toContain('"tok"');
+    expect(store.locks.running('k')).toBe(false);
+    // Another window: an ended record is free, and not a running turn there either.
+    leave('k', { ...lock, pid: other });
+    expect(createStore(root).locks.running('k')).toBe(false);
+    expect(createStore(root).locks.take('k')).toBe(true);
+  });
+
+  it('a turn with no tell token leaves no record when it ends', () => {
+    store.locks.take('k');
+    store.locks.release('k');
+    expect(existsSync(lockFile('k'))).toBe(false);
+  });
+
+  it('knows a note by its token: from the running turn, or written before an ended one', () => {
+    store.locks.take('k', 'tok');
+    expect(store.locks.cameFromTurn('k', 'tok', Date.now())).toBe(true);
+    expect(store.locks.cameFromTurn('k', 'other', Date.now())).toBe(false);
+    const before = Date.now() - 1_000;
+    store.locks.release('k');
+    expect(store.locks.cameFromTurn('k', 'tok', before)).toBe(true);
+    expect(store.locks.cameFromTurn('k', 'tok', Date.now() + 5_000)).toBe(false);
+    expect(store.locks.cameFromTurn('k', '', before)).toBe(false);
+  });
+
+  it('forgets an ended turn after ten minutes, and drops its old record', () => {
+    vi.useFakeTimers();
+    store.locks.take('old', 'tok');
+    const written = Date.now();
+    store.locks.release('old');
+    vi.advanceTimersByTime(11 * 60_000);
+    expect(store.locks.cameFromTurn('old', 'tok', written)).toBe(false);
+    store.locks.take('k');
+    store.locks.release('k');
+    expect(existsSync(lockFile('old'))).toBe(false);
+  });
+
   it('never takes back a lock another window took meanwhile', () => {
     vi.useFakeTimers();
     store.locks.take('k');

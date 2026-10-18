@@ -1,34 +1,39 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { free, hashOf, readLock, recentEnded, type Lock } from './lockRecord';
 
-// A lock older than this was left by a crash, even when its pid now runs something else.
-// The same as leader.json's lease.
-const STALE_MS = 150_000;
 // While a turn runs, its window writes the time again this often, so the lock never looks old.
 const REFRESH_MS = 30_000;
 
-interface Lock {
-  pid: number;
-  at?: number;
-}
-
-// Is that process still running? EPERM means it runs, as another user.
-function alive(pid: number): boolean {
+const remove = (f: string) => {
   try {
-    process.kill(pid, 0);
-    return true;
-  } catch (err) {
-    return (err as NodeJS.ErrnoException).code === 'EPERM';
+    unlinkSync(f);
+  } catch {
+    // Already gone.
   }
-}
+};
 
-// Free when nobody holds it, this window holds it, or its holder is gone: a dead pid or an old
-// time. A lock with no time was written by an older Elaia, so it counts as old.
-function free(lock: Lock | null): boolean {
-  if (!lock || lock.pid === process.pid) return true;
-  const old = typeof lock.at !== 'number' || Date.now() - lock.at > STALE_MS;
-  return old || !alive(lock.pid);
+const save = (f: string, lock: Lock) => writeFileSync(f, JSON.stringify(lock));
+
+// Only while the file is still this window's running turn: a lock another window took stays.
+const refresh = (f: string) => () => {
+  try {
+    const lock = readLock(f);
+    if (lock?.pid === process.pid && lock.endedAt === undefined)
+      save(f, { ...lock, at: Date.now() });
+  } catch {
+    // A full or read-only disk: the next refresh tries again.
+  }
+};
+
+// Ended records past their time go, so the folder does not grow.
+function dropOld(dir: string): void {
+  for (const name of readdirSync(dir)) {
+    const f = path.join(dir, name);
+    const lock = readLock(f);
+    if (lock?.endedAt !== undefined && recentEnded(lock).length === 0) remove(f);
+  }
 }
 
 // One agent per chat across every VS Code window. A turn holds a small file with its window's
@@ -37,32 +42,28 @@ export function locksStore(root: string) {
   const dir = path.join(root, 'locks');
   const file = (key: string) =>
     path.join(dir, `${createHash('sha1').update(key).digest('hex')}.json`);
-  const read = (f: string): Lock | null => {
-    try {
-      return JSON.parse(readFileSync(f, 'utf8')) as Lock;
-    } catch {
-      return null;
-    }
-  };
-  const write = (f: string) =>
-    writeFileSync(f, JSON.stringify({ pid: process.pid, at: Date.now() }));
-  // Only while the file is still this window's: a lock another window took stays its own.
-  const refresh = (f: string) => () => {
-    try {
-      if (read(f)?.pid === process.pid) write(f);
-    } catch {
-      // A full or read-only disk: the next refresh tries again.
-    }
-  };
   // This window may hold one chat more than once (a retry, an Allow); it lets go at zero.
   const held = new Map<string, { count: number; timer: NodeJS.Timeout }>();
+  // A turn of this chat runs now, in this window or a live one. An ended one never counts.
+  const running = (key: string): boolean => {
+    const lock = readLock(file(key));
+    if (!lock || lock.endedAt !== undefined) return false;
+    return lock.pid === process.pid ? held.has(key) : !free(lock);
+  };
   return {
-    // True when this window may run the chat now.
-    take(key: string): boolean {
+    // True when this window may run the chat now. `token`: the turn's tell token, kept as a hash.
+    take(key: string, token?: string): boolean {
       const f = file(key);
-      if (!free(read(f))) return false;
+      const old = readLock(f);
+      if (!free(old)) return false;
       mkdirSync(dir, { recursive: true });
-      write(f);
+      const past = recentEnded(old);
+      save(f, {
+        pid: process.pid,
+        at: Date.now(),
+        ...(token ? { tell: hashOf(token) } : {}),
+        ...(past.length > 0 ? { past } : {}),
+      });
       const mine = held.get(key);
       if (mine) mine.count += 1;
       else {
@@ -72,11 +73,16 @@ export function locksStore(root: string) {
       }
       return true;
     },
-    // A turn of this chat runs now, in this window or a live one.
-    running(key: string): boolean {
-      const lock = read(file(key));
-      if (!lock) return false;
-      return lock.pid === process.pid ? held.has(key) : !free(lock);
+    running,
+    // A note with this token, written at `writtenAt` (ms), came from a turn of this chat: one
+    // running now, or one that ended after the note was written, a short while ago.
+    cameFromTurn(key: string, token: string, writtenAt: number): boolean {
+      const lock = readLock(file(key));
+      if (!lock || !token) return false;
+      const hash = hashOf(token);
+      if (lock.tell === hash && running(key)) return true;
+      const written = Math.floor(writtenAt);
+      return recentEnded(lock).some((e) => e.tell === hash && written <= e.endedAt);
     },
     release(key: string): void {
       const mine = held.get(key);
@@ -84,11 +90,15 @@ export function locksStore(root: string) {
       if (mine) clearInterval(mine.timer);
       held.delete(key);
       const f = file(key);
-      if (read(f)?.pid !== process.pid) return;
+      const lock = readLock(f);
+      if (lock?.pid !== process.pid || lock.endedAt !== undefined) return;
+      // A turn that could tell other chats stays a while as ended, for its notes found late.
       try {
-        unlinkSync(f);
+        if (lock.tell) save(f, { ...lock, endedAt: Date.now() });
+        else remove(f);
+        dropOld(dir);
       } catch {
-        // Already gone.
+        // A full or read-only disk: the record ages out as an old lock.
       }
     },
   };
