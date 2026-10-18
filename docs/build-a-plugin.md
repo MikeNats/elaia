@@ -14,32 +14,44 @@ A plugin sits between Elaia and one tool, and turns Elaia's questions into the t
 ```
 
 - A plugin is an **MCP server** that talks over **stdio**.
-- Each Elaia question is **one MCP tool** (28 of them, listed in section 6).
+- Each Elaia question is **one MCP tool**: 28 of them. `describe` is in section 5, the other 27
+  are in section 6.
 - Elaia calls a tool with `{ project, args }`. You answer `{ result }`.
 - Your tool does not need to know Elaia. Only the plugin does.
 - The plugin can be written in any language that has an MCP server library.
 
 The contract lives in this repo:
 
-| File                        | What it holds                                             |
-| --------------------------- | --------------------------------------------------------- |
-| `src/contract/protocol.ts`  | `CONTRACT = 2`, the 28 tool names, the input shape        |
-| `src/contract/describe.ts`  | what `describe` must answer                               |
-| `src/contract/results.ts`   | the answer shape of every tool, and which tools are long  |
-| `src/shared/ticket.ts`      | the ticket shape, stages, next-step events, finished runs |
-| `src/shared/tool.ts`        | setup items, findings, command results, trust items       |
-| `src/contract/spellings.ts` | a helper for block rules (section 5)                      |
+| File                        | What it holds                                               |
+| --------------------------- | ----------------------------------------------------------- |
+| `src/contract/protocol.ts`  | `CONTRACT = 2`, the 28 tool names, the input shape          |
+| `src/contract/describe.ts`  | what `describe` must answer                                 |
+| `src/contract/results.ts`   | the answer shape of every tool, and which tools are long    |
+| `src/shared/ticket.ts`      | the ticket shape, stages, next-step events, finished runs   |
+| `src/shared/tool.ts`        | setup items, findings, command results, trust items         |
+| `src/shared/thread.ts`      | `isSafeName` and the reserved names that `ticket.ts` checks |
+| `src/contract/spellings.ts` | a helper for block rules (section 5)                        |
 
-A TypeScript plugin can copy these files into its own `src/contract/` folder.
-Elaia checks every answer against **its own** copy, so keep your copy in step with it.
+A TypeScript plugin can copy these 7 files into its own folder. They need only `zod`
+(Elaia uses zod 4). Fix their imports after you copy them:
+
+- They import with Elaia's `@/` path alias. Change it to relative paths.
+- `results.ts` imports `@/shared`, Elaia's index file, which pulls in more files.
+  Point it at your copies of `ticket.ts` and `tool.ts` instead.
+- `ticket.ts` imports `./thread`, so keep `thread.ts` next to it.
+
+Or write the shapes yourself from these files. Either way, Elaia checks every answer against
+**its own** copy, so keep yours in step with it.
 
 ## 2. The smallest plugin
 
-This plugin works. It has no tickets, so every Elaia feature is quiet.
+This plugin works. It has no tickets yet, so every Elaia feature is quiet.
 It is TypeScript with `@modelcontextprotocol/sdk` (1.x) and `zod`.
 
 ```ts
 #!/usr/bin/env node
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -70,6 +82,11 @@ server.registerTool('describe', { inputSchema: input }, async () =>
   }),
 );
 
+// Without detect, Elaia thinks your tool is set up in no repo, and shows no tickets.
+server.registerTool('detect', { inputSchema: input }, async ({ project }) =>
+  answer({ installed: existsSync(path.join(project, '.mytool')) }),
+);
+
 server.registerTool(
   'tickets',
   { inputSchema: input },
@@ -83,7 +100,18 @@ Add one `registerTool` per tool you support. A tool you leave out is a feature t
 
 ### The same thing on the wire
 
-If your language has no MCP library, this is what Elaia sends (one JSON object per line):
+If your language has no MCP library, this is what Elaia sends. On the wire, each message is
+**one JSON object on one line**. They are shown on several lines here only to read them.
+
+On one connection, in this order:
+
+1. `initialize` (id 1). Answer it as any MCP server does.
+2. `notifications/initialized` (no id, no answer).
+3. `tools/list` (id 2). List all your tools in one answer: Elaia reads no second page.
+4. `tools/call` for `describe`, with `project: ""`.
+5. Then any `tools/call`, for as long as Elaia runs.
+
+A call:
 
 ```json
 {
@@ -91,26 +119,39 @@ If your language has no MCP library, this is what Elaia sends (one JSON object p
   "id": 7,
   "method": "tools/call",
   "params": {
-    "name": "ticket",
-    "arguments": { "project": "/Users/me/code/shop", "args": { "id": "2026-10-13-add-csv-export" } }
+    "name": "detect",
+    "arguments": { "project": "/Users/me/code/shop", "args": {} }
   }
 }
 ```
 
-And this is a good answer:
+A good answer:
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 7,
   "result": {
-    "content": [{ "type": "text", "text": "{...the ticket...}" }],
-    "structuredContent": {
-      "result": { "id": "2026-10-13-add-csv-export", "stage": "building", "...": "..." }
-    }
+    "content": [{ "type": "text", "text": "{\"installed\":true}" }],
+    "structuredContent": { "result": { "installed": true } }
   }
 }
 ```
+
+An error answer:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 8,
+  "result": {
+    "isError": true,
+    "content": [{ "type": "text", "text": "There is no ticket called 2026-10-13-add-csv-export." }]
+  }
+}
+```
+
+Elaia's MCP client calls itself `elaia`, with version `2` (the contract number).
 
 ## 3. How Elaia runs your plugin
 
@@ -118,13 +159,25 @@ And this is a good answer:
 
 The person adds it once, on their machine. Then every project can use it.
 
-1. They add a project in Elaia. Elaia asks which workflow tool it uses.
-2. They type the plugin's command in that project's **main chat**, for example `my-tool-plugin`
+1. They add a project in Elaia. A card in its **main chat** asks which workflow tool it uses.
+   It lists the plugins Elaia already knows, and **None**. When exactly one of them says (with
+   `detect`) that it is set up in this repo, the card offers that one. Elaia never picks by itself.
+2. They type the plugin's command in that main chat, for example `my-tool-plugin`
    or `node "/path/to/plugin.js" --flag`.
-3. Elaia runs the handshake (below). If it works, Elaia saves the plugin on this machine and
-   uses it for that project. The chat agent never sees that line.
+3. Nothing runs yet. A card asks **"Run this as the workflow tool plugin?"** with **Run it**
+   and **Cancel**. The chat agent never sees that line.
+4. On **Run it**, Elaia runs the handshake (below) at once.
+   - It works: Elaia saves the plugin on this machine, under the `id` from `describe`, and uses
+     it for this project.
+   - It fails: the chat shows why. The person can type another command, or press **None**.
 
-They can also list it in VS Code User settings:
+More about a typed command:
+
+- The line is split on spaces. `"..."` or `'...'` keep spaces inside one argument.
+- A typed command gets **no env of its own**. So `describe` must work without your env variables.
+- Typing a new command for an id Elaia already has replaces the old one. The old process stops.
+
+They can also list it in VS Code **User** settings:
 
 ```json
 "elaia.plugins": [
@@ -132,37 +185,71 @@ They can also list it in VS Code User settings:
 ]
 ```
 
-An entry with the id of a saved plugin and no `command` only adds `env` to that plugin.
+- Only the User value counts. A repo's own `.vscode/settings.json` cannot add a plugin.
+- `id` and `command` must not be empty. A wrong entry makes Elaia say "Elaia settings are not
+  valid", with the setting's name, until it is fixed.
+- For an entry here, Elaia uses **this** `id`, not the `id` from `describe`.
+- An entry with the id of a saved plugin and a `command` replaces that plugin.
+- An entry with the id of a saved plugin and no `command` only adds `env` to that plugin.
+  This is how a person gives a typed plugin its env variables.
+- An entry with no `command` and an id no plugin has is not used. The pick card says so.
+- A plugin taken out of the settings, or given a new `env`, stops on the next full refresh
+  (within a minute).
 
 ### The handshake
 
-Elaia needs some answers at once, so it starts your plugin one time, **in a blocking way**:
+Elaia starts your plugin and keeps that one connection open. Over it, it sends `initialize`,
+then `tools/list`, then `tools/call` for `describe` with `project: ""`.
 
-1. It writes 4 lines to stdin: `initialize`, `notifications/initialized`, `tools/list` (id 2),
-   and `tools/call` for `describe` (id 3, with `project: ""`).
-2. It **closes stdin**.
-3. It waits up to **15 seconds** for your process to **exit**, then reads the replies.
-
-So:
-
-- Your plugin **must exit when stdin closes**. A timer, a file watcher or an open socket that
-  keeps the process alive makes the handshake fail.
-- `describe` must not need a project. It gets `project: ""`.
+- The whole handshake has **60 seconds**.
+- It runs in the background. It never blocks VS Code.
 - `tools/list` tells Elaia which tools you offer. You must offer `describe`.
+- `describe` must not need a project. It gets `project: ""`.
+- **Do not exit after the handshake.** Elaia sends all later calls over this same connection.
+  The exit code does not matter.
+- Elaia keeps the `describe` answer until the VS Code window reloads. After you change
+  `describe`, reload the window.
 
-After the handshake, Elaia keeps **one connection open** per plugin for all other calls.
-If your plugin stops, Elaia starts it again on the next call.
+When the handshake fails (no answer in time, no `describe`, a wrong shape, the process stopped):
+
+- The error says why. It ends with the last 400 characters your plugin wrote to stderr.
+- Elaia stops the process.
+- Elaia's own retry waits 60 seconds. A command the person types and runs is tried at once.
+
+### While the tool is not ready
+
+A project's tool is not ready while its handshake runs, after it failed, or when the saved tool
+is not known on this machine. Then:
+
+- The project shows why, for example "The workflow tool is starting." When the handshake ends,
+  the project refreshes.
+- The last tickets Elaia knew stay on screen, with **no buttons**.
+- No ticket counts as closed.
+- **No chat of that project starts an agent.** A turn first waits for the handshake. If the tool
+  still has a problem, the chat says so and the turn does not run.
 
 ### The process
 
-- **stdout is only for MCP messages.** Print logs to stderr. Elaia ignores stderr.
-- **Do not trust the working folder.** Use the `project` argument (an absolute path).
+- **Working folder:** your plugin starts in the person's **home folder**, not in a repo.
+  Use the `project` argument (an absolute path) for everything.
+- **No shell.** The command runs as is. `~` and `$VAR` are **not** expanded. Use full paths.
 - **The environment** is VS Code's, plus the `env` the person set for your plugin.
   `PATH` inside VS Code is often shorter than in a terminal (no version managers).
   Let the person tell you where your tool is with an env variable, and say so in your README.
+- **stdout is only for MCP messages.** Print logs to stderr. Elaia shows stderr only when the
+  handshake fails (the last 400 characters).
+- **One process per window.** Every open VS Code window starts its own plugin process and
+  refreshes on its own. So two processes of your plugin may work on the same repo at the same
+  time. Keep your files safe for that.
+- **Restarts:** if your plugin stops, Elaia starts it again on the next call. It does not ask
+  `describe` again.
+- **Stopping:** Elaia closes stdin, then sends SIGTERM after 2 seconds, then SIGKILL after 2 more.
+  This happens when VS Code closes, a window reloads, a handshake fails, or the plugin's command
+  or env changes. So start long background runs (the coder, review, QA) **detached**, so they
+  do not die with the plugin.
 - **Time limits:** 150 seconds per call. These calls get 6 hours, because they can run checks,
-  tests or an install: `next`, `start-work`, `install`, `run-setup-step`, `setup-findings`,
-  `keep-finding`, `change-finding`, `close`, `cancel`.
+  tests, a dev server or an install: `next`, `start-work`, `start-build`, `install`,
+  `run-setup-step`, `setup-findings`, `keep-finding`, `change-finding`, `close`, `cancel`.
 
 ## 4. Answers and errors
 
@@ -172,36 +259,47 @@ If your plugin stops, Elaia starts it again on the next call.
   Without `structuredContent`, Elaia reads your text content as JSON and uses that as the answer.
 - **Error:** return `isError: true` with a text content in plain words. Elaia shows those words
   to the person, so write them for a person: what went wrong, and what to do.
+- **Bad arguments** (a missing id, an id you do not know, for a tool that acts on it) are errors
+  too: answer `isError: true` with one sentence. Do not crash.
 - **Shape check:** Elaia checks every answer with its own zod schema. A wrong shape is refused
   with the tool's name and the reason.
 - **Command results:** tools that run something answer `{ code, stdout, stderr }`.
-  `code: 0` means it worked. Any other code: Elaia shows `stderr` (or `stdout`) to the person.
+  `code: 0` means it worked. Any other code means it failed. What the person sees:
+  - `start-work`, `start-build`, `close`, `cancel`: on failure, the first 8 lines of `stderr`
+    (or of `stdout` when `stderr` is empty).
+  - `install`, `run-setup-step`, `keep-finding`: the last 12 lines of `stdout` and `stderr`
+    together. Shown on failure, behind "Show details" when it worked.
+  - So put the reason first in `stderr`, in plain words.
 
 ## 5. `describe`: what the plugin says about itself
 
 Called once, in the handshake. Paths are relative to a project.
 
-| Field                 | What Elaia does with it                                                                                                                                                                               |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                  | Your plugin's short id. Saved with each project that uses it.                                                                                                                                         |
-| `name`                | Shown to the person: "This repo uses My tool".                                                                                                                                                        |
-| `watch`               | `{ dir, files }`: the folder where your tool writes when a ticket moves, and a regex for the relative paths that count. Elaia watches it to refresh at once. `null`: Elaia refreshes on a timer only. |
-| `worktreesDir`        | Where your ticket worktrees live. The main chat and epic chats may only read there.                                                                                                                   |
-| `docsDir`             | Where your tool keeps its docs (specs, plans).                                                                                                                                                        |
-| `lockedFiles`         | Files **no chat** may edit, because changing them could make your tool run anything (your config, say).                                                                                               |
-| `lockedOutsideMain`   | Files ticket and epic chats may not edit. The main chat may, because setup writes them.                                                                                                               |
-| `allowedTools`        | Claude permission rules for your tool's own commands that chats may run without asking, e.g. `Bash(mytool status:*)`.                                                                                 |
-| `blocked.planning`    | Commands that start a worktree or a coder. Blocked in the main chat, in epic chats, and in a ticket chat that is still planning. Only Elaia's **Start** button does this.                             |
-| `blocked.creating`    | Commands that make a ticket. Blocked in ticket and epic chats.                                                                                                                                        |
-| `blocked.shared`      | Commands that act on every ticket. Blocked in ticket and epic chats.                                                                                                                                  |
-| `blocked.pushing`     | Commands that push or open a pull request. Blocked everywhere, except in the turn the **Push** button starts.                                                                                         |
-| `blocked.otherTicket` | Rules with `{id}`. In a ticket chat, Elaia fills `{id}` with every **other** ticket's id, so a chat keeps to its own ticket.                                                                          |
-| `chatRules`           | Text added to every chat's system prompt: how the agent may use your tool.                                                                                                                            |
-| `newTicketRules`      | Text for the main chat: how to make **one** ticket with your tool. (For many tickets, the main chat writes an epic and Elaia makes the tickets with `create`.)                                        |
-| `planFile`            | Where the planning chat writes a ticket's plan, with `{id}`. Elaia shows **Start the coder** once this file exists.                                                                                   |
+| Field                 | What Elaia does with it                                                                                                                                                                                                                                           |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                  | Your plugin's short id. A typed plugin is saved under it, and each project saves the id of its tool. Keep it the same across versions: a project whose saved id is gone has no tool.                                                                              |
+| `name`                | Shown to the person: "This repo uses My tool".                                                                                                                                                                                                                    |
+| `watch`               | `{ dir, files }`: the folder where your tool writes when a ticket moves, and a regex (text, no flags) for the paths that count. Paths are **relative to `dir`**. The folder must exist; Elaia looks for it at start and once a minute. `null`: timer only (60 s). |
+| `worktreesDir`        | Where your ticket worktrees live. The main chat and epic chats may only read there.                                                                                                                                                                               |
+| `docsDir`             | Where your tool keeps its docs (specs, plans). A ticket chat that works in its worktree also gets this folder of the main checkout (`--add-dir`). `elaia recall` searches it.                                                                                     |
+| `lockedFiles`         | Files **no chat** may edit, because changing them could make your tool run anything (your config, say).                                                                                                                                                           |
+| `lockedOutsideMain`   | Files ticket and epic chats may not edit. The main chat may, because setup writes them.                                                                                                                                                                           |
+| `allowedTools`        | Claude permission rules for your tool's own commands that chats may run without asking, e.g. `Bash(mytool status:*)`.                                                                                                                                             |
+| `blocked.planning`    | Commands that start a worktree or a coder. Blocked in the main chat, in epic chats, and in a ticket chat that is still planning. Only Elaia's **Start** button does this.                                                                                         |
+| `blocked.creating`    | Commands that make a ticket. Blocked in ticket and epic chats.                                                                                                                                                                                                    |
+| `blocked.shared`      | Commands that act on every ticket. Blocked in ticket and epic chats.                                                                                                                                                                                              |
+| `blocked.pushing`     | Commands that push or open a pull request. Blocked everywhere, except in the turn the **Push** button starts.                                                                                                                                                     |
+| `blocked.otherTicket` | Rules with `{id}`. In a ticket chat, Elaia fills `{id}` with every **other** ticket's id, so a chat keeps to its own ticket.                                                                                                                                      |
+| `chatRules`           | Text added to every chat's system prompt: how the agent may use your tool.                                                                                                                                                                                        |
+| `newTicketRules`      | Text for the main chat: how to make **one** ticket with your tool. (For many tickets, the main chat writes an epic and Elaia makes the tickets with `create`.)                                                                                                    |
+| `planFile`            | Where the planning chat writes a ticket's plan, with `{id}`. Relative to the **main checkout**. Elaia does not tell the agent this path: your `plan-prompt` must. **Start the coder** shows once `specPath` is set and this file exists and is not empty.         |
 
-**Block rules** are Claude permission rules, matched as **text**. A person can write one command in
-many ways: `mytool push`, `/usr/local/bin/mytool push`, `env X=1 mytool push`. Block every way.
+Locked files are a guard, not a sandbox: Elaia blocks the edit tools there, not every shell
+command that could write. Your tool should not trust those files blindly either.
+
+**Block rules** are Claude permission rules, matched as **text**. An agent can write one command
+in many ways: `mytool push`, `/usr/local/bin/mytool push`, `env X=1 mytool push`,
+`timeout 60 mytool push`, `sh -c "mytool push"`. Block every way you can.
 `src/contract/spellings.ts` helps:
 
 ```ts
@@ -209,51 +307,115 @@ spellings(headsOf('mytool'), 'push *');
 // Bash(mytool push *), Bash(*/mytool push *), Bash(env *mytool push *), Bash(xargs *mytool push *)
 ```
 
+Add more heads, and the bare form with nothing after the command:
+
+```ts
+const heads = [
+  ...headsOf('mytool'),
+  'timeout *mytool',
+  'nice *mytool',
+  'npm exec *mytool',
+  'npx *mytool',
+  'sh -c *mytool',
+  'bash -c *mytool',
+];
+const pushing = [...spellings(heads, 'push *'), ...spellings(heads, 'push')];
+```
+
+Text can never catch every spelling. For example, `T=other-id; mytool step $T` hides the id in
+a variable, so no `otherTicket` rule sees it. If a rule really matters, make your tool refuse
+the command too.
+
 ## 6. The tools
 
 "Default" is what Elaia uses when you do not offer the tool. In the default, the feature is off.
+"Refused" means Elaia answers it with an error or a failed command result, and nothing runs.
 
 ### Tickets
 
-| Tool          | `args`            | Answer                    | When Elaia calls it                                                                                            | Default               |
-| ------------- | ----------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `detect`      | —                 | `{ installed }`           | Adding a project: is your tool set up in this repo?                                                            | `{ installed: true }` |
-| `tickets`     | —                 | `Ticket[]`                | Every refresh: the **open** tickets. A ticket that leaves this list counts as ended.                           | `[]`                  |
-| `ticket`      | `{ id }`          | `Ticket \| null`          | One fresh ticket: for epics, and when a ticket left `tickets` (to learn closed or cancelled; `null` = closed). | `null`                |
-| `create`      | `{ idea }`        | `{ id }`                  | Making each ticket of an epic. `idea` is the ticket title.                                                     | refused               |
-| `start-work`  | `{ id }`          | command result            | **Start** button, step 1: make the worktree and register the plan.                                             | refused               |
-| `start-build` | `{ id }`          | command result            | **Start** button, step 2: start the coder **in the background** and return.                                    | refused               |
-| `next`        | `{ id }`          | `NextEvent[]`             | **Next step** button, and auto-advance: take the next step (review, QA, a fix). **Never push here.**           | `[]`                  |
-| `runs`        | `{ ids, copied }` | `{ [id]: FinishedRun[] }` | Every refresh: background runs that ended, per ticket.                                                         | `{}`                  |
-| `close`       | `{ id }`          | command result            | **Close ticket**: the work is merged; remove the worktree. Refuse with words if it is not safe.                | refused               |
-| `cancel`      | `{ id }`          | command result            | Drop a ticket and its work.                                                                                    | refused               |
-| `tokens`      | —                 | `TokenRow[]`              | The usage bar: tokens your background runs spent, per ticket.                                                  | `[]`                  |
+| Tool          | `args`            | Answer                    | When Elaia calls it                                                                                                                                              | Default                |
+| ------------- | ----------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `detect`      | —                 | `{ installed }`           | Adding a project (is your tool set up in this repo?), and **every refresh**. `false` hides the tickets. **Set up** runs `install` only while it is `false`.      | `{ installed: false }` |
+| `tickets`     | —                 | `Ticket[]`                | Every refresh: the **open** tickets. A ticket that leaves this list counts as ended. One bad ticket makes the whole answer fail.                                 | `[]`                   |
+| `ticket`      | `{ id }`          | `Ticket \| null`          | One fresh ticket: when a ticket left `tickets`, to learn closed or cancelled, and for epics. Return the ended ticket with stage `closed` or `cancelled` (below). | `null`                 |
+| `create`      | `{ idea }`        | `{ id }`                  | Making each ticket of an epic. `idea` is the ticket title. The id must follow the ticket id rules (section 7).                                                   | refused                |
+| `start-work`  | `{ id }`          | command result            | **Start** button, step 1: make the worktree and register the plan.                                                                                               | refused                |
+| `start-build` | `{ id }`          | command result            | **Start** button, step 2: start the coder **in the background**, then return. A long call: it may wait for a dev server first, for minutes.                      | refused                |
+| `next`        | `{ id }`          | `NextEvent[]`             | **Next step** button, and auto-advance when a run ends: take the next step (review, QA, a fix). **Never push here.**                                             | `[]`                   |
+| `runs`        | `{ ids, copied }` | `{ [id]: FinishedRun[] }` | Every refresh: background runs that ended, per ticket.                                                                                                           | `{}`                   |
+| `close`       | `{ id }`          | command result            | **Close ticket**: the work is merged; remove the worktree. Refuse with words if it is not safe.                                                                  | refused                |
+| `cancel`      | `{ id }`          | command result            | Drop a ticket and its work.                                                                                                                                      | refused                |
+| `tokens`      | —                 | `TokenRow[]`              | Every refresh, for the usage bar: tokens your background runs spent, per ticket.                                                                                 | `[]`                   |
+
+**`ticket` and ended tickets:** for a ticket that ended, return it with stage `closed` or
+`cancelled`. `null` means "closed" for the ticket's chat, but an epic waits for ever on a
+ticket it cannot see end. Return `null` only for an id you do not know.
 
 ### Chats
 
-| Tool               | `args`                    | Answer         | When Elaia calls it                                                                                         | Default  |
-| ------------------ | ------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------- | -------- |
-| `plan-prompt`      | `{ ticket: TicketBrief }` | text           | A ticket's own chat starts: the prompt that plans it with the person (questions, spec, plan).               | `''`     |
-| `ticket-rules`     | `{ place: TicketPlace }`  | text           | Every ticket-chat turn: which ticket and worktree this chat belongs to.                                     | `''`     |
-| `push-prompt`      | `{ id }`                  | text           | **Push** button: the one turn that may run your `blocked.pushing` commands.                                 | `''`     |
-| `base-branch`      | —                         | text           | Diffs: the branch a ticket is compared with.                                                                | `'main'` |
-| `agent-command`    | —                         | text or `null` | Agents that are not Claude: your tool's default agent command.                                              | `null`   |
-| `cannot-run-alone` | —                         | text or `null` | Before **Start**: why tickets cannot run on their own here yet, in words for the person. `null` = they can. | `null`   |
+| Tool               | `args`                    | Answer         | When Elaia calls it                                                                                                                                   | Default  |
+| ------------------ | ------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `plan-prompt`      | `{ ticket: TicketBrief }` | text           | A ticket's own chat starts: the prompt that plans it with the person (questions, spec, plan). Name the spec path and the plan path (`planFile`) here. | `''`     |
+| `ticket-rules`     | `{ place: TicketPlace }`  | text           | Every ticket-chat turn: which ticket and worktree this chat belongs to.                                                                               | `''`     |
+| `push-prompt`      | `{ id }`                  | text           | **Push** button: the one turn that may run your `blocked.pushing` commands.                                                                           | `''`     |
+| `base-branch`      | —                         | text           | Diffs, and the **Merge it** button: the branch a ticket is compared with and merged into.                                                             | `'main'` |
+| `agent-command`    | —                         | text or `null` | Agents that are not Claude: your tool's default agent command.                                                                                        | `null`   |
+| `cannot-run-alone` | —                         | text or `null` | Before **Start**, and on every refresh (for epics): why tickets cannot run on their own here yet, in words for the person. `null` = they can.         | `null`   |
 
 ### Setup and trust
 
 | Tool             | `args`         | Answer           | When Elaia calls it                                                                                                                                        | Default |
 | ---------------- | -------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `setup-status`   | —              | `SetupItem[]`    | The setup card: one line per setup item, done or not.                                                                                                      | `[]`    |
-| `install`        | `{ platform }` | command result   | Set your tool up in this repo. `platform` is the person's agent platform, e.g. `claude`.                                                                   | refused |
-| `setup-steps`    | `{ missing }`  | `SetupStep[]`    | The missing items (keys) your tool can do with **no agent**.                                                                                               | `[]`    |
+| `setup-status`   | —              | `SetupItem[]`    | The setup card: one line per setup item, done or not. The card shows while an item that is not optional is not done.                                       | `[]`    |
+| `install`        | `{ platform }` | command result   | **Set up**, when `detect` says `false`: set your tool up in this repo. `platform` is the person's agent platform, e.g. `claude`.                           | refused |
+| `setup-steps`    | `{ missing }`  | `SetupStep[]`    | The keys of the items not done yet. Answer the ones your tool can do with **no agent**.                                                                    | `[]`    |
 | `run-setup-step` | `{ key }`      | command result   | Do one of those steps.                                                                                                                                     | refused |
 | `setup-findings` | —              | `SetupFinding[]` | Things setup found for the person to **Keep** or **Change** (one card each).                                                                               | `[]`    |
 | `keep-finding`   | `{ key }`      | command result   | The person pressed Keep.                                                                                                                                   | refused |
 | `change-finding` | `{ key }`      | text             | The person pressed Change: what the main chat agent is asked to do.                                                                                        | `''`    |
-| `setup-files`    | —              | `string[]`       | Files setup wrote that git does not have yet. Tickets only see committed files, so Elaia offers to commit them.                                            | `[]`    |
-| `setup-prompt`   | `{ missing }`  | text             | What the main chat agent is asked, to finish the missing setup items.                                                                                      | `''`    |
+| `setup-files`    | —              | `string[]`       | Files setup wrote that git does not have yet (relative paths). Tickets only see committed files, so Elaia offers to commit them.                           | `[]`    |
+| `setup-prompt`   | `{ missing }`  | text             | What the main chat agent is asked, to finish the missing setup items. Also the **Explain** button of an optional item, with one key.                       | `''`    |
 | `trust-items`    | —              | `Runnable[]`     | The **Trust** card: what this repo can make run through your tool (`{ file, what, run }`). Elaia trusts a hash of **all** items, so any change asks again. | `[]`    |
+
+### Trust: what runs before the person presses Trust
+
+A repo can hold files that make your tool run commands. So Elaia splits your tools in two.
+
+These are called **before** the person trusts the repo. They must **only read** (files, your
+tool's own state). They must **never run the repo's code**: no scripts, hooks, checks, installs
+or dev servers.
+
+`describe`, `detect`, `tickets`, `ticket`, `runs`, `tokens`, `base-branch`, `agent-command`,
+`cannot-run-alone`, `setup-status`, `setup-steps`, `setup-files`, `setup-prompt`,
+`plan-prompt`, `ticket-rules`, `push-prompt`, `trust-items`.
+
+These are refused until the person presses **Trust** (and again after the trust items change):
+
+`install`, `run-setup-step`, `setup-findings`, `keep-finding`, `change-finding`, `create`,
+`next`, `start-work`, `start-build`, `close`, `cancel`.
+
+`trust-items` is called **often**: on every refresh, before every call of the second list, and
+before every chat turn. Keep it fast. Read files; run nothing.
+
+Elaia keeps its own store (saved plugins, what was trusted) out of the chats' reach.
+You need to do nothing for that.
+
+### Other shapes
+
+From `src/shared/tool.ts` and `src/shared/ticket.ts`:
+
+```ts
+TicketBrief  = { id, title, brief, epic: { title, file, sources: string[] } | null }
+TicketPlace  = { id, title, worktree: string | null, branch: string | null }
+SetupItem    = { key, label, done: boolean, optional: boolean }
+SetupStep    = { key, label, done }       // label: said before the step; done: said after it
+SetupFinding = { key, title, items: string[], keep }  // keep: the Keep button's label
+Runnable     = { file, what, run }        // file: relative to the project
+TokenRow     = { ticket, runs, durationMs, tokensIn, tokensOut, tokensCacheRead?, tokensCacheWrite? }
+```
+
+In a finding's `items`, a line like `"run checks with: npm run check"` shows the part after
+`: ` as code.
 
 ## 7. The ticket
 
@@ -264,24 +426,66 @@ new ─► planning ─► planned ─► building ─► checking ─► review
                                                                                           └──► cancelled (any time)
 ```
 
-| Field                         | Meaning                                                                                                                                                                           |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                          | Safe name: letters, digits, `.`, `_`, `-`; starts with a letter or digit; no `..`; at most 200 characters. It goes into paths and commands.                                       |
-| `title`, `created`            | Text or `null`.                                                                                                                                                                   |
-| `stage`                       | One of the stages above. Use the closest one.                                                                                                                                     |
-| `summary`                     | Your tool's own one line about the ticket. Shown as "Now: …" and in tooltips. Name extra steps of your tool here ("checking the docs").                                           |
-| `working`                     | `true` while a background run is on. Elaia shows "Working" and no buttons.                                                                                                        |
-| `waitsForYou`                 | Why your tool stopped and needs the person, in plain words. `null` when it does not.                                                                                              |
-| `personSteps`                 | Commands **only a person** may run (your tool refuses agents). Each `{ label, command }` becomes a button that opens a terminal with the command typed. The person presses Enter. |
-| `builder`                     | `idle`, `running`, `stalled`, `done` or `failed`.                                                                                                                                 |
-| `commits`                     | One line per commit the coder made.                                                                                                                                               |
-| `checks`                      | `passed`, `failed` or `null` (not run).                                                                                                                                           |
-| `review`                      | `{ state: none \| running \| clean \| blocking, findings: string[] }`.                                                                                                            |
-| `criteria`                    | Acceptance criteria `{ id, text }`, if your tool has them.                                                                                                                        |
-| `qa`                          | `{ state: none \| running \| passed \| failed, results: { id, result: pass \| fail \| cannot, evidence }[] }`.                                                                    |
-| `started`                     | `true` once `start-work` made the worktree. Before that, the ticket is still being planned.                                                                                       |
-| `specPath`, `planPath`        | Relative paths, or `null`. **Start the coder** shows only when `specPath` is set and the plan file exists.                                                                        |
-| `worktree`, `branch`, `prUrl` | Or `null`. With `prUrl`, the bar says "merge it on GitHub, then close".                                                                                                           |
+| Field                  | Meaning                                                                                                                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                   | Safe name: letters, digits, `.`, `_`, `-`; starts with a letter or digit; no `..`; at most 200 characters. Not `project`, and not starting with `epic-` or `todo-` (Elaia's own chats).       |
+| `title`                | Text or `null`.                                                                                                                                                                               |
+| `created`              | A **full ISO timestamp** (`2026-10-13T09:41:00.000Z`) or `null`. A ticket made during a main-chat turn moves to its own chat only when `created` falls in that turn (and it has no spec yet). |
+| `stage`                | One of the stages above. Use the closest one.                                                                                                                                                 |
+| `summary`              | Your tool's own one line about the ticket. Shown as "Now: …" and in tooltips. Name extra steps of your tool here ("checking the docs").                                                       |
+| `working`              | `true` while a background run is on. Elaia shows "Working" and no buttons.                                                                                                                    |
+| `waitsForYou`          | Why your tool stopped and needs the person, in plain words. `null` when it does not.                                                                                                          |
+| `personSteps`          | Commands **only a person** may run (your tool refuses agents): `{ label, command }`. See below.                                                                                               |
+| `builder`              | `idle`, `running`, `stalled`, `done` or `failed`. While `running` or `stalled`, the ticket's chat may read but **not edit**.                                                                  |
+| `commits`              | One line per commit the coder made.                                                                                                                                                           |
+| `checks`               | `passed`, `failed` or `null` (not run).                                                                                                                                                       |
+| `review`               | `{ state: none \| running \| clean \| blocking, findings: string[] }`.                                                                                                                        |
+| `criteria`             | Acceptance criteria `{ id, text }`, if your tool has them.                                                                                                                                    |
+| `qa`                   | `{ state: none \| running \| passed \| failed, results: { id, result: pass \| fail \| cannot, evidence }[] }`.                                                                                |
+| `started`              | `true` once `start-work` made the worktree. Before that, the ticket is still being planned.                                                                                                   |
+| `specPath`, `planPath` | Paths relative to the main checkout, or `null`. The ticket chat shows the spec's first paragraph at the top. **Start the coder** needs `specPath` (section 5, `planFile`).                    |
+| `worktree`             | The worktree's **absolute** path, or `null`. A ticket chat works there once it exists.                                                                                                        |
+| `branch`, `prUrl`      | Or `null`. With `prUrl`, the bar says "merge it on GitHub, then close".                                                                                                                       |
+
+A full ticket, as Elaia accepts it:
+
+```json
+{
+  "id": "2026-10-13-add-csv-export",
+  "title": "Add CSV export",
+  "created": "2026-10-13T09:41:00.000Z",
+  "stage": "building",
+  "summary": "the coder is writing the export",
+  "working": true,
+  "waitsForYou": null,
+  "personSteps": [],
+  "builder": "running",
+  "commits": ["add the CSV writer"],
+  "checks": null,
+  "review": { "state": "none", "findings": [] },
+  "criteria": [{ "id": "AC1", "text": "The orders page has an Export button." }],
+  "qa": { "state": "none", "results": [] },
+  "started": true,
+  "specPath": "docs/mytool/2026-10-13-add-csv-export/spec.md",
+  "planPath": "docs/mytool/2026-10-13-add-csv-export/plan.md",
+  "worktree": "/Users/me/code/shop/.mytool/worktrees/2026-10-13-add-csv-export",
+  "branch": "mytool/2026-10-13-add-csv-export",
+  "prUrl": null
+}
+```
+
+**Person steps:**
+
+- Each step becomes a button, shown only while `waitsForYou` is set.
+- The button opens a terminal in the main checkout, with the command typed but not run.
+  The person reads it and presses Enter.
+- `label` and `command` may not hold new lines or other control characters. One bad step makes
+  the whole `tickets` answer fail.
+- The button types the command only while it is still one of that ticket's steps. If the ticket
+  moved on, the person is told the step is gone.
+
+**`builder`:** say `stalled` only while the coder may still come back. Once it is dead, say
+`failed`, or the chat stays read-only.
 
 **Who decides `ready`:** your plugin. Elaia shows **Push it** on `ready`, and its text says the
 review is clean and QA is done. So set `ready` only when **all** of your tool's checks passed **on
@@ -323,17 +527,28 @@ Point to a button, or put the command in `personSteps`.
   log: '/absolute/path/to/its/log', exitCode: 0, lastWords: 'All tests pass.' }
 ```
 
-- `key` must be unique per run and never change.
-- `log` must be an absolute path to a file that exists. Elaia copies it.
+- `role`: Elaia names `build` "Coder", `review` "Review" and `qa` "QA". Any other role shows as
+  is, so map your extra runs onto these three (a second reviewer is `review`).
+- `key` must be unique per run and never change. Use only letters, digits, `.`, `_` and `-`:
+  Elaia files the copy under a safe form of the key, and `copied` lists that safe form.
 - `copied` lists the keys Elaia already has. You may leave those runs out.
+- `log` must be an absolute path to a regular file. Elaia copies it once. A symlink or anything
+  else is not copied: Elaia keeps a short note instead. A missing log is tried again on the next
+  refresh.
+- `exitCode: 0` means it worked. Any other code, or `null`, shows as "stopped with an error".
+  Report a run that was killed, or ended with no code, as `null`.
+- `lastWords` (or `null`): the run's closing words, kept behind "Show details".
+- When a run ends, and auto-advance is on and the repo is trusted, Elaia calls `next` for that
+  ticket.
+- Runs that ended before Elaia first saw a ticket are copied quietly, as history.
 
 ## 8. A ticket's life in Elaia
 
 ```
  main chat ──(your tool's create command, from newTicketRules)──► ticket appears in `tickets`
-     │
+     │          (created in this turn → it moves to its own chat)
      ▼
- ticket chat ── plan-prompt ──► person + agent write spec + plan (planFile)
+ ticket chat ── plan-prompt ──► person + agent write spec + plan (planFile, in the main checkout)
      │
      ▼  [Start the coder]
  cannot-run-alone → start-work → start-build   (coder runs in the background)
@@ -347,40 +562,51 @@ Point to a button, or put the command in `personSteps`.
  push-prompt turn → stage pushed, prUrl
      │
      ▼  [Close ticket]
- close → stage closed
+ close → ticket leaves `tickets` → ticket(id) says stage closed
 ```
 
 ## 9. Test it
 
-1. **Handshake by hand.** This must print replies with ids 2 and 3, then **exit** by itself:
+1. **Handshake by hand.** Send the handshake, keep stdin open 3 seconds, then stop:
 
    ```sh
-   printf '%s\n' \
-     '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' \
-     '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
-     '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
-     '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"describe","arguments":{"project":"","args":{}}}}' \
-     | my-tool-plugin
+   { printf '%s\n' \
+       '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' \
+       '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+       '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+       '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"describe","arguments":{"project":"","args":{}}}}'
+     sleep 3; } | my-tool-plugin
    ```
+
+   It must print 3 replies, with ids 1, 2 and 3, in those 3 seconds. Your plugin may keep running
+   after that. That is fine: press Ctrl-C. The exit code does not matter.
 
 2. **Shapes.** Check your answers against Elaia's schemas in your tests: parse each answer with
    `RESULTS[tool]` from `src/contract/results.ts`.
-3. **A real repo.** Call `tickets` with a real project path and check the stages look right.
-4. **In Elaia.** Add a project, type your plugin command in its main chat, and walk one ticket
-   through section 8.
+3. **A real repo.** Call `detect` and `tickets` with a real project path. Check the stages look
+   right.
+4. **In Elaia.** Add a project, type your plugin command in its main chat, press **Run it**, and
+   walk one ticket through section 8.
 
-`test/fixtures/fake-mcp-plugin.mjs` is a complete plugin that answers every tool. Read it as an
-example.
+`test/fixtures/fake-mcp-plugin.mjs` is a **test double**, not an example to copy. It answers
+each tool from a JSON file a test writes. Its quiet answers differ from Elaia's defaults: for
+example, it answers `start-work` and `close` with `code: 0`, where Elaia's default refuses them.
 
 ## 10. Checklist
 
-- [ ] `describe` works with `project: ""`, and the process exits when stdin closes.
+- [ ] `describe` works with `project: ""` and with no env variables set.
+- [ ] The plugin keeps running after the handshake, and works from any working folder.
 - [ ] Nothing but MCP messages on stdout.
 - [ ] Every answer is `structuredContent: { result }` and passes Elaia's schema.
-- [ ] Errors are `isError: true` with words a person can act on.
-- [ ] Ticket ids are safe names. Paths in `describe` are relative.
+- [ ] Errors, bad arguments too, are `isError: true` with words a person can act on.
+- [ ] `detect` is offered, and says `true` only where your tool is set up.
+- [ ] Ticket ids are safe names, and not `project`, `epic-…` or `todo-…`.
+- [ ] `created` is a full ISO timestamp. `worktree` is absolute. Paths in `describe` are relative.
+- [ ] `ticket` returns ended tickets with stage `closed` or `cancelled`.
+- [ ] Person steps have no new lines. Run keys use safe characters. Killed runs have `exitCode: null`.
 - [ ] `ready` only when all checks passed on the current code.
-- [ ] `next` never pushes. `start-build` returns at once.
-- [ ] Every way to spell a blocked command is blocked.
+- [ ] `next` never pushes. `start-build` starts the coder detached, then returns.
+- [ ] The tools called before Trust only read. `trust-items` is fast.
+- [ ] Every way to spell a blocked command is blocked, and the tool refuses what matters most.
 - [ ] No text tells the person to type a blocked command.
 - [ ] The README says how to install the plugin and which env variables it reads.

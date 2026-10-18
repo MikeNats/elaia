@@ -5,7 +5,15 @@
 - **Any workflow tool, through a plugin.** A plugin is an MCP server; each of Elaia's calls is
   one of its tools. Elaia lists them once and turns off what a plugin does not offer.
 - **Give Elaia a plugin in the chat:** add a project and type the plugin's command in its main
-  chat. Elaia saves it on this machine. Elaia ships no plugin and names no tool.
+  chat. A card asks first: **Run it** or **Cancel**. Nothing runs before you press Run it.
+  Elaia saves it on this machine. Elaia ships no plugin, names no tool, and never picks one
+  for you.
+- **How to build a plugin:** `docs/build-a-plugin.md` explains the whole contract, with a small
+  example that works.
+- **Safer:** chats cannot write Elaia's own store. While a project's workflow tool is starting,
+  broken or unknown, no chat of it starts an agent. An `elaia tell` note counts only with its
+  turn's secret. Steps only a person may do are checked: no new lines, and only while still a
+  step of that ticket.
 - **Push it waits for QA:** a ticket is ready only when the review is clean and QA is done.
 - **A next-step bar** at the bottom of every ticket chat, with the button for what you do
   next. Steps only a person may do open a terminal with the command typed.
