@@ -215,20 +215,23 @@ the tree, the right panel. Only how they get ticket data changes.
 
 ### Tasks
 
-1. [ ] Move the glafka code into `plugins/glafka/`. The core reaches it only through the interface.
-       Lint rule: `src/` may not import `plugins/`.
-2. [ ] The generic ticket. The glafka plugin turns glafka's JSON into it (ready only after QA).
-       Rules, tree, right panel, chats and store use it.
-3. [ ] Generic `next` events and run names (build, review, QA).
-4. [ ] Plain words: remove every tool name and step word from `src/`, `package.json` text and
-       chat prompts. Typed steps: plain words only.
-5. [ ] The process boundary: the JSON contract, the glafka plugin as its own program, the core
-       client. What the core needs at once (paths, rules) is asked once and kept.
-6. [ ] Plugin list and onboarding: `elaia.plugins`, the "which workflow?" card, the choice saved
-       per project.
-7. [ ] `elaia recall` / `elaia show`: the docs folder comes from the project's plugin.
-8. [ ] README, package.json, tests. Every check: `./run check`, `./run test`, `./run test:glafka`,
-       `./run test:vscode`, then a real ticket run.
+1. [x] Move the glafka code out of the core (`e75064c`). Lint: `src/` may not import `plugins/`.
+2. [x] The generic ticket; ready only after QA (`2e6ebb9`, `ef62a15`).
+3. [x] Generic `next` events and run names (`300f596`).
+4. [x] Plain words in `src/`, `package.json` and prompts; typed `push` / `close` / `next` (`f607e49`).
+5. [x] The process boundary: `src/contract/` (the JSON shapes), `src/plugins/` (runs a plugin),
+       glafka as its own program `dist/plugins/glafka.cjs` (`b686891`, `885cf2c`).
+6. [x] Plugin list and onboarding card (`1702056`).
+7. [x] `elaia recall` / `elaia show` read the docs folder saved for the project (in `b686891`).
+8. [x] README and changelog (`7849d19`). Checks: `./run check`, `npm run test` (488),
+       `./run test:glafka` (2), `./run test:vscode` (real VS Code) — all pass.
+9. [ ] A real ticket run in your VS Code (needs the build installed there).
+
+### Found while building (for later)
+
+- Each refresh asks the plugin once per open ticket for its finished runs (~70 ms each).
+  One call for all tickets would be faster.
+- Each ticket chat turn asks the plugin for the ticket's rules (one extra call per turn).
 
 ---
 
