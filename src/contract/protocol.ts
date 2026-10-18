@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
-// A plugin is a command: Elaia writes one request on its stdin, it prints one answer on stdout.
-export const CONTRACT = 1;
+// A plugin is an MCP server (stdio). Each call below is one of its tools: Elaia calls it with
+// { project, args } and reads { result } from its structured content.
+export const CONTRACT = 2;
 
 export const CALLS = [
   'describe',
@@ -35,16 +36,8 @@ export const CALLS = [
 ] as const;
 export type CallName = (typeof CALLS)[number];
 
-export const RequestSchema = z.object({
-  contract: z.literal(CONTRACT),
-  call: z.enum(CALLS),
-  // The project folder; empty for describe.
+// What every tool gets: the project folder (empty for describe) and the call's own arguments.
+export const ToolInputSchema = z.object({
   project: z.string(),
   args: z.record(z.string(), z.unknown()).default({}),
 });
-export type PluginRequest = z.infer<typeof RequestSchema>;
-
-export const AnswerSchema = z.discriminatedUnion('ok', [
-  z.object({ contract: z.literal(CONTRACT), ok: z.literal(true), result: z.unknown() }),
-  z.object({ contract: z.literal(CONTRACT), ok: z.literal(false), error: z.string() }),
-]);

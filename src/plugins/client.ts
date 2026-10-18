@@ -1,15 +1,9 @@
-import { execFile, execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { cleanEnv } from '@/chat';
-import {
-  AnswerSchema,
-  CONTRACT,
-  LONG_CALLS,
-  RESULTS,
-  type CallName,
-  type PluginInfo,
-  type ResultOf,
-} from '@/contract';
+import { CONTRACT, LONG_CALLS, type CallName, type ResultOf } from '@/contract';
+import { checked, unwrap, type ToolResult } from './answer';
 
 // A plugin, as Elaia runs it: a command, its arguments, and what it adds to the environment.
 export interface PluginCommand {
@@ -19,89 +13,83 @@ export interface PluginCommand {
   env: Record<string, string>;
 }
 
-// Longer than the tools' own limits, so their own message comes back first.
-const READ_TIMEOUT = 150_000;
-const MAX_OUTPUT = 32 * 1024 * 1024;
-const tail = (text: string) => text.trim().slice(-400);
-const request = (call: CallName, project: string, args: object) =>
-  JSON.stringify({ contract: CONTRACT, call, project, args });
+// Reads are quick; a next step or an install can run for many minutes (the tool times those).
+const READ_MS = 150_000;
+const LONG_MS = 6 * 3_600_000;
+export const keyOf = (plugin: PluginCommand) =>
+  JSON.stringify([plugin.command, plugin.args, plugin.env]);
+export const envOf = (plugin: PluginCommand): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries({ ...cleanEnv(), ...plugin.env }).filter(
+      (pair): pair is [string, string] => typeof pair[1] === 'string',
+    ),
+  );
+const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-// The answer, checked: an error the plugin gives is shown in its own words.
-function answerOf<C extends CallName>(
-  plugin: PluginCommand,
-  call: C,
-  stdout: string,
-  stderr: string,
-): ResultOf<C> {
-  let json: unknown;
-  try {
-    json = JSON.parse(stdout);
-  } catch {
-    const said = tail(stderr || stdout) || 'no output';
-    throw new Error(`The ${plugin.id} plugin did not answer ${call} with JSON: ${said}`);
-  }
-  const answer = AnswerSchema.safeParse(json);
-  if (!answer.success) throw new Error(`The ${plugin.id} plugin's answer to ${call} is not valid.`);
-  if (!answer.data.ok) throw new Error(answer.data.error);
-  const result = RESULTS[call].safeParse(answer.data.result);
-  if (result.success) return result.data as ResultOf<C>;
-  const why = result.error.message.slice(0, 300);
-  throw new Error(`The ${plugin.id} plugin answered ${call} in a shape Elaia cannot read: ${why}`);
+// One connection per plugin, kept open. A plugin that stops is started again on the next call.
+const clients = new Map<string, Promise<Client>>();
+
+function connect(plugin: PluginCommand): Promise<Client> {
+  const key = keyOf(plugin);
+  const kept = clients.get(key);
+  if (kept) return kept;
+  const made = (async () => {
+    const transport = new StdioClientTransport({
+      command: plugin.command,
+      args: plugin.args,
+      env: envOf(plugin),
+      stderr: 'ignore',
+    });
+    const client = new Client({ name: 'elaia', version: String(CONTRACT) });
+    client.onclose = () => clients.delete(key);
+    await client.connect(transport);
+    return client;
+  })();
+  made.catch(() => clients.delete(key));
+  clients.set(key, made);
+  return made;
 }
 
-const optionsFor = (plugin: PluginCommand, project: string) => ({
-  cwd: project && existsSync(project) ? project : undefined,
-  env: { ...cleanEnv(), ...plugin.env },
-  maxBuffer: MAX_OUTPUT,
-});
-
-export function callPlugin<C extends CallName>(
+// One tool call, its answer checked against Elaia's shape for it.
+export async function callPlugin<C extends CallName>(
   plugin: PluginCommand,
   project: string,
   call: C,
   args: object = {},
 ): Promise<ResultOf<C>> {
-  const timeout = LONG_CALLS.has(call) ? 0 : READ_TIMEOUT;
-  return new Promise((resolve, reject) => {
-    const options = { ...optionsFor(plugin, project), timeout };
-    const child = execFile(plugin.command, plugin.args, options, (err, stdout, stderr) => {
-      if (err && 'code' in err && err.code === 'ENOENT')
-        return reject(new Error(`The ${plugin.id} plugin "${plugin.command}" was not found.`));
-      try {
-        resolve(answerOf(plugin, call, String(stdout), String(stderr)));
-      } catch (error) {
-        reject(error);
-      }
-    });
-    child.stdin?.on('error', () => undefined);
-    child.stdin?.end(request(call, project, args));
+  let client: Client;
+  try {
+    client = await connect(plugin);
+  } catch (err) {
+    throw new Error(`The ${plugin.id} plugin could not start: ${messageOf(err)}`);
+  }
+  const timeout = LONG_CALLS.has(call) ? LONG_MS : READ_MS;
+  const res = await client.callTool({ name: call, arguments: { project, args } }, undefined, {
+    timeout,
   });
+  return checked(plugin.id, call, unwrap(plugin.id, call, res as ToolResult));
 }
 
-const described = new Map<string, PluginInfo>();
-// A plugin that could not start, and when: it is not asked again for a minute (VS Code waits).
-const failed = new Map<string, { at: number; error: Error }>();
-const RETRY_MS = 60_000;
+// VS Code is closing: every plugin stops.
+export async function closePlugins(): Promise<void> {
+  const all = [...clients.values()];
+  clients.clear();
+  await Promise.all(all.map((c) => c.then((client) => client.close()).catch(() => undefined)));
+}
 
-// What a plugin says about itself. Asked once and kept: the core needs it at once, everywhere.
-export function describePlugin(plugin: PluginCommand): PluginInfo {
-  const key = JSON.stringify([plugin.command, plugin.args, plugin.env]);
-  const kept = described.get(key);
-  if (kept) return kept;
-  const last = failed.get(key);
-  if (last && Date.now() - last.at < RETRY_MS) throw last.error;
-  try {
-    const input = request('describe', '', {});
-    const options = { ...optionsFor(plugin, ''), input, timeout: 15_000 };
-    const stdout = execFileSync(plugin.command, plugin.args, options).toString();
-    const info = answerOf(plugin, 'describe', stdout, '');
-    described.set(key, info);
-    failed.delete(key);
-    return info;
-  } catch (err) {
-    const why = err instanceof Error && !('status' in err) ? err.message : tail(String(err));
-    const error = new Error(`The ${plugin.id} plugin could not start: ${why}`);
-    failed.set(key, { at: Date.now(), error });
-    throw error;
+// The MCP handshake and one call, all at once, for the few answers the core needs at once.
+export function askNow(plugin: PluginCommand, messages: object[]): Map<unknown, unknown> {
+  const input = `${messages.map((m) => JSON.stringify(m)).join('\n')}\n`;
+  const options = { input, env: envOf(plugin), timeout: 15_000, maxBuffer: 32 * 1024 * 1024 };
+  const stdout = execFileSync(plugin.command, plugin.args, options).toString();
+  const replies = new Map<unknown, unknown>();
+  for (const line of stdout.split('\n')) {
+    try {
+      const reply = JSON.parse(line) as { id?: unknown };
+      if (reply && 'id' in reply) replies.set(reply.id, reply);
+    } catch {
+      // A plugin may print other lines; only JSON-RPC answers count.
+    }
   }
+  return replies;
 }

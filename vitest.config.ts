@@ -12,6 +12,7 @@ export default defineConfig({
         test: {
           name: 'unit',
           globalSetup: ['test/support/buildPlugins.ts'],
+          setupFiles: ['test/support/closePlugins.ts'],
           include: ['test/unit/**/*.test.ts', 'test/plugins/**/*.test.ts'],
           exclude: ['test/plugins/**/real/**'],
           environment: 'node',
@@ -33,6 +34,7 @@ export default defineConfig({
         test: {
           name: 'glafka',
           globalSetup: ['test/support/buildPlugins.ts'],
+          setupFiles: ['test/support/closePlugins.ts'],
           include: ['test/plugins/glafka/real/**/*.test.ts'],
           environment: 'node',
           // Runs the real glafka CLI on a temp git repo.

@@ -18,6 +18,7 @@ import { threadPage } from './ticketIntro';
 import { trustActions } from './trustCard';
 import { offerPickIfMissing, toolActions } from './pickTool';
 import { newState } from './state';
+import { closePlugins } from '@/plugins';
 import type { AppDeps } from './types';
 
 export type { AppDeps, Settings, AgentKind } from './types';
@@ -83,6 +84,8 @@ export function createApp(deps: AppDeps) {
       dropQueued(app);
       app.heldForTrust.clear();
       app.turns.stopAll();
+      // Every plugin's MCP server stops with Elaia.
+      void closePlugins();
       // After the Not sent lines, so they are written into the repo too.
       keepAllNow(app);
     },

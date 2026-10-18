@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Workflow } from '@/workflow';
-import { describePlugin, type PluginCommand } from './client';
+import type { PluginCommand } from './client';
+import { handshake } from './handshake';
 import { pluginWorkflow } from './workflow';
 
 // A plugin you list in your User settings. With a built-in one's id and no command, it only adds
@@ -36,7 +37,7 @@ export function workflowOfPlugin(plugin: PluginCommand): Workflow {
   const key = JSON.stringify(plugin);
   const kept = made.get(key);
   if (kept) return kept;
-  const workflow = pluginWorkflow(plugin, describePlugin(plugin));
+  const workflow = pluginWorkflow(plugin, handshake(plugin));
   made.set(key, workflow);
   return workflow;
 }
