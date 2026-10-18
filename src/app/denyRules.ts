@@ -16,11 +16,17 @@ const lockRules = (project: string, files: string[]) =>
 // A worktree goes only with its ticket's close; removed by hand, the ticket stays open for ever.
 const WORKTREE_REMOVE = ['Bash(git worktree remove:*)', 'Bash(git -C * worktree remove *)'];
 
-// Elaia's store says which plugin commands run and what you trusted: no chat writes there, nor
-// names it in a command. `elaia` itself is on PATH by its plain name, so it still works.
+// The store's last two path parts (globalStorage/<publisher>.<name>): they have no space, so a
+// command finds them however it spells the home folder (~, $HOME, `Application\ Support`).
+const storeTail = (root: string) => `${path.basename(path.dirname(root))}/${path.basename(root)}`;
+
+// Elaia's store says which plugin commands run and what you trusted: no chat reads or writes
+// there (Claude applies Read rules to Grep and Glob too), nor names it in a command. `elaia`
+// itself is on PATH by its plain name, so it still works.
 const storeRules = (root: string) => [
-  ...EDIT_TOOLS.map((tool) => `${tool}(/${root}/**)`),
+  ...[...EDIT_TOOLS, 'Read'].map((tool) => `${tool}(/${root}/**)`),
   `Bash(*${root}*)`,
+  `Bash(*${storeTail(root)}*)`,
   'Bash(*ELAIA_STORE*)',
 ];
 

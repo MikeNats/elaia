@@ -110,9 +110,9 @@ describe('every chat', () => {
 describe("Elaia's store", () => {
   const chats = [PROJECT_THREAD, T1, EPIC];
 
-  it('no chat edits a file there', () => {
+  it('no chat edits or reads a file there', () => {
     for (const thread of chats)
-      for (const tool of ['Edit', 'Write', 'NotebookEdit'])
+      for (const tool of ['Edit', 'Write', 'NotebookEdit', 'Read'])
         expect(rulesIn(thread)).toContain(`${tool}(/${ROOT}/**)`);
   });
 
@@ -121,6 +121,10 @@ describe("Elaia's store", () => {
     `cd "${ROOT}" && rm trusted.json`,
     'echo x > "$ELAIA_STORE/projects.json"',
     "node -e \"require('fs').rmSync(process.env.ELAIA_STORE + '/locks')\"",
+    // The same folder, with the home folder spelled another way.
+    `echo '[]' > ~/Library/Application\\ Support/Code/User/globalStorage/x.elaia/plugins.json`,
+    'cat "$HOME/Library/Application Support/Code/User/globalStorage/x.elaia/trusted.json"',
+    'cd ~/Library/Application\\ Support/Code/User/globalStorage/x.elaia && rm trusted.json',
   ])('no chat runs %s', (command) => {
     for (const thread of chats) expect(blockedBy(rulesIn(thread), command)).toBe(true);
   });
