@@ -30,6 +30,10 @@ export function pluginList(builtIn: PluginCommand[], yours: PluginEntry[]): Plug
   return [...kept, ...added].filter((p): p is PluginCommand => p !== null);
 }
 
+// Entries of yours with no command and an id no plugin has: they change nothing.
+export const entriesLeftOut = (builtIn: PluginCommand[], yours: PluginEntry[]): PluginEntry[] =>
+  yours.filter((p) => !p.command && !builtIn.some((b) => b.id === p.id));
+
 // By the plugin's command, then its id: one command may be saved under two ids.
 const made = new Map<string, Workflow>();
 const madeKey = (plugin: PluginCommand) => `${keyOf(plugin)}\n${plugin.id}`;

@@ -66,6 +66,18 @@ describe('a plugin that will not start never stops Elaia', { timeout: 20_000 }, 
     expect(card?.text).toContain('The mytool plugin could not start');
   });
 
+  it('says why an entry of yours with no command and an unknown id is not used', async () => {
+    settings.plugins = [{ id: 'othertool', args: [], env: { TOOL_BIN: '/x' } }];
+    const a = app();
+    await a.addProject(project);
+    const card = a.store.threads
+      .read({ project, thread: PROJECT_THREAD })
+      .findLast((e) => e.actions?.some((x) => x.kind === 'use-tool'));
+    expect(card?.text).toContain(
+      'The plugin "othertool" in your settings has no command, and no plugin you added has this id',
+    );
+  });
+
   it('a project whose tool is gone shows why, keeps its tickets, and closes none', async () => {
     writeFileSync(
       path.join(root, 'projects.json'),

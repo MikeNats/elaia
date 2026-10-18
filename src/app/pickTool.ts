@@ -1,3 +1,4 @@
+import { entriesLeftOut } from '@/plugins';
 import type { EntryAction } from '@/shared';
 import { NO_TOOL, noTool } from './noTool';
 import { chatEntry, note, postSnapshot, record } from './record';
@@ -20,6 +21,13 @@ function whichText(app: AppState, project: string): string {
   return `**This project uses the workflow tool "${entry.tool}", which is not known on this machine.**`;
 }
 
+// Your settings entries with no command and an id no plugin has, with why they are not used.
+const leftOut = (app: AppState) =>
+  entriesLeftOut(app.deps.store.plugins.list(), app.deps.settings().plugins ?? []).map(
+    (p) =>
+      `- The plugin "${p.id}" in your settings has no command, and no plugin you added has this id, so it is not used. Give it a command, or type its plugin command here.`,
+  );
+
 // The card in the main chat: the tool this repo already uses, or a pick from all of them.
 // `all` is Pick another: every tool, and None.
 export async function offerPick(app: AppState, project: string, all = false): Promise<void> {
@@ -38,7 +46,7 @@ export async function offerPick(app: AppState, project: string, all = false): Pr
         text: `${whichText(app, project)}\n\n${TYPE_IT}`,
         actions: [...tools.map((t) => use(t.id, t.name)), use(NO_TOOL, 'None')],
       };
-  const notes = broken.map((t) => `- ${t.problem}`);
+  const notes = [...broken.map((t) => `- ${t.problem}`), ...leftOut(app)];
   const text = notes.length > 0 ? `${card.text}\n\n${notes.join('\n')}` : card.text;
   record(app, projectRef(project), [{ ...chatEntry(app, 'approval', text), ...card, text }]);
 }
