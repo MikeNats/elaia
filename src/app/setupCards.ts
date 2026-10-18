@@ -1,7 +1,8 @@
 import { PROJECT_THREAD, type EntryAction, type ThreadRef } from '@/shared';
 import type { SetupFinding, SetupItem } from '@/workflow';
 import { chatTurn } from './chat';
-import { commitCard } from './setupCommit';
+import { cardOpen } from './cards';
+import { commitSetup } from './setupCommit';
 import { note, record, workflowOf } from './record';
 import type { AppState } from './types';
 
@@ -68,8 +69,18 @@ export async function nextSetup(app: AppState, project: string, chat: boolean): 
   if (missing.length > 0)
     return chatTurn(app, projectRef(project), '', await workflow.setupPrompt(project, missing));
   const files = await workflow.setupFiles(project);
-  if (files.length > 0 && !steps.has('commit')) return commitCard(app, project, files);
+  if (files.length > 0 && !steps.has('commit')) {
+    // The chat may still ask you something that changes these files: commit after your answer.
+    if (cardOpen(app, projectRef(project))) return;
+    steps.add('commit');
+    await commitSetup(app, project);
+  }
   if (steps.has('complete')) return;
   steps.add('complete');
-  note(app, projectRef(project), 'progress', 'Setup is complete.');
+  note(
+    app,
+    projectRef(project),
+    'progress',
+    'Setup is complete. Tell me the next feature or epic.',
+  );
 }

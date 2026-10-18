@@ -152,6 +152,13 @@ describe('Thread', () => {
 });
 
 describe('MessageBox', () => {
+  it('in the main chat, asks for the next feature or epic', () => {
+    render(<MessageBox threadRef={ref} busy={false} canClear post={vi.fn()} />);
+    expect(screen.getByRole('textbox').getAttribute('placeholder')).toMatch(
+      /^Tell me the next feature or epic\./,
+    );
+  });
+
   it('sends on Enter and clears the box', () => {
     const post = vi.fn();
     render(<MessageBox threadRef={ref} busy={false} post={post} />);

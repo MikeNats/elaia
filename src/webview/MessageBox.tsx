@@ -38,7 +38,9 @@ export function MessageBox({
         placeholder={
           busy
             ? 'The agent is working. Your message waits and goes next.'
-            : 'Type a message. Enter sends, Shift+Enter is a new line.'
+            : canClear
+              ? 'Tell me the next feature or epic. Enter sends, Shift+Enter is a new line.'
+              : 'Type a message. Enter sends, Shift+Enter is a new line.'
         }
         onChange={(event) => setText(event.target.value)}
         onKeyDown={onKeyDown}

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -127,5 +128,28 @@ describe('one card at a time', { timeout: 20_000 }, () => {
     a.store.threads.append(main(), [you('what is this?')]);
     a.load();
     expect(inLine(a).map((e) => e.text)).toContain('Open');
+  });
+
+  it('Set up commits its files by itself, with a simple message, then asks for the next work', async () => {
+    const git = (...args: string[]) =>
+      execFileSync('git', args, { cwd: project, encoding: 'utf8' }).trim();
+    git('init', '-q');
+    git('config', 'user.name', 'T');
+    git('config', 'user.email', 't@t');
+    git('commit', '-q', '--allow-empty', '-m', 'start');
+    writeFileSync(path.join(project, 'tool.json'), '{}\n');
+    writeFileSync(path.join(project, 'mine.txt'), 'not the tool\n');
+    fake.answer('setup-status', [
+      { key: 'installed', label: 'Fake installed', done: true, optional: false },
+    ]);
+    fake.answer('setup-files', ['tool.json']);
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    await a.setup(project);
+    expect(git('log', '-1', '--format=%s')).toBe('Set up Fake tool');
+    expect(git('status', '--porcelain')).toBe('?? mine.txt');
+    expect(kept(a).some((e) => e.text.includes('Commit the setup'))).toBe(false);
+    expect(kept(a).at(-1)?.text).toBe('Setup is complete. Tell me the next feature or epic.');
   });
 });
