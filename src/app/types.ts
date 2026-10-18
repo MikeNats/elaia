@@ -76,6 +76,9 @@ export interface AppState {
   keeping: Map<string, { timer: NodeJS.Timeout; ref: ThreadRef }>;
   // Turns asked for while a chat was busy, by thread key; they go next, in order.
   queued: Map<string, QueuedTurn[]>;
+  // Chats whose turn has begun but whose agent may not run yet (it waits for trust and the
+  // plugin), by thread key. They count as busy, so a second message waits its turn.
+  startingTurns: Set<string>;
   // Turns that waited for your Trust, by project. They run once you press it; a reload drops them.
   heldForTrust: Map<string, QueuedTurn[]>;
   // Projects whose trust card you answered Not now: refresh does not show it again.

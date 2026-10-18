@@ -55,7 +55,7 @@ export function snapshot(app: AppState): Snapshot {
   return {
     projects: [...app.projects.values()].map((p) => withLiveTokens(app, p)),
     agentName,
-    busy: app.turns.busyKeys(),
+    busy: [...new Set([...app.turns.busyKeys(), ...app.startingTurns])],
     attention: attentionView(app),
     permissions: app.deps.settings().permissions ?? 'auto',
     agents: liveView(app),

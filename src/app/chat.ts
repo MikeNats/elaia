@@ -2,17 +2,33 @@ import { threadKey, type ThreadRef } from '@/shared';
 import { queueIfBusy, takeQueued } from './queue';
 import { clearAgents } from './liveAgents';
 import { trustedNow } from './repoTrust';
-import { handOverIfFull } from './handoff';
 import { chatEntry, messageOf, note, postSnapshot, record } from './record';
 import { afterTurn } from './setup';
 import { notNow } from './typedStep';
-import { turnOnce, type TurnOptions } from './turnOnce';
+import { agentTurn } from './agentTurn';
+import type { TurnOptions } from './turnOnce';
 import { holdForTrust, NOT_TRUSTED_TURN, offerTrust } from './trustCard';
 import type { AppState } from './types';
 
 const ANOTHER_WINDOW = 'This chat is answering in another VS Code window. Wait for it there.';
 
+// The chat counts as busy for the whole turn, from before trust and the plugin are asked.
 async function runTurn(
+  app: AppState,
+  ref: ThreadRef,
+  text: string,
+  opts: TurnOptions,
+): Promise<void> {
+  const key = threadKey(ref);
+  app.startingTurns.add(key);
+  try {
+    await runTurnNow(app, ref, text, opts);
+  } finally {
+    app.startingTurns.delete(key);
+  }
+}
+
+async function runTurnNow(
   app: AppState,
   ref: ThreadRef,
   text: string,
@@ -30,17 +46,21 @@ async function runTurn(
   // Tickets made from now on are this turn's: only those go to their own chat.
   const since = app.deps.now();
   let ran = false;
+  // Your line shows at once, before trust and the plugin are asked: a message sent meanwhile
+  // shows after it, in order.
+  if (text && !opts.queued) record(app, ref, [chatEntry(app, 'you', text)]);
+  const shown = { ...opts, queued: true };
   try {
     // A button pressed while the old agent writes its handoff note goes to the fresh agent.
     await app.handingOver.get(key);
     if (!(await trustedNow(app, ref.project))) {
       // No return: the queue below still moves on. This turn waits for your Trust.
-      holdForTrust(app, ref, text, opts);
+      holdForTrust(app, ref, text, shown);
       note(app, ref, 'error', NOT_TRUSTED_TURN);
       await offerTrust(app, ref.project, true);
     } else {
       ran = true;
-      await agentTurn(app, ref, text, opts);
+      await agentTurn(app, ref, text, shown);
     }
   } catch (err) {
     record(app, ref, [chatEntry(app, 'error', messageOf(err))]);
@@ -59,24 +79,6 @@ async function runTurn(
     record(app, ref, [chatEntry(app, 'error', messageOf(err))]);
   }
   await runNext(app, ref);
-}
-
-// The agent's part of a turn: a fresh session if the saved one is gone, then a handoff if full.
-async function agentTurn(app: AppState, ref: ThreadRef, text: string, opts: TurnOptions) {
-  let result = await turnOnce(app, ref, opts.queued ? '' : text, text, opts);
-  if (result.resumeFailed) {
-    // Claude cleans old sessions away. Start fresh, with the thread handed over.
-    record(app, ref, [
-      chatEntry(
-        app,
-        'progress',
-        'The saved session was gone. Starting a fresh one with the thread handed over.',
-      ),
-    ]);
-    // The same request again: a button's own command, not its label.
-    result = await turnOnce(app, ref, '', text, opts);
-  }
-  await handOverIfFull(app, ref, result.folder, result.context);
 }
 
 // The next waiting turn, if any. Its line is already in the thread.

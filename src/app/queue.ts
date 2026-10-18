@@ -12,8 +12,17 @@ export function queueIfBusy(
   show = true,
 ): boolean {
   const key = threadKey(ref);
-  // Busy, handing over, or others already waiting: then this one waits too, in order.
-  if (!app.turns.isBusy(ref) && !app.handingOver.has(key) && !app.queued.has(key)) return false;
+  // Busy, starting, handing over, or others already waiting: then this one waits too, in order.
+  const busy =
+    app.turns.isBusy(ref) ||
+    app.startingTurns.has(key) ||
+    app.handingOver.has(key) ||
+    app.queued.has(key);
+  if (!busy) {
+    // This one goes now: the chat counts as busy from this moment, not once its agent runs.
+    app.startingTurns.add(key);
+    return false;
+  }
   app.queued.set(key, [...(app.queued.get(key) ?? []), { ...turn, ref }]);
   // A turn Elaia starts itself has no line of yours. An empty one would also clear the dot.
   if (show && turn.text) record(app, ref, [chatEntry(app, 'you', turn.text)]);

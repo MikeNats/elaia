@@ -15,9 +15,10 @@ export function promptFor(
   text: string,
 ): string {
   const { tail: shown, clearedAt } = sinceClear(app, ref, TAIL);
-  // On a retry your message is already in the thread; do not send it twice.
-  const yours = shown.findLastIndex((e) => e.kind === 'you');
-  const tail = shown[yours]?.text === text ? shown.filter((_, i) => i !== yours) : shown;
+  // The thread up to this message: not the message itself (it is sent below), and not the ones
+  // sent after it, which wait their turn.
+  const yours = shown.findLastIndex((e) => e.kind === 'you' && e.text === text);
+  const tail = yours >= 0 ? shown.slice(0, yours) : shown;
   const resumed = agent.kind === 'claude' && app.deps.store.sessions.get(ref, folder) !== null;
   if (resumed || (agent.kind === 'claude' && tail.length === 0)) return text;
   const ticket = ticketOf(app, ref);
