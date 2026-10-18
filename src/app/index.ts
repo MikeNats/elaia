@@ -49,7 +49,7 @@ export function createApp(deps: AppDeps) {
     },
     openThread: (ref: ThreadRef) => {
       app.opened.add(threadKey(ref));
-      if (ref.thread === PROJECT_THREAD) void offerSetup(app, ref.project);
+      if (ref.thread === PROJECT_THREAD) void offerSetup(app, ref.project).catch(() => undefined);
       deps.post({ type: 'thread', ref, entries: threadPage(app, ref) });
     },
     // The store's thread files or seen.json changed, in this window or another one.

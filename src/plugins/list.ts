@@ -3,19 +3,30 @@ import type { Workflow } from '@/workflow';
 import { describePlugin, type PluginCommand } from './client';
 import { pluginWorkflow } from './workflow';
 
-// A plugin you list in your User settings. Same id as a built-in one: yours is used.
+// A plugin you list in your User settings. With a built-in one's id and no command, it only adds
+// to that plugin's env (where its tool is, say).
 export const PluginEntrySchema = z.object({
   id: z.string().min(1),
-  command: z.string().min(1),
+  command: z.string().min(1).optional(),
   args: z.array(z.string()).default([]),
   env: z.record(z.string(), z.string()).default({}),
 });
 export type PluginEntry = z.infer<typeof PluginEntrySchema>;
 
-// The built-in plugins, then yours. An entry of yours replaces a built-in one of the same id.
+function merged(base: PluginCommand | undefined, yours: PluginEntry): PluginCommand | null {
+  if (yours.command)
+    return { id: yours.id, command: yours.command, args: yours.args, env: yours.env };
+  return base ? { ...base, env: { ...base.env, ...yours.env } } : null;
+}
+
+// The built-in plugins, then yours. An entry of yours with a built-in id changes that one.
 export function pluginList(builtIn: PluginCommand[], yours: PluginEntry[]): PluginCommand[] {
-  const ids = new Set(yours.map((p) => p.id));
-  return [...builtIn.filter((p) => !ids.has(p.id)), ...yours];
+  const byId = new Map(yours.map((p) => [p.id, p]));
+  const kept = builtIn.map((p) => (byId.has(p.id) ? merged(p, byId.get(p.id)!) : p));
+  const added = yours
+    .filter((p) => !builtIn.some((b) => b.id === p.id))
+    .map((p) => merged(undefined, p));
+  return [...kept, ...added].filter((p): p is PluginCommand => p !== null);
 }
 
 const made = new Map<string, Workflow>();

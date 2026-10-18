@@ -60,10 +60,13 @@ export async function trustRepo(app: AppState, project: string, hash: string): P
   await keepTrust(app, project);
   app.trustDeclined.delete(project);
   note(app, ref, 'progress', TRUSTED);
-  await offerSetup(app, project);
-  // What waited for Trust goes on now: an epic's tickets, then your held messages.
-  await refresh(app, project);
-  await runHeld(app, project);
+  try {
+    await offerSetup(app, project);
+    // What waited for Trust goes on now: an epic's tickets, then your held messages.
+    await refresh(app, project);
+  } finally {
+    await runHeld(app, project);
+  }
 }
 
 export function notNowTrust(app: AppState, project: string): void {

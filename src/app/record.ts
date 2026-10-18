@@ -18,7 +18,7 @@ export const workflowOf = (app: AppState, project: string) =>
   guarded(
     toolOf(app, project),
     () => trustedNow(app, project),
-    () => void offerTrust(app, project, true),
+    () => void offerTrust(app, project, true).catch(() => undefined),
   );
 
 // Keep entries in the thread and show them live.

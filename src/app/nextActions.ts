@@ -51,6 +51,8 @@ export function nextFor(t: Ticket, planWritten: boolean): TicketNext | null {
 
 // The bar for every open ticket of a project, by ticket id.
 export function nextOfAll(app: AppState, project: string, tickets: Ticket[]) {
+  // No tickets: no need to ask the tool anything (it may be slow to start).
+  if (tickets.length === 0) return {};
   const workflow = workflowOf(app, project);
   const planWritten = (t: Ticket) =>
     Boolean(t.specPath) && existsSync(path.join(project, workflow.planFile(t.id)));

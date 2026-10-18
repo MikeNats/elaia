@@ -1,11 +1,10 @@
-import { workflowOfPlugin } from '@/plugins';
 import type { EntryAction } from '@/shared';
 import { NO_TOOL, noTool } from './noTool';
 import { chatEntry, note, postSnapshot, record } from './record';
 import { refresh } from './refresh';
 import { offerSetup } from './setup';
 import { projectRef } from './setupCards';
-import { pluginsOf, saveTool, toolsFound } from './tools';
+import { saveTool, toolsFound, usableTools } from './tools';
 import { offerTrust } from './trustCard';
 import type { AppState } from './types';
 
@@ -14,7 +13,7 @@ const use = (id: string, label: string): EntryAction => ({ kind: 'use-tool', lab
 // The card in the main chat: the tool this repo already uses, or a pick from all of them.
 // `all` is Pick another: every tool, and None.
 export async function offerPick(app: AppState, project: string, all = false): Promise<void> {
-  const tools = pluginsOf(app).map(workflowOfPlugin);
+  const { tools, broken } = usableTools(app);
   const found = all ? [] : await toolsFound(app, project);
   const only = found.length === 1 ? found[0] : undefined;
   const card = only
@@ -29,18 +28,15 @@ export async function offerPick(app: AppState, project: string, all = false): Pr
         text: '**Which workflow tool should this project use?** It plans, builds and checks tickets.',
         actions: [...tools.map((t) => use(t.id, t.name)), use(NO_TOOL, 'None')],
       };
-  record(app, projectRef(project), [{ ...chatEntry(app, 'approval', card.text), ...card }]);
+  const notes = broken.map((t) => `- ${t.problem}`);
+  const text = notes.length > 0 ? `${card.text}\n\n${notes.join('\n')}` : card.text;
+  record(app, projectRef(project), [{ ...chatEntry(app, 'approval', text), ...card, text }]);
 }
 
 // Your pick: saved for this project, then Trust and Set up go on as for any project.
 export async function useTool(app: AppState, project: string, id: string): Promise<void> {
   const ref = projectRef(project);
-  const tool =
-    id === NO_TOOL
-      ? noTool
-      : pluginsOf(app)
-          .map(workflowOfPlugin)
-          .find((t) => t.id === id);
+  const tool = id === NO_TOOL ? noTool : usableTools(app).tools.find((t) => t.id === id);
   if (!tool) return note(app, ref, 'error', `There is no workflow tool called ${id}.`);
   record(app, ref, [chatEntry(app, 'you', id === NO_TOOL ? 'None' : `Use ${tool.name}`)]);
   saveTool(app, project, tool);

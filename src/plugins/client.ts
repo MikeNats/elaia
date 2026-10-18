@@ -19,7 +19,8 @@ export interface PluginCommand {
   env: Record<string, string>;
 }
 
-const READ_TIMEOUT = 120_000;
+// Longer than the tools' own limits, so their own message comes back first.
+const READ_TIMEOUT = 150_000;
 const MAX_OUTPUT = 32 * 1024 * 1024;
 const tail = (text: string) => text.trim().slice(-400);
 const request = (call: CallName, project: string, args: object) =>
@@ -78,21 +79,29 @@ export function callPlugin<C extends CallName>(
 }
 
 const described = new Map<string, PluginInfo>();
+// A plugin that could not start, and when: it is not asked again for a minute (VS Code waits).
+const failed = new Map<string, { at: number; error: Error }>();
+const RETRY_MS = 60_000;
 
 // What a plugin says about itself. Asked once and kept: the core needs it at once, everywhere.
 export function describePlugin(plugin: PluginCommand): PluginInfo {
   const key = JSON.stringify([plugin.command, plugin.args, plugin.env]);
   const kept = described.get(key);
   if (kept) return kept;
-  const input = request('describe', '', {});
-  let stdout: string;
+  const last = failed.get(key);
+  if (last && Date.now() - last.at < RETRY_MS) throw last.error;
   try {
-    const options = { ...optionsFor(plugin, ''), input, timeout: 30_000 };
-    stdout = execFileSync(plugin.command, plugin.args, options).toString();
+    const input = request('describe', '', {});
+    const options = { ...optionsFor(plugin, ''), input, timeout: 15_000 };
+    const stdout = execFileSync(plugin.command, plugin.args, options).toString();
+    const info = answerOf(plugin, 'describe', stdout, '');
+    described.set(key, info);
+    failed.delete(key);
+    return info;
   } catch (err) {
-    throw new Error(`The ${plugin.id} plugin could not start: ${tail(String(err))}`);
+    const why = err instanceof Error && !('status' in err) ? err.message : tail(String(err));
+    const error = new Error(`The ${plugin.id} plugin could not start: ${why}`);
+    failed.set(key, { at: Date.now(), error });
+    throw error;
   }
-  const info = answerOf(plugin, 'describe', stdout, '');
-  described.set(key, info);
-  return info;
 }

@@ -25,6 +25,8 @@ export interface SetupRun {
 export interface Workflow {
   id: string;
   name: string;
+  // Set when this tool cannot be used now (its plugin is missing or will not start): why.
+  problem?: string;
   // Where it lives in a project.
   isInstalled(project: string): Promise<boolean>;
   // The folder to watch for ticket changes, or null when the tool names none.

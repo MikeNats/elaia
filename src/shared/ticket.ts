@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSafeName } from './thread';
 
 // Where a ticket is, in plain software words. Every workflow tool's plugin maps to these.
 export const STAGES = [
@@ -26,7 +27,8 @@ const QaResultSchema = z.object({
 
 // One ticket, the same shape for every tool. "ready" means review clean and QA done.
 export const TicketSchema = z.object({
-  id: z.string(),
+  // Ticket ids go into paths, block rules and tool commands: only safe names.
+  id: z.string().refine(isSafeName, 'not a safe ticket id'),
   title: z.string().nullable(),
   created: z.string().nullable(),
   stage: z.enum(STAGES),

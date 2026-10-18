@@ -21,30 +21,44 @@ export function refresh(app: AppState, projectPath: string): Promise<void> {
   const work = (async () => {
     do {
       app.again.delete(projectPath);
-      await refreshOnce(app, projectPath);
+      // A plugin that fails (gone, slow, a bad answer) shows as the project's error line.
+      await refreshOnce(app, projectPath).catch((err: unknown) => showError(app, projectPath, err));
     } while (app.again.has(projectPath));
   })().finally(() => app.refreshing.delete(projectPath));
   app.refreshing.set(projectPath, work);
   return work;
 }
 
+function showError(app: AppState, projectPath: string, err: unknown): void {
+  const state = app.projects.get(projectPath);
+  if (state) state.error = messageOf(err);
+  postSnapshot(app);
+}
+
+// No tickets to show: none read, none waiting for a button.
+function noTickets(app: AppState, projectPath: string, error: string | null): void {
+  const state = app.projects.get(projectPath);
+  if (!state) return;
+  state.tickets = [];
+  state.next = {};
+  state.error = error;
+  postSnapshot(app);
+}
+
 async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   const state = app.projects.get(projectPath);
   if (!state) return;
   // Waiting for your pick of a workflow tool: nothing to read or offer yet.
-  if (app.deps.store.projects.get(projectPath)?.ask) return postSnapshot(app);
+  if (app.deps.store.projects.get(projectPath)?.ask) return noTickets(app, projectPath, null);
   // A repo that can run things you have not trusted: its card in the main chat. It comes before
   // the not-installed return: a repo with no workflow tool can still ship Claude hooks.
   await chooseTool(app, projectPath);
   if (app.deps.isLeader()) await offerTrust(app, projectPath);
   const workflow = workflowOf(app, projectPath);
+  // Its plugin is gone or will not start: say why, and show no tickets.
+  if (workflow.problem) return noTickets(app, projectPath, workflow.problem);
   // Not set up yet: no tickets to read. The setup card in the project chat says what to do.
-  if (!(await workflow.isInstalled(projectPath))) {
-    state.tickets = [];
-    state.error = null;
-    postSnapshot(app);
-    return;
-  }
+  if (!(await workflow.isInstalled(projectPath))) return noTickets(app, projectPath, null);
   let tickets: Ticket[];
   try {
     tickets = await workflow.tickets(projectPath);

@@ -3,7 +3,8 @@ import type { Workflow } from '@/workflow';
 import { callPlugin, type PluginCommand } from './client';
 import type { CallName, PluginInfo } from '@/contract';
 
-const fill = (template: string, id: string) => template.replaceAll('{id}', id);
+// Plain text in, plain text out: no `$&` tricks of replaceAll.
+const fill = (template: string, id: string) => template.split('{id}').join(id);
 
 // A Workflow that asks a plugin. What the core needs at once comes from what the plugin said
 // about itself; everything else is one call to the plugin's command.
@@ -12,7 +13,8 @@ export function pluginWorkflow(plugin: PluginCommand, info: PluginInfo): Workflo
     callPlugin(plugin, project, name, args);
   const files = info.watch ? new RegExp(info.watch.files) : null;
   return {
-    id: info.id,
+    // The id you gave the plugin in Elaia, so a project finds it again; the name is the plugin's.
+    id: plugin.id,
     name: info.name,
     isInstalled: async (p) => (await call(p, 'detect')).installed,
     stateDir: (p) => (info.watch ? path.join(p, info.watch.dir) : null),
