@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type Settings } from '@/app';
-import { createStore } from '@/store';
+import { createStore, projectKey } from '@/store';
 import type { ToWebview } from '@/shared';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
@@ -78,6 +78,20 @@ describe('app', { timeout: 30_000 }, () => {
       '2026-10-13-add-csv-export',
     );
     expect(threadTexts(a, '2026-10-13-add-csv-export')).toEqual(['Ticket found — planned']);
+  });
+
+  it('after an update, takes the tickets in quietly: no "Ticket found" in every chat', async () => {
+    const a = app();
+    const old = path.join(a.store.root, 'views', `${projectKey(project)}.json`);
+    mkdirSync(path.dirname(old), { recursive: true });
+    writeFileSync(old, '{"2026-10-13-add-csv-export": {"position": "planned"}}\n');
+    await a.addProject(project);
+    expect(threadTexts(a, '2026-10-13-add-csv-export')).toEqual([]);
+    expect(existsSync(old)).toBe(false);
+    // From now on it tracks as usual.
+    fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket({ steps: ['task 1'] })] });
+    await a.refresh(project);
+    expect(threadTexts(a, '2026-10-13-add-csv-export')).toEqual(['Commit: task 1']);
   });
 
   it('asks before installing glafka, then installs it on Set up', async () => {
