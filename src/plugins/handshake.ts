@@ -11,13 +11,17 @@ export interface Handshake {
 
 const kept = new Map<string, Handshake>();
 const running = new Map<string, Promise<Handshake>>();
-// A plugin that could not start, and when: Elaia's own retries wait a minute.
-const failed = new Map<string, { at: number; error: Error }>();
+// A plugin that could not start, why, and when: Elaia's own retries wait a minute.
+const failed = new Map<string, { at: number; why: string }>();
 const RETRY_MS = 60_000;
 // The whole handshake must end in this time, or the plugin counts as not started.
 const SHAKE_MS = 60_000;
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
+// Named by the id you gave it: one command may be saved under two ids.
+const errorOf = (plugin: PluginCommand, why = 'it stopped') =>
+  new Error(`The ${plugin.id} plugin could not start: ${why}`);
+const failedLately = (key: string) => Date.now() - (failed.get(key)?.at ?? -Infinity) < RETRY_MS;
 
 // Over the kept-open connection: the MCP handshake, the tool list, then describe.
 async function shake(plugin: PluginCommand): Promise<Handshake> {
@@ -51,13 +55,20 @@ async function attempt(plugin: PluginCommand, key: string): Promise<Handshake> {
     const said = stderrOf(plugin);
     // A plugin that hangs or answers wrong stops; the next try starts it fresh.
     void dropClient(plugin);
-    const why = `${messageOf(err)}${said ? ` It said: ${said}` : ''}`;
-    const error = new Error(`The ${plugin.id} plugin could not start: ${why}`);
-    failed.set(key, { at: Date.now(), error });
-    throw error;
+    failed.set(key, { at: Date.now(), why: `${messageOf(err)}${said ? ` It said: ${said}` : ''}` });
+    throw err;
   } finally {
     running.delete(key);
   }
+}
+
+// The running handshake, started when there is none.
+function runningOf(plugin: PluginCommand, key: string): Promise<Handshake> {
+  const now = running.get(key);
+  if (now) return now;
+  const work = attempt(plugin, key);
+  running.set(key, work);
+  return work;
 }
 
 // The handshake with a plugin, made once and kept. One that failed is not tried again for a
@@ -66,27 +77,22 @@ export function handshake(plugin: PluginCommand, retry = false): Promise<Handsha
   const key = keyOf(plugin);
   const done = kept.get(key);
   if (done) return Promise.resolve(done);
-  const now = running.get(key);
-  if (now) return now;
-  const last = failed.get(key);
-  if (last && !retry && Date.now() - last.at < RETRY_MS) return Promise.reject(last.error);
-  const work = attempt(plugin, key);
-  running.set(key, work);
-  return work;
+  if (!running.has(key) && !retry && failedLately(key))
+    return Promise.reject(errorOf(plugin, failed.get(key)?.why));
+  return runningOf(plugin, key).catch(() => Promise.reject(errorOf(plugin, failed.get(key)?.why)));
 }
 
 // What is known now, with no wait: the handshake, its last error, or null while it starts.
 export function handshakeNow(plugin: PluginCommand): Handshake | Error | null {
   const key = keyOf(plugin);
-  return kept.get(key) ?? failed.get(key)?.error ?? null;
+  const last = failed.get(key);
+  return kept.get(key) ?? (last ? errorOf(plugin, last.why) : null);
 }
 
 // Starts the handshake when it is due: not done, and no failure in the last minute.
-// The handshake running now, if any.
+// The handshake running now, if any (the same one for every caller).
 export function startHandshake(plugin: PluginCommand): Promise<Handshake> | null {
   const key = keyOf(plugin);
-  if (kept.has(key)) return null;
-  const last = failed.get(key);
-  if (!running.has(key) && last && Date.now() - last.at < RETRY_MS) return null;
-  return handshake(plugin);
+  if (kept.has(key) || (!running.has(key) && failedLately(key))) return null;
+  return runningOf(plugin, key);
 }
