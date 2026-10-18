@@ -9,6 +9,7 @@ import { epicChatContext } from './epicChat';
 import { denyRulesFor } from './denyRules';
 import { ticketList } from './ticketList';
 import { commandAgent } from './commandAgent';
+import { liveTicket } from './liveTicket';
 import type { AppState } from './types';
 
 const ACTIVE = new Set(['running', 'stalled']);
@@ -42,7 +43,7 @@ async function ticketChat(app: AppState, ref: ThreadRef) {
     branch: ticket?.branch ?? null,
   };
   const own = await workflow.ticketRules(ref.project, place);
-  const rules = [CHAT_RULES, workflow.chatRules, own, TICKET_RULES];
+  const rules = [CHAT_RULES, workflow.chatRules, own, TICKET_RULES, liveTicket(app, ref)];
   return {
     addDirs: inWorktree ? [workflow.docsDir(ref.project)] : [],
     extraSystemPrompt: rules.join('\n\n'),
