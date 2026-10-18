@@ -1,8 +1,26 @@
-import type { EntryAction, ThreadRef } from '@/shared';
+import type { EntryAction, ThreadRef, ToHost } from '@/shared';
 import type { Post } from './host';
+
+// The workflow tool card and the typed plugin command card. Null: not one of those.
+function toolMessage(action: EntryAction, project: string): ToHost | null {
+  switch (action.kind) {
+    case 'use-tool':
+      return { type: 'use-tool', project, tool: action.value };
+    case 'pick-tool':
+      return { type: 'pick-tool', project };
+    case 'run-plugin':
+      return { type: 'run-plugin', project, id: action.value };
+    case 'not-run-plugin':
+      return { type: 'not-run-plugin', project, id: action.value };
+    default:
+      return null;
+  }
+}
 
 function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
   const ref = action.thread ? { ...shownIn, thread: action.thread } : shownIn;
+  const tool = toolMessage(action, ref.project);
+  if (tool) return post(tool);
   switch (action.kind) {
     case 'reply':
       return post({ type: 'send', ...ref, text: action.value });
@@ -20,10 +38,6 @@ function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
       return post({ type: 'trust', project: ref.project, hash: action.value });
     case 'not-trust':
       return post({ type: 'not-trust', project: ref.project });
-    case 'use-tool':
-      return post({ type: 'use-tool', project: ref.project, tool: action.value });
-    case 'pick-tool':
-      return post({ type: 'pick-tool', project: ref.project });
     case 'terminal':
       return post({
         type: 'terminal',

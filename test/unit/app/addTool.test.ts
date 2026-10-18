@@ -36,6 +36,17 @@ const alive = (pid: number) => {
   }
 };
 const lines = (a: App) => a.store.threads.read(main()).map((e) => `${e.kind}: ${e.text}`);
+// The card's id for the last line you typed.
+const cardId = (a: App) =>
+  a.store.threads
+    .read(main())
+    .findLast((e) => e.actions?.some((x) => x.kind === 'run-plugin'))
+    ?.actions?.find((x) => x.kind === 'run-plugin')?.value ?? '';
+// You type the line, then press Run it on its card.
+async function typeAndRun(a: App, text: string) {
+  await a.send(main(), text);
+  await a.runPlugin(project, cardId(a));
+}
 
 beforeEach(() => {
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-addtool-project-')));
@@ -59,7 +70,7 @@ describe('telling Elaia the plugin command in the chat', { timeout: 20_000 }, ()
     const a = app();
     await a.addProject(project);
     expect(lines(a).at(-1)).toContain('Or type its plugin command here');
-    await a.send(main(), `${process.execPath} ${FAKE} --dir ${fake.dir}`);
+    await typeAndRun(a, typed(fake.dir));
     expect(a.store.plugins.list()).toEqual([
       { id: 'faketool', command: process.execPath, args: [FAKE, '--dir', fake.dir], env: {} },
     ]);
@@ -72,10 +83,75 @@ describe('telling Elaia the plugin command in the chat', { timeout: 20_000 }, ()
   it('says so when the command is not a plugin, and keeps asking', async () => {
     const a = app();
     await a.addProject(project);
-    await a.send(main(), '/nowhere/not-a-plugin');
+    await typeAndRun(a, '/nowhere/not-a-plugin');
     expect(lines(a).at(-1)).toMatch(/^error: That did not answer as an Elaia plugin\./);
     expect(a.store.projects.get(project)?.ask).toBe(true);
     expect(claude.calls()).toEqual([]);
+  });
+});
+
+describe('a typed line runs only after you say so', { timeout: 20_000 }, () => {
+  it('shows a card with the line, and runs nothing until you press Run it', async () => {
+    const fake = fakePlugin('faketool');
+    const a = app();
+    await a.addProject(project);
+    await a.send(main(), typed(fake.dir));
+    expect(lines(a).slice(-2)).toEqual([
+      `you: ${typed(fake.dir)}`,
+      `approval: **Run this as the workflow tool plugin?**\n\n\`${typed(fake.dir)}\``,
+    ]);
+    const card = a.store.threads.read(main()).at(-1);
+    expect(card?.actions?.map((x) => x.label)).toEqual(['Run it', 'Cancel']);
+    expect(fake.starts()).toEqual([]);
+    expect(a.store.plugins.list()).toEqual([]);
+    expect(claude.calls()).toEqual([]);
+    await a.runPlugin(project, cardId(a));
+    expect(fake.starts()).toHaveLength(1);
+    expect(a.store.projects.get(project)?.tool).toBe('faketool');
+  });
+
+  it('Cancel drops the line: nothing runs, the card is old, and the project still waits', async () => {
+    const fake = fakePlugin('faketool');
+    const a = app();
+    await a.addProject(project);
+    await a.send(main(), typed(fake.dir));
+    const id = cardId(a);
+    a.notRunPlugin(project, id);
+    expect(lines(a).at(-1)).toBe(
+      'progress: Not run. Type another command, or pick a tool on the card above.',
+    );
+    await a.runPlugin(project, id);
+    expect(lines(a).at(-1)).toBe('error: This card is old. Type the command again.');
+    expect(fake.starts()).toEqual([]);
+    expect(a.store.projects.get(project)?.ask).toBe(true);
+  });
+
+  it('a newer line takes the place of the one before: its card is old', async () => {
+    const first = fakePlugin('faketool');
+    const second = fakePlugin('faketool');
+    const a = app();
+    await a.addProject(project);
+    await a.send(main(), typed(first.dir));
+    const old = cardId(a);
+    await a.send(main(), typed(second.dir));
+    await a.runPlugin(project, old);
+    expect(lines(a).at(-1)).toBe('error: This card is old. Type the command again.');
+    await a.runPlugin(project, cardId(a));
+    expect(first.starts()).toEqual([]);
+    expect(second.starts()).toHaveLength(1);
+  });
+
+  it('Run it on a project that got its tool meanwhile changes nothing', async () => {
+    const fake = fakePlugin('faketool');
+    const a = app();
+    await a.addProject(project);
+    await a.send(main(), typed(fake.dir));
+    await a.useTool(project, 'none');
+    await a.runPlugin(project, cardId(a));
+    expect(lines(a).at(-1)).toBe(
+      'progress: This project already has no workflow tool (you picked None).',
+    );
+    expect(fake.starts()).toEqual([]);
   });
 });
 
@@ -85,10 +161,10 @@ describe('typing a plugin command again', { timeout: 20_000 }, () => {
     fake.mode('crash', 'not set up yet');
     const a = app();
     await a.addProject(project);
-    await a.send(main(), typed(fake.dir));
+    await typeAndRun(a, typed(fake.dir));
     expect(lines(a).at(-1)).toMatch(/not set up yet/);
     rmSync(path.join(fake.dir, 'crash'));
-    await a.send(main(), typed(fake.dir));
+    await typeAndRun(a, typed(fake.dir));
     expect(a.store.projects.get(project)?.tool).toBe('faketool');
   });
 
@@ -102,7 +178,7 @@ describe('typing a plugin command again', { timeout: 20_000 }, () => {
     expect(alive(started!.pid)).toBe(true);
     // A new project waits for its pick: you type the second plugin, with the same id.
     await a.addProject(project);
-    await a.send(main(), typed(second.dir));
+    await typeAndRun(a, typed(second.dir));
     expect(a.store.plugins.list()).toEqual([
       { id: 'faketool', command: process.execPath, args: [FAKE, '--dir', second.dir], env: {} },
     ]);

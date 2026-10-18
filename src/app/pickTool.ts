@@ -54,11 +54,16 @@ export function offerPickIfMissing(app: AppState, project: string): Promise<void
   });
 }
 
-// The project has its tool: what an old card's button says instead of a change.
-function alreadyText(app: AppState, project: string): string {
+// The project has its tool: an old card's button says so and changes nothing.
+export function alreadyPicked(app: AppState, project: string): boolean {
+  if (waitsForTool(app, project)) return false;
   const tool = app.deps.store.projects.get(project)?.tool;
-  if (tool === NO_TOOL) return 'This project already has no workflow tool (you picked None).';
-  return `This project already uses ${toolOf(app, project).name}.`;
+  const said =
+    tool === NO_TOOL
+      ? 'This project already has no workflow tool (you picked None).'
+      : `This project already uses ${toolOf(app, project).name}.`;
+  note(app, projectRef(project), 'progress', said);
+  return true;
 }
 
 // Your pick: saved for this project, then Trust and Set up go on as for any project.
@@ -70,8 +75,7 @@ export async function useTool(
   typed = false,
 ): Promise<void> {
   const ref = projectRef(project);
-  // Only a project waiting for its pick takes one: an old card never switches tools.
-  if (!waitsForTool(app, project)) return note(app, ref, 'progress', alreadyText(app, project));
+  if (alreadyPicked(app, project)) return;
   const tool = id === NO_TOOL ? noTool : (await usableTools(app)).tools.find((t) => t.id === id);
   if (!tool) return note(app, ref, 'error', `There is no workflow tool called ${id}.`);
   if (!typed)

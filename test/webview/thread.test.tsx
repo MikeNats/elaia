@@ -56,6 +56,30 @@ describe('Thread', () => {
     expect(post).toHaveBeenCalledWith({ type: 'send', ...ref, text: 'yes' });
     expect(post).toHaveBeenCalledWith({ type: 'allow', ...ref, tool: 'Write' });
   });
+
+  it('sends Run it and Cancel on a typed plugin command card with its id', () => {
+    const post = vi.fn();
+    const card = e('approval', 'Run this as the workflow tool plugin?', true, {
+      actions: [
+        { kind: 'run-plugin', label: 'Run it', value: 'c1' },
+        { kind: 'not-run-plugin', label: 'Cancel', value: 'c1' },
+      ],
+    });
+    render(
+      <Thread
+        title="project"
+        threadRef={ref}
+        entries={[card]}
+        agentName="Claude"
+        busy={false}
+        post={post}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Run it' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(post).toHaveBeenCalledWith({ type: 'run-plugin', project: '/p', id: 'c1' });
+    expect(post).toHaveBeenCalledWith({ type: 'not-run-plugin', project: '/p', id: 'c1' });
+  });
 });
 
 describe('MessageBox', () => {

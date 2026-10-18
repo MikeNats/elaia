@@ -43,6 +43,9 @@ export const ACTION_KINDS = [
   // The workflow tool card: use this tool (`value` is its id, or "none"), or see all of them.
   'use-tool',
   'pick-tool',
+  // The card for a plugin command you typed: run it, or not. `value` is the card's id.
+  'run-plugin',
+  'not-run-plugin',
   // A step only a person may do: `value` is its place in the ticket's personSteps.
   'terminal',
 ] as const;

@@ -125,6 +125,7 @@ describe('a project added before tools were picked', { timeout: 20_000 }, () => 
     const a = app();
     a.load();
     await a.send(main(), '/nowhere/not-a-plugin');
+    expect(a.store.threads.read(main()).at(-1)?.text).toContain('Run this as the workflow tool');
     expect(claude.calls()).toEqual([]);
   });
 });

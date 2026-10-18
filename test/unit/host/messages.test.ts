@@ -184,8 +184,10 @@ describe('handleMessage: a step only a person may do', () => {
   it('refuses a step number out of range, and the tool buttons of an unknown project', async () => {
     await handleMessage({ type: 'terminal', project, ticket, step: 99 }, ctx);
     await handleMessage({ type: 'use-tool', project: stranger, tool: 'faketool' }, ctx);
+    await handleMessage({ type: 'run-plugin', project: stranger, id: 'c1' }, ctx);
     expect(createTerminal).not.toHaveBeenCalled();
     expect(errors()[0]).toMatch(/does not understand/);
     expect(errors()[1]).toBe(`Elaia does not know the project ${stranger}.`);
+    expect(errors()[2]).toBe(`Elaia does not know the project ${stranger}.`);
   });
 });

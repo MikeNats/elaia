@@ -38,6 +38,13 @@ export const ToHostSchema = z.discriminatedUnion('type', [
   // A plugin id from your settings or a built-in one; the app checks it against the list.
   z.strictObject({ type: z.literal('use-tool'), project: z.string(), tool: z.string().max(200) }),
   z.strictObject({ type: z.literal('pick-tool'), project: z.string() }),
+  // The card for a plugin command you typed: `id` names the card; the app keeps the line.
+  z.strictObject({ type: z.literal('run-plugin'), project: z.string(), id: z.string().max(100) }),
+  z.strictObject({
+    type: z.literal('not-run-plugin'),
+    project: z.string(),
+    id: z.string().max(100),
+  }),
   // A step only a person may do: the host types the ticket's own command into a terminal.
   z.strictObject({
     type: z.literal('terminal'),

@@ -17,6 +17,7 @@ import { scanTells } from './tell';
 import { threadPage } from './ticketIntro';
 import { trustActions } from './trustCard';
 import { offerPickIfMissing, toolActions } from './pickTool';
+import { pluginLineActions } from './addTool';
 import { newState } from './state';
 import { closePlugins } from '@/plugins';
 import type { AppDeps } from './types';
@@ -70,6 +71,7 @@ export function createApp(deps: AppDeps) {
     ...setupActions(app),
     ...trustActions(app),
     ...toolActions(app),
+    ...pluginLineActions(app),
     approveEpic: (p: string, slug: string, approval: Approval) =>
       approveEpic(app, p, slug, approval),
     saveInbox: (p: string, files: { name: string; data: string }[]) => saveInbox(app, p, files),
