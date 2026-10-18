@@ -78,8 +78,7 @@
           "items": {
             "type": "object",
             "required": [
-              "id",
-              "command"
+              "id"
             ],
             "properties": {
               "id": {
@@ -88,7 +87,7 @@
               },
               "command": {
                 "type": "string",
-                "description": "The program to run. It reads one JSON request on stdin and prints one JSON answer."
+                "description": "The program to run: an MCP server over stdio. Leave it out to only add env to the plugin with this id."
               },
               "args": {
                 "type": "array",
@@ -104,7 +103,7 @@
               }
             }
           },
-          "description": "Workflow tool plugins you add. The built-in ones come with Elaia; an entry with the same id replaces one."
+          "description": "Workflow tool plugins you add. You can also type a plugin command in a project's main chat. How to build one: docs/build-a-plugin.md."
         },
         "elaia.platform": {
           "type": "string",
