@@ -3,7 +3,7 @@ import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LONG_CALLS } from '@/contract';
-import { callPlugin, handshake, pluginWorkflow } from '@/plugins';
+import { callPlugin, closePluginsBut, handshake, pluginWorkflow } from '@/plugins';
 import { fakePlugin } from '../../support/fakePlugin';
 
 describe('a plugin over MCP', () => {
@@ -109,5 +109,30 @@ describe('the handshake', () => {
 describe('long calls', () => {
   it('gives start-build the long time: the tool may wait for a dev server first', () => {
     expect(LONG_CALLS.has('start-build')).toBe(true);
+  });
+});
+
+describe('a plugin that left your list', () => {
+  const alive = (pid: number) => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  it('stops, and the plugins still listed keep running', async () => {
+    const kept = fakePlugin('kept');
+    const gone = fakePlugin('gone');
+    await callPlugin(kept.plugin, '/repo', 'detect');
+    await callPlugin(gone.plugin, '/repo', 'detect');
+    const [keptPid] = kept.starts().map((s) => s.pid);
+    const [gonePid] = gone.starts().map((s) => s.pid);
+    await closePluginsBut([kept.plugin]);
+    await vi.waitFor(() => expect(alive(gonePid!)).toBe(false), { timeout: 5_000 });
+    expect(alive(keptPid!)).toBe(true);
+    await callPlugin(kept.plugin, '/repo', 'detect');
+    expect(kept.starts()).toHaveLength(1);
   });
 });

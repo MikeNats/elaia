@@ -74,6 +74,18 @@ export async function dropClient(plugin: PluginCommand): Promise<void> {
   await kept?.then((client) => client.close()).catch(() => undefined);
 }
 
+// Your plugin list changed: every plugin no longer in it (by command and env) stops.
+export async function closePluginsBut(plugins: PluginCommand[]): Promise<void> {
+  const keep = new Set(plugins.map(keyOf));
+  const gone = [...clients.keys()].filter((key) => !keep.has(key));
+  const all = gone.map((key) => clients.get(key));
+  for (const key of gone) {
+    clients.delete(key);
+    stderrTails.delete(key);
+  }
+  await Promise.all(all.map((c) => c?.then((client) => client.close()).catch(() => undefined)));
+}
+
 // One tool call, its answer checked against Elaia's shape for it.
 export async function callPlugin<C extends CallName>(
   plugin: PluginCommand,

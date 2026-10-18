@@ -19,7 +19,8 @@ import { trustActions } from './trustCard';
 import { offerPickIfMissing, toolActions } from './pickTool';
 import { pluginLineActions } from './addTool';
 import { newState } from './state';
-import { closePlugins } from '@/plugins';
+import { closePlugins, closePluginsBut } from '@/plugins';
+import { pluginsOf } from './tools';
 import type { AppDeps } from './types';
 
 export type { AppDeps, Settings, AgentKind } from './types';
@@ -41,8 +42,10 @@ export function createApp(deps: AppDeps) {
     refresh: (p: string) => refresh(app, p),
     syncProjects: () => syncProjects(app),
     // At start and on the timer: every project, and any `elaia tell` note a file event missed.
+    // A plugin you took out of your settings, or gave a new env, stops here.
     refreshAll: () => {
       scanTells(app);
+      void closePluginsBut(pluginsOf(app));
       return Promise.all([...app.projects.keys()].map((p) => refresh(app, p)));
     },
     // Your plan's usage, asked for when the last report and the last ask are old, and Claude is
