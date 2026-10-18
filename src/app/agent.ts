@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { WINDOW_ONLY_TOOLS } from '@/agents';
 import type { AgentChoice } from '@/chat';
-import { MEMORY_TOOLS } from '@/memory';
+import { MEMORY_TOOLS, TELL_TOOL } from '@/memory';
 import { epicSlugOf, PROJECT_THREAD, type ThreadRef, type Ticket } from '@/shared';
 import { workflowOf } from './record';
 import { CHAT_RULES, EPIC_RULES, TICKET_RULES } from './chatRules';
@@ -64,7 +64,13 @@ export async function agentFor(
   const fromThread = app.deps.store.sessions
     .allowed(ref)
     .filter((rule) => !(WINDOW_ONLY_TOOLS as readonly string[]).includes(rule));
-  const toolRules = [...workflowOf(app, ref.project).allowedTools, ...MEMORY_TOOLS];
+  // The main chat and epic chats may also pass your words to other chats.
+  const planner = ref.thread === PROJECT_THREAD || Boolean(epicSlugOf(ref.thread));
+  const toolRules = [
+    ...workflowOf(app, ref.project).allowedTools,
+    ...MEMORY_TOOLS,
+    ...(planner ? [TELL_TOOL] : []),
+  ];
   const allowed = readOnly
     ? [...s.allowedTools, ...toolRules]
     : [...s.allowedTools, ...toolRules, ...fromThread];

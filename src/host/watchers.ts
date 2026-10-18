@@ -8,7 +8,9 @@ const REFRESH_MS = 60_000;
 // The thread files and seen.json in the store every window shares. What any window writes there
 // reaches every other window through these.
 const THREAD_FILE = /^threads\/[^/]+\/[^/]+\.jsonl$/;
-const storeFile = (p: string) => THREAD_FILE.test(p) || p === 'seen.json';
+// And the notes `elaia tell` leaves for the window that keeps the chats.
+const TELL_FILE = /^tell\/[^/]+\.json$/;
+const storeFile = (p: string) => THREAD_FILE.test(p) || TELL_FILE.test(p) || p === 'seen.json';
 
 // One watcher per project on its workflow tool's folder, one on the shared store, plus a slow timer for
 // everything else. `tick` runs before each timed refresh (the window renews its leader lease there).

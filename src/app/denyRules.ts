@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { EDIT_TOOLS } from '@/agents';
+import { TELL_TOOL } from '@/memory';
 import { epicSlugOf, PROJECT_THREAD, type ThreadRef } from '@/shared';
 import { workflowOf } from './record';
 import { worktreeReadOnly } from './ticketList';
@@ -54,6 +55,7 @@ export function denyRulesFor(app: AppState, ref: ThreadRef, turn: { push?: boole
   // Main chat and epic chats plan: worktrees read-only, and no worktree or coder started here.
   if (ref.thread === PROJECT_THREAD || epicSlugOf(ref.thread))
     rules.push(...worktreeReadOnly(workflow.worktreesDir), ...workflow.plannerDenied);
-  else rules.push(...otherTickets(app, ref), ...stillPlanning(app, ref));
+  // A ticket chat keeps to its own ticket, and does not tell other chats anything.
+  else rules.push(...otherTickets(app, ref), ...stillPlanning(app, ref), TELL_TOOL);
   return rules;
 }

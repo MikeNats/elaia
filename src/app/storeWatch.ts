@@ -1,12 +1,14 @@
 import { threadKey, type ThreadRef } from '@/shared';
 import { freshSince, noteAttention } from './attention';
 import { postSnapshot } from './record';
+import { takeTells } from './tell';
 import { threadPage } from './ticketIntro';
 import type { AppState } from './types';
 
 // Files in the store every window shares changed. Lines another window wrote show here too:
 // the open thread is posted again and the dots move. Nothing here writes a thread file.
 export function storeChanged(app: AppState, paths: string[]): void {
+  takeTells(app, paths);
   const projects = [...app.projects.keys()];
   let dots = false;
   for (const p of paths) {

@@ -89,7 +89,7 @@ export function startTurn(deps: ChatDeps, req: TurnRequest): Turn {
     args: adapter.args,
     cwd: req.folder,
     input: adapter.input,
-    env: memoryEnv(deps.store.root),
+    env: memoryEnv(deps.store.root, req.ref),
     onLine(line) {
       deps.store.runs.appendChat(req.ref, [line]);
       events.handle(adapter.parseLine(line));

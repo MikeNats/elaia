@@ -1,3 +1,4 @@
+import { TELL_RULES } from './chatRules';
 import { trustedEpic } from './epicTrust';
 import type { AppState } from './types';
 
@@ -27,5 +28,6 @@ export function epicChatContext(app: AppState, project: string, slug: string): s
     "ticket, and never start a worktree or a coder: a ticket gets them from Elaia's Start button",
     'in its own chat.',
     'If I say "approve", tell me to press an Approve button on the epic card above.',
+    ...TELL_RULES,
   ].join('\n');
 }

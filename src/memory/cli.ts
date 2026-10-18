@@ -4,12 +4,15 @@ import { createStore, type Store } from '@/store';
 import type { MemoryProject } from './library';
 import { recall } from './recall';
 import { show } from './show';
+import { tell } from './tell';
 
 const HELP = `elaia — search what Elaia remembers: epics, tickets, specs, plans, decisions, chats.
 
   elaia recall <words>          search this project
   elaia recall <words> --all    search every project in Elaia
   elaia show <ref>              read one result (a file, or thread:<chat name>)
+  elaia tell <ticket id or epic-slug> "<words>"
+                                main and epic chats: pass words to that chat
 
 Options: --limit N (recall, default 5) · --from N (show: start at line or message N)
          --project PATH (instead of the folder you are in)`;
@@ -59,6 +62,7 @@ function main(argv: string[]): string {
       limit,
     });
   }
+  if (command === 'tell') return tell(store, process.env, words, Date.now());
   if (command === 'show') {
     if (!words[0]) return 'Say what to read: elaia show <ref> (refs come from elaia recall).';
     if (!here) return 'This folder is not an Elaia project. Add --project PATH.';
