@@ -9,7 +9,7 @@ import { offerTrust } from './trustCard';
 import { track } from './track';
 import { offerPickIfMissing } from './pickTool';
 import { trustedNow } from './repoTrust';
-import { chooseTool, waitsForTool } from './tools';
+import { chooseTool, toolReady, waitsForTool } from './tools';
 import type { AppState } from './types';
 
 // One refresh per project at a time. A request that lands mid-refresh runs once more after.
@@ -59,6 +59,8 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   // A repo that can run things you have not trusted: its card in the main chat. It comes before
   // the not-installed return: a repo with no workflow tool can still ship Claude hooks.
   await chooseTool(app, projectPath);
+  // Its plugin may still be starting: wait for it, so the tickets come from the tool itself.
+  await toolReady(app, projectPath);
   if (app.deps.isLeader()) await offerTrust(app, projectPath);
   const workflow = workflowOf(app, projectPath);
   // Its plugin is gone or will not start: say why, and show no tickets.

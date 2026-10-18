@@ -84,6 +84,8 @@ export interface AppState {
   trustDeclined: Set<string>;
   // VS Code is closing: no turn starts any more.
   disposed: boolean;
+  // Plugin handshakes whose end refreshes the projects that use them, each heard once.
+  heard: WeakSet<Promise<unknown>>;
   // Agents each chat has running now, by thread key (and the timer that shows their steps).
   live: Map<string, Map<string, LiveAgent>>;
   // Tokens each running turn used so far, by thread key. Gone when the turn ends.

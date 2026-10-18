@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // A stand-in workflow tool plugin: an MCP server that answers each tool from
-// <FAKE_PLUGIN_DIR>/<tool>.json (or fails with <tool>.error) and logs every call.
+// <FAKE_PLUGIN_DIR>/<tool>.json (or fails with <tool>.error) and logs every call and start.
+// Modes, by a file in that folder: stay (keeps running when stdin closes), silent (never
+// answers), crash (writes the file's words to stderr and exits 1).
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { setInterval } from 'node:timers';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -19,6 +22,12 @@ const ALL = [
   'change-finding', 'setup-files', 'setup-prompt', 'plan-prompt', 'ticket-rules', 'push-prompt',
   'trust-items',
 ];
+appendFileSync(file('starts.log'), `${JSON.stringify({ pid: process.pid, cwd: process.cwd() })}\n`);
+if (existsSync(file('crash'))) {
+  process.stderr.write(readFileSync(file('crash'), 'utf8'));
+  process.exit(1);
+}
+if (existsSync(file('stay')) || existsSync(file('silent'))) setInterval(() => undefined, 1_000);
 const offers = existsSync(file('offers.json')) ? read('offers.json') : ALL;
 // What a quiet tool answers when a test set nothing: no tickets, nothing to run, all fine.
 const ok = { code: 0, stdout: '', stderr: '' };
@@ -47,4 +56,4 @@ for (const tool of offers) {
   });
 }
 
-void server.connect(new StdioServerTransport());
+if (!existsSync(file('silent'))) void server.connect(new StdioServerTransport());

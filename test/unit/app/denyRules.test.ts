@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { denyRulesFor } from '@/app/denyRules';
 import type { AppState } from '@/app/types';
+import { handshake } from '@/plugins';
 import { PROJECT_THREAD } from '@/shared';
 import { blockedBy } from '../../support/claudeRules';
 import { fakePlugin } from '../../support/fakePlugin';
@@ -18,12 +19,18 @@ const { plugin } = fakePlugin();
 const state = {
   deps: {
     settings: () => ({ plugins: [] }),
-    store: { projects: { get: () => null }, plugins: { list: () => [plugin] } },
+    store: {
+      projects: { get: () => ({ tool: 'faketool', ask: false }) },
+      plugins: { list: () => [plugin] },
+    },
   },
   projects: new Map([
     [project, { tickets: [makeTicket({ id: T1, started: false }), makeTicket({ id: T2 })] }],
   ]),
 } as unknown as AppState;
+
+// The rules come from the plugin's handshake: done before the first chat.
+beforeAll(() => handshake(plugin));
 
 const rulesIn = (thread: string, turn: { push?: boolean } = {}) =>
   denyRulesFor(state, { project, thread }, turn);

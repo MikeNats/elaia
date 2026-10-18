@@ -23,7 +23,7 @@ function whichText(app: AppState, project: string): string {
 // The card in the main chat: the tool this repo already uses, or a pick from all of them.
 // `all` is Pick another: every tool, and None.
 export async function offerPick(app: AppState, project: string, all = false): Promise<void> {
-  const { tools, broken } = usableTools(app);
+  const { tools, broken } = await usableTools(app);
   const found = all ? [] : await toolsFound(app, project);
   const only = found.length === 1 ? found[0] : undefined;
   const card = only
@@ -63,7 +63,7 @@ export async function useTool(
   typed = false,
 ): Promise<void> {
   const ref = projectRef(project);
-  const tool = id === NO_TOOL ? noTool : usableTools(app).tools.find((t) => t.id === id);
+  const tool = id === NO_TOOL ? noTool : (await usableTools(app)).tools.find((t) => t.id === id);
   if (!tool) return note(app, ref, 'error', `There is no workflow tool called ${id}.`);
   if (!typed)
     record(app, ref, [chatEntry(app, 'you', id === NO_TOOL ? 'None' : `Use ${tool.name}`)]);

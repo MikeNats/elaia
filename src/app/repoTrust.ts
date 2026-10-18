@@ -2,14 +2,16 @@ import { createHash } from 'node:crypto';
 import { CLAUDE_TRUST_FILES, claudeRunnables } from '@/agents';
 import { readTrustItems } from '@/contract';
 import type { Runnable } from '@/shared';
-import { toolOf } from './tools';
+import { toolOf, toolReady } from './tools';
 import type { AppState } from './types';
 
 export { UNREADABLE } from '@/contract';
 
 // Everything this repo can make run: Claude's files first, then the workflow tool's.
 export async function repoRunnables(app: AppState, project: string): Promise<Runnable[]> {
-  // Not workflowOf: that one asks for trust, which asks this.
+  // Not workflowOf: that one asks for trust, which asks this. A plugin still starting would
+  // list nothing, so wait for it.
+  await toolReady(app, project);
   const tool = await toolOf(app, project).trustItems(project);
   return [...readTrustItems(project, CLAUDE_TRUST_FILES, claudeRunnables), ...tool];
 }

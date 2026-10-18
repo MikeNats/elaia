@@ -25,6 +25,7 @@ export function newState(deps: AppDeps): AppState {
     heldForTrust: new Map(),
     trustDeclined: new Set(),
     disposed: false,
+    heard: new WeakSet(),
     liveTimer: null,
     viewing: null,
     known: new Map(),

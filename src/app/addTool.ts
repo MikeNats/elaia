@@ -21,7 +21,7 @@ export async function takeToolLine(app: AppState, ref: ThreadRef, text: string):
   if (!command) return true;
   let id: string;
   try {
-    id = handshake({ id: path.basename(command), command, args, env: {} }).info.id;
+    id = (await handshake({ id: path.basename(command), command, args, env: {} })).info.id;
   } catch (err) {
     const why = `That did not answer as an Elaia plugin. ${messageOf(err)}`;
     note(app, ref, 'error', `${why} Type another command, or press None.`);

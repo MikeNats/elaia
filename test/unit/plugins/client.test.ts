@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { homedir } from 'node:os';
+import { rmSync } from 'node:fs';
+import path from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LONG_CALLS } from '@/contract';
 import { callPlugin, handshake, pluginWorkflow } from '@/plugins';
 import { fakePlugin } from '../../support/fakePlugin';
@@ -38,13 +41,13 @@ describe('a plugin over MCP', () => {
   it('says when the plugin will not start', async () => {
     const plugin = { ...fakePlugin().plugin, command: '/nowhere/plugin' };
     await expect(callPlugin(plugin, '/repo', 'detect')).rejects.toThrow(/could not start/);
-    expect(() => handshake(plugin)).toThrow(/could not start/);
+    await expect(handshake(plugin)).rejects.toThrow(/could not start/);
   });
 
   it('learns what the plugin offers; a tool it does not offer turns that feature off', async () => {
     const fake = fakePlugin();
     fake.offer(['describe', 'tickets']);
-    const shook = handshake(fake.plugin);
+    const shook = await handshake(fake.plugin);
     expect([...shook.offers]).toEqual(['describe', 'tickets']);
     expect(shook.info.name).toBe('Fake tool');
     const workflow = pluginWorkflow(fake.plugin, shook);
@@ -52,6 +55,53 @@ describe('a plugin over MCP', () => {
     await expect(workflow.isInstalled('/repo')).resolves.toBe(true);
     // Only the handshake asked it anything.
     expect(fake.calls().map((c) => c.tool)).toEqual(['describe']);
+  });
+});
+
+describe('the handshake', () => {
+  afterEach(() => void vi.useRealTimers());
+
+  it('uses the kept-open connection, in your home folder, and never waits for an exit', async () => {
+    const fake = fakePlugin();
+    // The old handshake closed stdin and waited for the plugin to exit: this one never does.
+    fake.mode('stay');
+    const started = Date.now();
+    const shook = await handshake(fake.plugin);
+    expect(shook.info.name).toBe('Fake tool');
+    expect(Date.now() - started).toBeLessThan(4_000);
+    await callPlugin(fake.plugin, '/repo', 'tickets');
+    expect(fake.starts()).toEqual([{ pid: expect.any(Number), cwd: homedir() }]);
+  });
+
+  it('shows what a plugin that will not start wrote on stderr', async () => {
+    const fake = fakePlugin();
+    fake.mode('crash', 'no config file at ~/.tool');
+    await expect(handshake(fake.plugin)).rejects.toThrow(
+      /could not start: .* It said: no config file at ~\/\.tool/,
+    );
+  });
+
+  it('waits a minute before it tries a failed plugin again, unless you ask', async () => {
+    const fake = fakePlugin();
+    fake.mode('crash', 'broken');
+    await expect(handshake(fake.plugin)).rejects.toThrow(/broken/);
+    rmSync(path.join(fake.dir, 'crash'));
+    await expect(handshake(fake.plugin)).rejects.toThrow(/broken/);
+    expect(fake.starts()).toHaveLength(1);
+    await expect(handshake(fake.plugin, true)).resolves.toMatchObject({
+      info: { name: 'Fake tool' },
+    });
+    expect(fake.starts()).toHaveLength(2);
+  });
+
+  it('gives up on a plugin that never answers, after a minute', async () => {
+    const fake = fakePlugin();
+    fake.mode('silent');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const shook = handshake(fake.plugin);
+    const failed = expect(shook).rejects.toThrow(/could not start: .*(60 seconds|timed out)/);
+    await vi.advanceTimersByTimeAsync(61_000);
+    await failed;
   });
 });
 

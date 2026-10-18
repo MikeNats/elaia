@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { homedir } from 'node:os';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { cleanEnv } from '@/chat';
@@ -28,26 +28,50 @@ const messageOf = (err: unknown) => (err instanceof Error ? err.message : String
 
 // One connection per plugin, kept open. A plugin that stops is started again on the next call.
 const clients = new Map<string, Promise<Client>>();
+// The end of what each plugin wrote to stderr, for the error when it will not start.
+const stderrTails = new Map<string, string>();
 
-function connect(plugin: PluginCommand): Promise<Client> {
+function keepStderr(key: string, transport: StdioClientTransport): void {
+  transport.stderr?.on('data', (chunk: Buffer) => {
+    stderrTails.set(key, `${stderrTails.get(key) ?? ''}${String(chunk)}`.slice(-400));
+  });
+}
+
+export function connect(plugin: PluginCommand): Promise<Client> {
   const key = keyOf(plugin);
   const kept = clients.get(key);
   if (kept) return kept;
+  const forget = () => clients.get(key) === made && clients.delete(key);
   const made = (async () => {
+    // Started in your home folder: not in VS Code's folder, and not in any repo.
     const transport = new StdioClientTransport({
       command: plugin.command,
       args: plugin.args,
       env: envOf(plugin),
-      stderr: 'ignore',
+      cwd: homedir(),
+      stderr: 'pipe',
     });
+    keepStderr(key, transport);
     const client = new Client({ name: 'elaia', version: String(CONTRACT) });
-    client.onclose = () => clients.delete(key);
+    client.onclose = forget;
     await client.connect(transport);
     return client;
   })();
-  made.catch(() => clients.delete(key));
+  made.catch(forget);
   clients.set(key, made);
   return made;
+}
+
+// What the plugin last wrote to stderr, trimmed; empty when nothing.
+export const stderrOf = (plugin: PluginCommand) => (stderrTails.get(keyOf(plugin)) ?? '').trim();
+
+// Stops one plugin's process; the next call starts it again.
+export async function dropClient(plugin: PluginCommand): Promise<void> {
+  const key = keyOf(plugin);
+  const kept = clients.get(key);
+  clients.delete(key);
+  stderrTails.delete(key);
+  await kept?.then((client) => client.close()).catch(() => undefined);
 }
 
 // One tool call, its answer checked against Elaia's shape for it.
@@ -75,21 +99,4 @@ export async function closePlugins(): Promise<void> {
   const all = [...clients.values()];
   clients.clear();
   await Promise.all(all.map((c) => c.then((client) => client.close()).catch(() => undefined)));
-}
-
-// The MCP handshake and one call, all at once, for the few answers the core needs at once.
-export function askNow(plugin: PluginCommand, messages: object[]): Map<unknown, unknown> {
-  const input = `${messages.map((m) => JSON.stringify(m)).join('\n')}\n`;
-  const options = { input, env: envOf(plugin), timeout: 15_000, maxBuffer: 32 * 1024 * 1024 };
-  const stdout = execFileSync(plugin.command, plugin.args, options).toString();
-  const replies = new Map<unknown, unknown>();
-  for (const line of stdout.split('\n')) {
-    try {
-      const reply = JSON.parse(line) as { id?: unknown };
-      if (reply && 'id' in reply) replies.set(reply.id, reply);
-    } catch {
-      // A plugin may print other lines; only JSON-RPC answers count.
-    }
-  }
-  return replies;
 }

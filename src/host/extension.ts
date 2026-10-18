@@ -80,7 +80,8 @@ export function activate(context: vscode.ExtensionContext): ElaiaApi {
   );
   app.load();
   watchers.sync();
-  void app.refreshAll();
+  // Plugins start in the background: once they answered, their folders get watchers too.
+  void app.refreshAll().then(() => watchers.sync());
   return {
     app,
     isPanelOpen: slot.isOpen,

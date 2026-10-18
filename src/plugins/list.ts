@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Workflow } from '@/workflow';
-import type { PluginCommand } from './client';
-import { handshake } from './handshake';
+import { keyOf, type PluginCommand } from './client';
+import { handshakeNow } from './handshake';
 import { pluginWorkflow } from './workflow';
 
 // A plugin you list in your User settings. With a built-in one's id and no command, it only adds
@@ -30,14 +30,18 @@ export function pluginList(builtIn: PluginCommand[], yours: PluginEntry[]): Plug
   return [...kept, ...added].filter((p): p is PluginCommand => p !== null);
 }
 
+// By the plugin's command, then its id: one command may be saved under two ids.
 const made = new Map<string, Workflow>();
+const madeKey = (plugin: PluginCommand) => `${keyOf(plugin)}\n${plugin.id}`;
 
-// The Workflow of one plugin, made once per command.
-export function workflowOfPlugin(plugin: PluginCommand): Workflow {
-  const key = JSON.stringify(plugin);
+// The Workflow of one plugin, made once per command. Null until its handshake is done.
+export function workflowOfPlugin(plugin: PluginCommand): Workflow | null {
+  const shook = handshakeNow(plugin);
+  if (!shook || shook instanceof Error) return null;
+  const key = madeKey(plugin);
   const kept = made.get(key);
   if (kept) return kept;
-  const workflow = pluginWorkflow(plugin, handshake(plugin));
+  const workflow = pluginWorkflow(plugin, shook);
   made.set(key, workflow);
   return workflow;
 }

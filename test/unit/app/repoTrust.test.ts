@@ -17,10 +17,12 @@ import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 let project: string;
 let store: Store;
 let fake: ReturnType<typeof fakePlugin>;
-// trustedNow needs only the store and the workflow tool's plugin.
+// trustedNow needs only the store, the workflow tool's plugin, and where handshakes are heard.
 const app = () =>
   ({
     deps: { store, settings: () => ({ plugins: [] }) },
+    projects: new Map(),
+    heard: new WeakSet(),
   }) as unknown as AppState;
 
 function write(file: string, text: string) {
@@ -43,6 +45,8 @@ beforeEach(() => {
     createStore(mkdtempSync(path.join(tmpdir(), 'elaia-repotrust-store-'))),
     fake.plugin,
   );
+  store.projects.add(project);
+  store.projects.setTool(project, 'faketool', null);
 });
 
 describe('repoTrust', () => {

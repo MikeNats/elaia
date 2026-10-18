@@ -13,7 +13,7 @@ import {
 import { createStore } from '@/store';
 import { PROJECT_THREAD, type ThreadRef } from '@/shared';
 import { NOT_TRUSTED_TOOL } from '@/workflow';
-import { workflowOfPlugin } from '@/plugins';
+import { handshake, workflowOfPlugin } from '@/plugins';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
@@ -348,7 +348,8 @@ describe("Elaia's own setup", { timeout: 15_000 }, () => {
     fake.answer('detect', { installed: false });
     const a = app();
     // The tool's install writes its settings with an agent: it is set up, and lists that agent.
-    const tool = workflowOfPlugin(fake.plugin);
+    await handshake(fake.plugin);
+    const tool = workflowOfPlugin(fake.plugin)!;
     const install = tool.install;
     tool.install = async (p, platform) => {
       const result = await install(p, platform);

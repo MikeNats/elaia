@@ -1,7 +1,7 @@
 import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type Settings } from '@/app';
 import { pluginList } from '@/plugins';
 import { PROJECT_THREAD, type ToWebview } from '@/shared';
@@ -87,6 +87,36 @@ describe('a plugin that will not start never stops Elaia', { timeout: 20_000 }, 
     expect(() => a.load()).not.toThrow();
     await a.refresh(project);
     expect(lastProject()?.error).toContain('The mytool plugin could not start');
+  });
+});
+
+describe('a plugin that is still starting', { timeout: 20_000 }, () => {
+  const savedTool = () =>
+    writeFileSync(
+      path.join(root, 'projects.json'),
+      JSON.stringify([{ path: project, name: 'p', tool: 'faketool', docsDir: 'docs', ask: false }]),
+    );
+
+  it('gives a stand-in with no tickets at once, then refreshes the project when it answers', async () => {
+    savedTool();
+    const a = app();
+    a.load();
+    const now = a.workflowFor(project);
+    expect(now.problem).toBe('The workflow tool is starting.');
+    await expect(now.tickets(project)).resolves.toEqual([]);
+    await vi.waitFor(() => expect(lastProject()?.tickets[0]?.id).toBe(makeTicket().id), {
+      timeout: 5_000,
+    });
+    expect(a.workflowFor(project).problem).toBeUndefined();
+  });
+
+  it('a refresh waits for the handshake: no error, the tickets come from the tool', async () => {
+    savedTool();
+    const a = app();
+    a.load();
+    await a.refresh(project);
+    expect(lastProject()?.error).toBeNull();
+    expect(lastProject()?.tickets[0]?.id).toBe(makeTicket().id);
   });
 });
 
