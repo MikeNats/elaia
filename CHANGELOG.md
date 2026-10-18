@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Any workflow tool, through a plugin.** A plugin is a command that reads one JSON request
+  and prints one JSON answer. glafka is the built-in plugin; add your own in `elaia.plugins`.
+- **Pick the tool when you add a project:** Elaia says which tool the repo uses, or asks.
+  None is a choice too.
+- **Push it waits for QA:** a ticket is ready only when the review is clean and QA is done.
+- Plain words everywhere: typed `push`, `close` or `next` press that button.
+- Settings: `elaia.plugins` replaces `elaia.workflow` and `elaia.glafkaPath`.
+
 ## 0.1.0
 
 First public release.

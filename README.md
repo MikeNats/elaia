@@ -2,15 +2,16 @@
 
 **Every ticket a worktree. Every worktree an agent. Every project at once.**
 
-Elaia is a multi-agent orchestrator for VS Code, built on [glafka](https://github.com/MikeNats/glafka).
+Elaia is a multi-agent orchestrator for VS Code. It runs any agentic workflow tool through a
+plugin (see [Plugins](#plugins)).
 
 - **A main agent per project.** Give it a spec: it plans an epic and splits it into tickets.
 - **Every ticket gets its own git worktree** (its own folder and branch) **and its own agent**,
   which plans, codes, tests and reviews it.
 - **All in parallel:** tickets run at the same time, in as many projects as you add.
 
-The project is the tree, an epic is a branch, a ticket is a sprig, and glafka is the owl
-that watches each one. **Elaia** (ἐλαία) is Athena's olive tree; on the Athenian coin, the
+The project is the tree, an epic is a branch, a ticket is a sprig, and the workflow tool is
+the owl that watches each one. **Elaia** (ἐλαία) is Athena's olive tree; on the Athenian coin, the
 owl (γλαύξ) stands beside an olive sprig.
 
 **The sidebar** (VS Code's left side):
@@ -38,9 +39,10 @@ owl (γλαύξ) stands beside an olive sprig.
 
 ## What you get
 
-- **Every project in one place.** Add a repo, and Elaia sets glafka up in it, step by step.
+- **Every project in one place.** Add a repo, pick its workflow tool, and Elaia sets it up,
+  step by step.
 - **A main chat per project.** Give it work, and it decides first: one ticket, or more?
-  One ticket: it runs glafka genesis right there (brainstorm, spec, plan) and stops at the
+  One ticket: its own chat plans it with you (questions, spec, plan) and stops at the
   plan. More: it writes an epic. You can also set the project up there.
 - **Epics.** Each epic has its own chat: it cuts the work into tickets, you approve there,
   and every question or approval from its tickets shows up there too, with working
@@ -48,18 +50,18 @@ owl (γλαύξ) stands beside an olive sprig.
 - **Start the coder.** A written plan gets a card with **Start the coder**. Elaia then makes
   the ticket's worktree, starts the coder in it, and the ticket gets its own chat. An epic
   you approved as a whole starts its tickets without the card, in parallel where it can.
-- **One chat per ticket.** It keeps to its own ticket and worktree. Type a glafka step
-  alone (`lysis`, `vima`, `ergon`, `epistle`) and it is done for this ticket.
+- **One chat per ticket.** It keeps to its own ticket and worktree. Type `push`, `close`
+  or `next` alone and that button is pressed for this ticket.
 - **Only what matters is shown:** questions, approvals, progress, QA per criterion.
   Tool calls and full run reports sit behind **Show details**.
-- **Buttons for decisions:** answer a question, approve a plan, push when ready,
-  then **Merge it** and **Close ticket**. One button for each next step.
+- **Buttons for decisions:** answer a question, approve a plan, push when ready (after the
+  review and QA), then **Merge it** and **Close ticket**. One button for each next step.
 - **Few permission cards.** If the agent was refused a tool but found another way, you
   get no card (the refusal is in the details). A card shows only when it is stuck.
 - **Dots** on the tree for anything you have not seen yet.
-- **Tokens:** glafka's runs and the chat, with cache read and cache write.
+- **Tokens:** the tool's background runs and the chat, with cache read and cache write.
 - **Usage:** your plan's real limits (session, week, and when each resets), as the agent
-  reports them after each chat reply and each glafka run. Claude reports them (2.1.300 or
+  reports them after each chat reply and each background run. Claude reports them (2.1.300 or
   newer); another agent shows none until Elaia can read its output. Hover for what Elaia spent.
 - **Memory.** Every chat is kept in the repo's `.elaia/` folder, which git ignores.
   Every agent can search it with `elaia recall`.
@@ -96,7 +98,7 @@ another tab and the sidebar closes; come back and it opens again.
 - Chats are written as they happen, one JSON line per message. Only what was **shown**
   is kept; tool output stays in VS Code's storage.
 - Git never sees them: no noise, and a pasted secret never reaches the repo.
-- What matters for the team is still in git: the epic, and glafka's spec, plan and decisions.
+- What matters for the team is still in git: the epic, and the tool's spec, plan and decisions.
 - The cost: chats do not travel with the repo. A new clone or another machine starts empty.
 
 ## Searching it: `elaia recall`
@@ -108,15 +110,16 @@ You do not search yourself: ask any chat, and it answers with links.
 elaia recall vat rounding         # this project
 elaia recall vat rounding --all   # every project in Elaia
 elaia show thread:epic-checkout-v1
-elaia show docs/glafka/tickets/<id>/spec.md --from 40
+elaia show docs/<tool>/tickets/<id>/spec.md --from 40
 ```
 
-It searches docs, epics, handoff notes and chats. `show` reads only `docs/glafka/`,
-`docs/elaia/` and `.elaia/handoffs/` of projects added to Elaia.
+It searches docs, epics, handoff notes and chats. `show` reads only the workflow tool's docs
+folder, `docs/elaia/` and `.elaia/handoffs/` of projects added to Elaia.
 
 ## Install
 
-1. Install glafka with `--json` support and link it: `cd glafka && npm install -g .`
+1. Install the workflow tool you want to use. For the built-in plugin, see
+   [Built-in plugin](#built-in-plugin).
 2. Install Elaia:
    ```bash
    ./run install-ext
@@ -128,37 +131,68 @@ It searches docs, epics, handoff notes and chats. `show` reads only `docs/glafka
 ## How it works
 
 ```
- you ──► Elaia ──► your agent CLI (claude -p …) ──► runs glafka skills
+ you ──► Elaia ──► your agent CLI (claude -p …) ──► plans, codes, answers
             │
-            └──► glafka poreia/audit/vima --json  (read-only status, next step)
+            └──► the project's plugin ──► the workflow tool (tickets, worktrees, runs)
+                 one JSON request in, one JSON answer out
 ```
 
 - Elaia **never handles your login.** It runs the agent CLI you already have.
-- It reads glafka only through `--json` commands. It never calls
-  `ergon --status`, because that command changes tickets.
-- The main chat and epic chats may not run `glafka plan` or `glafka ergon`: only
-  **Start the coder** makes a worktree and starts a coder. Epic and ticket chats may not
-  run `glafka create`, and a ticket chat may not run a step of any other ticket.
+- Elaia's core knows no tool by name. It asks the project's plugin, in plain words:
+  the tickets, the next step, push, close.
+- The main chat and epic chats may not start a worktree or a coder: only
+  **Start the coder** does. Epic and ticket chats may not make tickets, and a ticket chat
+  may not run a step of any other ticket. The plugin says which commands those are.
 - While a coder works, its ticket's chat only reads: no Auto mode, so a command outside
   your allow list (a `cat > file`, say) is refused.
-- A ticket's chat starts in its worktree. It may still read the main checkout's
-  `docs/glafka/` (its spec and plan).
+- A ticket's chat starts in its worktree. It may still read the main checkout's docs
+  folder of the tool (its spec and plan).
+
+## Plugins
+
+A plugin connects one workflow tool to Elaia. It is a **command** in any language:
+
+```
+stdin   {"contract": 1, "call": "tickets", "project": "/Users/me/shop", "args": {}}
+stdout  {"contract": 1, "ok": true, "result": [ ...tickets... ]}
+stdout  {"contract": 1, "ok": false, "error": "the tool was not found"}
+```
+
+- One request, one answer, then the command ends. Elaia checks every answer.
+- `describe` comes first: the tool's name, folders, rules and chat texts.
+- The other calls: `detect`, `tickets`, `ticket`, `tokens`, `runs`, `create`, `next`,
+  `start-work`, `start-build`, `close`, `cancel`, `base-branch`, `agent-command`,
+  `cannot-run-alone`, `setup-status`, `install`, `setup-steps`, `run-setup-step`,
+  `setup-findings`, `keep-finding`, `change-finding`, `setup-files`, `setup-prompt`,
+  `plan-prompt`, `ticket-rules`, `push-prompt`, `trust-items`.
+- The shapes of every request and answer: `src/contract/` (zod schemas).
+  A ticket's `stage` is one of: new, planning, planned, building, checking, reviewing,
+  testing, ready, pushed, closed, cancelled. **ready** means review clean and QA done.
+- Add yours in your User settings:
+  ```json
+  "elaia.plugins": [{ "id": "mytool", "command": "mytool-elaia", "args": [], "env": {} }]
+  ```
+- When you add a project, Elaia asks which tool to use. A repo can never add a plugin.
+
+### Built-in plugin
+
+- **glafka** — install it with `--json` support and link it:
+  `cd glafka && npm install -g .` Its plugin is `plugins/glafka/`.
 
 ## Settings
 
-| Setting                | Default                                 | What                                                                                                                               |
-| ---------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `elaia.workflow`       | `glafka`                                | the ticket tool for a new project; more tools can plug in                                                                          |
-| `elaia.glafkaPath`     | `glafka`                                | the glafka command                                                                                                                 |
-| `elaia.platform`       | `claude`                                | platform for `glafka install`                                                                                                      |
-| `elaia.agent`          | `claude`                                | `claude`, or `command` for any other CLI                                                                                           |
-| `elaia.claudePath`     | `claude`                                | the Claude Code command                                                                                                            |
-| `elaia.agentCommand`   | empty                                   | for `command`: a CLI that reads the prompt on stdin. Empty = glafka's `agents.default`                                             |
-| `elaia.permissionMode` | `acceptEdits`                           | Claude permission mode for chat                                                                                                    |
-| `elaia.allowedTools`   | skills, glafka, git read, ls/tree/mkdir | tools the chat may use without asking                                                                                              |
-| `elaia.autoAdvance`    | `true`                                  | run `glafka vima` when a background run ends                                                                                       |
-| `elaia.permissions`    | `auto`                                  | `ask`: a card for each command outside your allow list. `auto`: agents run commands without asking; Elaia's block rules still hold |
-| `elaia.handoffAt`      | `70`                                    | % full at which a chat's agent hands over to a fresh one. `0` = never                                                              |
+| Setting                | Default                         | What                                                                                                                               |
+| ---------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `elaia.plugins`        | empty                           | workflow tool plugins you add (see [Plugins](#plugins))                                                                            |
+| `elaia.platform`       | `claude`                        | the agent platform the workflow tool sets up                                                                                       |
+| `elaia.agent`          | `claude`                        | `claude`, or `command` for any other CLI                                                                                           |
+| `elaia.claudePath`     | `claude`                        | the Claude Code command                                                                                                            |
+| `elaia.agentCommand`   | empty                           | for `command`: a CLI that reads the prompt on stdin. Empty = the workflow tool's default agent                                     |
+| `elaia.permissionMode` | `acceptEdits`                   | Claude permission mode for chat                                                                                                    |
+| `elaia.allowedTools`   | skills, git read, ls/tree/mkdir | tools the chat may use without asking (the tool's own commands come from its plugin)                                               |
+| `elaia.autoAdvance`    | `true`                          | take the next step on its own when a background run ends                                                                           |
+| `elaia.permissions`    | `auto`                          | `ask`: a card for each command outside your allow list. `auto`: agents run commands without asking; Elaia's block rules still hold |
+| `elaia.handoffAt`      | `70`                            | % full at which a chat's agent hands over to a fresh one. `0` = never                                                              |
 
 Only your User settings can set these, except `platform` and `handoffAt`. A repo's `.vscode/settings.json` cannot change what Elaia runs.
 
@@ -175,7 +209,7 @@ Only your User settings can set these, except `platform` and `handoffAt`. A repo
 ```bash
 ./run check        # format + lint + typecheck
 ./run test         # unit + webview tests
-./run test:glafka  # against the real glafka on PATH
+./run test:glafka  # the glafka plugin against the real glafka on PATH
 ./run test:vscode  # a throwaway VS Code: open the panel, add a project
 ./run package      # dist/elaia.vsix
 ```
