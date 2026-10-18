@@ -16,6 +16,8 @@ export const ENTRY_KINDS = [
   'intro',
   // Your Clear: the next agent starts fresh and sees nothing above this line.
   'cleared',
+  // Closes a card: its text is the card's key. Saved, never shown.
+  'answered',
 ] as const;
 export type EntryKind = (typeof ENTRY_KINDS)[number];
 
@@ -72,6 +74,8 @@ export const ThreadEntrySchema = z.object({
   shown: z.boolean(),
   source: z.preprocess(sourceOf, z.enum(SOURCES)),
   actions: z.array(EntryActionSchema).optional(),
+  // A long part of a card (the trust card's command list), folded until you open it.
+  more: z.string().optional(),
 });
 export type ThreadEntry = z.infer<typeof ThreadEntrySchema>;
 

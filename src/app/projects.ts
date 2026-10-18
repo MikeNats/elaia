@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { ProjectState } from '@/shared';
+import { markOldCards } from './cards';
 import { epicViews } from './epicCard';
 import { nextOfAll } from './nextActions';
 import { postSnapshot } from './record';
@@ -28,6 +29,7 @@ function stateFor(app: AppState, projectPath: string): ProjectState {
 
 // What we knew last time, shown at once; a refresh then brings it up to date.
 export function loadProjects(app: AppState): void {
+  markOldCards(app);
   for (const p of app.deps.store.projects.list()) app.projects.set(p.path, stateFor(app, p.path));
   loadAttention(app);
   postSnapshot(app);

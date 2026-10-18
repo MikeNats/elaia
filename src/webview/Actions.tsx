@@ -76,21 +76,28 @@ function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
   }
 }
 
-// The buttons under an entry: answer yes/no, allow a tool, push.
+// The buttons under an entry: answer yes/no, allow a tool, push. `card`: the key of the card
+// they are on; a press closes it first, so what the button brings next is not held behind it.
 export function Actions({
   actions,
+  card,
   threadRef,
   post,
 }: {
   actions?: EntryAction[];
+  card?: string;
   threadRef: ThreadRef;
   post: Post;
 }) {
   if (!actions || actions.length === 0) return null;
+  const press = (action: EntryAction) => {
+    if (card) post({ type: 'card-done', ...threadRef, card });
+    act(action, threadRef, post);
+  };
   return (
     <div className="entry-actions">
       {actions.map((action) => (
-        <button key={`${action.kind}-${action.value}`} onClick={() => act(action, threadRef, post)}>
+        <button key={`${action.kind}-${action.value}`} onClick={() => press(action)}>
           {action.label}
         </button>
       ))}

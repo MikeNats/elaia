@@ -84,7 +84,9 @@ describe('telling Elaia the plugin command in the chat', { timeout: 20_000 }, ()
     const a = app();
     await a.addProject(project);
     await typeAndRun(a, '/nowhere/not-a-plugin');
-    expect(lines(a).at(-1)).toMatch(/^error: That did not answer as an Elaia plugin\./);
+    expect(lines(a).at(-2)).toMatch(/^error: That did not answer as an Elaia plugin\./);
+    // The tool card comes back under it: one card at a time, and its None button is there.
+    expect(lines(a).at(-1)).toMatch(/^approval: /);
     expect(a.store.projects.get(project)?.ask).toBe(true);
     expect(claude.calls()).toEqual([]);
   });
@@ -118,7 +120,7 @@ describe('a typed line runs only after you say so', { timeout: 20_000 }, () => {
     const id = cardId(a);
     a.notRunPlugin(project, id);
     expect(lines(a).at(-1)).toBe(
-      'progress: Not run. Type another command, or pick a tool on the card above.',
+      'progress: Not run. Type another command, or pick a tool on the card below.',
     );
     await a.runPlugin(project, id);
     expect(lines(a).at(-1)).toBe('error: This card is old. Type the command again.');
@@ -178,7 +180,7 @@ describe('typing a plugin command again', { timeout: 20_000 }, () => {
     const a = app();
     await a.addProject(project);
     await typeAndRun(a, typed(fake.dir));
-    expect(lines(a).at(-1)).toMatch(/not set up yet/);
+    expect(lines(a).at(-2)).toMatch(/not set up yet/);
     rmSync(path.join(fake.dir, 'crash'));
     await typeAndRun(a, typed(fake.dir));
     expect(a.store.projects.get(project)?.tool).toBe('faketool');

@@ -24,6 +24,8 @@ export const ToHostSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('stop'), ...ref }),
   z.strictObject({ type: z.literal('clear-chat'), ...ref }),
   z.strictObject({ type: z.literal('allow'), ...ref, tool: z.string().min(1) }),
+  // You pressed a button on a card: it closes, and the next card can show.
+  z.strictObject({ type: z.literal('card-done'), ...ref, card: z.string().min(1).max(80) }),
   z.strictObject({ type: z.literal('advance'), project: z.string(), ticket: name }),
   z.strictObject({ type: z.literal('push'), project: z.string(), ticket: name }),
   z.strictObject({ type: z.literal('merge'), project: z.string(), ticket: name }),

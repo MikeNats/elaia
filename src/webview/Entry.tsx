@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { ThreadEntry, ThreadRef } from '@/shared';
+import { keyOf } from './cardKey';
 import { Actions } from './Actions';
 import { ENTRY_ICONS, time } from './format';
 import type { Post } from './host';
@@ -15,6 +17,19 @@ function Intro({ entry }: { entry: ThreadEntry }) {
   return (
     <div className="ticket-intro">
       <Markdown text={entry.text} />
+    </div>
+  );
+}
+
+// The folded part of a card: one click shows it.
+function More({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="entry-more">
+      <button className="link" onClick={() => setOpen(!open)}>
+        {open ? 'Hide the list' : 'Show the list'}
+      </button>
+      {open && <Markdown text={text} />}
     </div>
   );
 }
@@ -42,7 +57,8 @@ export function Entry({
             {entry.text} <span className="entry-time">{time(entry.at)}</span>
           </div>
         )}
-        <Actions actions={entry.actions} threadRef={threadRef} post={post} />
+        {entry.more && <More text={entry.more} />}
+        <Actions actions={entry.actions} card={keyOf(entry)} threadRef={threadRef} post={post} />
       </div>
     </div>
   );

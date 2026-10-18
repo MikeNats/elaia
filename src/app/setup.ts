@@ -7,16 +7,19 @@ import { keepTrust, trustedNow } from './repoTrust';
 import { refresh } from './refresh';
 import { nextSetup, projectRef } from './setupCards';
 import { runSetup, setupStep } from './setupRun';
+import { cardOpen, cardsInLine, closeCards } from './cards';
 import { inTurn } from './serial';
+import { waitsForTool } from './tools';
 import type { AppState } from './types';
 
-const mark = (item: SetupItem) => (item.done ? '✅' : item.optional ? '⚪' : '❌');
+const mark = (item: SetupItem) => (item.optional ? '⚪' : '❌');
 
+// Only what is still missing: a done step is not news.
 function card(app: AppState, project: string, items: SetupItem[]): ThreadEntry {
   const name = workflowOf(app, project).name;
-  const lines = items.map(
-    (i) => `- ${mark(i)} ${i.label}${i.optional && !i.done ? ' (optional)' : ''}`,
-  );
+  const lines = items
+    .filter((i) => !i.done)
+    .map((i) => `- ${mark(i)} ${i.label}${i.optional ? ' (optional)' : ''}`);
   return {
     at: app.deps.now(),
     kind: 'approval',
@@ -38,23 +41,22 @@ export function offerSetup(app: AppState, project: string): Promise<void> {
 
 async function offerSetupNow(app: AppState, project: string): Promise<void> {
   if (app.setupAnswered.has(project)) return;
-  // The trust card comes first: Set up runs the workflow tool.
-  if (!(await trustedNow(app, project))) return;
+  const ref = projectRef(project);
+  // The workflow tool, then the trust card, come first: Set up runs the tool.
+  if (waitsForTool(app, project) || !(await trustedNow(app, project))) return;
   const items = await workflowOf(app, project).setupStatus(project);
-  if (items.every((i) => i.done || i.optional)) return;
-  const ref = { project, thread: PROJECT_THREAD };
+  if (items.every((i) => i.done || i.optional)) return closeCards(app, ref, ['setup']);
   const next = card(app, project, items);
-  // Only cards since the last Clear count: one hidden by Clear is not on your screen.
-  const thread = app.deps.store.threads.read(ref);
-  const shown = thread.slice(thread.findLastIndex((e) => e.kind === 'cleared') + 1);
-  const cards = shown.filter((e) => e.actions?.some((a) => a.kind === 'setup'));
-  if (cards.at(-1)?.text === next.text) return;
+  if (cardsInLine(app, ref).some((e) => e.text === next.text)) return;
+  closeCards(app, ref, ['setup']);
+  if (cardOpen(app, ref)) return;
   record(app, ref, [next]);
 }
 
 export function skipSetup(app: AppState, project: string): void {
   app.setupAnswered.add(project);
   const ref = projectRef(project);
+  closeCards(app, ref, ['setup']);
   record(app, ref, [
     { at: app.deps.now(), kind: 'you', text: 'Skip', shown: true, source: 'chat' },
   ]);

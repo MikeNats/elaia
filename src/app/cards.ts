@@ -1,0 +1,76 @@
+import { existsSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import {
+  answeredMark,
+  cardKey,
+  cardLine,
+  type ActionKind,
+  type EntryAction,
+  type ThreadEntry,
+  type ThreadRef,
+} from '@/shared';
+import { upgradeOldCard } from '@/filter';
+import { record } from './record';
+import { refresh } from './refresh';
+import type { AppState } from './types';
+
+// One card per chat at a time: you answer it, then the next one comes. Elaia's own cards are
+// not made while one is open; it offers them again once you answer.
+
+// The chat after your last Clear, as it shows (old cards upgraded): a card has the same key
+// here and on screen.
+function onScreen(app: AppState, ref: ThreadRef): ThreadEntry[] {
+  const all = app.deps.store.threads.read(ref).map(upgradeOldCard);
+  return all.slice(all.findLastIndex((e) => e.kind === 'cleared') + 1);
+}
+
+// The chat's cards still in line, the open one first.
+export function cardsInLine(app: AppState, ref: ThreadRef): ThreadEntry[] {
+  const shown = onScreen(app, ref);
+  const { open, waiting } = cardLine(shown);
+  return open < 0 ? [] : [open, ...waiting].map((i) => shown[i]!);
+}
+
+// Before this rule a card got no mark when you answered it. Once per machine: a card with a
+// line of yours after it counts as answered.
+export function markOldCards(app: AppState): void {
+  const done = path.join(app.deps.store.root, 'old-cards-marked');
+  if (existsSync(done) || !app.deps.isLeader()) return;
+  for (const { path: project } of app.deps.store.projects.list())
+    for (const thread of app.deps.store.threads.list(project)) {
+      const ref = { project, thread };
+      const shown = onScreen(app, ref);
+      const { open, waiting } = cardLine(shown);
+      const lastYou = shown.findLastIndex((e) => e.kind === 'you');
+      const old = [open, ...waiting].filter((i) => i >= 0 && i < lastYou);
+      if (old.length === 0) continue;
+      app.deps.store.threads.append(
+        ref,
+        old.map((i) => answeredMark(app.deps.now(), shown[i]!)),
+      );
+    }
+  writeFileSync(done, `${app.deps.now()}\n`);
+}
+
+export const cardOpen = (app: AppState, ref: ThreadRef) => cardsInLine(app, ref).length > 0;
+
+// Cards in line with one of these buttons (for this `value`, if given) no longer fit: they
+// close, never shown.
+export function closeCards(app: AppState, ref: ThreadRef, kinds: ActionKind[], value?: string) {
+  const fits = (a: EntryAction) =>
+    kinds.includes(a.kind) && (value === undefined || a.value === value);
+  const old = cardsInLine(app, ref).filter((e) => e.actions?.some(fits));
+  record(
+    app,
+    ref,
+    old.map((e) => answeredMark(app.deps.now(), e)),
+  );
+}
+
+// You pressed a button on a card: it closes, and what waited behind it may come now.
+export function cardDone(app: AppState, ref: ThreadRef, key: string): void {
+  const card = cardsInLine(app, ref).find((e) => cardKey(e) === key);
+  if (!card) return;
+  record(app, ref, [answeredMark(app.deps.now(), card)]);
+  void refresh(app, ref.project).catch(() => undefined);
+}

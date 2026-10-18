@@ -34,20 +34,20 @@ const code = (run: string) => {
 const line = (r: Runnable) =>
   r.what === UNREADABLE ? `- ${r.what}` : `- ${plain(r.what)}: ${code(r.run)}`;
 
-// What this repo can make run, by file.
-export function trustCardText(project: string, items: Runnable[]): string {
+// The card is short; what this repo can make run, by file, is folded under it (`more`).
+export function trustCardText(project: string, items: Runnable[]): { text: string; more: string } {
   const files = [...new Set(items.map((i) => i.file))];
-  const groups = files.flatMap((file) => [
-    '',
+  const groups = files.flatMap((file, n) => [
+    ...(n > 0 ? [''] : []),
     file,
     ...items.filter((i) => i.file === file).map(line),
   ]);
-  return [
+  const count = `${items.length} command${items.length === 1 ? '' : 's'}`;
+  const text = [
     `**Trust ${plain(path.basename(project))}?**`,
     '',
-    'This repo can make these run on your computer:',
-    ...groups,
-    '',
+    `This repo can make ${count} run on your computer.`,
     'Press Trust only if you trust where this repo came from.',
   ].join('\n');
+  return { text, more: groups.join('\n') };
 }

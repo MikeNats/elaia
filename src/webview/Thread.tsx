@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  cardLine,
   PROJECT_THREAD,
   todoOf,
   type ThreadEntry,
@@ -31,13 +32,27 @@ interface ThreadProps {
   post: Post;
 }
 
+// One card at a time: the open one goes last, so agent text never pushes it away. The cards
+// behind it wait unseen, and a closed card's mark is never shown.
+function onScreen(entries: ThreadEntry[], details: boolean) {
+  const { open, waiting } = cardLine(entries);
+  const listed = entries.filter(
+    (e, i) => e.kind !== 'answered' && i !== open && !waiting.includes(i),
+  );
+  const shown = listed.filter((e) => e.shown);
+  const card = open < 0 ? [] : [entries[open]!];
+  return {
+    hidden: listed.length - shown.length,
+    visible: [...(details ? listed : shown), ...card],
+  };
+}
+
 // One conversation. Only what matters shows; tool work waits behind "show details".
 export function Thread(props: ThreadProps) {
   const { title, threadRef, entries, agentName, busy, queued, post } = props;
   const [details, setDetails] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  const hidden = entries.filter((e) => !e.shown).length;
-  const visible = details ? entries : entries.filter((e) => e.shown);
+  const { hidden, visible } = onScreen(entries, details);
 
   // The main chat takes spec files: drop them here (VS Code wants Shift held while dropping).
   const mainChat = threadRef.thread === PROJECT_THREAD;

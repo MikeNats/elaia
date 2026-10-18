@@ -8,6 +8,7 @@ import { commitSetup } from './setupCommit';
 import { keepingTrust, trustedNow } from './repoTrust';
 import { NOT_TRUSTED_SETUP, offerTrust } from './trustCard';
 import type { AppState } from './types';
+import { closeCards } from './cards';
 
 async function install(app: AppState, ref: ThreadRef): Promise<boolean> {
   const workflow = workflowOf(app, ref.project);
@@ -33,6 +34,7 @@ async function install(app: AppState, ref: ThreadRef): Promise<boolean> {
 // chat only gets what no command could do.
 export async function runSetup(app: AppState, project: string): Promise<void> {
   const ref = projectRef(project);
+  closeCards(app, ref, ['setup']);
   record(app, ref, [
     { at: app.deps.now(), kind: 'you', text: 'Set up', shown: true, source: 'chat' },
   ]);

@@ -1,0 +1,41 @@
+import type { ThreadEntry } from './thread';
+
+// A card asks you something: it has a button that is more than a link to another chat.
+export const isCard = (e: ThreadEntry): boolean =>
+  e.kind !== 'intro' && (e.actions ?? []).some((a) => a.kind !== 'open');
+
+// The agent's own question or refused tool: your next message answers it too.
+const answeredByMessage = (e: ThreadEntry) =>
+  (e.actions ?? []).every((a) => a.kind === 'reply' || a.kind === 'allow');
+
+// Names a card in its chat: when it was made, and a short hash of its text and buttons.
+export function cardKey(e: ThreadEntry): string {
+  const all = e.text + JSON.stringify(e.actions ?? []);
+  let hash = 5381;
+  for (let i = 0; i < all.length; i++) hash = ((hash * 33) ^ all.charCodeAt(i)) >>> 0;
+  return `${e.at}#${hash.toString(36)}`;
+}
+
+// The mark that closes a card: saved, never shown.
+export const answeredMark = (at: string, card: ThreadEntry): ThreadEntry => ({
+  at,
+  kind: 'answered',
+  text: cardKey(card),
+  shown: false,
+  source: 'chat',
+});
+
+// One card at a time. The first card not answered is open; the later ones wait, unseen.
+// A mark closes one card made before it. `entries` are the chat since its last Clear.
+export function cardLine(entries: ThreadEntry[]): { open: number; waiting: number[] } {
+  let line: number[] = [];
+  entries.forEach((e, i) => {
+    if (e.kind === 'you') line = line.filter((j) => !answeredByMessage(entries[j]!));
+    if (e.kind === 'answered') {
+      const closed = line.findIndex((j) => cardKey(entries[j]!) === e.text);
+      if (closed >= 0) line.splice(closed, 1);
+    }
+    if (isCard(e)) line.push(i);
+  });
+  return { open: line[0] ?? -1, waiting: line.slice(1) };
+}

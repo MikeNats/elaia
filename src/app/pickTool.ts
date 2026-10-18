@@ -1,5 +1,6 @@
 import { entriesLeftOut } from '@/plugins';
-import type { EntryAction, ThreadEntry } from '@/shared';
+import type { EntryAction } from '@/shared';
+import { cardOpen, closeCards } from './cards';
 import { NO_TOOL, noTool } from './noTool';
 import { chatEntry, note, postSnapshot, record } from './record';
 import { refresh } from './refresh';
@@ -17,9 +18,6 @@ const TYPE_IT =
 const PICKED = 'Workflow tool: ';
 const NONE_PICKED =
   'No workflow tool: this project has no tickets. The main chat still helps with the code.';
-// Your pick, as the chat said it: a card above it was for an older wait.
-const isPick = (e: ThreadEntry) =>
-  e.kind === 'progress' && (e.text.startsWith(PICKED) || e.text === NONE_PICKED);
 
 // The card's question: a new project, or one whose tool is not known here or will not start.
 function whichText(app: AppState, project: string): string {
@@ -40,6 +38,7 @@ const leftOut = (app: AppState) =>
 // The card in the main chat: the tool this repo already uses, or a pick from all of them.
 // `all` is Pick another: every tool, and None.
 export async function offerPick(app: AppState, project: string, all = false): Promise<void> {
+  if (cardOpen(app, projectRef(project))) return;
   const { tools, broken } = await usableTools(app);
   const found = all ? [] : await toolsFound(tools, project);
   const only = found.length === 1 ? found[0] : undefined;
@@ -63,11 +62,7 @@ export async function offerPick(app: AppState, project: string, all = false): Pr
 // Still waiting for your pick and no card on screen (Clear hid it, say): show it again.
 export function offerPickIfMissing(app: AppState, project: string): Promise<void> {
   return inTurn(app, `pick:${project}`, async () => {
-    if (!waitsForTool(app, project)) return;
-    const thread = app.deps.store.threads.read(projectRef(project));
-    const shown = thread.slice(thread.findLastIndex((e) => e.kind === 'cleared' || isPick(e)) + 1);
-    if (shown.some((e) => e.actions?.some((a) => a.kind === 'use-tool'))) return;
-    await offerPick(app, project);
+    if (waitsForTool(app, project)) await offerPick(app, project);
   });
 }
 
@@ -99,6 +94,7 @@ export async function useTool(
   if (!typed)
     record(app, ref, [chatEntry(app, 'you', id === NO_TOOL ? 'None' : `Use ${tool.name}`)]);
   saveTool(app, project, tool);
+  closeCards(app, ref, ['use-tool']);
   const said = id === NO_TOOL ? NONE_PICKED : `${PICKED}${tool.name}.`;
   note(app, ref, 'progress', said);
   postSnapshot(app);

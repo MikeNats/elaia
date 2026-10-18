@@ -1,6 +1,7 @@
 import type { Epic } from '@/epics';
 import { epicThread, PROJECT_THREAD, type EpicView, type ThreadEntry } from '@/shared';
 import { changedSinceApproved, trustedEpics } from './epicTrust';
+import { cardOpen, closeCards } from './cards';
 import { startPlanning } from './epicPlan';
 import { record } from './record';
 import type { AppState } from './types';
@@ -65,6 +66,9 @@ export function offerCuts(app: AppState, project: string): void {
     }
     const text = cutText(slug, epic, changedSinceApproved(app, project, slug, epic));
     if (shown.some((e) => e.text === text)) continue;
+    // A changed epic: its older card no longer fits. Another card open: this one comes later.
+    closeCards(app, ref, ['approve-epic'], slug);
+    if (cardOpen(app, ref)) continue;
     const card: ThreadEntry = {
       at,
       kind: 'approval',

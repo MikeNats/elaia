@@ -1,4 +1,5 @@
 import type { ThreadEntry, ThreadRef } from '@/shared';
+import { keyOf } from './cardKey';
 import { Actions } from './Actions';
 import { time } from './format';
 import type { Post } from './host';
@@ -42,7 +43,7 @@ export function Message({ entry, speaker, agentName, continued, threadRef, post 
       ) : (
         <div className="entry-text">{entry.text}</div>
       )}
-      <Actions actions={entry.actions} threadRef={threadRef} post={post} />
+      <Actions actions={entry.actions} card={keyOf(entry)} threadRef={threadRef} post={post} />
     </div>
   );
 }

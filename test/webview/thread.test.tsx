@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Thread } from '@/webview/Thread';
 import { MessageBox } from '@/webview/MessageBox';
-import type { ThreadEntry } from '@/shared';
+import { answeredMark, cardKey, type ThreadEntry } from '@/shared';
 
 afterEach(cleanup);
 const ref = { project: '/p', thread: 't1' };
@@ -41,20 +41,71 @@ describe('Thread', () => {
     const denied = e('approval', 'Not allowed yet: Write', true, {
       actions: [{ kind: 'allow', label: 'Allow Write and retry', value: 'Write' }],
     });
+    const view = (entries: ThreadEntry[]) => (
+      <Thread
+        title="t1"
+        threadRef={ref}
+        entries={entries}
+        agentName="Claude"
+        busy={false}
+        post={post}
+      />
+    );
+    const { rerender } = render(view([approval, denied]));
+    // One card at a time: the second waits until the first is answered.
+    expect(screen.queryByRole('button', { name: 'Allow Write and retry' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
+    expect(post).toHaveBeenNthCalledWith(1, { type: 'card-done', ...ref, card: cardKey(approval) });
+    expect(post).toHaveBeenNthCalledWith(2, { type: 'send', ...ref, text: 'yes' });
+    rerender(view([approval, denied, answeredMark('2026-10-13T10:00:01Z', approval)]));
+    fireEvent.click(screen.getByRole('button', { name: 'Allow Write and retry' }));
+    expect(post).toHaveBeenCalledWith({ type: 'allow', ...ref, tool: 'Write' });
+  });
+
+  it('keeps the open card last, under newer agent text, and never shows a mark', () => {
+    const card = e('approval', 'Trust it?', true, {
+      actions: [{ kind: 'trust', label: 'Trust', value: 'h' }],
+    });
+    const old = e('approval', 'Set up?', true, {
+      actions: [{ kind: 'setup', label: 'Set up', value: '/p' }],
+    });
+    const entries = [old, answeredMark('2026-10-13T10:00:01Z', old), card, e('agent', 'later')];
+    const { container } = render(
+      <Thread
+        title="t1"
+        threadRef={ref}
+        entries={entries}
+        agentName="Claude"
+        busy={false}
+        post={vi.fn()}
+      />,
+    );
+    const text = container.querySelector('.thread-entries')?.textContent ?? '';
+    expect(text.indexOf('later')).toBeLessThan(text.indexOf('Trust it?'));
+    // The answered card stays where it was; its mark is not shown, even with details.
+    expect(text.indexOf('Set up?')).toBeLessThan(text.indexOf('later'));
+    expect(screen.queryByRole('button', { name: /show details/i })).toBeNull();
+    expect(text).not.toContain('#');
+  });
+
+  it("folds a card's long part until you open it", () => {
+    const card = e('approval', 'Trust it?', true, {
+      more: '.mcp.json\n- MCP server db: `npx db`',
+      actions: [{ kind: 'trust', label: 'Trust', value: 'h' }],
+    });
     render(
       <Thread
         title="t1"
         threadRef={ref}
-        entries={[approval, denied]}
+        entries={[card]}
         agentName="Claude"
         busy={false}
-        post={post}
+        post={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Allow Write and retry' }));
-    expect(post).toHaveBeenCalledWith({ type: 'send', ...ref, text: 'yes' });
-    expect(post).toHaveBeenCalledWith({ type: 'allow', ...ref, tool: 'Write' });
+    expect(screen.queryByText(/MCP server db/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show the list' }));
+    expect(screen.getByText(/MCP server db/)).toBeTruthy();
   });
 
   it('sends Run it and Cancel on a typed plugin command card with its id', () => {

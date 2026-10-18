@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { threadKey, type ThreadEntry, type Ticket } from '@/shared';
+import { cardOpen } from './cards';
 import { notifyIfNeeded, record } from './record';
 import type { AppState } from './types';
 
@@ -26,6 +27,7 @@ export function offerGoneWorktrees(app: AppState, project: string, tickets: Tick
       continue;
     }
     if (app.deps.store.threads.read(ref).some((e) => e.text === GONE)) continue;
+    if (cardOpen(app, ref)) continue;
     const card: ThreadEntry = {
       at: app.deps.now(),
       kind: 'approval',

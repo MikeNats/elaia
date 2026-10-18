@@ -28,6 +28,7 @@ export { AGENT_KINDS, PLATFORMS, PERMISSION_MODES, SettingsSchema } from './type
 export { REPO_SETTINGS, settingsFrom, type ConfigSource } from './settings';
 
 import { refreshLimits } from './limitsRefresh';
+import { cardDone } from './cards';
 
 // The core of Elaia, with no VS Code in it: the host feeds it messages and settings.
 export function createApp(deps: AppDeps) {
@@ -78,6 +79,7 @@ export function createApp(deps: AppDeps) {
     approveEpic: (p: string, slug: string, approval: Approval) =>
       approveEpic(app, p, slug, approval),
     saveInbox: (p: string, files: { name: string; data: string }[]) => saveInbox(app, p, files),
+    cardDone: (ref: ThreadRef, card: string) => cardDone(app, ref, card),
     ...ticketActions(app),
     workflowFor: (p: string) => workflowOf(app, p),
     ...chatActions(app),

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isEnded, threadKey, type ThreadEntry, type Ticket } from '@/shared';
+import { cardOpen, closeCards } from './cards';
 import { planTime } from './planTime';
 import { chatEntry, record, workflowOf } from './record';
 import { plannerOf, startTicket } from './ticketStart';
@@ -60,6 +61,10 @@ export function offerPlans(app: AppState, project: string, tickets: Ticket[]): v
     }
     const card = planCard(app, t, file, full, at);
     if (app.deps.store.threads.read(planner.ref).some((e) => e.text === card.text)) continue;
+    // A changed plan: its older card no longer fits. Another card open there: this one comes
+    // on a later refresh, once you answer it.
+    closeCards(app, planner.ref, ['start'], t.id);
+    if (cardOpen(app, planner.ref)) continue;
     record(app, planner.ref, [card]);
   }
 }

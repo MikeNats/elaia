@@ -159,6 +159,24 @@ folder, `docs/elaia/` and `.elaia/handoffs/` of projects added to Elaia.
 - A ticket's chat starts in its worktree. It may still read the main checkout's docs
   folder of the tool (its spec and plan).
 
+### One card at a time
+
+A **card** is a message with buttons that asks you something (Trust, Set up, a plan to start).
+
+```
+chat ──► card on screen (always last, under the agent's text)
+         │  you press one of its buttons
+         ▼
+         next card ──► ...
+```
+
+- Each chat shows **one card**. Any other card waits, unseen, until you press a button.
+- Typing does not close a card. One exception: the agent's own question, which your message
+  answers.
+- A card that no longer fits closes, never shown. Example: Trust and Set up wait until the
+  project has its workflow tool.
+- Cards stay short: Set up lists only what is missing; Trust folds its list of commands.
+
 ## Plugins
 
 Elaia knows no workflow tool by name. A **plugin** connects one tool to Elaia, and the tool

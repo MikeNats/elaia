@@ -1,4 +1,5 @@
-import type { ThreadRef } from '@/shared';
+import type { ThreadEntry, ThreadRef } from '@/shared';
+import { cardOpen, cardsInLine, closeCards } from './cards';
 import { runHeld } from './chat';
 import { chatEntry, note, record } from './record';
 import { refresh } from './refresh';
@@ -8,6 +9,7 @@ import { projectRef } from './setupCards';
 import { trustCardText } from './trustText';
 import type { TurnOptions } from './turnOnce';
 import { inTurn } from './serial';
+import { waitsForTool } from './tools';
 import type { AppState } from './types';
 
 export const NOT_TRUSTED_TURN =
@@ -26,21 +28,23 @@ export function offerTrust(app: AppState, project: string, force = false): Promi
 }
 
 async function offerTrustNow(app: AppState, project: string, force: boolean): Promise<void> {
-  if (await trustedNow(app, project)) return;
-  const declined = app.trustDeclined.has(project);
-  if (declined && !force) return;
   const ref = projectRef(project);
+  if (await trustedNow(app, project)) return closeCards(app, ref, ['trust']);
+  // The workflow tool comes first: its card is the one on screen.
+  if (waitsForTool(app, project)) return;
+  if (app.trustDeclined.has(project) && !force) return;
   const items = await repoRunnables(app, project);
   const hash = trustHash(items);
-  const thread = app.deps.store.threads.read(ref);
-  const shown = thread.slice(thread.findLastIndex((e) => e.kind === 'cleared') + 1);
-  const last = shown.flatMap((e) => e.actions ?? []).findLast((a) => a.kind === 'trust');
   // By hash, not text: the card can read the same while what Trust checks has changed.
-  if (!declined && last?.value === hash) return;
+  const same = (e: ThreadEntry) => e.actions?.some((a) => a.kind === 'trust' && a.value === hash);
+  if (cardsInLine(app, ref).some(same)) return;
+  closeCards(app, ref, ['trust']);
+  if (cardOpen(app, ref)) return;
   app.trustDeclined.delete(project);
   record(app, ref, [
     {
-      ...chatEntry(app, 'approval', trustCardText(project, items)),
+      ...chatEntry(app, 'approval', ''),
+      ...trustCardText(project, items),
       actions: [
         { kind: 'trust', label: 'Trust', value: hash },
         { kind: 'not-trust', label: 'Not now', value: project },
@@ -58,6 +62,7 @@ export async function trustRepo(app: AppState, project: string, hash: string): P
     return offerTrust(app, project, true);
   }
   await keepTrust(app, project);
+  closeCards(app, ref, ['trust']);
   app.trustDeclined.delete(project);
   note(app, ref, 'progress', TRUSTED);
   try {
@@ -71,6 +76,7 @@ export async function trustRepo(app: AppState, project: string, hash: string): P
 
 export function notNowTrust(app: AppState, project: string): void {
   const ref = projectRef(project);
+  closeCards(app, ref, ['trust']);
   record(app, ref, [chatEntry(app, 'you', 'Not now')]);
   app.trustDeclined.add(project);
   note(app, ref, 'progress', NOT_NOW);

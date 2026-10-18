@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { forgetPlugin, handshake, type PluginCommand } from '@/plugins';
 import { PROJECT_THREAD, type ThreadRef } from '@/shared';
-import { alreadyPicked, useTool } from './pickTool';
+import { closeCards } from './cards';
+import { alreadyPicked, offerPickIfMissing, useTool } from './pickTool';
 import { chatEntry, messageOf, note, record } from './record';
 import { projectRef } from './setupCards';
 import { pluginsOf, waitsForTool } from './tools';
@@ -28,6 +29,8 @@ const asCode = (text: string) => (text.includes('`') ? `\`\` ${text} \`\`` : `\`
 // yet: a card asks first, and the agent never sees the line. False for any other message.
 export async function takeToolLine(app: AppState, ref: ThreadRef, text: string): Promise<boolean> {
   if (ref.thread !== PROJECT_THREAD || !waitsForTool(app, ref.project)) return false;
+  // Your line answers the tool card, and a newer line takes the place of an older one.
+  closeCards(app, ref, ['use-tool', 'run-plugin']);
   record(app, ref, [chatEntry(app, 'you', text)]);
   const line = text.trim();
   if (!commandLine(line)[0]) return true;
@@ -49,6 +52,7 @@ export async function runPlugin(app: AppState, project: string, id: string): Pro
   const line = app.typedLines.get(project);
   if (line?.id !== id) return note(app, ref, 'error', 'This card is old. Type the command again.');
   app.typedLines.delete(project);
+  closeCards(app, ref, ['run-plugin'], id);
   record(app, ref, [chatEntry(app, 'you', 'Run it')]);
   if (alreadyPicked(app, project)) return;
   const [command, ...args] = commandLine(line.text);
@@ -59,7 +63,8 @@ export async function runPlugin(app: AppState, project: string, id: string): Pro
     tool = (await handshake({ id: path.basename(command), command, args, env: {} }, true)).info.id;
   } catch (err) {
     const why = `That did not answer as an Elaia plugin. ${messageOf(err)}`;
-    return note(app, ref, 'error', `${why} Type another command, or press None.`);
+    note(app, ref, 'error', `${why} Type another command, or press None on the card below.`);
+    return offerPickIfMissing(app, project);
   }
   // Picked meanwhile (a button, say): nothing changes.
   if (alreadyPicked(app, project)) return;
@@ -82,8 +87,10 @@ const inSettings = (id: string) =>
 export function notRunPlugin(app: AppState, project: string, id: string): void {
   if (app.typedLines.get(project)?.id === id) app.typedLines.delete(project);
   const ref = projectRef(project);
+  closeCards(app, ref, ['run-plugin'], id);
   record(app, ref, [chatEntry(app, 'you', 'Cancel')]);
-  note(app, ref, 'progress', 'Not run. Type another command, or pick a tool on the card above.');
+  note(app, ref, 'progress', 'Not run. Type another command, or pick a tool on the card below.');
+  void offerPickIfMissing(app, project).catch(() => undefined);
 }
 
 export const pluginLineActions = (app: AppState) => ({

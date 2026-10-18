@@ -52,6 +52,8 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
       return app.clearChat(msg);
     case 'allow':
       return app.allow(msg, msg.tool);
+    case 'card-done':
+      return app.cardDone({ project: msg.project, thread: msg.thread }, msg.card);
     case 'advance':
       return app.advance(msg.project, msg.ticket);
     case 'push':
