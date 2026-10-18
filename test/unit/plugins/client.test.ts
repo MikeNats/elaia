@@ -3,7 +3,13 @@ import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LONG_CALLS } from '@/contract';
-import { callPlugin, closePluginsBut, handshake, pluginWorkflow } from '@/plugins';
+import {
+  callPlugin,
+  closePluginsBut,
+  handshake,
+  PluginEntrySchema,
+  pluginWorkflow,
+} from '@/plugins';
 import { fakePlugin } from '../../support/fakePlugin';
 
 describe('a plugin over MCP', () => {
@@ -168,5 +174,12 @@ describe('a plugin that left your list', () => {
     await closePluginsBut([]);
     await expect(shook).resolves.toMatchObject({ info: { name: 'Fake tool' } });
     expect(typed.starts()).toHaveLength(1);
+  });
+});
+
+describe('a plugin in your settings', () => {
+  it('may not use the id none, the pick for no tool', () => {
+    expect(PluginEntrySchema.safeParse({ id: 'none', command: 'x' }).success).toBe(false);
+    expect(PluginEntrySchema.safeParse({ id: 'mytool', command: 'x' }).success).toBe(true);
   });
 });

@@ -2,12 +2,14 @@ import { z } from 'zod';
 import { isSafeName } from '@/shared';
 
 // What a plugin says about itself, once: names, folders, rules. Paths are relative to a project.
+// A plugin's id. Never `none`: a project saves that when you pick no workflow tool.
+export const PluginIdSchema = z
+  .string()
+  .refine(isSafeName, 'not a safe id: use letters, digits, dots, dashes and underscores')
+  .refine((id) => id !== 'none', 'none is kept for the pick of no workflow tool');
+
 export const DescribeSchema = z.object({
-  // Never `none`: a project saves that when you pick no workflow tool.
-  id: z
-    .string()
-    .refine(isSafeName, 'not a safe id: use letters, digits, dots, dashes and underscores')
-    .refine((id) => id !== 'none', 'none is kept for the pick of no workflow tool'),
+  id: PluginIdSchema,
   name: z.string().min(1),
   // Where the tool writes when a ticket moves, so Elaia can watch it; null to rely on the timer.
   watch: z.object({ dir: z.string(), files: z.string() }).nullable(),

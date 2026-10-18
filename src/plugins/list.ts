@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PluginIdSchema } from '@/contract';
 import type { Workflow } from '@/workflow';
 import { keyOf, type PluginCommand } from './client';
 import { forgetHandshake, handshakeNow } from './handshake';
@@ -7,7 +8,7 @@ import { pluginWorkflow } from './workflow';
 // A plugin you list in your User settings. With a built-in one's id and no command, it only adds
 // to that plugin's env (where its tool is, say).
 export const PluginEntrySchema = z.object({
-  id: z.string().min(1),
+  id: PluginIdSchema,
   command: z.string().min(1).optional(),
   args: z.array(z.string()).default([]),
   env: z.record(z.string(), z.string()).default({}),
