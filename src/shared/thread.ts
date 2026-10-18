@@ -43,6 +43,8 @@ export const ACTION_KINDS = [
   // The workflow tool card: use this tool (`value` is its id, or "none"), or see all of them.
   'use-tool',
   'pick-tool',
+  // A step only a person may do: `value` is its place in the ticket's personSteps.
+  'terminal',
 ] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
 

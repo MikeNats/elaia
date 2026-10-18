@@ -40,6 +40,7 @@ describe('App', () => {
             tokens: [],
             chatTokens: {},
             epics: [],
+            next: {},
             error: null,
           },
         ],

@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type { ProjectState } from '@/shared';
 import { epicViews } from './epicCard';
+import { nextOfAll } from './nextActions';
 import { postSnapshot } from './record';
 import { refresh } from './refresh';
 import { offerSetup } from './setup';
@@ -12,10 +13,12 @@ import type { AppState } from './types';
 
 function stateFor(app: AppState, projectPath: string): ProjectState {
   const { store } = app.deps;
+  const tickets = Object.values(store.views.read(projectPath));
   return {
     path: projectPath,
     name: path.basename(projectPath),
-    tickets: Object.values(store.views.read(projectPath)),
+    tickets,
+    next: nextOfAll(app, projectPath, tickets),
     tokens: [],
     chatTokens: store.tokens.read(projectPath),
     epics: epicViews(app, projectPath),

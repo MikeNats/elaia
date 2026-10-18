@@ -4,6 +4,7 @@ import { runEpics } from './epicRunner';
 import { messageOf, postSnapshot, workflowOf } from './record';
 import { autoAdvance } from './advance';
 import { offerPlans } from './planCard';
+import { nextOfAll } from './nextActions';
 import { offerTrust } from './trustCard';
 import { track } from './track';
 import { trustedNow } from './repoTrust';
@@ -64,6 +65,7 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   }
   // Before the plan cards: a Start pressed now must see the tickets as they are.
   state.tickets = tickets;
+  state.next = nextOfAll(app, projectPath, tickets);
   if (leader) offerPlans(app, projectPath, tickets);
   state.epics = epicViews(app, projectPath);
   state.error = null;

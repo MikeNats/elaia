@@ -109,3 +109,44 @@ describe('toTicket: the facts', () => {
     expect(t.qa.results).toEqual([{ id: 'AC-1', result: 'cannot', evidence: 'e' }]);
   });
 });
+
+describe('toTicket: steps only a person may do', () => {
+  const waiting = { rank: 0, text: `${ID}  ⚠ needs you  — QA could not check AC-4` };
+  const result = (id: string, r: string) => ({ id, result: r, evidence: 'e', verified: true });
+
+  it('offers to skip, in a terminal, every check QA could not do', () => {
+    const t = toTicket(
+      makeGlafkaTicket({
+        summary: waiting,
+        criteria: [...CRITERIA, { id: 'AC-4', text: 'c' }, { id: 'AC-5', text: 'd' }],
+        qa: {
+          outcome: 'cannot',
+          results: [result('AC-1', 'pass'), result('AC-4', 'cannot'), result('AC-5', 'cannot')],
+        },
+      }),
+    );
+    expect(t.personSteps).toEqual([
+      {
+        label: 'Skip the 2 checks QA could not do',
+        command:
+          `glafka epalitheusis ${ID} --skip AC-4 --reason "could not be checked here" && ` +
+          `glafka epalitheusis ${ID} --skip AC-5 --reason "could not be checked here"`,
+      },
+    ]);
+  });
+
+  it('offers to check it by hand when there is no QA agent', () => {
+    const summary = {
+      rank: 0,
+      text: `${ID}  ⚠ needs you  — no verifier agent configured — verify manually: glafka ergon ${ID} --review at a real terminal — needs you`,
+    };
+    expect(toTicket(makeGlafkaTicket({ summary })).personSteps).toEqual([
+      { label: 'Check it by hand', command: `glafka ergon ${ID} --review` },
+    ]);
+  });
+
+  it('offers nothing while it does not wait for you', () => {
+    const qa = { outcome: null, results: [result('AC-4', 'cannot')] };
+    expect(toTicket(makeGlafkaTicket({ qa })).personSteps).toEqual([]);
+  });
+});

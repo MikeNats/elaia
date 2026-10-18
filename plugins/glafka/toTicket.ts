@@ -61,6 +61,27 @@ function waitsOf(g: GlafkaTicket): string | null {
   return text.split('—').slice(1).join('—').trim() || text;
 }
 
+const SKIP_REASON = 'could not be checked here';
+
+// What glafka lets only a person do, at a terminal: skip a check QA could not do, or check by hand.
+function personSteps(g: GlafkaTicket, waits: string | null): Ticket['personSteps'] {
+  if (!waits) return [];
+  if (/verify manually/.test(waits))
+    return [{ label: 'Check it by hand', command: `glafka ergon ${g.id} --review` }];
+  const latest = new Map((g.qa?.results ?? []).map((r) => [r.id, r.result]));
+  const active = new Set(activeCriteria(g).map((c) => c.id));
+  const cannot = [...latest]
+    .filter(([id, r]) => r === 'cannot' && active.has(id))
+    .map(([id]) => id);
+  if (cannot.length === 0) return [];
+  const skip = (id: string) => `glafka epalitheusis ${g.id} --skip ${id} --reason "${SKIP_REASON}"`;
+  const label =
+    cannot.length === 1
+      ? `Skip ${cannot[0]} (QA could not check it)`
+      : `Skip the ${cannot.length} checks QA could not do`;
+  return [{ label, command: cannot.map(skip).join(' && ') }];
+}
+
 const withoutId = (g: GlafkaTicket) =>
   (g.summary.text.startsWith(g.id) ? g.summary.text.slice(g.id.length) : g.summary.text).trim();
 
@@ -68,6 +89,7 @@ const withoutId = (g: GlafkaTicket) =>
 export function toTicket(g: GlafkaTicket): Ticket {
   const review = reviewOf(g);
   const qa = qaOf(g);
+  const waits = waitsOf(g);
   return {
     id: g.id,
     title: g.title,
@@ -75,7 +97,7 @@ export function toTicket(g: GlafkaTicket): Ticket {
     stage: stageOf(g, review, qa),
     summary: withoutId(g),
     working: g.summary.rank === 1,
-    waitsForYou: waitsOf(g),
+    waitsForYou: waits,
     builder: BUILDER[g.coder.state] ?? 'idle',
     commits: g.steps,
     checks:
@@ -83,6 +105,7 @@ export function toTicket(g: GlafkaTicket): Ticket {
     review,
     criteria: g.criteria,
     qa,
+    personSteps: personSteps(g, waits),
     started: g.planned,
     specPath: g.specPath,
     planPath: g.planPath,

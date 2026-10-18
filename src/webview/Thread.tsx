@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { PROJECT_THREAD, todoOf, type ThreadEntry, type ThreadRef } from '@/shared';
+import {
+  PROJECT_THREAD,
+  todoOf,
+  type ThreadEntry,
+  type ThreadRef,
+  type TicketNext,
+} from '@/shared';
 import { useAtBottom } from './atBottom';
 import { useFileDrop } from './dropFiles';
 import { Entry } from './Entry';
 import { Message, speakerOf } from './Message';
 import type { Post } from './host';
 import { MessageBox } from './MessageBox';
+import { NextBar } from './NextBar';
 import { ThreadHeader } from './ThreadHeader';
 
 interface ThreadProps {
@@ -19,6 +26,8 @@ interface ThreadProps {
   // The models this chat can pick, and the one it uses.
   models?: { id: string; label: string }[];
   model?: string;
+  // A ticket chat: what the ticket waits for now, shown above the message box.
+  next?: TicketNext;
   post: Post;
 }
 
@@ -67,6 +76,7 @@ export function Thread(props: ThreadProps) {
         {busy && <p className="muted working">{agentName} is working…</p>}
         <div ref={end} />
       </div>
+      {props.next && <NextBar next={props.next} threadRef={threadRef} post={post} />}
       {todoOf(threadRef.thread) ? (
         <p className="muted todo-note">
           This ticket has not started, so it has no chat yet. Ask about it in its epic chat.

@@ -36,6 +36,7 @@ const project: ProjectState = {
   ],
   chatTokens: {},
   epics: [],
+  next: {},
   error: null,
 };
 

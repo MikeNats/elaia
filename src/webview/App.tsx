@@ -48,6 +48,7 @@ export function App() {
             queued={state.snapshot.queued?.[threadKey(ref)]}
             models={state.snapshot.models}
             model={state.snapshot.chosenModels?.[threadKey(ref)]}
+            next={project?.next?.[ref.thread]}
             post={post}
           />
         ) : (

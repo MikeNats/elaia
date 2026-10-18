@@ -24,6 +24,13 @@ function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
       return post({ type: 'use-tool', project: ref.project, tool: action.value });
     case 'pick-tool':
       return post({ type: 'pick-tool', project: ref.project });
+    case 'terminal':
+      return post({
+        type: 'terminal',
+        project: ref.project,
+        ticket: ref.thread,
+        step: Number(action.value),
+      });
     case 'setup-step': {
       const [step = '', choice = ''] = action.value.split(':');
       return post({ type: 'setup-step', project: ref.project, step, choice });

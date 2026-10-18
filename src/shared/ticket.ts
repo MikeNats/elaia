@@ -48,6 +48,8 @@ export const TicketSchema = z.object({
     state: z.enum(['none', 'running', 'passed', 'failed']),
     results: z.array(QaResultSchema),
   }),
+  // Steps only a person may do, at a terminal. Elaia types the command; you press Enter.
+  personSteps: z.array(z.object({ label: z.string(), command: z.string() })).default([]),
   // Work began: the worktree is made and the plan is registered.
   started: z.boolean(),
   specPath: z.string().nullable(),

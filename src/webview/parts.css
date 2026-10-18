@@ -493,3 +493,13 @@ button.usage-refresh.spinning {
 .usage-provider + .usage-provider {
   margin-top: 10px;
 }
+.next-bar {
+  padding: 8px var(--gap);
+  border-top: 1px solid var(--vscode-panel-border);
+  background: var(--vscode-sideBar-background, transparent);
+}
+.next-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}

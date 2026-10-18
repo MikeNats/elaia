@@ -20,6 +20,7 @@ export function ThreadView({ threadRef }: { threadRef: ThreadRef }) {
         queued={state.snapshot.queued?.[threadKey(threadRef)]}
         models={state.snapshot.models}
         model={state.snapshot.chosenModels?.[threadKey(threadRef)]}
+        next={project?.next?.[threadRef.thread]}
         post={post}
       />
     </div>

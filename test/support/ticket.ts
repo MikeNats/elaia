@@ -17,6 +17,7 @@ export function makeTicket(overrides: Partial<Ticket> = {}): Ticket {
     review: { state: 'none', findings: [] },
     criteria: [],
     qa: { state: 'none', results: [] },
+    personSteps: [],
     started: true,
     specPath: 'docs/glafka/tickets/2026-10-13-add-csv-export/spec.md',
     planPath: 'docs/glafka/tickets/2026-10-13-add-csv-export/plan.md',
