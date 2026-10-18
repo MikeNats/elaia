@@ -12,9 +12,13 @@ import { makeTicket } from '../../support/ticket';
 import { glafkaPlugin } from '../../support/plugins';
 
 // VS Code itself, faked: the host only needs to open a folder here.
-const { executeCommand } = vi.hoisted(() => ({ executeCommand: vi.fn() }));
+const { executeCommand, terminal, createTerminal } = vi.hoisted(() => {
+  const terminal = { show: vi.fn(), sendText: vi.fn() };
+  return { executeCommand: vi.fn(), terminal, createTerminal: vi.fn(() => terminal) };
+});
 vi.mock('vscode', () => ({
   commands: { executeCommand },
+  window: { createTerminal },
   Uri: { file: (fsPath: string) => ({ fsPath }) },
 }));
 
@@ -68,6 +72,8 @@ beforeEach(() => {
     ownWindow: vi.fn(async () => {}),
   };
   executeCommand.mockClear();
+  createTerminal.mockClear();
+  terminal.sendText.mockClear();
 });
 
 describe('handleMessage: the project', () => {
@@ -155,5 +161,33 @@ describe('handleMessage: open-folder', () => {
     expect(errors()).toHaveLength(2);
     expect(errors().every((t) => t.includes('does not understand'))).toBe(true);
     expect(executeCommand).not.toHaveBeenCalled();
+  });
+});
+
+describe('handleMessage: a step only a person may do', () => {
+  const ticket = '2026-10-13-add-csv-export';
+  const step = { label: 'Skip AC-4', command: 'tool skip AC-4 --reason "x"' };
+
+  it("types the ticket's own command into a terminal in the project, and does not run it", async () => {
+    vi.spyOn(app, 'ticket').mockReturnValue(makeTicket({ id: ticket, personSteps: [step] }));
+    await handleMessage({ type: 'terminal', project, ticket, step: 0 }, ctx);
+    expect(createTerminal).toHaveBeenCalledWith(expect.objectContaining({ cwd: project }));
+    expect(terminal.sendText).toHaveBeenCalledWith(step.command, false);
+    expect(errors()).toEqual([]);
+  });
+
+  it('says so when the step is gone, and opens nothing', async () => {
+    vi.spyOn(app, 'ticket').mockReturnValue(makeTicket({ id: ticket, personSteps: [] }));
+    await handleMessage({ type: 'terminal', project, ticket, step: 0 }, ctx);
+    expect(createTerminal).not.toHaveBeenCalled();
+    expect(errors()).toEqual(['That step is gone. The ticket moved on.']);
+  });
+
+  it('refuses a step number out of range, and the tool buttons of an unknown project', async () => {
+    await handleMessage({ type: 'terminal', project, ticket, step: 99 }, ctx);
+    await handleMessage({ type: 'use-tool', project: stranger, tool: 'glafka' }, ctx);
+    expect(createTerminal).not.toHaveBeenCalled();
+    expect(errors()[0]).toMatch(/does not understand/);
+    expect(errors()[1]).toBe(`Elaia does not know the project ${stranger}.`);
   });
 });
