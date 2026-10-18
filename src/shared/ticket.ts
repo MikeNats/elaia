@@ -30,14 +30,16 @@ const typedText = z
   .string()
   .refine((s) => !/[\u0000-\u001f\u007f]/.test(s), 'no new lines or other control characters');
 
+// Ticket ids go into paths, block rules and tool commands: only safe names, and none that
+// Elaia keeps for its own chats.
+export const TicketIdSchema = z
+  .string()
+  .refine(isSafeName, 'not a safe ticket id')
+  .refine((id) => !isReservedThread(id), 'project, epic-… and todo-… are kept for Elaia chats');
+
 // One ticket, the same shape for every tool. "ready" means review clean and QA done.
 export const TicketSchema = z.object({
-  // Ticket ids go into paths, block rules and tool commands: only safe names, and none that
-  // Elaia keeps for its own chats.
-  id: z
-    .string()
-    .refine(isSafeName, 'not a safe ticket id')
-    .refine((id) => !isReservedThread(id), 'project, epic-… and todo-… are kept for Elaia chats'),
+  id: TicketIdSchema,
   title: z.string().nullable(),
   created: z.string().nullable(),
   stage: z.enum(STAGES),

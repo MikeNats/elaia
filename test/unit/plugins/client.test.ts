@@ -57,6 +57,27 @@ describe('a plugin over MCP', () => {
     // Only the handshake asked it anything.
     expect(fake.calls().map((c) => c.tool)).toEqual(['describe']);
   });
+
+  it.each(['project', 'epic-x', 'todo-x~y', '../x', '-rf'])(
+    'refuses %s as the id of a new ticket',
+    async (id) => {
+      const fake = fakePlugin();
+      fake.answer('create', { id });
+      const workflow = pluginWorkflow(fake.plugin, await handshake(fake.plugin));
+      await expect(workflow.create('/repo', 'an idea')).rejects.toThrow(
+        /answered create in a shape Elaia cannot read/,
+      );
+    },
+  );
+
+  it.each([
+    ['none', /none is kept for the pick of no workflow tool/],
+    ['my tool', /not a safe id/],
+    ['../x', /not a safe id/],
+  ])('refuses a plugin that calls itself %s, and says why', async (id, why) => {
+    const fake = fakePlugin(id);
+    await expect(handshake(fake.plugin)).rejects.toThrow(why);
+  });
 });
 
 describe('the handshake', () => {
@@ -134,5 +155,18 @@ describe('a plugin that left your list', () => {
     expect(alive(keptPid!)).toBe(true);
     await callPlugin(kept.plugin, '/repo', 'detect');
     expect(kept.starts()).toHaveLength(1);
+  });
+
+  it('is never stopped in the middle of its handshake: a typed one is saved only after', async () => {
+    const typed = fakePlugin('typed');
+    // Like many MCP servers, it exits the moment its stdin closes.
+    typed.mode('quit');
+    typed.slow('describe', 1_000);
+    const shook = handshake(typed.plugin);
+    await new Promise((r) => setTimeout(r, 300));
+    // The 60 s refresh comes now, and the typed plugin is in no list yet.
+    await closePluginsBut([]);
+    await expect(shook).resolves.toMatchObject({ info: { name: 'Fake tool' } });
+    expect(typed.starts()).toHaveLength(1);
   });
 });

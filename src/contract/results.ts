@@ -7,6 +7,7 @@ import {
   SetupFindingSchema,
   SetupItemSchema,
   SetupStepSchema,
+  TicketIdSchema,
   TicketSchema,
   TokenRowSchema,
 } from '@/shared';
@@ -25,7 +26,8 @@ export const RESULTS = {
   tokens: z.array(TokenRowSchema),
   // For each ticket asked about, by id: its background runs that ended.
   runs: z.record(z.string(), z.array(FinishedRunSchema)),
-  create: z.object({ id: z.string() }),
+  // The new ticket's id: the same rule as every ticket id.
+  create: z.object({ id: TicketIdSchema }),
   next: z.array(NextEventSchema),
   'start-work': CommandResultSchema,
   'start-build': CommandResultSchema,
