@@ -162,6 +162,7 @@ The person adds it once, on their machine. Then every project can use it.
 1. They add a project in Elaia. A card in its **main chat** asks which workflow tool it uses.
    It lists the plugins Elaia already knows, and **None**. When exactly one of them says (with
    `detect`) that it is set up in this repo, the card offers that one. Elaia never picks by itself.
+   The card waits at most 5 seconds for each plugin. A slower one is listed as "still starting".
 2. They type the plugin's command in that main chat, for example `my-tool-plugin`
    or `node "/path/to/plugin.js" --flag`.
 3. Nothing runs yet. A card asks **"Run this as the workflow tool plugin?"** with **Run it**
@@ -194,7 +195,7 @@ They can also list it in VS Code **User** settings:
   This is how a person gives a typed plugin its env variables.
 - An entry with no `command` and an id no plugin has is not used. The pick card says so.
 - A plugin taken out of the settings, or given a new `env`, stops on the next full refresh
-  (within a minute).
+  (within a minute). A plugin is never stopped while its handshake still runs.
 
 ### The handshake
 
@@ -215,6 +216,9 @@ When the handshake fails (no answer in time, no `describe`, a wrong shape, the p
 - The error says why. It ends with the last 400 characters your plugin wrote to stderr.
 - Elaia stops the process.
 - Elaia's own retry waits 60 seconds. A command the person types and runs is tried at once.
+- Every project that uses this plugin waits for the person again: its main chat shows the pick
+  card with the problem. The person types the command again (it replaces the broken one) or picks
+  another tool. Until then no chat of that project starts an agent.
 
 ### While the tool is not ready
 
@@ -275,24 +279,24 @@ is not known on this machine. Then:
 
 Called once, in the handshake. Paths are relative to a project.
 
-| Field                 | What Elaia does with it                                                                                                                                                                                                                                           |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                  | Your plugin's short id. A typed plugin is saved under it, and each project saves the id of its tool. Keep it the same across versions: a project whose saved id is gone has no tool.                                                                              |
-| `name`                | Shown to the person: "This repo uses My tool".                                                                                                                                                                                                                    |
-| `watch`               | `{ dir, files }`: the folder where your tool writes when a ticket moves, and a regex (text, no flags) for the paths that count. Paths are **relative to `dir`**. The folder must exist; Elaia looks for it at start and once a minute. `null`: timer only (60 s). |
-| `worktreesDir`        | Where your ticket worktrees live. The main chat and epic chats may only read there.                                                                                                                                                                               |
-| `docsDir`             | Where your tool keeps its docs (specs, plans). A ticket chat that works in its worktree also gets this folder of the main checkout (`--add-dir`). `elaia recall` searches it.                                                                                     |
-| `lockedFiles`         | Files **no chat** may edit, because changing them could make your tool run anything (your config, say).                                                                                                                                                           |
-| `lockedOutsideMain`   | Files ticket and epic chats may not edit. The main chat may, because setup writes them.                                                                                                                                                                           |
-| `allowedTools`        | Claude permission rules for your tool's own commands that chats may run without asking, e.g. `Bash(mytool status:*)`.                                                                                                                                             |
-| `blocked.planning`    | Commands that start a worktree or a coder. Blocked in the main chat, in epic chats, and in a ticket chat that is still planning. Only Elaia's **Start** button does this.                                                                                         |
-| `blocked.creating`    | Commands that make a ticket. Blocked in ticket and epic chats.                                                                                                                                                                                                    |
-| `blocked.shared`      | Commands that act on every ticket. Blocked in ticket and epic chats.                                                                                                                                                                                              |
-| `blocked.pushing`     | Commands that push or open a pull request. Blocked everywhere, except in the turn the **Push** button starts.                                                                                                                                                     |
-| `blocked.otherTicket` | Rules with `{id}`. In a ticket chat, Elaia fills `{id}` with every **other** ticket's id, so a chat keeps to its own ticket.                                                                                                                                      |
-| `chatRules`           | Text added to every chat's system prompt: how the agent may use your tool.                                                                                                                                                                                        |
-| `newTicketRules`      | Text for the main chat: how to make **one** ticket with your tool. (For many tickets, the main chat writes an epic and Elaia makes the tickets with `create`.)                                                                                                    |
-| `planFile`            | Where the planning chat writes a ticket's plan, with `{id}`. Relative to the **main checkout**. Elaia does not tell the agent this path: your `plan-prompt` must. **Start the coder** shows once `specPath` is set and this file exists and is not empty.         |
+| Field                 | What Elaia does with it                                                                                                                                                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                  | Your plugin's short id: a safe name (letters, digits, `.`, `_`, `-`), and not `none` (the pick for no tool). A typed plugin is saved under it, and each project saves the id of its tool. Keep it the same across versions: a project whose saved id is gone has no tool. |
+| `name`                | Shown to the person: "This repo uses My tool".                                                                                                                                                                                                                            |
+| `watch`               | `{ dir, files }`: the folder where your tool writes when a ticket moves, and a regex (text, no flags) for the paths that count. Paths are **relative to `dir`**. The folder must exist; Elaia looks for it at start and once a minute. `null`: timer only (60 s).         |
+| `worktreesDir`        | Where your ticket worktrees live. The main chat and epic chats may only read there.                                                                                                                                                                                       |
+| `docsDir`             | Where your tool keeps its docs (specs, plans). A ticket chat that works in its worktree also gets this folder of the main checkout (`--add-dir`). `elaia recall` searches it.                                                                                             |
+| `lockedFiles`         | Files **no chat** may edit, because changing them could make your tool run anything (your config, say).                                                                                                                                                                   |
+| `lockedOutsideMain`   | Files ticket and epic chats may not edit. The main chat may, because setup writes them.                                                                                                                                                                                   |
+| `allowedTools`        | Claude permission rules for your tool's own commands that chats may run without asking, e.g. `Bash(mytool status:*)`.                                                                                                                                                     |
+| `blocked.planning`    | Commands that start a worktree or a coder. Blocked in the main chat, in epic chats, and in a ticket chat that is still planning. Only Elaia's **Start** button does this.                                                                                                 |
+| `blocked.creating`    | Commands that make a ticket. Blocked in ticket and epic chats.                                                                                                                                                                                                            |
+| `blocked.shared`      | Commands that act on every ticket. Blocked in ticket and epic chats.                                                                                                                                                                                                      |
+| `blocked.pushing`     | Commands that push or open a pull request. Blocked everywhere, except in the turn the **Push** button starts.                                                                                                                                                             |
+| `blocked.otherTicket` | Rules with `{id}`. In a ticket chat, Elaia fills `{id}` with every **other** ticket's id, so a chat keeps to its own ticket.                                                                                                                                              |
+| `chatRules`           | Text added to every chat's system prompt: how the agent may use your tool.                                                                                                                                                                                                |
+| `newTicketRules`      | Text for the main chat: how to make **one** ticket with your tool. (For many tickets, the main chat writes an epic and Elaia makes the tickets with `create`.)                                                                                                            |
+| `planFile`            | Where the planning chat writes a ticket's plan, with `{id}`. Relative to the **main checkout**. Elaia does not tell the agent this path: your `plan-prompt` must. **Start the coder** shows once `specPath` is set and this file exists and is not empty.                 |
 
 Locked files are a guard, not a sandbox: Elaia blocks the edit tools there, not every shell
 command that could write. Your tool should not trust those files blindly either.
