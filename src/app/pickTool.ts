@@ -41,6 +41,8 @@ export async function offerPick(app: AppState, project: string, all = false): Pr
   if (cardOpen(app, projectRef(project))) return;
   const { tools, broken } = await usableTools(app);
   const found = all ? [] : await toolsFound(tools, project);
+  // Asking the plugins takes time: a tool may be picked, or a card shown, meanwhile.
+  if (!waitsForTool(app, project) || cardOpen(app, projectRef(project))) return;
   const only = found.length === 1 ? found[0] : undefined;
   const card = only
     ? {

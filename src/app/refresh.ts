@@ -9,7 +9,7 @@ import { nextOfAll } from './nextActions';
 import { offerTrust } from './trustCard';
 import { track } from './track';
 import { offerPickIfMissing } from './pickTool';
-import { closeCards } from './cards';
+import { dropCards } from './cards';
 import { projectRef } from './setupCards';
 import { trustedNow } from './repoTrust';
 import { toolOf, toolReady, waitsForTool } from './tools';
@@ -72,13 +72,13 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   const main = projectRef(projectPath);
   if (waitsForTool(app, projectPath)) {
     // Trust and Set up come after the tool, so their old cards no longer fit.
-    if (app.deps.isLeader()) closeCards(app, main, ['trust', 'setup', 'setup-step']);
+    if (app.deps.isLeader()) dropCards(app, main, ['trust', 'setup', 'setup-step']);
     if (app.deps.isLeader()) await offerPickIfMissing(app, projectPath);
     const { problem } = toolOf(app, projectPath);
     return problem ? keepTickets(app, projectPath, problem) : noTickets(app, projectPath, null);
   }
   // The project has its tool now: a card that asks for one no longer fits.
-  if (app.deps.isLeader()) closeCards(app, main, ['use-tool', 'run-plugin']);
+  if (app.deps.isLeader()) dropCards(app, main, ['use-tool', 'run-plugin']);
   // A repo that can run things you have not trusted: its card in the main chat. It comes before
   // the not-installed return: a repo with no workflow tool can still ship Claude hooks.
   if (app.deps.isLeader()) await offerTrust(app, projectPath);

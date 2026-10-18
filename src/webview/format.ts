@@ -14,6 +14,7 @@ export const ENTRY_ICONS: Record<EntryKind, string> = {
   intro: '',
   cleared: '🧹',
   answered: '',
+  dropped: '',
 };
 
 // Not a character: the tree draws the olive sprig for it.

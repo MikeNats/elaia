@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/app';
 import { commandLine } from '@/app/addTool';
 import { handshake, handshakeNow } from '@/plugins';
-import { PROJECT_THREAD } from '@/shared';
+import { cardKey, cardLine, PROJECT_THREAD } from '@/shared';
 import { createStore } from '@/store';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin } from '../../support/fakePlugin';
@@ -170,6 +170,28 @@ describe('a typed line runs only after you say so', { timeout: 20_000 }, () => {
     await run;
     expect(a.store.projects.get(project)?.tool).toBe('faketool');
     expect(fake.starts()).toHaveLength(1);
+  });
+});
+
+describe('one card at a time, after Run it', { timeout: 20_000 }, () => {
+  it('pressed as its button does: one card after it, never an old tool card', async () => {
+    const fake = fakePlugin('faketool');
+    fake.answer('detect', { installed: false });
+    fake.answer('setup-status', [
+      { key: 'coder', label: 'Coder agent', done: false, optional: false },
+    ]);
+    const a = app();
+    await a.addProject(project);
+    await a.send(main(), typed(fake.dir));
+    const run = a.store.threads.read(main()).findLast((e) => cardId(a) && e.actions?.length)!;
+    // The button: the card closes first, then Run it.
+    a.cardDone(main(), cardKey(run));
+    await a.runPlugin(project, cardId(a));
+    await new Promise((r) => setTimeout(r, 500));
+    await a.refreshAll();
+    const kept = a.store.threads.read(main());
+    expect(cardLine(kept).waiting).toEqual([]);
+    expect(lines(a).some((l) => l.includes('cannot start now'))).toBe(false);
   });
 });
 

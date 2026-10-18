@@ -1,5 +1,5 @@
 import type { ThreadEntry, ThreadRef } from '@/shared';
-import { cardOpen, cardsInLine, closeCards } from './cards';
+import { cardOpen, cardsInLine, closeCards, dropCards } from './cards';
 import { runHeld } from './chat';
 import { chatEntry, note, record } from './record';
 import { refresh } from './refresh';
@@ -29,7 +29,7 @@ export function offerTrust(app: AppState, project: string, force = false): Promi
 
 async function offerTrustNow(app: AppState, project: string, force: boolean): Promise<void> {
   const ref = projectRef(project);
-  if (await trustedNow(app, project)) return closeCards(app, ref, ['trust']);
+  if (await trustedNow(app, project)) return dropCards(app, ref, ['trust']);
   // The workflow tool comes first: its card is the one on screen.
   if (waitsForTool(app, project)) return;
   if (app.trustDeclined.has(project) && !force) return;
@@ -38,7 +38,7 @@ async function offerTrustNow(app: AppState, project: string, force: boolean): Pr
   // By hash, not text: the card can read the same while what Trust checks has changed.
   const same = (e: ThreadEntry) => e.actions?.some((a) => a.kind === 'trust' && a.value === hash);
   if (cardsInLine(app, ref).some(same)) return;
-  closeCards(app, ref, ['trust']);
+  dropCards(app, ref, ['trust']);
   if (cardOpen(app, ref)) return;
   app.trustDeclined.delete(project);
   record(app, ref, [

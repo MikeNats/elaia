@@ -62,6 +62,24 @@ describe('Thread', () => {
     expect(post).toHaveBeenCalledWith({ type: 'allow', ...ref, tool: 'Write' });
   });
 
+  it('hides a card Elaia dropped because it no longer fits', () => {
+    const old = e('approval', 'Old tool card', true, {
+      actions: [{ kind: 'use-tool', label: 'Use it', value: 'x' }],
+    });
+    render(
+      <Thread
+        title="t1"
+        threadRef={ref}
+        entries={[old, answeredMark('2026-10-13T10:00:01Z', old, true), e('agent', 'next')]}
+        agentName="Claude"
+        busy={false}
+        post={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText('Old tool card')).toBeNull();
+    expect(screen.getByText('next')).toBeTruthy();
+  });
+
   it('keeps the open card last, under newer agent text, and never shows a mark', () => {
     const card = e('approval', 'Trust it?', true, {
       actions: [{ kind: 'trust', label: 'Trust', value: 'h' }],

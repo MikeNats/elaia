@@ -16,26 +16,27 @@ export function cardKey(e: ThreadEntry): string {
   return `${e.at}#${hash.toString(36)}`;
 }
 
-// The mark that closes a card: saved, never shown.
-export const answeredMark = (at: string, card: ThreadEntry): ThreadEntry => ({
+// The mark that closes a card: you answered it (it stays), or it no longer fits (it goes).
+export const answeredMark = (at: string, card: ThreadEntry, dropped = false): ThreadEntry => ({
   at,
-  kind: 'answered',
+  kind: dropped ? 'dropped' : 'answered',
   text: cardKey(card),
   shown: false,
   source: 'chat',
 });
+const isMark = (e: ThreadEntry) => e.kind === 'answered' || e.kind === 'dropped';
 
 // One card at a time. The first card not answered is open; the later ones wait, unseen.
 // A mark closes one card made before it. `entries` are the chat since its last Clear.
-export function cardLine(entries: ThreadEntry[]): { open: number; waiting: number[] } {
+export function cardLine(entries: ThreadEntry[]) {
   let line: number[] = [];
+  const dropped: number[] = [];
   entries.forEach((e, i) => {
     if (e.kind === 'you') line = line.filter((j) => !answeredByMessage(entries[j]!));
-    if (e.kind === 'answered') {
-      const closed = line.findIndex((j) => cardKey(entries[j]!) === e.text);
-      if (closed >= 0) line.splice(closed, 1);
-    }
+    const closed = isMark(e) ? line.findIndex((j) => cardKey(entries[j]!) === e.text) : -1;
+    if (closed >= 0 && e.kind === 'dropped') dropped.push(line[closed]!);
+    if (closed >= 0) line.splice(closed, 1);
     if (isCard(e)) line.push(i);
   });
-  return { open: line[0] ?? -1, waiting: line.slice(1) };
+  return { open: line[0] ?? -1, waiting: line.slice(1), dropped };
 }

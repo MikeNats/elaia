@@ -11,11 +11,10 @@ import {
 } from '@/shared';
 import { upgradeOldCard } from '@/filter';
 import { record } from './record';
-import { refresh } from './refresh';
 import type { AppState } from './types';
 
 // One card per chat at a time: you answer it, then the next one comes. Elaia's own cards are
-// not made while one is open; it offers them again once you answer.
+// not made while one is open; it offers them again later.
 
 // The chat after your last Clear, as it shows (old cards upgraded): a card has the same key
 // here and on screen.
@@ -54,23 +53,31 @@ export function markOldCards(app: AppState): void {
 
 export const cardOpen = (app: AppState, ref: ThreadRef) => cardsInLine(app, ref).length > 0;
 
-// Cards in line with one of these buttons (for this `value`, if given) no longer fit: they
-// close, never shown.
+// Cards in line with one of these buttons (for this `value`, if given): you answered them,
+// so they close and stay in the chat.
 export function closeCards(app: AppState, ref: ThreadRef, kinds: ActionKind[], value?: string) {
+  markCards(app, ref, { kinds, value, drop: false });
+}
+
+// The same, for cards that no longer fit: they close and go from the chat.
+export function dropCards(app: AppState, ref: ThreadRef, kinds: ActionKind[], value?: string) {
+  markCards(app, ref, { kinds, value, drop: true });
+}
+
+type Which = { kinds: ActionKind[]; value: string | undefined; drop: boolean };
+function markCards(app: AppState, ref: ThreadRef, { kinds, value, drop }: Which) {
   const fits = (a: EntryAction) =>
     kinds.includes(a.kind) && (value === undefined || a.value === value);
   const old = cardsInLine(app, ref).filter((e) => e.actions?.some(fits));
   record(
     app,
     ref,
-    old.map((e) => answeredMark(app.deps.now(), e)),
+    old.map((e) => answeredMark(app.deps.now(), e, drop)),
   );
 }
 
-// You pressed a button on a card: it closes, and what waited behind it may come now.
+// You pressed a button on a card: it closes. The button's own work brings what comes next.
 export function cardDone(app: AppState, ref: ThreadRef, key: string): void {
   const card = cardsInLine(app, ref).find((e) => cardKey(e) === key);
-  if (!card) return;
-  record(app, ref, [answeredMark(app.deps.now(), card)]);
-  void refresh(app, ref.project).catch(() => undefined);
+  if (card) record(app, ref, [answeredMark(app.deps.now(), card)]);
 }

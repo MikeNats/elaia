@@ -18,6 +18,8 @@ export const ENTRY_KINDS = [
   'cleared',
   // Closes a card: its text is the card's key. Saved, never shown.
   'answered',
+  // Closes a card that no longer fits, and hides it. Saved, never shown.
+  'dropped',
 ] as const;
 export type EntryKind = (typeof ENTRY_KINDS)[number];
 

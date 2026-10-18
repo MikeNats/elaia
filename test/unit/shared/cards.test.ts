@@ -25,25 +25,53 @@ const link = entry('progress', 'Epic made', {
 
 describe('cardLine', () => {
   it('opens the first card not answered; the later ones wait', () => {
-    expect(cardLine([trust, entry('agent', 'hi'), setup])).toEqual({ open: 0, waiting: [2] });
+    expect(cardLine([trust, entry('agent', 'hi'), setup])).toEqual({
+      open: 0,
+      waiting: [2],
+      dropped: [],
+    });
   });
 
   it('a mark closes its card, and the next one opens', () => {
-    expect(cardLine([trust, setup, answeredMark(AT, trust)])).toEqual({ open: 1, waiting: [] });
+    expect(cardLine([trust, setup, answeredMark(AT, trust)])).toEqual({
+      open: 1,
+      waiting: [],
+      dropped: [],
+    });
+  });
+
+  it('a card that no longer fits is dropped: closed, and listed so the chat hides it', () => {
+    expect(cardLine([trust, answeredMark(AT, trust, true), setup])).toEqual({
+      open: 2,
+      waiting: [],
+      dropped: [0],
+    });
   });
 
   it('a mark closes one card made before it, never the same card made again later', () => {
     const again = { ...trust };
-    expect(cardLine([trust, answeredMark(AT, trust), again])).toEqual({ open: 2, waiting: [] });
+    expect(cardLine([trust, answeredMark(AT, trust), again])).toEqual({
+      open: 2,
+      waiting: [],
+      dropped: [],
+    });
   });
 
   it('your message answers the agent question, but not an Elaia card', () => {
-    expect(cardLine([asked, trust, entry('you', 'yes')])).toEqual({ open: 1, waiting: [] });
-    expect(cardLine([trust, entry('you', 'what is this?')])).toEqual({ open: 0, waiting: [] });
+    expect(cardLine([asked, trust, entry('you', 'yes')])).toEqual({
+      open: 1,
+      waiting: [],
+      dropped: [],
+    });
+    expect(cardLine([trust, entry('you', 'what is this?')])).toEqual({
+      open: 0,
+      waiting: [],
+      dropped: [],
+    });
   });
 
   it('a link to another chat is not a card', () => {
-    expect(cardLine([link])).toEqual({ open: -1, waiting: [] });
+    expect(cardLine([link])).toEqual({ open: -1, waiting: [], dropped: [] });
   });
 
   it('names a card by its time, text and buttons', () => {

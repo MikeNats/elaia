@@ -33,11 +33,12 @@ interface ThreadProps {
 }
 
 // One card at a time: the open one goes last, so agent text never pushes it away. The cards
-// behind it wait unseen, and a closed card's mark is never shown.
+// behind it wait unseen; a card that no longer fits, and every mark, never show.
 function onScreen(entries: ThreadEntry[], details: boolean) {
-  const { open, waiting } = cardLine(entries);
+  const { open, waiting, dropped } = cardLine(entries);
+  const unseen = new Set([open, ...waiting, ...dropped]);
   const listed = entries.filter(
-    (e, i) => e.kind !== 'answered' && i !== open && !waiting.includes(i),
+    (e, i) => e.kind !== 'answered' && e.kind !== 'dropped' && !unseen.has(i),
   );
   const shown = listed.filter((e) => e.shown);
   const card = open < 0 ? [] : [entries[open]!];

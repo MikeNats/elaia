@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { forgetPlugin, handshake, type PluginCommand } from '@/plugins';
 import { PROJECT_THREAD, type ThreadRef } from '@/shared';
-import { closeCards } from './cards';
+import { closeCards, dropCards } from './cards';
 import { alreadyPicked, offerPickIfMissing, useTool } from './pickTool';
 import { chatEntry, messageOf, note, record } from './record';
 import { projectRef } from './setupCards';
@@ -30,7 +30,8 @@ const asCode = (text: string) => (text.includes('`') ? `\`\` ${text} \`\`` : `\`
 export async function takeToolLine(app: AppState, ref: ThreadRef, text: string): Promise<boolean> {
   if (ref.thread !== PROJECT_THREAD || !waitsForTool(app, ref.project)) return false;
   // Your line answers the tool card, and a newer line takes the place of an older one.
-  closeCards(app, ref, ['use-tool', 'run-plugin']);
+  closeCards(app, ref, ['use-tool']);
+  dropCards(app, ref, ['run-plugin']);
   record(app, ref, [chatEntry(app, 'you', text)]);
   const line = text.trim();
   if (!commandLine(line)[0]) return true;

@@ -7,7 +7,7 @@ import { keepTrust, trustedNow } from './repoTrust';
 import { refresh } from './refresh';
 import { nextSetup, projectRef } from './setupCards';
 import { runSetup, setupStep } from './setupRun';
-import { cardOpen, cardsInLine, closeCards } from './cards';
+import { cardOpen, cardsInLine, closeCards, dropCards } from './cards';
 import { inTurn } from './serial';
 import { waitsForTool } from './tools';
 import type { AppState } from './types';
@@ -45,10 +45,10 @@ async function offerSetupNow(app: AppState, project: string): Promise<void> {
   // The workflow tool, then the trust card, come first: Set up runs the tool.
   if (waitsForTool(app, project) || !(await trustedNow(app, project))) return;
   const items = await workflowOf(app, project).setupStatus(project);
-  if (items.every((i) => i.done || i.optional)) return closeCards(app, ref, ['setup']);
+  if (items.every((i) => i.done || i.optional)) return dropCards(app, ref, ['setup']);
   const next = card(app, project, items);
   if (cardsInLine(app, ref).some((e) => e.text === next.text)) return;
-  closeCards(app, ref, ['setup']);
+  dropCards(app, ref, ['setup']);
   if (cardOpen(app, ref)) return;
   record(app, ref, [next]);
 }
