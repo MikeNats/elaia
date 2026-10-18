@@ -287,13 +287,46 @@ the tree, the right panel. Only how they get ticket data changes.
 2. [x] `elaia tell`: the command, the store, the leader runs it; rules and blocks per chat.
        Real check: told exactly the 2 tickets named, 2 runs out of 2 (`dd1dd81`).
 
-## 7. P4 — Proof (later)
+## 7. P5 — Plugins over MCP; Elaia knows no tool
+
+### Your decisions (2026-10-17, late)
+
+- glafka gets a plugin that talks with glafka. glafka itself knows nothing about Elaia.
+- Elaia knows only its own interface. It talks to any workflow tool through a plugin.
+- The interface is **MCP**: a plugin is an MCP server; Elaia is an MCP client.
+- You tell Elaia the plugin's command **in the chat** during setup.
+
+### The picture
+
+```
+glafka  ◄── CLI ──  glafka's Elaia plugin  ◄── MCP (tools) ──  Elaia
+(knows no Elaia)    (glafka repo, elaia-plugin/)              (knows no glafka)
+```
+
+- **The handshake:** Elaia connects and lists the plugin's tools. A tool the plugin does not
+  offer is a feature Elaia does not show (no QA tool → no QA buttons).
+- **The tools** are Elaia's contract: `describe`, `detect`, `tickets`, `next`, `close`, … with
+  the same input and output shapes as P1, now as MCP tool schemas.
+- **One connection per plugin**, kept open: no program start per call.
+- **Setup by chat:** the pick card lists the plugins Elaia knows and says
+  "or type a plugin command". The line you type goes to Elaia, not the agent. Elaia connects,
+  and saves the plugin on this machine.
+
+### Tasks
+
+1. [ ] Elaia: MCP client; tools listed at connect; missing tools mean the feature is off.
+2. [ ] Elaia: plugins you add by chat, saved on this machine; no built-in plugin.
+3. [ ] glafka repo: `elaia-plugin/`, an MCP server (the P1 plugin code moves there), its tests.
+4. [ ] Elaia: no glafka anywhere: code, tests (a fake MCP plugin), README, build.
+5. [ ] Checks, smoke test, install, and your glafka plugin registered.
+
+## 8. P4 — Proof (later)
 
 - A second plugin for another tool, built only from the interface.
 
 ---
 
-## 8. Your decisions (2026-10-17)
+## 9. Your decisions (2026-10-17)
 
 - Done = glafka like today behind a plugin, zero tool names in core. A second plugin is later.
 - Plugin = a command that speaks JSON. It lives anywhere, in any language.
