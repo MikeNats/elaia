@@ -1,6 +1,13 @@
 import type { PluginInfo } from '@/contract';
 import { checked, unwrap, type ToolResult } from './answer';
-import { connect, dropClient, keyOf, stderrOf, type PluginCommand } from './client';
+import {
+  closeClientsBut,
+  connect,
+  dropClient,
+  keyOf,
+  stderrOf,
+  type PluginCommand,
+} from './client';
 
 // What a plugin is and which of Elaia's tools it offers. A tool it does not offer is a
 // feature Elaia leaves out (no QA tool, no QA steps).
@@ -95,6 +102,18 @@ export function startHandshake(plugin: PluginCommand): Promise<Handshake> | null
   const key = keyOf(plugin);
   if (kept.has(key) || (!running.has(key) && failedLately(key))) return null;
   return runningOf(plugin, key);
+}
+
+// The last handshake failed and no new one runs: the plugin is broken, not starting.
+export function handshakeFailed(plugin: PluginCommand): boolean {
+  const key = keyOf(plugin);
+  return failed.has(key) && !running.has(key);
+}
+
+// Your plugin list changed: every plugin no longer in it (by command and env) stops. Not one
+// still in its handshake: a plugin you typed is saved only after it answers.
+export function closePluginsBut(plugins: PluginCommand[]): Promise<void> {
+  return closeClientsBut(new Set([...plugins.map(keyOf), ...running.keys()]));
 }
 
 // A plugin given a new command: what Elaia kept of the old one goes, and its process stops.

@@ -153,6 +153,22 @@ describe('a typed line runs only after you say so', { timeout: 20_000 }, () => {
     );
     expect(fake.starts()).toEqual([]);
   });
+
+  it('the 60 s refresh never stops a typed plugin while it still answers Run it', async () => {
+    const fake = fakePlugin('faketool');
+    // Like many MCP servers, it exits the moment its stdin closes.
+    fake.mode('quit');
+    fake.slow('describe', 1_000);
+    const a = app();
+    await a.addProject(project);
+    await a.send(main(), typed(fake.dir));
+    const run = a.runPlugin(project, cardId(a));
+    await new Promise((r) => setTimeout(r, 300));
+    await a.refreshAll();
+    await run;
+    expect(a.store.projects.get(project)?.tool).toBe('faketool');
+    expect(fake.starts()).toHaveLength(1);
+  });
 });
 
 describe('typing a plugin command again', { timeout: 20_000 }, () => {

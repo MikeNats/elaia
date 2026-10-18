@@ -53,7 +53,7 @@ export function fakePlugin(id = 'faketool') {
     fail: (tool: string, words: string) => write(`${tool}.error`, words),
     raw: (tool: string, text: string) => write(`${tool}.raw`, text),
     offer: (tools: string[]) => write('offers.json', JSON.stringify(tools)),
-    mode: (name: 'stay' | 'silent' | 'crash', words = '') => write(name, words),
+    mode: (name: 'stay' | 'silent' | 'crash' | 'quit', words = '') => write(name, words),
     starts(): { pid: number; cwd: string }[] {
       const log = path.join(dir, 'starts.log');
       if (!existsSync(log)) return [];

@@ -2,7 +2,8 @@
 // A stand-in workflow tool plugin: an MCP server that answers each tool from
 // <FAKE_PLUGIN_DIR>/<tool>.json (or fails with <tool>.error) and logs every call and start.
 // Modes, by a file in that folder: stay (keeps running when stdin closes), silent (never
-// answers), crash (writes the file's words to stderr and exits 1).
+// answers), crash (writes the file's words to stderr and exits 1), quit (exits the moment
+// stdin closes, even in the middle of a call).
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { setInterval, setTimeout } from 'node:timers';
@@ -28,6 +29,7 @@ if (existsSync(file('crash'))) {
   process.exit(1);
 }
 if (existsSync(file('stay')) || existsSync(file('silent'))) setInterval(() => undefined, 1_000);
+if (existsSync(file('quit'))) process.stdin.on('end', () => process.exit(0));
 const offers = existsSync(file('offers.json')) ? read('offers.json') : ALL;
 // What a quiet tool answers when a test set nothing: no tickets, nothing to run, all fine.
 const ok = { code: 0, stdout: '', stderr: '' };

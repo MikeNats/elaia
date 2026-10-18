@@ -74,9 +74,8 @@ export async function dropClient(plugin: PluginCommand): Promise<void> {
   await kept?.then((client) => client.close()).catch(() => undefined);
 }
 
-// Your plugin list changed: every plugin no longer in it (by command and env) stops.
-export async function closePluginsBut(plugins: PluginCommand[]): Promise<void> {
-  const keep = new Set(plugins.map(keyOf));
+// Every plugin whose key is not in `keep` stops.
+export async function closeClientsBut(keep: ReadonlySet<string>): Promise<void> {
   const gone = [...clients.keys()].filter((key) => !keep.has(key));
   const all = gone.map((key) => clients.get(key));
   for (const key of gone) {
