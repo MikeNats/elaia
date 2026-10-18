@@ -235,21 +235,56 @@ the tree, the right panel. Only how they get ticket data changes.
 
 ---
 
-## 5. P2 — Next step (after P1)
+## 5. P2 — Next step
 
-- A **fixed bar** at the bottom of each ticket chat, built from the generic ticket:
-  `ready` → Push · `pushed` → Merge / Close (or Open PR / Close) · `waitsForYou` → its choices.
-- Every agent turn gets the ticket's live state and the buttons on screen.
-- Rule for agents: talk in plain software words, point to a button, never give a command.
-  Kept only if a test run proves the answers are better.
-- Steps that need "a person at a real terminal": Elaia opens a VS Code terminal with the
-  command typed. You press Enter. glafka is not changed.
+### What you get
 
-## 6. P3 — Messages (after P2)
+- A **fixed bar** at the bottom of every ticket chat. It always shows where the ticket is
+  and the buttons for what you do next. It never scrolls away.
 
-- The epic chat gets **nothing** from its tickets (`src/app/epicMirror.ts` goes).
-- A command every agent has, like `elaia recall`: `elaia tell <ticket> "<text>"`.
-  The main or epic chat sends your words to the tickets you pick. Works for every agent CLI.
+```
+ Waits for you: QA could not check AC-4 to AC-8.
+ [Skip those checks in a terminal]  [Next step]
+ ───────────────────────────────────────────────
+ > type a message…
+```
+
+- What the bar shows, from the generic ticket:
+  - working → "Working: …" (nothing to press)
+  - waits for you → the reason, the person-only steps, **Next step**
+  - ready → **Push it**
+  - pushed → **Merge it** / **Close ticket** (with a pull request: merge it on GitHub, then **Close ticket**)
+  - planning, plan written → **Start the coder**
+- **Person-only steps** come from the plugin (generic: a label and a command). The button
+  opens a VS Code terminal in the project with the command typed. You press Enter.
+  glafka: "Skip the checks QA could not do" and "Check it by hand".
+- **Every agent turn** in a ticket chat gets the ticket's live state and the bar's buttons.
+- **Rule for every chat:** plain software words; when you must act, end with
+  "Your next step: …" naming a button; never a command to type.
+  Kept only if a test run proves the answers are better than today.
+
+### Tasks
+
+1. [ ] Person-only steps in the generic ticket; the glafka plugin fills them.
+2. [ ] The next step per ticket (app), the bar (webview), the terminal button (host).
+3. [ ] Live state and buttons in every ticket chat turn.
+4. [ ] The chat rule, with a test run: your `?` on real tickets, old rules vs new.
+
+## 6. P3 — Messages
+
+### What you get
+
+- The epic chat gets **nothing** from its tickets.
+- The main chat and epic chats can pass your words to the tickets or epics **you name**:
+  `elaia tell <ticket id or epic-slug> "<text>"`, once per target.
+  - The target chat shows "From the epic chat: …" and its agent answers there.
+  - Ticket chats cannot use it.
+  - Elaia checks that the target is an open ticket or an epic of the same project.
+
+### Tasks
+
+1. [ ] Remove the copy into the epic chat.
+2. [ ] `elaia tell`: the command, the store, the leader runs it; rules and blocks per chat.
 
 ## 7. P4 — Proof (later)
 
