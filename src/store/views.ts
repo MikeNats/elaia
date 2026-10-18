@@ -29,6 +29,9 @@ export function viewsStore(root: string) {
     },
     // Only the old file is there: Elaia was just updated, and these tickets are not news.
     upgrading: (project: string) => existsSync(oldFile(project)) && !existsSync(file(project)),
+    // The tickets the old file knew, by id: one that is gone now closed during the update.
+    oldIds: (project: string): string[] =>
+      Object.keys(readJson(oldFile(project), z.record(z.string(), z.unknown()), {})),
   };
 }
 

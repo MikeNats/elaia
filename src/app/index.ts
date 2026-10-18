@@ -13,6 +13,7 @@ import { dropQueued } from './queue';
 import { setViewing } from './attention';
 import { refresh } from './refresh';
 import { storeChanged } from './storeWatch';
+import { scanTells } from './tell';
 import { threadPage } from './ticketIntro';
 import { trustActions } from './trustCard';
 import { offerPickIfMissing, toolActions } from './pickTool';
@@ -37,7 +38,11 @@ export function createApp(deps: AppDeps) {
     removeProject: (p: string) => removeProject(app, p),
     refresh: (p: string) => refresh(app, p),
     syncProjects: () => syncProjects(app),
-    refreshAll: () => Promise.all([...app.projects.keys()].map((p) => refresh(app, p))),
+    // At start and on the timer: every project, and any `elaia tell` note a file event missed.
+    refreshAll: () => {
+      scanTells(app);
+      return Promise.all([...app.projects.keys()].map((p) => refresh(app, p)));
+    },
     // Your plan's usage, asked for when the last report and the last ask are old, and Claude is
     // your agent. Only while the panel is open.
     refreshLimits: () => refreshLimits(app),

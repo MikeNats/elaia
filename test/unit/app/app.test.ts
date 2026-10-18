@@ -86,10 +86,15 @@ describe('app', { timeout: 30_000 }, () => {
     const a = app();
     const old = path.join(a.store.root, 'views', `${projectKey(project)}.json`);
     mkdirSync(path.dirname(old), { recursive: true });
-    writeFileSync(old, '{"2026-10-13-add-csv-export": {"position": "planned"}}\n');
+    writeFileSync(
+      old,
+      '{"2026-10-13-add-csv-export": {"position": "planned"}, "2026-10-12-gone": {"position": "x"}}\n',
+    );
     await a.addProject(project);
     await a.useTool(project, 'glafka');
     expect(threadTexts(a, '2026-10-13-add-csv-export')).toEqual([]);
+    // One closed while Elaia was being updated: that one is said.
+    expect(threadTexts(a, '2026-10-12-gone')).toEqual(['Ticket closed']);
     expect(existsSync(old)).toBe(false);
     // From now on it tracks as usual.
     fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket({ steps: ['task 1'] })] });

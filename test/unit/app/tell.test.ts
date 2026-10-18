@@ -4,7 +4,7 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/app';
 import { tell, tellDir } from '@/memory';
-import { PROJECT_THREAD } from '@/shared';
+import { PROJECT_THREAD, threadKey } from '@/shared';
 import { createStore } from '@/store';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
@@ -30,11 +30,14 @@ const app = () =>
 const texts = (a: App, thread: string) =>
   a.store.threads.read({ project, thread }).map((e) => `${e.kind}: ${e.text}`);
 const env = (thread: string) => ({ ELAIA_PROJECT: project, ELAIA_THREAD: thread });
-// What the `elaia` command does, then the store watcher seeing its note.
-function send(a: App, from: string, words: string[]) {
+// What the `elaia` command does from a running turn of `from`, then the store watcher seeing it.
+function send(a: App, from: string, words: string[], running = true) {
+  const key = threadKey({ project, thread: from });
+  if (running) a.store.locks.take(key);
   const said = tell(a.store, env(from), words, 1);
   const notes = readdirSync(tellDir(a.store.root)).map((n) => `tell/${n}`);
   a.storeChanged(notes);
+  if (running) a.store.locks.release(key);
   return said;
 }
 
@@ -91,5 +94,28 @@ describe('elaia tell', { timeout: 20_000 }, () => {
     send(a, PROJECT_THREAD, [ID, 'hi']);
     expect(texts(a, ID).some((t) => t.includes('From the main chat'))).toBe(false);
     expect(readdirSync(tellDir(a.store.root))).toHaveLength(1);
+  });
+
+  it('does not pass on a note from a chat with no running turn: another chat cannot pass as it', async () => {
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'glafka');
+    send(a, PROJECT_THREAD, [ID, 'hi'], false);
+    expect(texts(a, ID).some((t) => t.includes('From the main chat'))).toBe(false);
+    expect(texts(a, PROJECT_THREAD)).toContain(
+      `error: Not passed on to ${ID}: it came from no running turn of this chat.`,
+    );
+  });
+
+  it('picks up a note a file event missed, on the next timer', async () => {
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'glafka');
+    const key = threadKey({ project, thread: PROJECT_THREAD });
+    a.store.locks.take(key);
+    tell(a.store, env(PROJECT_THREAD), [ID, 'late', 'news'], 1);
+    await a.refreshAll();
+    a.store.locks.release(key);
+    await vi.waitFor(() => expect(texts(a, ID)).toContain('you: From the main chat: late news'));
   });
 });

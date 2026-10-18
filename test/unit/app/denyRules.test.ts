@@ -97,6 +97,8 @@ describe('telling other chats', () => {
   it('is blocked in a ticket chat, and open to the main chat and epic chats', () => {
     const tellCommand = `elaia tell ${T2} "use the new names"`;
     expect(blockedBy(rulesIn(T1), tellCommand)).toBe(true);
+    expect(blockedBy(rulesIn(T1), `ELAIA_THREAD=project elaia tell ${T2} "x"`)).toBe(true);
+    expect(blockedBy(rulesIn(T1), `"$ELAIA_STORE/bin/elaia" tell ${T2} "x"`)).toBe(true);
     expect(blockedBy(rulesIn('project'), tellCommand)).toBe(false);
     expect(blockedBy(rulesIn(EPIC), tellCommand)).toBe(false);
   });

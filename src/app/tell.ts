@@ -1,9 +1,10 @@
-import { readFileSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { TELL_MAX } from '@/memory';
-import { epicSlugOf, epicThread, isEnded, PROJECT_THREAD } from '@/shared';
+import { TELL_MAX, tellDir } from '@/memory';
+import { epicSlugOf, epicThread, isEnded, PROJECT_THREAD, threadKey } from '@/shared';
 import { chatTurn } from './chat';
+import { syncProjects } from './projects';
 import { note } from './record';
 import type { AppState } from './types';
 
@@ -42,9 +43,19 @@ function takeOne(app: AppState, file: string): void {
   }
   if (!parsed.success) return;
   const { project, from, target, text } = parsed.data;
+  // A project added in another window a moment ago: pick it up first.
+  if (!app.projects.has(project)) syncProjects(app);
   if (!app.projects.has(project) || (from !== PROJECT_THREAD && !epicSlugOf(from))) return;
-  const thread = targetThread(app, project, target);
   const fromRef = { project, thread: from };
+  // Only a chat that is answering now can have sent it: another chat cannot pass as this one.
+  if (!app.deps.store.locks.running(threadKey(fromRef)))
+    return note(
+      app,
+      fromRef,
+      'error',
+      `Not passed on to ${target}: it came from no running turn of this chat.`,
+    );
+  const thread = targetThread(app, project, target);
   if (!thread) return note(app, fromRef, 'error', `There is no open ticket or epic "${target}".`);
   const said = `From the ${from === PROJECT_THREAD ? 'main chat' : 'epic chat'}: ${text}`;
   void chatTurn(app, { project, thread }, said, said);
@@ -54,4 +65,14 @@ function takeOne(app: AppState, file: string): void {
 export function takeTells(app: AppState, paths: string[]): void {
   if (!app.deps.isLeader()) return;
   for (const p of paths.filter(isTellFile)) takeOne(app, path.join(app.deps.store.root, p));
+}
+
+// Every note waiting in the store: at start and on the timer, for any file event missed.
+export function scanTells(app: AppState): void {
+  const dir = tellDir(app.deps.store.root);
+  if (!existsSync(dir)) return;
+  takeTells(
+    app,
+    readdirSync(dir).map((name) => `tell/${name}`),
+  );
 }

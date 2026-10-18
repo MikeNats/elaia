@@ -5,8 +5,10 @@ import path from 'node:path';
 export const binDir = (storeRoot: string) => path.join(storeRoot, 'bin');
 
 export const MEMORY_TOOLS = ['Bash(elaia recall:*)', 'Bash(elaia show:*)'];
-// Only the main chat and epic chats may pass your words to other chats.
+// Only the main chat and epic chats may pass your words to other chats. Ticket chats are
+// blocked from every spelling of it (a path, env in front).
 export const TELL_TOOL = 'Bash(elaia tell:*)';
+export const TELL_BLOCK = 'Bash(*elaia* tell*)';
 
 // What every agent gets: the `elaia` command, its store, and which chat it answers in.
 export function memoryEnv(

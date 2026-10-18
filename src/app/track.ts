@@ -1,13 +1,22 @@
 import { diffTicket } from '@/track';
-import type { FinishedRun, Ticket } from '@/shared';
-import { closeTicket } from './close';
+import type { FinishedRun, ThreadRef, Ticket } from '@/shared';
+import { closeTicket, publishThread } from './close';
 import { copyRuns } from './runs';
-import { notifyIfNeeded, record, workflowOf } from './record';
+import { note, notifyIfNeeded, record, workflowOf } from './record';
 import { explainStop, stopMoved } from './nextStep';
 import { offerGoneWorktrees } from './worktreeGone';
 import type { AppState } from './types';
 
 // Writes what changed into each ticket's thread. Returns the tickets whose background run just ended.
+// A ticket that closed while Elaia was being updated: say so, and write its chat into the repo.
+async function closedDuringUpdate(app: AppState, ref: ThreadRef): Promise<void> {
+  const now = await workflowOf(app, ref.project)
+    .ticket(ref.project, ref.thread)
+    .catch(() => null);
+  note(app, ref, 'progress', now?.stage === 'cancelled' ? 'Ticket cancelled' : 'Ticket closed');
+  publishThread(app, ref);
+}
+
 export async function track(
   app: AppState,
   projectPath: string,
@@ -25,6 +34,9 @@ export async function track(
   // Just updated: the last look was kept in an older shape. Copy what is there quietly.
   if (store.views.upgrading(projectPath)) {
     for (const t of tickets) copyRuns(app, refOf(t.id), runs[t.id] ?? [], false);
+    const open = new Set(ids);
+    for (const id of store.views.oldIds(projectPath).filter((x) => !open.has(x)))
+      await closedDuringUpdate(app, refOf(id));
     store.views.write(projectPath, Object.fromEntries(tickets.map((t) => [t.id, t])));
     return [];
   }

@@ -72,6 +72,12 @@ export function locksStore(root: string) {
       }
       return true;
     },
+    // A turn of this chat runs now, in this window or a live one.
+    running(key: string): boolean {
+      const lock = read(file(key));
+      if (!lock) return false;
+      return lock.pid === process.pid ? held.has(key) : !free(lock);
+    },
     release(key: string): void {
       const mine = held.get(key);
       if (mine && mine.count > 1) return void (mine.count -= 1);
