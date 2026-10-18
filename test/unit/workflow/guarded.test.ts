@@ -2,14 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { CALLS } from '@/contract';
 import { pluginWorkflow } from '@/plugins';
 import { guarded, NOT_TRUSTED_TOOL, NotTrustedError, type Workflow } from '@/workflow';
-import { GLAFKA_INFO } from '../../../plugins/glafka/info';
+import { FAKE_INFO } from '../../support/fakePlugin';
 
 const OK = { code: 0, stdout: '', stderr: '' };
 // A plugin that is not there: a call that got through would fail with "was not found".
 const base = () =>
   pluginWorkflow(
-    { id: 'glafka', command: '/nowhere/plugin', args: [], env: {} },
-    { info: GLAFKA_INFO, offers: new Set(CALLS) },
+    { id: 'faketool', command: '/nowhere/plugin', args: [], env: {} },
+    { info: FAKE_INFO, offers: new Set(CALLS) },
   );
 const no = async () => false;
 

@@ -12,15 +12,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type Settings } from '@/app';
 import { createStore, projectKey } from '@/store';
 import type { ToWebview } from '@/shared';
-import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
-import { makeGlafkaTicket } from '../../support/ticket';
-import { glafkaPlugin, withPlugin } from '../../support/plugins';
+import { fakePlugin, withPlugin } from '../../support/fakePlugin';
+import { makeTicket } from '../../support/ticket';
 
 let project: string;
 let posted: ToWebview[];
 let notified: string[];
-let fake: ReturnType<typeof fakeGlafkaDir>;
+let fake: ReturnType<typeof fakePlugin>;
 let settings: Settings;
 let leader: boolean;
 let clock: string;
@@ -32,7 +31,7 @@ function app() {
   return createApp({
     store: withPlugin(
       createStore(mkdtempSync(path.join(tmpdir(), 'elaia-app-store-'))),
-      glafkaPlugin(FAKE_GLAFKA),
+      fake.plugin,
     ),
     settings: () => settings,
     post: (m) => myPosts.push(m),
@@ -50,16 +49,27 @@ const threadTexts = (a: ReturnType<typeof app>, thread: string) =>
     .filter((e) => e.shown)
     .map((e) => e.text);
 
+// A background run that ended, as the plugin reports it.
+const run = (role: string, log: string, exitCode: number, lastWords: string | null) => ({
+  role,
+  key: `${role}-1700000000000`,
+  startedAt: '1700000000000',
+  log,
+  exitCode,
+  lastWords,
+});
+// A ticket whose coder works now.
+const building = { builder: 'running', working: true, stage: 'building' } as const;
+
 beforeEach(() => {
   clock = '2026-10-13T10:00:00Z';
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-app-project-')));
-  mkdirSync(path.join(project, '.glafka'));
   posted = [];
   notified = [];
   leader = true;
-  fake = fakeGlafkaDir();
-  fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket()] });
-  fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
+  fake = fakePlugin();
+  fake.answer('detect', { installed: true });
+  fake.answer('tickets', [makeTicket()]);
   settings = {
     plugins: [],
     platform: 'claude',
@@ -67,7 +77,7 @@ beforeEach(() => {
     claudePath: FAKE_CLAUDE,
     agentCommand: '',
     permissionMode: 'acceptEdits',
-    allowedTools: ['Bash(glafka:*)'],
+    allowedTools: [],
     autoAdvance: true,
   };
 });
@@ -76,7 +86,7 @@ describe('app', { timeout: 30_000 }, () => {
   it('adds a project, lists its tickets and opens each ticket thread', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const snap = lastSnapshot();
     expect(snap?.type === 'snapshot' && snap.snapshot.projects[0]?.tickets[0]?.id).toBe(
       '2026-10-13-add-csv-export',
@@ -93,67 +103,59 @@ describe('app', { timeout: 30_000 }, () => {
       '{"2026-10-13-add-csv-export": {"position": "planned"}, "2026-10-12-gone": {"position": "x"}}\n',
     );
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     expect(threadTexts(a, '2026-10-13-add-csv-export')).toEqual([]);
     // One closed while Elaia was being updated: that one is said.
     expect(threadTexts(a, '2026-10-12-gone')).toEqual(['Ticket closed']);
     expect(existsSync(old)).toBe(false);
     // From now on it tracks as usual.
-    fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket({ steps: ['task 1'] })] });
+    fake.answer('tickets', [makeTicket({ commits: ['task 1'] })]);
     await a.refresh(project);
     expect(threadTexts(a, '2026-10-13-add-csv-export')).toEqual(['Commit: task 1']);
   });
 
-  it('asks before installing glafka, then installs it on Set up', async () => {
+  it('asks before installing the tool, then installs it on Set up', async () => {
     const bare = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-bare-')));
-    fake.answer('install', {});
+    fake.answer('detect', { installed: false });
+    fake.answer('setup-status', [
+      { key: 'installed', label: 'Fake tool installed', done: false, optional: false },
+    ]);
     const a = app();
     await a.addProject(bare);
-    await a.useTool(bare, 'glafka');
-    expect(fake.calls().some((c) => c.includes('\tinstall'))).toBe(false);
+    await a.useTool(bare, 'faketool');
+    expect(fake.calls().some((c) => c.tool === 'install')).toBe(false);
     const card = a.store.threads.read({ project: bare, thread: 'project' }).at(-1);
-    expect(card?.text).toContain('❌ glafka installed');
+    expect(card?.text).toContain('❌ Fake tool installed');
     expect(card?.actions?.map((x) => x.kind)).toEqual(['setup', 'skip-setup']);
 
     fakeClaude('turn');
     await a.setup(bare);
-    expect(fake.calls().some((c) => c.startsWith(`${bare}\tinstall claude`))).toBe(true);
+    expect(fake.calls()).toContainEqual({
+      tool: 'install',
+      project: bare,
+      args: { platform: 'claude' },
+    });
   });
 
   it('tells you when a ticket needs you', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
-    fake.answer('poreia', {
-      contract: 1,
-      tickets: [
-        makeGlafkaTicket({ summary: { rank: 0, text: 'x  ⚠ needs you  — checks failed' } }),
-      ],
-    });
+    await a.useTool(project, 'faketool');
+    fake.answer('tickets', [makeTicket({ waitsForYou: 'checks failed' })]);
     await a.refresh(project);
     expect(notified).toEqual(['2026-10-13-add-csv-export: Needs you: checks failed']);
   });
 
-  it('notices a finished run by its exit code, shows its summary, and lets glafka go on', async () => {
+  it('notices a finished run by its exit code, shows its summary, and lets the tool go on', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
-    const run = path.join(
-      project,
-      '.glafka',
-      'tickets',
-      '2026-10-13-add-csv-export',
-      'runs',
-      'coder',
-    );
-    mkdirSync(run, { recursive: true });
-    writeFileSync(path.join(run, 'log'), '{"type":"result","result":"All tasks done."}\n');
-    writeFileSync(path.join(run, 'exit-code'), '0');
-    writeFileSync(path.join(run, 'started-at'), '1700000000000');
-    fake.answer('vima', {
-      contract: 1,
-      results: [{ id: '2026-10-13-add-csv-export', action: 'spawned-reviewer' }],
+    await a.useTool(project, 'faketool');
+    const log = path.join(project, 'coder.log');
+    writeFileSync(log, '{"type":"result","result":"All tasks done."}\n');
+    fake.answer('runs', {
+      '2026-10-13-add-csv-export': [run('build', log, 0, 'All tasks done.')],
     });
+    fake.answer('next', [{ kind: 'started', what: 'review' }]);
     await a.refresh(project);
     // A short line you see; the run's own report behind "Show details".
     const entries = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
@@ -171,18 +173,10 @@ describe('app', { timeout: 30_000 }, () => {
   it('keeps a failed run as a finding', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
-    const run = path.join(
-      project,
-      '.glafka',
-      'tickets',
-      '2026-10-13-add-csv-export',
-      'runs',
-      'coder',
-    );
-    mkdirSync(run, { recursive: true });
-    writeFileSync(path.join(run, 'log'), 'crashed early\n');
-    writeFileSync(path.join(run, 'exit-code'), '1');
+    await a.useTool(project, 'faketool');
+    const log = path.join(project, 'coder.log');
+    writeFileSync(log, 'crashed early\n');
+    fake.answer('runs', { '2026-10-13-add-csv-export': [run('build', log, 1, null)] });
     await a.refresh(project);
     const entries = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
     expect(entries).toContainEqual(
@@ -194,17 +188,17 @@ describe('app', { timeout: 30_000 }, () => {
     settings.autoAdvance = false;
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
-    const runs = path.join(project, '.glafka', 'tickets', '2026-10-13-add-csv-export', 'runs');
-    // The coder's log is a folder: copying it throws, like a log glafka lysis just deleted.
-    mkdirSync(path.join(runs, 'coder', 'log'), { recursive: true });
-    writeFileSync(path.join(runs, 'coder', 'exit-code'), '0');
-    mkdirSync(path.join(runs, 'reviewer'), { recursive: true });
-    writeFileSync(
-      path.join(runs, 'reviewer', 'log'),
-      '{"type":"result","result":"No findings."}\n',
-    );
-    writeFileSync(path.join(runs, 'reviewer', 'exit-code'), '0');
+    await a.useTool(project, 'faketool');
+    // The coder's log is gone: copying it throws, like a log the tool just deleted at close.
+    const gone = path.join(project, 'gone.log');
+    const log = path.join(project, 'reviewer.log');
+    writeFileSync(log, '{"type":"result","result":"No findings."}\n');
+    fake.answer('runs', {
+      '2026-10-13-add-csv-export': [
+        run('build', gone, 0, null),
+        run('review', log, 0, 'No findings.'),
+      ],
+    });
     await a.refresh(project);
     const entries = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
     expect(entries).toContainEqual(
@@ -214,15 +208,10 @@ describe('app', { timeout: 30_000 }, () => {
   });
 
   it('does not ring for old tickets on the first look, but still shows them', async () => {
-    fake.answer('poreia', {
-      contract: 1,
-      tickets: [
-        makeGlafkaTicket({ summary: { rank: 0, text: 'x  ⚠ needs you  — checks failed' } }),
-      ],
-    });
+    fake.answer('tickets', [makeTicket({ waitsForYou: 'checks failed' })]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     expect(notified).toEqual([]);
     expect(threadTexts(a, '2026-10-13-add-csv-export')).toContain('Needs you: checks failed');
   });
@@ -231,7 +220,7 @@ describe('app', { timeout: 30_000 }, () => {
     leader = false;
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const snap = lastSnapshot();
     expect(snap?.type === 'snapshot' && snap.snapshot.projects[0]?.tickets).toHaveLength(1);
     expect(a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' })).toEqual([]);
@@ -240,8 +229,8 @@ describe('app', { timeout: 30_000 }, () => {
   it("writes the shown thread into the repo's .elaia/ (ignored by git) when the ticket closes", async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
-    fake.answer('poreia', { contract: 1, tickets: [] });
+    await a.useTool(project, 'faketool');
+    fake.answer('tickets', []);
     await a.refresh(project);
     expect(readFileSync(path.join(project, '.elaia', '.gitignore'), 'utf8')).toContain('*');
     const file = path.join(project, '.elaia', 'chats', '2026-10-13-add-csv-export.jsonl');
@@ -253,7 +242,7 @@ describe('app', { timeout: 30_000 }, () => {
     const claude = fakeClaude('turn');
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     await a.send({ project, thread: 'project' }, 'hello');
     expect(claude.calls()[0]?.cwd).toBe(project);
     expect(threadTexts(a, 'project').slice(-2)).toEqual(['hello', 'It says hello from file "a".']);
@@ -263,13 +252,10 @@ describe('app', { timeout: 30_000 }, () => {
     const claude = fakeClaude('turn');
     const worktree = path.join(project, '.worktrees', 'x');
     mkdirSync(worktree, { recursive: true });
-    fake.answer('poreia', {
-      contract: 1,
-      tickets: [makeGlafkaTicket({ worktree, coder: { state: 'running' } })],
-    });
+    fake.answer('tickets', [makeTicket({ worktree, ...building })]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     await a.send({ project, thread: '2026-10-13-add-csv-export' }, 'how far?');
     const [call] = claude.calls();
     expect(call?.cwd).toBe(worktree);
@@ -284,7 +270,7 @@ describe('app', { timeout: 30_000 }, () => {
     claude.resumeFails();
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const ref = { project, thread: 'project' };
     a.store.threads.append(ref, [
       { at: 'x', kind: 'agent', text: 'Earlier answer.', shown: true, source: 'chat' },
@@ -303,13 +289,10 @@ describe('app', { timeout: 30_000 }, () => {
 
   it('keeps edits blocked while the coder works', async () => {
     const claude = fakeClaude('turn');
-    fake.answer('poreia', {
-      contract: 1,
-      tickets: [makeGlafkaTicket({ coder: { state: 'running' } })],
-    });
+    fake.answer('tickets', [makeTicket(building)]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const ref = { project, thread: '2026-10-13-add-csv-export' };
     a.store.sessions.allow(ref, 'Bash(rm:*)');
     await a.allow(ref, 'Write');
@@ -327,13 +310,10 @@ describe('app', { timeout: 30_000 }, () => {
     'sees the edit rule in %s while the coder works',
     async (rule) => {
       fakeClaude('turn');
-      fake.answer('poreia', {
-        contract: 1,
-        tickets: [makeGlafkaTicket({ coder: { state: 'running' } })],
-      });
+      fake.answer('tickets', [makeTicket(building)]);
       const a = app();
       await a.addProject(project);
-      await a.useTool(project, 'glafka');
+      await a.useTool(project, 'faketool');
       const ref = { project, thread: '2026-10-13-add-csv-export' };
       await a.allow(ref, rule);
       expect(threadTexts(a, ref.thread).at(-1)).toContain('Edits stay blocked');
@@ -342,13 +322,10 @@ describe('app', { timeout: 30_000 }, () => {
 
   it('saves rules with no edit in them while the coder works', async () => {
     fakeClaude('turn');
-    fake.answer('poreia', {
-      contract: 1,
-      tickets: [makeGlafkaTicket({ coder: { state: 'running' } })],
-    });
+    fake.answer('tickets', [makeTicket(building)]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const ref = { project, thread: '2026-10-13-add-csv-export' };
     await a.allow(ref, 'Bash(npm test:*),Bash(echo "Edit, done"),Read');
     expect(threadTexts(a, ref.thread).at(-1)).toContain('Saved.');
@@ -356,11 +333,12 @@ describe('app', { timeout: 30_000 }, () => {
 
   // A ticket the main chat could have made: open, no spec, nothing said in its own chat.
   const newIdea = (created?: string) =>
-    makeGlafkaTicket({
+    makeTicket({
       id: '2026-10-13-new-idea',
       title: 'new idea',
-      position: 'brainstorming',
-      planned: false,
+      summary: 'brainstorming',
+      stage: 'planning',
+      started: false,
       specPath: null,
       planPath: null,
       ...(created ? { created } : {}),
@@ -371,8 +349,8 @@ describe('app', { timeout: 30_000 }, () => {
     fakeClaude('turn');
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
-    fake.answer('poreia', { contract: 1, tickets: [newIdea('2026-10-13T10:00:05Z')] });
+    await a.useTool(project, 'faketool');
+    fake.answer('tickets', [newIdea('2026-10-13T10:00:05Z')]);
     await a.send({ project, thread: 'project' }, 'add a new idea');
     expect(threadTexts(a, 'project')).toContain(handedOff);
     // The planning prompt comes from the plugin, a moment later.
@@ -387,10 +365,10 @@ describe('app', { timeout: 30_000 }, () => {
 
   it('leaves a ticket made before the main-chat turn where it is', async () => {
     fakeClaude('turn');
-    fake.answer('poreia', { contract: 1, tickets: [newIdea('2026-10-13T09:00:00Z')] });
+    fake.answer('tickets', [newIdea('2026-10-13T09:00:00Z')]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     await a.send({ project, thread: 'project' }, 'hi');
     expect(threadTexts(a, 'project')).not.toContain(handedOff);
     expect(posted).not.toContainEqual({
@@ -403,8 +381,8 @@ describe('app', { timeout: 30_000 }, () => {
     fakeClaude('turn');
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
-    fake.answer('poreia', { contract: 1, tickets: [newIdea()] });
+    await a.useTool(project, 'faketool');
+    fake.answer('tickets', [newIdea()]);
     await a.send({ project, thread: 'project' }, 'hi');
     expect(threadTexts(a, 'project')).not.toContain(handedOff);
   });
@@ -414,8 +392,8 @@ describe('app', { timeout: 30_000 }, () => {
     const release = claude.hold();
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
-    fake.answer('poreia', { contract: 1, tickets: [newIdea('2026-10-13T10:00:05Z')] });
+    await a.useTool(project, 'faketool');
+    fake.answer('tickets', [newIdea('2026-10-13T10:00:05Z')]);
     const main = { project, thread: 'project' };
     const first = a.send(main, 'add a new idea');
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
@@ -424,10 +402,16 @@ describe('app', { timeout: 30_000 }, () => {
     await a.send(main, 'and make it blue');
     release();
     await first;
-    const planning = () =>
-      claude.calls().find((c) => c.stdin.includes('Plan glafka ticket 2026-10-13-new-idea'));
+    // The plugin writes the planning prompt from the brief Elaia gives it.
+    const planning = () => fake.calls().find((c) => c.tool === 'plan-prompt');
     await vi.waitFor(() => expect(planning()).toBeDefined());
-    expect(planning()?.stdin).toContain('What I asked for: add a new idea');
-    expect(planning()?.stdin).not.toContain('make it blue');
+    expect(planning()?.args.ticket).toMatchObject({
+      id: '2026-10-13-new-idea',
+      brief: 'add a new idea',
+    });
+    // Wait for the planning turn, so it does not run on into the next test.
+    await vi.waitFor(() =>
+      expect(claude.calls().some((c) => c.stdin.includes('Plan it.'))).toBe(true),
+    );
   });
 });

@@ -63,13 +63,13 @@ describe('claude adapter', () => {
     const adapter = claudeAdapter({
       ...base,
       sessionId: 'abc',
-      allowedTools: ['Bash(glafka:*)'],
+      allowedTools: ['Bash(mytool:*)'],
       readOnly: true,
     });
     expect(adapter.args).toEqual(
       expect.arrayContaining(['-p', '--resume', 'abc', '--output-format', 'stream-json']),
     );
-    expect(adapter.args.join(' ')).toContain('--allowedTools Bash(glafka:*)');
+    expect(adapter.args.join(' ')).toContain('--allowedTools Bash(mytool:*)');
     expect(adapter.args.join(' ')).toContain(
       '--disallowedTools AskUserQuestion,Edit,Write,NotebookEdit',
     );

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -6,19 +6,19 @@ import { createApp, type Settings } from '@/app';
 import { pluginList } from '@/plugins';
 import { PROJECT_THREAD, type ToWebview } from '@/shared';
 import { createStore } from '@/store';
-import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE } from '../../support/fakeClaude';
-import { makeGlafkaTicket } from '../../support/ticket';
-import { glafkaPlugin, withPlugin } from '../../support/plugins';
+import { fakePlugin, withPlugin } from '../../support/fakePlugin';
+import { makeTicket } from '../../support/ticket';
 
 let project: string;
 let root: string;
 let settings: Settings;
 let posted: ToWebview[];
+let fake: ReturnType<typeof fakePlugin>;
 
 const app = () =>
   createApp({
-    store: withPlugin(createStore(root), glafkaPlugin(FAKE_GLAFKA)),
+    store: withPlugin(createStore(root), fake.plugin),
     settings: () => settings,
     post: (m) => posted.push(m),
     notify: () => undefined,
@@ -34,11 +34,11 @@ const GONE = { id: 'mytool', command: '/nowhere/mytool-plugin', args: [], env: {
 beforeEach(() => {
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-broken-project-')));
   root = mkdtempSync(path.join(tmpdir(), 'elaia-broken-store-'));
-  mkdirSync(path.join(project, '.glafka'));
   posted = [];
-  const fake = fakeGlafkaDir();
-  fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket()] });
-  fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
+  // The tool that works: set up in this project, with one ticket.
+  fake = fakePlugin();
+  fake.answer('detect', { installed: true });
+  fake.answer('tickets', [makeTicket()]);
   settings = {
     plugins: [],
     platform: 'claude',
@@ -59,7 +59,7 @@ describe('a plugin that will not start never stops Elaia', { timeout: 20_000 }, 
     const card = a.store.threads
       .read({ project, thread: PROJECT_THREAD })
       .findLast((e) => e.actions?.some((x) => x.kind === 'use-tool'));
-    expect(card?.actions?.map((x) => x.label)).toEqual(['Use glafka', 'Pick another']);
+    expect(card?.actions?.map((x) => x.label)).toEqual(['Use Fake tool', 'Pick another']);
     expect(card?.text).toContain('The mytool plugin could not start');
   });
 
@@ -91,14 +91,14 @@ describe('a plugin that will not start never stops Elaia', { timeout: 20_000 }, 
 });
 
 describe('pluginList', () => {
-  const builtIn = { id: 'glafka', command: 'node', args: ['g.cjs'], env: { A: '1' } };
+  const builtIn = { id: 'faketool', command: 'node', args: ['f.cjs'], env: { A: '1' } };
   it('adds env to a built-in plugin when your entry has its id and no command', () => {
-    expect(pluginList([builtIn], [{ id: 'glafka', args: [], env: { GLAFKA_BIN: '/x' } }])).toEqual([
-      { ...builtIn, env: { A: '1', GLAFKA_BIN: '/x' } },
+    expect(pluginList([builtIn], [{ id: 'faketool', args: [], env: { TOOL_BIN: '/x' } }])).toEqual([
+      { ...builtIn, env: { A: '1', TOOL_BIN: '/x' } },
     ]);
   });
   it('replaces a built-in plugin when your entry has a command, and drops an entry with none', () => {
-    const yours = { id: 'glafka', command: 'mine', args: [], env: {} };
+    const yours = { id: 'faketool', command: 'mine', args: [], env: {} };
     expect(pluginList([builtIn], [yours, { id: 'other', args: [], env: {} }])).toEqual([yours]);
   });
 });

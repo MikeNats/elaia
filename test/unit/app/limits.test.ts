@@ -5,21 +5,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type Settings } from '@/app';
 import { createStore } from '@/store';
 import { ToHostSchema, type ToWebview } from '@/shared';
-import { FAKE_GLAFKA } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
-import { glafkaPlugin, withPlugin } from '../../support/plugins';
+import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 
 const NOW = '2026-10-13T10:00:00Z';
 let posted: ToWebview[];
 let settings: Settings;
 let clock: string;
+let fake: ReturnType<typeof fakePlugin>;
 
 function app() {
   const myPosts = posted;
   return createApp({
     store: withPlugin(
       createStore(mkdtempSync(path.join(tmpdir(), 'elaia-limits-store-'))),
-      glafkaPlugin(FAKE_GLAFKA),
+      fake.plugin,
     ),
     settings: () => settings,
     post: (m) => myPosts.push(m),
@@ -49,6 +49,7 @@ const FRESH = {
 beforeEach(() => {
   clock = NOW;
   posted = [];
+  fake = fakePlugin();
   settings = {
     plugins: [],
     platform: 'claude',

@@ -18,10 +18,9 @@ import { save } from '@/app/handoffNote';
 import type { AppState } from '@/app/types';
 import { createStore } from '@/store';
 import { threadKey, type ToWebview } from '@/shared';
-import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
-import { makeGlafkaTicket } from '../../support/ticket';
-import { glafkaPlugin, withPlugin } from '../../support/plugins';
+import { fakePlugin, withPlugin } from '../../support/fakePlugin';
+import { makeTicket } from '../../support/ticket';
 
 const NOW = '2026-10-13T10:00:00Z';
 let project: string;
@@ -29,11 +28,12 @@ let storeRoot: string;
 let posted: ToWebview[];
 let settings: Settings;
 let leader: boolean;
+let fake: ReturnType<typeof fakePlugin>;
 
 function app() {
   const myPosts = posted;
   return createApp({
-    store: withPlugin(createStore(storeRoot), glafkaPlugin(FAKE_GLAFKA)),
+    store: withPlugin(createStore(storeRoot), fake.plugin),
     settings: () => settings,
     post: (m) => myPosts.push(m),
     notify: () => undefined,
@@ -54,12 +54,11 @@ const elsewhere = () => realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-else
 beforeEach(() => {
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-disk-project-')));
   storeRoot = mkdtempSync(path.join(tmpdir(), 'elaia-disk-store-'));
-  mkdirSync(path.join(project, '.glafka'));
   posted = [];
   leader = true;
-  const fake = fakeGlafkaDir();
-  fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket()] });
-  fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
+  fake = fakePlugin();
+  fake.answer('detect', { installed: true });
+  fake.answer('tickets', [makeTicket()]);
   settings = {
     plugins: [],
     platform: 'claude',
@@ -67,7 +66,7 @@ beforeEach(() => {
     claudePath: FAKE_CLAUDE,
     agentCommand: '',
     permissionMode: 'acceptEdits',
-    allowedTools: ['Bash(glafka:*)'],
+    allowedTools: [],
     autoAdvance: true,
   };
 });
@@ -77,7 +76,7 @@ describe('a deleted project folder', { timeout: 30_000 }, () => {
     const claude = fakeClaude('turn');
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     rmSync(project, { recursive: true, force: true });
     const ref = { project, thread: 'project' };
     await a.send(ref, 'hello');
@@ -102,7 +101,7 @@ describe('a deleted project folder', { timeout: 30_000 }, () => {
   it('gets no dropped file, and the main chat says why', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     rmSync(project, { recursive: true, force: true });
     a.saveInbox(project, [{ name: 'notes.txt', data: Buffer.from('hi').toString('base64') }]);
     a.dispose();
@@ -119,7 +118,7 @@ describe('the .elaia folder', { timeout: 30_000 }, () => {
     writeFileSync(path.join(project, '.elaia', '.gitignore'), '# just a comment\n');
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     await a.send({ project, thread: 'project' }, 'hello');
     a.dispose();
     const chat = path.join('.elaia', 'chats', 'project.jsonl');
@@ -134,7 +133,7 @@ describe('the .elaia folder', { timeout: 30_000 }, () => {
     symlinkSync(target, path.join(project, '.elaia'));
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     await a.send({ project, thread: 'project' }, 'hello');
     a.dispose();
     expect(readdirSync(target)).toEqual([]);
@@ -147,7 +146,7 @@ describe('the .elaia folder', { timeout: 30_000 }, () => {
     symlinkSync(target, path.join(project, '.elaia', 'chats'));
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     await a.send({ project, thread: 'project' }, 'hello');
     a.dispose();
     expect(readdirSync(target)).toEqual([]);
@@ -162,7 +161,7 @@ describe('the .elaia folder', { timeout: 30_000 }, () => {
     symlinkSync(target, path.join(project, '.elaia', 'handoffs'));
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     await a.send({ project, thread: 'project' }, 'hello');
     const link = path.join(project, '.elaia', 'handoffs');
     expect(threadTexts(a, 'project')).toContain(
@@ -185,7 +184,7 @@ describe('a chat lock', { timeout: 30_000 }, () => {
     const claude = fakeClaude('turn');
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const ref = { project, thread: 'project' };
     leaveLock(threadKey(ref), Date.now());
     await a.send(ref, 'hello');
@@ -199,7 +198,7 @@ describe('a chat lock', { timeout: 30_000 }, () => {
     const claude = fakeClaude('turn');
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const ref = { project, thread: 'project' };
     leaveLock(threadKey(ref), Date.now() - 200_000);
     await a.send(ref, 'hello');

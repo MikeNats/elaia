@@ -7,9 +7,8 @@ import { handleMessage, type MessageContext } from '@/host/messages';
 import type { ToWebview } from '@/shared';
 import { createStore } from '@/store';
 import { FAKE_CLAUDE } from '../../support/fakeClaude';
-import { FAKE_GLAFKA } from '../../support/fakeGlafka';
+import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
-import { glafkaPlugin, withPlugin } from '../../support/plugins';
 
 // VS Code itself, faked: the host only needs to open a folder here.
 const { executeCommand, terminal, createTerminal } = vi.hoisted(() => {
@@ -29,7 +28,7 @@ const settings: Settings = {
   claudePath: FAKE_CLAUDE,
   agentCommand: '',
   permissionMode: 'acceptEdits',
-  allowedTools: ['Bash(glafka:*)'],
+  allowedTools: [],
   autoAdvance: false,
 };
 
@@ -50,7 +49,7 @@ beforeEach(() => {
   const store = createStore(newDir('elaia-msg-store-'));
   store.projects.add(project);
   app = createApp({
-    store: withPlugin(store, glafkaPlugin(FAKE_GLAFKA)),
+    store: withPlugin(store, fakePlugin().plugin),
     settings: () => settings,
     post: () => {},
     notify: () => {},
@@ -184,7 +183,7 @@ describe('handleMessage: a step only a person may do', () => {
 
   it('refuses a step number out of range, and the tool buttons of an unknown project', async () => {
     await handleMessage({ type: 'terminal', project, ticket, step: 99 }, ctx);
-    await handleMessage({ type: 'use-tool', project: stranger, tool: 'glafka' }, ctx);
+    await handleMessage({ type: 'use-tool', project: stranger, tool: 'faketool' }, ctx);
     expect(createTerminal).not.toHaveBeenCalled();
     expect(errors()[0]).toMatch(/does not understand/);
     expect(errors()[1]).toBe(`Elaia does not know the project ${stranger}.`);

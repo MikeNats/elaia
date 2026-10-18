@@ -32,18 +32,6 @@ const NO_VSCODE = {
   message: 'only src/host/ may import vscode — pass what you need in as an argument',
 };
 
-// A workflow tool plugin is its own program: the core never imports one.
-const NO_PLUGIN = {
-  group: ['../../plugins/**', '../../../plugins/**', '../../../../plugins/**'],
-  message: 'the core never imports a plugin: plugins run as their own program',
-};
-
-// A plugin sees only the contract and the shared shapes, never Elaia's insides.
-const CONTRACT_ONLY = {
-  group: ['@/*', '!@/contract', '!@/shared'],
-  message: 'a plugin may import only @/contract and @/shared',
-};
-
 // The webview and shared types run in a browser too, so no Node built-ins.
 const NO_NODE = { group: ['node:*'], message: 'the webview runs in a browser — no Node modules' };
 
@@ -51,7 +39,8 @@ export default [
   {
     ignores: ['node_modules/**', 'dist/**', 'coverage/**', '.vscode-test/**', '.worktrees/**'],
   },
-  { ignores: ['.glafka/**'] },
+  // Folders that start with a dot hold tools' own state (a workflow tool's install, say).
+  { ignores: ['.*/**'] },
 
   { files: ['**/*.js', '**/*.mjs'], ...js.configs.recommended },
   {
@@ -71,23 +60,13 @@ export default [
       // Mandatory, not advisory. Over the limit? Split into a folder with an index.
       'max-lines': ['error', { max: 100, skipBlankLines: true, skipComments: true }],
       'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
-      'no-restricted-imports': [
-        'error',
-        { paths: [NO_VSCODE], patterns: [...boundaries, NO_PLUGIN] },
-      ],
-    },
-  },
-
-  {
-    files: ['plugins/**/*.ts'],
-    rules: {
-      'no-restricted-imports': ['error', { paths: [NO_VSCODE], patterns: [CONTRACT_ONLY] }],
+      'no-restricted-imports': ['error', { paths: [NO_VSCODE], patterns: boundaries }],
     },
   },
 
   {
     files: ['src/host/**/*.ts'],
-    rules: { 'no-restricted-imports': ['error', { patterns: [...boundaries, NO_PLUGIN] }] },
+    rules: { 'no-restricted-imports': ['error', { patterns: boundaries }] },
   },
 
   {
@@ -95,7 +74,7 @@ export default [
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: [NO_VSCODE], patterns: [...boundaries, NO_PLUGIN, NO_NODE] },
+        { paths: [NO_VSCODE], patterns: [...boundaries, NO_NODE] },
       ],
     },
   },

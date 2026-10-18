@@ -21,7 +21,7 @@ describe("the test copy of Claude's rule matching", () => {
     ['Bash(rm *)', 'FOO=bar rm -rf tmp/', true],
     ['Bash(rm *)', 'cd /tmp && rm -rf x', true],
     ['Bash(git push *)', 'git -C . push origin main', false],
-    ['Edit(.glafka/**)', 'git push', false],
+    ['Edit(.faketool/**)', 'git push', false],
   ] as const)('%s on %s: %s', (rule, command, blocked) => {
     expect(blockedBy([rule], command)).toBe(blocked);
   });

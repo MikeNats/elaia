@@ -62,3 +62,12 @@ export function fakePlugin(id = 'faketool') {
     },
   };
 }
+
+// A store with this plugin already given to Elaia, as if you typed its command in a chat.
+export function withPlugin<S extends { plugins: { add(p: PluginCommand): void } }>(
+  store: S,
+  plugin: PluginCommand,
+): S {
+  store.plugins.add(plugin);
+  return store;
+}

@@ -65,7 +65,7 @@ describe('settingsFrom', () => {
     expect(s.permissions).toBe('auto');
     expect(s.allowedTools).toContain('Bash(git status:*)');
     // The tool's own commands come from its workflow, not from this default.
-    expect(s.allowedTools).not.toContain('Bash(glafka:*)');
+    expect(s.allowedTools).not.toContain('Bash(faketool:*)');
   });
 
   it('names the setting when your User value is wrong', () => {

@@ -6,14 +6,13 @@ import { createApp, type Settings } from '@/app';
 import { EpicSchema, planHash, readEpic } from '@/epics';
 import { epicThread } from '@/shared';
 import { createStore } from '@/store';
-import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE } from '../../support/fakeClaude';
-import { glafkaPlugin, withPlugin } from '../../support/plugins';
-import { makeGlafkaTicket } from '../../support/ticket';
+import { fakePlugin, withPlugin } from '../../support/fakePlugin';
+import { makeTicket } from '../../support/ticket';
 
 let project: string;
 let storeRoot: string;
-let fake: ReturnType<typeof fakeGlafkaDir>;
+let fake: ReturnType<typeof fakePlugin>;
 
 const settings: Settings = {
   plugins: [],
@@ -22,14 +21,14 @@ const settings: Settings = {
   claudePath: FAKE_CLAUDE,
   agentCommand: '',
   permissionMode: 'acceptEdits',
-  allowedTools: ['Bash(glafka:*)'],
+  allowedTools: [],
   autoAdvance: false,
 };
 
 // Two apps on the same store folder are Elaia before and after a restart.
 const app = () =>
   createApp({
-    store: withPlugin(createStore(storeRoot), glafkaPlugin(FAKE_GLAFKA)),
+    store: withPlugin(createStore(storeRoot), fake.plugin),
     settings: () => settings,
     post: () => {},
     notify: () => {},
@@ -52,7 +51,7 @@ function approvedEpic(json: object): void {
 const epicLines = (a: ReturnType<typeof app>) =>
   a.store.threads.read({ project, thread: epicThread('polish') }).map((e) => e.text);
 
-// Its .glafka.json names a coder: press Trust on the card, as you would.
+// The tool says its config names a coder: press Trust on the card, as you would.
 async function trusted(a: ReturnType<typeof app>) {
   const card = a.store.threads
     .read({ project, thread: 'project' })
@@ -73,15 +72,10 @@ const B_WAITS =
 beforeEach(() => {
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-epic-project-')));
   storeRoot = mkdtempSync(path.join(tmpdir(), 'elaia-epic-store-'));
-  mkdirSync(path.join(project, '.glafka'));
+  fake = fakePlugin();
+  fake.answer('detect', { installed: true });
   // A coder is set, so the epic may run on its own.
-  writeFileSync(
-    path.join(project, '.glafka.json'),
-    JSON.stringify({ agents: { coder: 'claude -p' } }),
-  );
-  fake = fakeGlafkaDir();
-  fake.answer('poreia', { contract: 1, tickets: [] });
-  fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
+  fake.answer('trust-items', [{ file: '.faketool.json', what: 'agents.coder', run: 'claude -p' }]);
 });
 
 describe('an epic ticket that waits on a cancelled one', { timeout: 30_000 }, () => {
@@ -89,7 +83,7 @@ describe('an epic ticket that waits on a cancelled one', { timeout: 30_000 }, ()
     approvedEpic(B_AFTER_A);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     await trusted(a);
     await a.refresh(project);
     await a.refresh(project);
@@ -98,14 +92,14 @@ describe('an epic ticket that waits on a cancelled one', { timeout: 30_000 }, ()
       state: 'waiting',
       ticketId: null,
     });
-    expect(fake.calls().some((c) => c.includes('\tcreate'))).toBe(false);
+    expect(fake.calls().some((c) => c.tool === 'create')).toBe(false);
   });
 
   it('is not named again after Elaia restarts on the same saved chats', async () => {
     approvedEpic(B_AFTER_A);
     const before = app();
     await before.addProject(project);
-    await before.useTool(project, 'glafka');
+    await before.useTool(project, 'faketool');
     await trusted(before);
     const after = app();
     after.load();
@@ -127,7 +121,7 @@ describe('an epic ticket that waits on a cancelled one', { timeout: 30_000 }, ()
     });
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     await trusted(a);
     expect(epicLines(a)).toContain(
       '"Fix C", "Fix D" and "Fix E" wait on "Fix B", which was cancelled. They do not start on their own: change the plan here to go on.',
@@ -142,15 +136,14 @@ describe('the epic chat and its tickets', { timeout: 30_000 }, () => {
       title: 'Polish',
       tickets: [{ key: 'a', title: 'Fix A', brief: 'a', ticketId: id, state: 'started' }],
     });
-    const ticket = makeGlafkaTicket({ id, title: 'Fix A' });
-    fake.answer('poreia', { contract: 1, tickets: [ticket] });
+    const ticket = makeTicket({ id, title: 'Fix A' });
+    fake.answer('tickets', [ticket]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     await trusted(a);
     const before = epicLines(a);
-    const stuck = { rank: 0, text: `${id}  ⚠ needs you  — checks failed` };
-    fake.answer('poreia', { contract: 1, tickets: [{ ...ticket, summary: stuck }] });
+    fake.answer('tickets', [{ ...ticket, waitsForYou: 'checks failed' }]);
     await a.refresh(project);
     const own = a.store.threads.read({ project, thread: id }).map((e) => e.text);
     expect(own).toContain('Needs you: checks failed');

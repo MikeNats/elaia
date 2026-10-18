@@ -1,24 +1,24 @@
-import { mkdirSync, mkdtempSync, realpathSync } from 'node:fs';
+import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/app';
 import { PROJECT_THREAD } from '@/shared';
 import { createStore } from '@/store';
-import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
-import { makeGlafkaTicket } from '../../support/ticket';
-import { glafkaPlugin, withPlugin } from '../../support/plugins';
+import { fakePlugin, withPlugin } from '../../support/fakePlugin';
+import { makeTicket } from '../../support/ticket';
 
 let project: string;
 let settings: Settings;
 let claude: ReturnType<typeof fakeClaude>;
+let fake: ReturnType<typeof fakePlugin>;
 
 const app = () =>
   createApp({
     store: withPlugin(
       createStore(mkdtempSync(path.join(tmpdir(), 'elaia-busy-store-'))),
-      glafkaPlugin(FAKE_GLAFKA),
+      fake.plugin,
     ),
     settings: () => settings,
     post: () => undefined,
@@ -35,10 +35,9 @@ const lines = (a: App, kind: string) =>
 
 beforeEach(() => {
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-busy-project-')));
-  mkdirSync(path.join(project, '.glafka'));
-  const fake = fakeGlafkaDir();
-  fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket()] });
-  fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
+  fake = fakePlugin();
+  fake.answer('detect', { installed: true });
+  fake.answer('tickets', [makeTicket()]);
   claude = fakeClaude('turn');
   claude.slow(300);
   settings = {
@@ -57,7 +56,7 @@ describe('a message sent while a turn is still starting', { timeout: 20_000 }, (
   it('waits its turn and runs after the first one, in order, with no error', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const one = a.send(main(), 'one');
     await new Promise((r) => setTimeout(r, 40));
     const two = a.send(main(), 'two');

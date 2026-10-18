@@ -1,6 +1,6 @@
 // Two bundles: the extension host (Node, CommonJS) and the webview (browser).
 import { build } from 'esbuild';
-import { existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { bundledPackages, noticesText } from './notices.mjs';
 
 // The @/ alias comes from tsconfig paths, which esbuild reads itself.
@@ -27,28 +27,6 @@ const cli = await build({
   target: 'node18',
 });
 
-// plugins/<id>/main.ts → dist/plugins/<id>.cjs.
-function pluginEntries() {
-  return Object.fromEntries(
-    readdirSync('plugins')
-      .filter((id) => existsSync(`plugins/${id}/main.ts`))
-      .map((id) => [id, `plugins/${id}/main.ts`]),
-  );
-}
-
-// Workflow tool plugins that ship with Elaia: each is its own program, run as a command.
-const plugins = await build({
-  ...common,
-  entryPoints: pluginEntries(),
-  outdir: 'dist/plugins',
-  platform: 'node',
-  format: 'cjs',
-  target: 'node20',
-  // Plain names: the host finds them as dist/plugins/<id>.cjs.
-  outExtension: { '.js': '.cjs' },
-  sourcemap: false,
-});
-
 const webview = await build({
   ...common,
   entryPoints: { main: 'src/webview/main.tsx' },
@@ -66,6 +44,6 @@ const webview = await build({
 });
 
 // Every library the bundles hold ships its license with the vsix.
-const metafiles = [host.metafile, cli.metafile, plugins.metafile, webview.metafile];
+const metafiles = [host.metafile, cli.metafile, webview.metafile];
 const packages = bundledPackages(metafiles, process.cwd());
 writeFileSync('dist/THIRD-PARTY-NOTICES.txt', noticesText(packages));

@@ -26,7 +26,6 @@ case "$cmd" in
     step "typecheck" npm run typecheck
     ;;
   test)         npm run test -- "$@" ;;
-  test:glafka)  npm run test:glafka ;;
   test:vscode)  npm run test:vscode ;;
   coverage)     npm run test:coverage ;;
   package)      npm run package ;;
@@ -37,7 +36,7 @@ case "$cmd" in
   *)
     echo "usage: ./run <command>"
     echo "  build | check | lint | lint:fix | format | format:check | typecheck"
-    echo "  test | test:glafka | test:vscode | coverage"
+    echo "  test | test:vscode | coverage"
     echo "  package      build dist/elaia.vsix"
     echo "  install-ext  package and install into VS Code"
     ;;

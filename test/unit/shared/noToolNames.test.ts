@@ -1,27 +1,30 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// The core names no workflow tool and none of their own step words. Only a tool's plugin may.
+// Elaia names no workflow tool and none of their own step words: not in its code, its tests, its
+// docs or its build. Plugins live with their tools.
 const WORDS =
   /glafka|\bigor|\b(vima|epistle|lysis|genesis|ergon|poreia|krisis|epalitheusis|aporia|heureka|odysse|prosopon)\b/i;
 // The same step words inside a name, like startGenesis.
 const IN_NAMES = /[a-z](Genesis|Vima|Epistle|Lysis|Ergon|Poreia|Krisis|Aporia|Heureka|Odysse)/;
-const SRC = path.resolve(__dirname, '../../../src');
+const ROOT = path.resolve(__dirname, '../../..');
+const PLACES = ['src', 'test', 'scripts', 'README.md', 'CHANGELOG.md', 'package.json', 'run'];
+const THIS_FILE = path.relative(ROOT, __filename);
 
-function files(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const full = path.join(dir, name);
-    return statSync(full).isDirectory() ? files(full) : [full];
-  });
+function files(at: string): string[] {
+  const full = path.join(ROOT, at);
+  if (!existsSync(full)) return [];
+  if (!statSync(full).isDirectory()) return [at];
+  return readdirSync(full).flatMap((name) => files(path.join(at, name)));
 }
 
-describe('the core names no workflow tool', () => {
-  it('has no tool name or tool step word in src/', () => {
-    const hits = files(SRC)
-      .map((file) => path.relative(SRC, file))
+describe('Elaia names no workflow tool', () => {
+  it('has no tool name or tool step word in its code, tests, docs or build', () => {
+    const hits = PLACES.flatMap(files)
+      .filter((rel) => rel !== THIS_FILE)
       .flatMap((rel) =>
-        readFileSync(path.join(SRC, rel), 'utf8')
+        readFileSync(path.join(ROOT, rel), 'utf8')
           .split('\n')
           .flatMap((line, i) =>
             WORDS.test(line) || IN_NAMES.test(line) ? [`${rel}:${i + 1}  ${line.trim()}`] : [],

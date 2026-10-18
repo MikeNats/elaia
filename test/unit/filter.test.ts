@@ -45,7 +45,12 @@ describe('filter', () => {
         tokens: null,
         error: null,
         denied: [
-          { tool: 'Skill', summary: 'x', wants: 'Use the skill **glafka:lysis**', allow: 'Skill' },
+          {
+            tool: 'Skill',
+            summary: 'x',
+            wants: 'Use the skill **faketool:close**',
+            allow: 'Skill',
+          },
           { tool: 'Bash', summary: 'x', wants: 'Run a command: `npm test`', allow: 'Bash(npm:*)' },
         ],
       },
@@ -53,7 +58,7 @@ describe('filter', () => {
     );
     expect(card).toMatchObject({ kind: 'approval', shown: true, source: 'chat' });
     expect(card?.text).toContain('Claude needs your OK for 2 things');
-    expect(card?.text).toContain('1. Use the skill **glafka:lysis**');
+    expect(card?.text).toContain('1. Use the skill **faketool:close**');
     expect(card?.text).toContain('Allows in this chat: skills · `npm`');
     expect(card?.actions?.[0]).toEqual({
       kind: 'allow',

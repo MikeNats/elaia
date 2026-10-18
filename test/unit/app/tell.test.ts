@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, realpathSync } from 'node:fs';
+import { mkdtempSync, readdirSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,21 +6,21 @@ import { createApp, type App, type Settings } from '@/app';
 import { tell, tellDir } from '@/memory';
 import { PROJECT_THREAD, threadKey } from '@/shared';
 import { createStore } from '@/store';
-import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
-import { makeGlafkaTicket } from '../../support/ticket';
-import { glafkaPlugin, withPlugin } from '../../support/plugins';
+import { fakePlugin, withPlugin } from '../../support/fakePlugin';
+import { makeTicket } from '../../support/ticket';
 
 const ID = '2026-10-13-add-csv-export';
 let project: string;
 let leader: boolean;
 let settings: Settings;
+let fake: ReturnType<typeof fakePlugin>;
 
 const app = () =>
   createApp({
     store: withPlugin(
       createStore(mkdtempSync(path.join(tmpdir(), 'elaia-tell-store-'))),
-      glafkaPlugin(FAKE_GLAFKA),
+      fake.plugin,
     ),
     settings: () => settings,
     post: () => undefined,
@@ -45,11 +45,10 @@ function send(a: App, from: string, words: string[], running = true) {
 
 beforeEach(async () => {
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-tell-project-')));
-  mkdirSync(path.join(project, '.glafka'));
   leader = true;
-  const fake = fakeGlafkaDir();
-  fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket()] });
-  fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
+  fake = fakePlugin();
+  fake.answer('detect', { installed: true });
+  fake.answer('tickets', [makeTicket()]);
   fakeClaude('turn');
   settings = {
     plugins: [],
@@ -67,7 +66,7 @@ describe('elaia tell', { timeout: 20_000 }, () => {
   it('passes words from the main chat to the ticket named, and that chat answers', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     expect(send(a, PROJECT_THREAD, [ID, 'use', 'the', 'new', 'names'])).toBe(
       `Sent to ${ID}. Its own chat answers there.`,
     );
@@ -80,7 +79,7 @@ describe('elaia tell', { timeout: 20_000 }, () => {
   it('refuses a ticket chat, and a target that is no open ticket or epic', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     expect(tell(a.store, env(ID), [ID, 'hi'], 1)).toMatch(/A ticket chat cannot/);
     send(a, PROJECT_THREAD, ['2026-01-01-gone', 'hi']);
     expect(texts(a, PROJECT_THREAD)).toContain(
@@ -91,7 +90,7 @@ describe('elaia tell', { timeout: 20_000 }, () => {
   it('runs only in the window that keeps the chats', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     leader = false;
     send(a, PROJECT_THREAD, [ID, 'hi']);
     expect(texts(a, ID).some((t) => t.includes('From the main chat'))).toBe(false);
@@ -101,7 +100,7 @@ describe('elaia tell', { timeout: 20_000 }, () => {
   it('does not pass on a note from a chat with no running turn: another chat cannot pass as it', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     send(a, PROJECT_THREAD, [ID, 'hi'], false);
     expect(texts(a, ID).some((t) => t.includes('From the main chat'))).toBe(false);
     expect(texts(a, PROJECT_THREAD)).toContain(
@@ -112,7 +111,7 @@ describe('elaia tell', { timeout: 20_000 }, () => {
   it('picks up a note a file event missed, on the next timer', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const key = threadKey({ project, thread: PROJECT_THREAD });
     a.store.locks.take(key);
     tell(a.store, env(PROJECT_THREAD), [ID, 'late', 'news'], 1);

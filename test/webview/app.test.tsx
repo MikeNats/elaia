@@ -68,8 +68,8 @@ describe('App', () => {
 
   it('shows an error from the host until you dismiss it', () => {
     render(<App />);
-    fromHost({ type: 'error', text: 'glafka was not found' });
-    expect(screen.getByRole('alert').textContent).toContain('glafka was not found');
+    fromHost({ type: 'error', text: 'faketool was not found' });
+    expect(screen.getByRole('alert').textContent).toContain('faketool was not found');
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByRole('alert')).toBeNull();
   });

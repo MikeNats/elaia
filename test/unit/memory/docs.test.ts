@@ -7,7 +7,8 @@ import { show } from '@/memory/show';
 import { insideProject } from '@/search';
 import { createStore } from '@/store';
 
-const REFUSED = 'elaia show reads only files under docs/glafka/, docs/elaia/ or .elaia/handoffs/.';
+const REFUSED =
+  'elaia show reads only files under docs/faketool/, docs/elaia/ or .elaia/handoffs/.';
 
 // A repo with a secret and a README at its root, and no docs yet.
 function repo(): string {
@@ -19,27 +20,27 @@ function repo(): string {
 
 const memoryProject = (root: string) => ({
   path: root,
-  docsDir: path.join(root, 'docs', 'glafka'),
+  docsDir: path.join(root, 'docs', 'faketool'),
 });
 const store = () => createStore(mkdtempSync(path.join(tmpdir(), 'elaia-docs-store-')));
 const read = (root: string, ref: string) => show(store(), memoryProject(root), ref, 0);
 
 describe('docs folders', () => {
-  it('refuses docs/glafka when it links back to the project', () => {
+  it('refuses docs/faketool when it links back to the project', () => {
     const root = repo();
     mkdirSync(path.join(root, 'docs'));
-    symlinkSync('..', path.join(root, 'docs', 'glafka'));
-    const out = read(root, 'docs/glafka/.env');
+    symlinkSync('..', path.join(root, 'docs', 'faketool'));
+    const out = read(root, 'docs/faketool/.env');
     expect(out).toBe(REFUSED);
     expect(out).not.toContain('hunter2');
   });
 
   it('refuses a docs folder reached through a linked parent', () => {
     const root = repo();
-    mkdirSync(path.join(root, 'notes', 'glafka'), { recursive: true });
-    writeFileSync(path.join(root, 'notes', 'glafka', 'x.md'), '# x\n');
+    mkdirSync(path.join(root, 'notes', 'faketool'), { recursive: true });
+    writeFileSync(path.join(root, 'notes', 'faketool', 'x.md'), '# x\n');
     symlinkSync('notes', path.join(root, 'docs'));
-    expect(read(root, 'docs/glafka/x.md')).toBe(REFUSED);
+    expect(read(root, 'docs/faketool/x.md')).toBe(REFUSED);
   });
 
   it('refuses docs/elaia when it is a link', () => {
@@ -62,18 +63,18 @@ describe('docs folders', () => {
   // A guard, not a new rule: the project folder itself may be a link (/tmp on macOS).
   it('reads a real docs file when the project is reached through a link', () => {
     const root = repo();
-    const spec = path.join(root, 'docs', 'glafka', 'tickets', 't1', 'spec.md');
+    const spec = path.join(root, 'docs', 'faketool', 'tickets', 't1', 'spec.md');
     mkdirSync(path.dirname(spec), { recursive: true });
     writeFileSync(spec, '# Add CSV export\n');
     const linked = path.join(realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-link-'))), 'repo');
     symlinkSync(root, linked);
-    expect(read(linked, 'docs/glafka/tickets/t1/spec.md')).toContain('# Add CSV export');
+    expect(read(linked, 'docs/faketool/tickets/t1/spec.md')).toContain('# Add CSV export');
   });
 
   it('recall finds nothing through a docs link back to the project', () => {
     const root = repo();
     mkdirSync(path.join(root, 'docs'));
-    symlinkSync('..', path.join(root, 'docs', 'glafka'));
+    symlinkSync('..', path.join(root, 'docs', 'faketool'));
     const out = recall({
       store: store(),
       projects: [memoryProject(root)],
@@ -86,8 +87,8 @@ describe('docs folders', () => {
 
   it('insideProject: a real folder counts; the project root and a missing folder do not', () => {
     const root = repo();
-    mkdirSync(path.join(root, 'docs', 'glafka'), { recursive: true });
-    expect(insideProject(root, path.join(root, 'docs', 'glafka'))).toBe(true);
+    mkdirSync(path.join(root, 'docs', 'faketool'), { recursive: true });
+    expect(insideProject(root, path.join(root, 'docs', 'faketool'))).toBe(true);
     expect(insideProject(root, root)).toBe(false);
     expect(insideProject(root, path.join(root, 'docs', 'elaia'))).toBe(false);
   });

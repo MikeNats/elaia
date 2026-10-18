@@ -1,28 +1,27 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp, type Settings } from '@/app';
 import { createStore } from '@/store';
 import { threadKey, type ThreadRef, type ToWebview } from '@/shared';
-import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
-import { makeGlafkaTicket } from '../../support/ticket';
-import { glafkaPlugin, withPlugin } from '../../support/plugins';
+import { fakePlugin, withPlugin } from '../../support/fakePlugin';
+import { makeTicket } from '../../support/ticket';
 
 // Two VS Code windows on one shared store: A leads, B does not.
 
 const T = '2026-10-13-add-csv-export';
 let project: string;
 let root: string;
-let fake: ReturnType<typeof fakeGlafkaDir>;
+let fake: ReturnType<typeof fakePlugin>;
 let settings: Settings;
 
 // One window: its own app and its own posts, on the store every window shares.
 function windowOn(leads: boolean) {
   const posts: ToWebview[] = [];
   const app = createApp({
-    store: withPlugin(createStore(root), glafkaPlugin(FAKE_GLAFKA)),
+    store: withPlugin(createStore(root), fake.plugin),
     settings: () => settings,
     post: (m) => posts.push(m),
     notify: () => undefined,
@@ -47,10 +46,7 @@ const lastDots = (posts: ToWebview[]) => {
 
 // The leader sees a new commit on T and writes one line about it.
 async function leaderWritesALine(a: Window) {
-  fake.answer('poreia', {
-    contract: 1,
-    tickets: [makeGlafkaTicket({ steps: ['add the button'] })],
-  });
+  fake.answer('tickets', [makeTicket({ commits: ['add the button'] })]);
   await a.app.refresh(project);
 }
 
@@ -58,7 +54,7 @@ async function leaderWritesALine(a: Window) {
 async function twoWindows() {
   const a = windowOn(true);
   await a.app.addProject(project);
-  await a.app.useTool(project, 'glafka');
+  await a.app.useTool(project, 'faketool');
   const b = windowOn(false);
   b.app.load();
   return { a, b };
@@ -66,11 +62,10 @@ async function twoWindows() {
 
 beforeEach(() => {
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-windows-project-')));
-  mkdirSync(path.join(project, '.glafka'));
   root = mkdtempSync(path.join(tmpdir(), 'elaia-shared-store-'));
-  fake = fakeGlafkaDir();
-  fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket()] });
-  fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
+  fake = fakePlugin();
+  fake.answer('detect', { installed: true });
+  fake.answer('tickets', [makeTicket()]);
   settings = {
     plugins: [],
     platform: 'claude',
@@ -78,7 +73,7 @@ beforeEach(() => {
     claudePath: FAKE_CLAUDE,
     agentCommand: '',
     permissionMode: 'acceptEdits',
-    allowedTools: ['Bash(glafka:*)'],
+    allowedTools: [],
     autoAdvance: true,
   };
 });

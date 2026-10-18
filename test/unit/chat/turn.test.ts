@@ -16,7 +16,7 @@ const agent = {
   kind: 'claude' as const,
   bin: FAKE_CLAUDE,
   permissionMode: 'acceptEdits',
-  allowedTools: ['Bash(glafka:*)'],
+  allowedTools: ['Bash(mytool:*)'],
   readOnly: false,
 };
 

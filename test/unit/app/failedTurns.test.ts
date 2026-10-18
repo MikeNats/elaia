@@ -6,10 +6,9 @@ import { createApp, type App, type Settings } from '@/app';
 import { afterTurn } from '@/app/setup';
 import { createStore } from '@/store';
 import { PROJECT_THREAD, threadKey, type ThreadRef, type ToWebview } from '@/shared';
-import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
-import { makeGlafkaTicket } from '../../support/ticket';
-import { glafkaPlugin, withPlugin } from '../../support/plugins';
+import { fakePlugin, withPlugin } from '../../support/fakePlugin';
+import { makeTicket } from '../../support/ticket';
 
 // afterTurn runs for real unless a test makes one call fail.
 vi.mock('@/app/setup', async (importOriginal) => {
@@ -22,9 +21,7 @@ const ANOTHER_WINDOW = 'This chat is answering in another VS Code window. Wait f
 let project: string;
 let posted: ToWebview[];
 let settings: Settings;
-let fake: ReturnType<typeof fakeGlafkaDir>;
-// The glafka the plugin runs; one test points it at nothing.
-let bin = FAKE_GLAFKA;
+let fake: ReturnType<typeof fakePlugin>;
 let claude: ReturnType<typeof fakeClaude>;
 
 function app() {
@@ -32,7 +29,7 @@ function app() {
   return createApp({
     store: withPlugin(
       createStore(mkdtempSync(path.join(tmpdir(), 'elaia-failed-store-'))),
-      glafkaPlugin(bin),
+      fake.plugin,
     ),
     settings: () => settings,
     post: (m) => myPosts.push(m),
@@ -66,13 +63,11 @@ async function startBusy(a: App, ref: ThreadRef): Promise<{ done: Promise<void> 
 }
 
 beforeEach(() => {
-  bin = FAKE_GLAFKA;
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-failed-project-')));
-  mkdirSync(path.join(project, '.glafka'));
   posted = [];
-  fake = fakeGlafkaDir();
-  fake.answer('poreia', { contract: 1, tickets: [makeGlafkaTicket()] });
-  fake.answer('audit', { schema: 3, tickets: [], byRole: [] });
+  fake = fakePlugin();
+  fake.answer('detect', { installed: true });
+  fake.answer('tickets', [makeTicket()]);
   claude = fakeClaude('turn');
   claude.slow(400);
   vi.mocked(afterTurn).mockReset();
@@ -83,7 +78,7 @@ beforeEach(() => {
     claudePath: FAKE_CLAUDE,
     agentCommand: '',
     permissionMode: 'acceptEdits',
-    allowedTools: ['Bash(glafka:*)'],
+    allowedTools: [],
     autoAdvance: false,
   };
 });
@@ -92,7 +87,7 @@ describe('the chat queue', { timeout: 15_000 }, () => {
   it('runs the next waiting message when afterTurn fails, and the queue ends empty', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const ref = { project, thread: TICKET };
     vi.mocked(afterTurn).mockRejectedValueOnce(new Error('boom: the run file is gone'));
     const { done } = await startBusy(a, ref);
@@ -107,7 +102,7 @@ describe('the chat queue', { timeout: 15_000 }, () => {
   it('moves the queue on when another window holds the chat', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const ref = { project, thread: TICKET };
     const { done } = await startBusy(a, ref);
     await a.send(ref, 'second');
@@ -123,7 +118,7 @@ describe('the chat queue', { timeout: 15_000 }, () => {
   it('moves the queue on when the repo stops being trusted, and holds those turns', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const ref = { project, thread: TICKET };
     const { done } = await startBusy(a, ref);
     await a.send(ref, 'second');
@@ -145,7 +140,7 @@ describe('when VS Code closes', { timeout: 15_000 }, () => {
   it('drops a waiting message with a Not sent line and starts no agent', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const ref = { project, thread: TICKET };
     const { done } = await startBusy(a, ref);
     await a.send(ref, 'second');
@@ -162,7 +157,7 @@ describe('when VS Code closes', { timeout: 15_000 }, () => {
   it('starts no agent for a message or a button after dispose', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const ref = { project, thread: TICKET };
     a.dispose();
     await a.send(ref, 'too late');
@@ -176,12 +171,12 @@ describe('turns Elaia starts itself', { timeout: 15_000 }, () => {
   it('Explain in a busy main chat adds no empty You line', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const main = { project, thread: PROJECT_THREAD };
     const { done } = await startBusy(a, main);
     await a.setupStep(project, 'map', 'explain');
     expect(lastSnapshot()?.queued?.[threadKey(main)]).toBe(1);
-    expect(texts(a, main, 'you')).toEqual(['Use glafka', 'hello', 'Explain']);
+    expect(texts(a, main, 'you')).toEqual(['Use Fake tool', 'hello', 'Explain']);
     await done;
   });
 
@@ -190,15 +185,10 @@ describe('turns Elaia starts itself', { timeout: 15_000 }, () => {
     claude.slow(3000);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const ref = { project, thread: TICKET };
     const { done } = await startBusy(a, ref);
-    fake.answer('poreia', {
-      contract: 1,
-      tickets: [
-        makeGlafkaTicket({ summary: { rank: 0, text: 'x  ⚠ needs you  — checks failed' } }),
-      ],
-    });
+    fake.answer('tickets', [makeTicket({ waitsForYou: 'checks failed' })]);
     await a.refresh(project);
     expect(lastSnapshot()?.queued?.[threadKey(ref)]).toBe(1);
     expect(lastSnapshot()?.attention?.[threadKey(ref)]).toBe('waiting');
@@ -207,19 +197,30 @@ describe('turns Elaia starts itself', { timeout: 15_000 }, () => {
   });
 });
 
-// The error lines that say glafka could not run.
+// What the workflow tool says when it cannot run.
+const BROKEN = 'faketool could not run: the program is missing.';
+// The error lines that say the tool could not run.
 const notFound = (a: App, ref: ThreadRef) =>
-  texts(a, ref, 'error').filter((t) => t.includes('glafka was not found'));
+  texts(a, ref, 'error').filter((t) => t.includes(BROKEN));
 
 describe('errors show in the chat', { timeout: 15_000 }, () => {
+  // The tool fails every command these buttons run.
   beforeEach(() => {
-    bin = path.join(project, 'no-such-glafka');
+    for (const tool of [
+      'install',
+      'setup-steps',
+      'run-setup-step',
+      'keep-finding',
+      'close',
+      'cancel',
+    ])
+      fake.fail(tool, BROKEN);
   });
 
-  it('Set up shows one error line when glafka is missing, and works again', async () => {
+  it('Set up shows one error line when the tool fails, and works again', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const main = { project, thread: PROJECT_THREAD };
     await a.setup(project);
     expect(notFound(a, main)).toHaveLength(1);
@@ -230,7 +231,7 @@ describe('errors show in the chat', { timeout: 15_000 }, () => {
   it('a setup button that failed can be pressed again', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const main = { project, thread: PROJECT_THREAD };
     await a.setupStep(project, 'workspace', 'keep');
     await a.setupStep(project, 'workspace', 'keep');
@@ -240,24 +241,24 @@ describe('errors show in the chat', { timeout: 15_000 }, () => {
   it('Close ticket says why it failed, every time you press it', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const ref = { project, thread: TICKET };
     await a.closeTicket(ref);
     await a.closeTicket(ref);
     const failed = notFound(a, ref);
     expect(failed).toHaveLength(2);
-    expect(failed[0]).toMatch(/^The ticket was not closed:\nglafka was not found/);
+    expect(failed[0]).toBe(`The ticket was not closed:\n${BROKEN}`);
   });
 
   it('Cancel ticket says why it failed, every time you press it', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'glafka');
+    await a.useTool(project, 'faketool');
     const ref = { project, thread: TICKET };
     await a.cancelTicket(ref);
     await a.cancelTicket(ref);
     const failed = notFound(a, ref);
     expect(failed).toHaveLength(2);
-    expect(failed[0]).toMatch(/^The ticket was not cancelled:\nglafka was not found/);
+    expect(failed[0]).toBe(`The ticket was not cancelled:\n${BROKEN}`);
   });
 });

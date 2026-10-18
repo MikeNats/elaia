@@ -1,10 +1,61 @@
-// Runs inside VS Code. Uses the real glafka on PATH and no agent.
+// Runs inside VS Code. Uses the fake workflow tool plugin (test/fixtures) and no agent.
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const { mkdtempSync, realpathSync } = require('node:fs');
+const { mkdtempSync, realpathSync, writeFileSync } = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const vscode = require('vscode');
+
+const FAKE = path.join(__dirname, '..', 'fixtures', 'fake-mcp-plugin.mjs');
+// run.mjs passes its own Node: VS Code's own program is no plain Node.
+const NODE = process.env.ELAIA_SMOKE_NODE || 'node';
+const ID = '2026-10-17-smoke-test';
+
+// What the fake plugin says about itself (the same as FAKE_INFO in test/support/fakePlugin.ts).
+const INFO = {
+  id: 'faketool',
+  name: 'Fake tool',
+  watch: { dir: '.faketool', files: 'state\\.json$' },
+  worktreesDir: '.worktrees',
+  docsDir: 'docs/faketool',
+  lockedFiles: ['.faketool/**'],
+  lockedOutsideMain: ['.faketool.json'],
+  allowedTools: ['Bash(faketool:*)'],
+  blocked: {
+    planning: ['Bash(faketool plan *)'],
+    creating: ['Bash(faketool create *)'],
+    shared: ['Bash(faketool sweep *)'],
+    pushing: ['Bash(faketool push *)'],
+    otherTicket: ['Bash(faketool * {id})'],
+  },
+  chatRules: 'Run faketool as `faketool …`.',
+  newTicketRules: 'One ticket: run `faketool create "<idea>"`.',
+  planFile: 'docs/faketool/{id}/plan.md',
+};
+
+// One generic ticket, as every tool's plugin gives it.
+const TICKET = {
+  id: ID,
+  title: 'smoke test',
+  created: null,
+  stage: 'planned',
+  summary: 'planned',
+  working: false,
+  waitsForYou: null,
+  builder: 'idle',
+  commits: [],
+  checks: null,
+  review: { state: 'none', findings: [] },
+  criteria: [],
+  qa: { state: 'none', results: [] },
+  personSteps: [],
+  started: true,
+  specPath: `docs/faketool/${ID}/spec.md`,
+  planPath: `docs/faketool/${ID}/plan.md`,
+  worktree: null,
+  branch: null,
+  prUrl: null,
+};
 
 async function until(check, what) {
   for (let i = 0; i < 100; i++) {
@@ -14,7 +65,7 @@ async function until(check, what) {
   throw new Error(`timed out waiting for: ${what}`);
 }
 
-function repoWithTicket() {
+function repo() {
   const dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'elaia-smoke-')));
   const run = (cmd, args) => execFileSync(cmd, args, { cwd: dir, encoding: 'utf8' });
   run('git', ['init', '-q', '-b', 'main']);
@@ -29,10 +80,18 @@ function repoWithTicket() {
     '-m',
     'init',
   ]);
-  const id = JSON.parse(
-    run(process.env.GLAFKA_BIN || 'glafka', ['create', 'smoke test', '--json']),
-  ).id;
-  return { dir, id };
+  return dir;
+}
+
+// The fake plugin's answer folder: it is set up here and has one ticket.
+function answers() {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'elaia-smoke-plugin-'));
+  const answer = (tool, result) =>
+    writeFileSync(path.join(dir, `${tool}.json`), JSON.stringify(result));
+  answer('describe', INFO);
+  answer('detect', { installed: true });
+  answer('tickets', [TICKET]);
+  return dir;
 }
 
 exports.run = async function run() {
@@ -44,13 +103,16 @@ exports.run = async function run() {
   await vscode.commands.executeCommand('elaia.open');
   await until(() => api.isPanelOpen(), 'the Elaia panel to open');
 
-  const { dir, id } = repoWithTicket();
+  const dir = repo();
   await api.app.addProject(dir);
-  // The built-in plugin was found in dist/plugins and knows this repo: its card asks to use it.
+  // No plugin is known yet: the card asks for one, and you may type its command.
   const main = api.app.store.threads.read({ project: dir, thread: 'project' });
   const card = main.find((e) => (e.actions ?? []).some((a) => a.kind === 'use-tool'));
-  assert.ok(card && card.text.includes('This repo uses glafka'), 'Elaia offers the repo its tool');
-  await api.app.useTool(dir, 'glafka');
-  assert.ok(api.app.ticket({ project: dir, thread: id }), 'the new ticket shows in Elaia');
-  console.log('Elaia smoke test passed: panel opened, project added, tool picked, ticket listed.');
+  assert.ok(card && card.text.includes('Which workflow tool'), 'Elaia asks for a workflow tool');
+  // Type the plugin command in the main chat, as you would.
+  const line = `"${NODE}" "${FAKE}" --dir "${answers()}"`;
+  await api.app.send({ project: dir, thread: 'project' }, line);
+  assert.equal(api.app.store.projects.get(dir)?.tool, 'faketool', 'the typed plugin is used');
+  await until(() => api.app.ticket({ project: dir, thread: ID }), 'the ticket to show in Elaia');
+  console.log('Elaia smoke test passed: panel opened, project added, tool given, ticket listed.');
 };

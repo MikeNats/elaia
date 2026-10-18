@@ -1,7 +1,6 @@
 **
 !dist/extension.cjs
 !dist/elaia-cli.cjs
-!dist/plugins/*.cjs
 !dist/webview/main.js
 !dist/webview/main.css
 !dist/THIRD-PARTY-NOTICES.txt

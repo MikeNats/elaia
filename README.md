@@ -126,8 +126,8 @@ folder, `docs/elaia/` and `.elaia/handoffs/` of projects added to Elaia.
 
 ## Install
 
-1. Install the workflow tool you want to use. For the built-in plugin, see
-   [Built-in plugin](#built-in-plugin).
+1. Install the workflow tool you want to use, and its Elaia plugin (the tool's own docs say
+   how).
 2. Install Elaia:
    ```bash
    ./run install-ext
@@ -158,37 +158,36 @@ folder, `docs/elaia/` and `.elaia/handoffs/` of projects added to Elaia.
 
 ## Plugins
 
-A plugin connects one workflow tool to Elaia. It is a **command** in any language:
+Elaia knows no workflow tool by name. A **plugin** connects one tool to Elaia, and the tool
+itself does not need to know Elaia: the plugin does the work.
 
 ```
-stdin   {"contract": 1, "call": "tickets", "project": "/Users/me/shop", "args": {}}
-stdout  {"contract": 1, "ok": true, "result": [ ...tickets... ]}
-stdout  {"contract": 1, "ok": false, "error": "the tool was not found"}
+workflow tool  ◄──  its plugin  ◄── MCP ──  Elaia
 ```
 
-- One request, one answer, then the command ends. Elaia checks every answer.
-- `describe` comes first: the tool's name, folders, rules and chat texts.
-- The other calls: `detect`, `tickets`, `ticket`, `tokens`, `runs`, `create`, `next`,
-  `start-work`, `start-build`, `close`, `cancel`, `base-branch`, `agent-command`,
-  `cannot-run-alone`, `setup-status`, `install`, `setup-steps`, `run-setup-step`,
-  `setup-findings`, `keep-finding`, `change-finding`, `setup-files`, `setup-prompt`,
-  `plan-prompt`, `ticket-rules`, `push-prompt`, `trust-items`.
-- The shapes of every request and answer: `src/contract/` (zod schemas).
-  A ticket's `stage` is one of: new, planning, planned, building, checking, reviewing,
-  testing, ready, pushed, closed, cancelled. **ready** means review clean and QA done.
-- Add yours in your User settings:
-  ```json
-  "elaia.plugins": [{ "id": "mytool", "command": "mytool-elaia", "args": [], "env": {} }]
-  ```
-- When you add a project, Elaia asks which tool to use. A repo can never add a plugin.
+- A plugin is an **MCP server** (stdio), in any language. Each of Elaia's calls is one of its
+  tools: Elaia calls it with `{ "project": "…", "args": { … } }` and reads `{ "result": … }`
+  from its structured content.
+- **The handshake:** Elaia lists the plugin's tools once. A tool it does not offer turns that
+  feature off (no `next` tool, no Next step button).
+- **The tools:** `describe` (first: the tool's name, folders, rules and chat texts), `detect`,
+  `tickets`, `ticket`, `tokens`, `runs`, `create`, `next`, `start-work`, `start-build`, `close`,
+  `cancel`, `base-branch`, `agent-command`, `cannot-run-alone`, `setup-status`, `install`,
+  `setup-steps`, `run-setup-step`, `setup-findings`, `keep-finding`, `change-finding`,
+  `setup-files`, `setup-prompt`, `plan-prompt`, `ticket-rules`, `push-prompt`, `trust-items`.
+- The shape of every answer: `src/contract/` (zod schemas). A ticket's `stage` is one of: new,
+  planning, planned, building, checking, reviewing, testing, ready, pushed, closed, cancelled.
+  **ready** means review clean and QA done.
+- One connection per plugin stays open while Elaia runs.
 
-### Built-in plugin
+**Giving Elaia a plugin:** add a project. Its main chat asks which workflow tool to use. Type
+the plugin's command there (`mytool-elaia`, say) and press Send. Elaia connects, saves the
+plugin on this machine, and offers it as a button next time. The line goes to Elaia, not to
+the agent. A repo can never add a plugin. Your User settings can also list plugins:
 
-- **glafka** — install it with `--json` support and link it:
-  `cd glafka && npm install -g .` Its plugin is `plugins/glafka/`.
-  - glafka not on your `PATH`? Tell its plugin where it is:
-    `"elaia.plugins": [{ "id": "glafka", "env": { "GLAFKA_BIN": "/path/to/glafka" } }]`
-    (an entry with a built-in id and no `command` only adds env to it).
+```json
+"elaia.plugins": [{ "id": "mytool", "command": "mytool-elaia", "args": [], "env": {} }]
+```
 
 ## Settings
 
@@ -220,7 +219,6 @@ Only your User settings can set these, except `platform` and `handoffAt`. A repo
 ```bash
 ./run check        # format + lint + typecheck
 ./run test         # unit + webview tests
-./run test:glafka  # the glafka plugin against the real glafka on PATH
 ./run test:vscode  # a throwaway VS Code: open the panel, add a project
 ./run package      # dist/elaia.vsix
 ```

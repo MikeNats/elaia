@@ -6,22 +6,22 @@ import { createSearch, projectDocs, threadDoc } from '@/search';
 
 function project() {
   const root = mkdtempSync(path.join(tmpdir(), 'elaia-search-'));
-  const ticket = path.join(root, 'docs', 'glafka', 'tickets', 't1');
+  const ticket = path.join(root, 'docs', 'faketool', 'tickets', 't1');
   mkdirSync(ticket, { recursive: true });
-  mkdirSync(path.join(root, 'docs', 'glafka', 'skills'), { recursive: true });
+  mkdirSync(path.join(root, 'docs', 'faketool', 'skills'), { recursive: true });
   writeFileSync(
     path.join(ticket, 'spec.md'),
     '# Add CSV export\n\nUsers download reports as CSV.\n',
   );
   writeFileSync(path.join(ticket, 'audit.jsonl'), '{"csv":"noise"}\n');
-  writeFileSync(path.join(root, 'docs', 'glafka', 'skills', 'genesis.md'), '# csv in a skill\n');
+  writeFileSync(path.join(root, 'docs', 'faketool', 'skills', 'planning.md'), '# csv in a skill\n');
   return root;
 }
 
 describe('search', () => {
-  it('finds glafka docs by title and text, and skips installed skills and audits', () => {
+  it('finds the tool docs by title and text, and skips installed skills and audits', () => {
     const root = project();
-    const docs = projectDocs({ path: root, docsDir: path.join(root, 'docs', 'glafka') });
+    const docs = projectDocs({ path: root, docsDir: path.join(root, 'docs', 'faketool') });
     expect(docs.map((d) => path.basename(d.path))).toEqual(['spec.md']);
 
     const search = createSearch();

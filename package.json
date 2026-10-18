@@ -204,7 +204,6 @@
     "format:check": "prettier --check .",
     "check": "npm run format:check && npm run lint && npm run typecheck",
     "test": "vitest run --project unit --project webview",
-    "test:glafka": "vitest run --project glafka",
     "test:coverage": "vitest run --project unit --project webview --coverage",
     "test:vscode": "npm run build && node test/vscode/run.mjs",
     "package": "npm run build && vsce package --no-dependencies --no-rewrite-relative-links -o dist/elaia.vsix"
