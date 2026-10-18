@@ -1,0 +1,24 @@
+import path from 'node:path';
+import { z } from 'zod';
+import { readJson, writeJson } from './files';
+
+// The workflow tool plugins you gave Elaia in a chat, on this machine. Only your own typed line
+// adds one; a repo or an agent cannot.
+const SavedPluginSchema = z.object({
+  id: z.string().min(1),
+  command: z.string().min(1),
+  args: z.array(z.string()).default([]),
+  env: z.record(z.string(), z.string()).default({}),
+});
+export type SavedPlugin = z.infer<typeof SavedPluginSchema>;
+
+export function pluginsStore(root: string) {
+  const file = path.join(root, 'plugins.json');
+  const list = (): SavedPlugin[] => readJson(file, z.array(SavedPluginSchema), []);
+  return {
+    list,
+    // A plugin with the same id is replaced: you gave it a new command.
+    add: (plugin: SavedPlugin) =>
+      writeJson(file, [...list().filter((p) => p.id !== plugin.id), plugin]),
+  };
+}

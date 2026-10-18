@@ -8,7 +8,7 @@ import { threadKey, type ThreadRef, type ToWebview } from '@/shared';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { makeGlafkaTicket } from '../../support/ticket';
-import { glafkaPlugin } from '../../support/plugins';
+import { glafkaPlugin, withPlugin } from '../../support/plugins';
 
 // Two VS Code windows on one shared store: A leads, B does not.
 
@@ -22,13 +22,12 @@ let settings: Settings;
 function windowOn(leads: boolean) {
   const posts: ToWebview[] = [];
   const app = createApp({
-    store: createStore(root),
+    store: withPlugin(createStore(root), glafkaPlugin(FAKE_GLAFKA)),
     settings: () => settings,
     post: (m) => posts.push(m),
     notify: () => undefined,
     isLeader: () => leads,
     now: () => '2026-10-13T10:00:00Z',
-    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
   return { app, posts };
 }

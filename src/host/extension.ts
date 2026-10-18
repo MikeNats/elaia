@@ -11,7 +11,6 @@ import { followElaiaTab, registerTree } from './launcher';
 import { createLeader } from './leader';
 import { PANEL_TYPE } from './panel';
 import { createPanelSlot } from './panelSlot';
-import { builtInPlugins } from './plugins';
 import { readSettings } from './settings';
 import { startProblem } from './stop';
 import { watchForUpdate } from './updated';
@@ -47,7 +46,6 @@ export function activate(context: vscode.ExtensionContext): ElaiaApi {
     notify: slot.notify,
     isLeader: leader.isLeader,
     now: () => new Date().toISOString(),
-    builtInPlugins: builtInPlugins(context.extensionPath),
   });
   const watchers = createWatchers(app, leader.tick, slot.isOpen);
   slot.bind({ app, projectsChanged: () => watchers.sync() });

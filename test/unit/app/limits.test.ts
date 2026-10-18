@@ -7,7 +7,7 @@ import { createStore } from '@/store';
 import { ToHostSchema, type ToWebview } from '@/shared';
 import { FAKE_GLAFKA } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
-import { glafkaPlugin } from '../../support/plugins';
+import { glafkaPlugin, withPlugin } from '../../support/plugins';
 
 const NOW = '2026-10-13T10:00:00Z';
 let posted: ToWebview[];
@@ -17,13 +17,15 @@ let clock: string;
 function app() {
   const myPosts = posted;
   return createApp({
-    store: createStore(mkdtempSync(path.join(tmpdir(), 'elaia-limits-store-'))),
+    store: withPlugin(
+      createStore(mkdtempSync(path.join(tmpdir(), 'elaia-limits-store-'))),
+      glafkaPlugin(FAKE_GLAFKA),
+    ),
     settings: () => settings,
     post: (m) => myPosts.push(m),
     notify: () => undefined,
     isLeader: () => true,
     now: () => clock,
-    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
 }
 

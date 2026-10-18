@@ -8,7 +8,7 @@ import { PROJECT_THREAD } from '@/shared';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE } from '../../support/fakeClaude';
 import { makeGlafkaTicket } from '../../support/ticket';
-import { glafkaPlugin } from '../../support/plugins';
+import { glafkaPlugin, withPlugin } from '../../support/plugins';
 
 let project: string;
 let root: string;
@@ -16,13 +16,12 @@ let settings: Settings;
 
 const app = () =>
   createApp({
-    store: createStore(root),
+    store: withPlugin(createStore(root), glafkaPlugin(FAKE_GLAFKA)),
     settings: () => settings,
     post: () => undefined,
     notify: () => undefined,
     isLeader: () => true,
     now: () => '2026-10-17T10:00:00Z',
-    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
 
 const main = () => ({ project, thread: PROJECT_THREAD });

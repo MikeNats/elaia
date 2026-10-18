@@ -7,7 +7,9 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 
-const dir = process.env.FAKE_PLUGIN_DIR ?? '';
+// Its answer folder: FAKE_PLUGIN_DIR, or `--dir <folder>` (a command you type has no env).
+const at = process.argv.indexOf('--dir');
+const dir = process.env.FAKE_PLUGIN_DIR ?? (at > 0 ? process.argv[at + 1] : '');
 const file = (name) => path.join(dir, name);
 const read = (name) => JSON.parse(readFileSync(file(name), 'utf8'));
 const ALL = [
@@ -18,6 +20,16 @@ const ALL = [
   'trust-items',
 ];
 const offers = existsSync(file('offers.json')) ? read('offers.json') : ALL;
+// What a quiet tool answers when a test set nothing: no tickets, nothing to run, all fine.
+const ok = { code: 0, stdout: '', stderr: '' };
+const DEFAULTS = {
+  detect: { installed: false }, tickets: [], ticket: null, tokens: [], runs: {}, next: [],
+  create: { id: 'new-ticket' }, 'start-work': ok, 'start-build': ok, close: ok, cancel: ok,
+  'base-branch': 'main', 'agent-command': null, 'cannot-run-alone': null, 'setup-status': [],
+  install: ok, 'setup-steps': [], 'run-setup-step': ok, 'setup-findings': [], 'keep-finding': ok,
+  'change-finding': '', 'setup-files': [], 'setup-prompt': '', 'plan-prompt': 'Plan it.',
+  'ticket-rules': '', 'push-prompt': 'Push it.', 'trust-items': [],
+};
 const server = new McpServer({ name: 'fake', version: '1.0.0' });
 const input = { project: z.string(), args: z.record(z.string(), z.unknown()).optional() };
 
@@ -30,7 +42,7 @@ for (const tool of offers) {
     if (existsSync(file(`${tool}.raw`))) {
       return { content: [{ type: 'text', text: readFileSync(file(`${tool}.raw`), 'utf8') }] };
     }
-    const result = existsSync(file(`${tool}.json`)) ? read(`${tool}.json`) : null;
+    const result = existsSync(file(`${tool}.json`)) ? read(`${tool}.json`) : (DEFAULTS[tool] ?? null);
     return { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: { result } };
   });
 }

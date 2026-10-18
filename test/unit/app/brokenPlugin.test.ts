@@ -9,7 +9,7 @@ import { createStore } from '@/store';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE } from '../../support/fakeClaude';
 import { makeGlafkaTicket } from '../../support/ticket';
-import { glafkaPlugin } from '../../support/plugins';
+import { glafkaPlugin, withPlugin } from '../../support/plugins';
 
 let project: string;
 let root: string;
@@ -18,13 +18,12 @@ let posted: ToWebview[];
 
 const app = () =>
   createApp({
-    store: createStore(root),
+    store: withPlugin(createStore(root), glafkaPlugin(FAKE_GLAFKA)),
     settings: () => settings,
     post: (m) => posted.push(m),
     notify: () => undefined,
     isLeader: () => true,
     now: () => '2026-10-17T10:00:00Z',
-    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
 const lastProject = () => {
   const snap = posted.filter((m) => m.type === 'snapshot').at(-1);
@@ -72,7 +71,9 @@ describe('a plugin that will not start never stops Elaia', { timeout: 20_000 }, 
     const a = app();
     expect(() => a.load()).not.toThrow();
     await a.refresh(project);
-    expect(lastProject()?.error).toContain('"mytool", which is not in your plugins');
+    expect(lastProject()?.error).toContain(
+      'The workflow tool "mytool" is not known on this machine',
+    );
     expect(lastProject()?.tickets).toEqual([]);
   });
 

@@ -12,3 +12,12 @@ export function glafkaPlugin(bin: string): PluginCommand {
     env: { GLAFKA_BIN: bin, FAKE_GLAFKA_DIR: process.env.FAKE_GLAFKA_DIR ?? '' },
   };
 }
+
+// A store with this plugin already given to Elaia, as if you typed its command in a chat.
+export function withPlugin<S extends { plugins: { add(p: PluginCommand): void } }>(
+  store: S,
+  plugin: PluginCommand,
+): S {
+  store.plugins.add(plugin);
+  return store;
+}

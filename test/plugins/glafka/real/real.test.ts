@@ -8,7 +8,7 @@ import { glafkaClient, runGlafka } from '../../../../plugins/glafka';
 import { toTicket } from '../../../../plugins/glafka/toTicket';
 import { createStore } from '@/store';
 import { FAKE_CLAUDE } from '../../../support/fakeClaude';
-import { glafkaPlugin } from '../../../support/plugins';
+import { glafkaPlugin, withPlugin } from '../../../support/plugins';
 
 // Runs the real glafka on PATH (or GLAFKA_BIN). It must be a version with --json.
 const BIN = process.env.GLAFKA_BIN ?? 'glafka';
@@ -41,7 +41,10 @@ describe('Elaia against the real glafka', () => {
 
   it('follows a ticket from creation to cancel, then writes its thread into the repo', async () => {
     const app = createApp({
-      store: createStore(mkdtempSync(path.join(tmpdir(), 'elaia-real-store-'))),
+      store: withPlugin(
+        createStore(mkdtempSync(path.join(tmpdir(), 'elaia-real-store-'))),
+        glafkaPlugin(BIN),
+      ),
       settings: () => ({
         plugins: [],
         platform: 'claude',
@@ -56,7 +59,6 @@ describe('Elaia against the real glafka', () => {
       notify: () => undefined,
       isLeader: () => true,
       now: () => new Date().toISOString(),
-      builtInPlugins: [glafkaPlugin(BIN)],
     });
     const id = await glafka.create(repo, 'add csv export');
     await app.addProject(repo);

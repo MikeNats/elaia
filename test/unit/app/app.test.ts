@@ -15,7 +15,7 @@ import type { ToWebview } from '@/shared';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { makeGlafkaTicket } from '../../support/ticket';
-import { glafkaPlugin } from '../../support/plugins';
+import { glafkaPlugin, withPlugin } from '../../support/plugins';
 
 let project: string;
 let posted: ToWebview[];
@@ -30,13 +30,15 @@ function app() {
   const myPosts = posted;
   const myNotes = notified;
   return createApp({
-    store: createStore(mkdtempSync(path.join(tmpdir(), 'elaia-app-store-'))),
+    store: withPlugin(
+      createStore(mkdtempSync(path.join(tmpdir(), 'elaia-app-store-'))),
+      glafkaPlugin(FAKE_GLAFKA),
+    ),
     settings: () => settings,
     post: (m) => myPosts.push(m),
     notify: (text) => myNotes.push(text),
     isLeader: () => leader,
     now: () => clock,
-    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
 }
 

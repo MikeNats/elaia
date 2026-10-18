@@ -8,7 +8,7 @@ import { createStore } from '@/store';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { makeGlafkaTicket } from '../../support/ticket';
-import { glafkaPlugin } from '../../support/plugins';
+import { glafkaPlugin, withPlugin } from '../../support/plugins';
 
 let project: string;
 let settings: Settings;
@@ -16,13 +16,15 @@ let claude: ReturnType<typeof fakeClaude>;
 
 const app = () =>
   createApp({
-    store: createStore(mkdtempSync(path.join(tmpdir(), 'elaia-busy-store-'))),
+    store: withPlugin(
+      createStore(mkdtempSync(path.join(tmpdir(), 'elaia-busy-store-'))),
+      glafkaPlugin(FAKE_GLAFKA),
+    ),
     settings: () => settings,
     post: () => undefined,
     notify: () => undefined,
     isLeader: () => true,
     now: () => '2026-10-17T10:00:00Z',
-    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
 const main = () => ({ project, thread: PROJECT_THREAD });
 const lines = (a: App, kind: string) =>

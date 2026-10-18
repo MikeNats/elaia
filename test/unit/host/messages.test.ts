@@ -9,7 +9,7 @@ import { createStore } from '@/store';
 import { FAKE_CLAUDE } from '../../support/fakeClaude';
 import { FAKE_GLAFKA } from '../../support/fakeGlafka';
 import { makeTicket } from '../../support/ticket';
-import { glafkaPlugin } from '../../support/plugins';
+import { glafkaPlugin, withPlugin } from '../../support/plugins';
 
 // VS Code itself, faked: the host only needs to open a folder here.
 const { executeCommand, terminal, createTerminal } = vi.hoisted(() => {
@@ -50,13 +50,12 @@ beforeEach(() => {
   const store = createStore(newDir('elaia-msg-store-'));
   store.projects.add(project);
   app = createApp({
-    store,
+    store: withPlugin(store, glafkaPlugin(FAKE_GLAFKA)),
     settings: () => settings,
     post: () => {},
     notify: () => {},
     isLeader: () => true,
     now: () => '2026-10-17T10:00:00Z',
-    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
   posted = [];
   ctx = {

@@ -6,6 +6,7 @@ import { chatEntry, messageOf, note, postSnapshot, record } from './record';
 import { afterTurn } from './setup';
 import { notNow } from './typedStep';
 import { agentTurn } from './agentTurn';
+import { takeToolLine } from './addTool';
 import type { TurnOptions } from './turnOnce';
 import { holdForTrust, NOT_TRUSTED_TURN, offerTrust } from './trustCard';
 import type { AppState } from './types';
@@ -115,5 +116,7 @@ export function chatTurn(
 export async function send(app: AppState, ref: ThreadRef, text: string): Promise<void> {
   // VS Code is closing: the message is not taken (it would only wait for ever).
   if (app.disposed) return;
+  // A project waiting for its tool: your line is the tool's plugin command, for Elaia only.
+  if (await takeToolLine(app, ref, text)) return;
   if (!(await notNow(app, ref, text))) await runTurn(app, ref, text, { prompt: null });
 }

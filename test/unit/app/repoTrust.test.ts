@@ -12,14 +12,14 @@ import {
   UNREADABLE,
 } from '@/app/repoTrust';
 import { createStore, type Store } from '@/store';
-import { glafkaPlugin } from '../../support/plugins';
+import { glafkaPlugin, withPlugin } from '../../support/plugins';
 
 let project: string;
 let store: Store;
 // trustedNow needs only the store and the workflow tool's plugin.
 const app = () =>
   ({
-    deps: { store, settings: () => ({ plugins: [] }), builtInPlugins: [glafkaPlugin('glafka')] },
+    deps: { store: withPlugin(store, glafkaPlugin('glafka')), settings: () => ({ plugins: [] }) },
   }) as unknown as AppState;
 
 function write(file: string, text: string) {

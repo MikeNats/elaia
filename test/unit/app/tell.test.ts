@@ -9,7 +9,7 @@ import { createStore } from '@/store';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { makeGlafkaTicket } from '../../support/ticket';
-import { glafkaPlugin } from '../../support/plugins';
+import { glafkaPlugin, withPlugin } from '../../support/plugins';
 
 const ID = '2026-10-13-add-csv-export';
 let project: string;
@@ -18,13 +18,15 @@ let settings: Settings;
 
 const app = () =>
   createApp({
-    store: createStore(mkdtempSync(path.join(tmpdir(), 'elaia-tell-store-'))),
+    store: withPlugin(
+      createStore(mkdtempSync(path.join(tmpdir(), 'elaia-tell-store-'))),
+      glafkaPlugin(FAKE_GLAFKA),
+    ),
     settings: () => settings,
     post: () => undefined,
     notify: () => undefined,
     isLeader: () => leader,
     now: () => '2026-10-17T10:00:00Z',
-    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
 
 const texts = (a: App, thread: string) =>

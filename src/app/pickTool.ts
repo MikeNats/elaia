@@ -4,12 +4,21 @@ import { chatEntry, note, postSnapshot, record } from './record';
 import { refresh } from './refresh';
 import { offerSetup } from './setup';
 import { projectRef } from './setupCards';
-import { saveTool, toolsFound, usableTools } from './tools';
+import { saveTool, toolsFound, usableTools, waitsForTool } from './tools';
 import { offerTrust } from './trustCard';
 import { inTurn } from './serial';
 import type { AppState } from './types';
 
 const use = (id: string, label: string): EntryAction => ({ kind: 'use-tool', label, value: id });
+const TYPE_IT =
+  'Or type its plugin command here (the program that connects the tool to Elaia), and press Send.';
+
+// The card's question: a new project, or one whose tool is not known on this machine.
+function whichText(app: AppState, project: string): string {
+  const entry = app.deps.store.projects.get(project);
+  if (entry?.ask || !entry?.tool) return '**Which workflow tool should this project use?**';
+  return `**This project uses the workflow tool "${entry.tool}", which is not known on this machine.**`;
+}
 
 // The card in the main chat: the tool this repo already uses, or a pick from all of them.
 // `all` is Pick another: every tool, and None.
@@ -26,7 +35,7 @@ export async function offerPick(app: AppState, project: string, all = false): Pr
         ],
       }
     : {
-        text: '**Which workflow tool should this project use?** It plans, builds and checks tickets.',
+        text: `${whichText(app, project)}\n\n${TYPE_IT}`,
         actions: [...tools.map((t) => use(t.id, t.name)), use(NO_TOOL, 'None')],
       };
   const notes = broken.map((t) => `- ${t.problem}`);
@@ -37,7 +46,7 @@ export async function offerPick(app: AppState, project: string, all = false): Pr
 // Still waiting for your pick and no card on screen (Clear hid it, say): show it again.
 export function offerPickIfMissing(app: AppState, project: string): Promise<void> {
   return inTurn(app, `pick:${project}`, async () => {
-    if (!app.deps.store.projects.get(project)?.ask) return;
+    if (!waitsForTool(app, project)) return;
     const thread = app.deps.store.threads.read(projectRef(project));
     const shown = thread.slice(thread.findLastIndex((e) => e.kind === 'cleared') + 1);
     if (shown.some((e) => e.actions?.some((a) => a.kind === 'use-tool'))) return;
@@ -46,11 +55,18 @@ export function offerPickIfMissing(app: AppState, project: string): Promise<void
 }
 
 // Your pick: saved for this project, then Trust and Set up go on as for any project.
-export async function useTool(app: AppState, project: string, id: string): Promise<void> {
+// `typed`: you typed its command, so your line is in the chat already.
+export async function useTool(
+  app: AppState,
+  project: string,
+  id: string,
+  typed = false,
+): Promise<void> {
   const ref = projectRef(project);
   const tool = id === NO_TOOL ? noTool : usableTools(app).tools.find((t) => t.id === id);
   if (!tool) return note(app, ref, 'error', `There is no workflow tool called ${id}.`);
-  record(app, ref, [chatEntry(app, 'you', id === NO_TOOL ? 'None' : `Use ${tool.name}`)]);
+  if (!typed)
+    record(app, ref, [chatEntry(app, 'you', id === NO_TOOL ? 'None' : `Use ${tool.name}`)]);
   saveTool(app, project, tool);
   const said =
     id === NO_TOOL

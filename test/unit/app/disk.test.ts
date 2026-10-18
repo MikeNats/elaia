@@ -21,7 +21,7 @@ import { threadKey, type ToWebview } from '@/shared';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { makeGlafkaTicket } from '../../support/ticket';
-import { glafkaPlugin } from '../../support/plugins';
+import { glafkaPlugin, withPlugin } from '../../support/plugins';
 
 const NOW = '2026-10-13T10:00:00Z';
 let project: string;
@@ -33,13 +33,12 @@ let leader: boolean;
 function app() {
   const myPosts = posted;
   return createApp({
-    store: createStore(storeRoot),
+    store: withPlugin(createStore(storeRoot), glafkaPlugin(FAKE_GLAFKA)),
     settings: () => settings,
     post: (m) => myPosts.push(m),
     notify: () => undefined,
     isLeader: () => leader,
     now: () => NOW,
-    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
 }
 

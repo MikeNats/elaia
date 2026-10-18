@@ -17,8 +17,7 @@ const EPIC = 'epic-publish-polish';
 const state = {
   deps: {
     settings: () => ({ plugins: [] }),
-    builtInPlugins: [glafkaPlugin('glafka')],
-    store: { projects: { get: () => null } },
+    store: { projects: { get: () => null }, plugins: { list: () => [glafkaPlugin('glafka')] } },
   },
   projects: new Map([
     [project, { tickets: [makeTicket({ id: T1, started: false }), makeTicket({ id: T2 })] }],

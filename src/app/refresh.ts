@@ -9,7 +9,7 @@ import { offerTrust } from './trustCard';
 import { track } from './track';
 import { offerPickIfMissing } from './pickTool';
 import { trustedNow } from './repoTrust';
-import { chooseTool } from './tools';
+import { chooseTool, waitsForTool } from './tools';
 import type { AppState } from './types';
 
 // One refresh per project at a time. A request that lands mid-refresh runs once more after.
@@ -49,10 +49,12 @@ function noTickets(app: AppState, projectPath: string, error: string | null): vo
 async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   const state = app.projects.get(projectPath);
   if (!state) return;
-  // Waiting for your pick of a workflow tool: nothing to read yet, only its card to show.
-  if (app.deps.store.projects.get(projectPath)?.ask) {
+  // Waiting for a workflow tool (new here, or one not known on this machine): only its card.
+  if (waitsForTool(app, projectPath)) {
     if (app.deps.isLeader()) await offerPickIfMissing(app, projectPath);
-    return noTickets(app, projectPath, null);
+    const tool = app.deps.store.projects.get(projectPath)?.tool;
+    const missing = tool ? `The workflow tool "${tool}" is not known on this machine.` : null;
+    return noTickets(app, projectPath, missing);
   }
   // A repo that can run things you have not trusted: its card in the main chat. It comes before
   // the not-installed return: a repo with no workflow tool can still ship Claude hooks.

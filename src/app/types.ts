@@ -3,7 +3,7 @@ import type { Turns } from '@/chat';
 import type { ThreadAttention } from './attention';
 import type { ChatTokens, LiveAgent, ProjectState, ThreadRef, ToWebview } from '@/shared';
 import type { Store } from '@/store';
-import { PluginEntrySchema, type PluginCommand } from '@/plugins';
+import { PluginEntrySchema } from '@/plugins';
 
 export const AGENT_KINDS = ['claude', 'command'] as const;
 export type AgentKind = (typeof AGENT_KINDS)[number];
@@ -12,7 +12,8 @@ export const PERMISSION_MODES = ['default', 'acceptEdits', 'plan'] as const;
 
 // Checked when Elaia starts: a wrong setting stops it there, not on some later click.
 export const SettingsSchema = z.object({
-  // Workflow tool plugins you added. The built-in ones come from Elaia itself.
+  // Workflow tool plugins from your User settings. Plugins you give Elaia in a chat are saved
+  // on this machine; an entry here with the same id changes that one.
   plugins: z.array(PluginEntrySchema).default([]),
   platform: z.enum(PLATFORMS),
   agent: z.enum(AGENT_KINDS),
@@ -38,8 +39,6 @@ export interface AppDeps {
   // True in the one VS Code window that keeps the threads. Other windows only show state.
   isLeader(): boolean;
   now(): string;
-  // The workflow tool plugins that ship with Elaia.
-  builtInPlugins: PluginCommand[];
 }
 
 // A turn waiting for a busy chat. `text` is your line (empty for a turn Elaia starts itself);

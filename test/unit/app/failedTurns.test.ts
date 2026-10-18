@@ -9,7 +9,7 @@ import { PROJECT_THREAD, threadKey, type ThreadRef, type ToWebview } from '@/sha
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { makeGlafkaTicket } from '../../support/ticket';
-import { glafkaPlugin } from '../../support/plugins';
+import { glafkaPlugin, withPlugin } from '../../support/plugins';
 
 // afterTurn runs for real unless a test makes one call fail.
 vi.mock('@/app/setup', async (importOriginal) => {
@@ -30,15 +30,15 @@ let claude: ReturnType<typeof fakeClaude>;
 function app() {
   const myPosts = posted;
   return createApp({
-    store: createStore(mkdtempSync(path.join(tmpdir(), 'elaia-failed-store-'))),
+    store: withPlugin(
+      createStore(mkdtempSync(path.join(tmpdir(), 'elaia-failed-store-'))),
+      glafkaPlugin(bin),
+    ),
     settings: () => settings,
     post: (m) => myPosts.push(m),
     notify: () => undefined,
     isLeader: () => true,
     now: () => '2026-10-13T10:00:00Z',
-    get builtInPlugins() {
-      return [glafkaPlugin(bin)];
-    },
   });
 }
 

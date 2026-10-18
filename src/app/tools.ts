@@ -4,9 +4,21 @@ import type { Workflow } from '@/workflow';
 import { NO_TOOL, noTool } from './noTool';
 import type { AppState } from './types';
 
-// Every workflow tool plugin: the built-in ones, then the ones in your User settings.
+// Every workflow tool plugin: the ones you gave Elaia in a chat, then your User settings.
 export const pluginsOf = (app: AppState): PluginCommand[] =>
-  pluginList(app.deps.builtInPlugins, app.deps.settings().plugins ?? []);
+  pluginList(app.deps.store.plugins.list(), app.deps.settings().plugins ?? []);
+
+// The project waits for a workflow tool: new here, or its tool is not known on this machine.
+export function waitsForTool(app: AppState, project: string): boolean {
+  const entry = app.deps.store.projects.get(project);
+  if (!entry) return false;
+  if (entry.ask) return true;
+  return (
+    Boolean(entry.tool) &&
+    entry.tool !== NO_TOOL &&
+    !pluginsOf(app).some((p) => p.id === entry.tool)
+  );
+}
 
 // A tool that cannot be used now: no tickets, nothing runs, and `problem` says why.
 const broken = (id: string, problem: string): Workflow => ({ ...noTool, id, name: id, problem });
@@ -31,7 +43,7 @@ export function toolOf(app: AppState, project: string): Workflow {
   if (plugin) return workflowSafe(plugin);
   return broken(
     entry.tool,
-    `This project uses the workflow tool "${entry.tool}", which is not in your plugins (elaia.plugins).`,
+    `The workflow tool "${entry.tool}" is not known on this machine. Type its plugin command in the main chat.`,
   );
 }
 

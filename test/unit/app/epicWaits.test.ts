@@ -8,7 +8,7 @@ import { epicThread } from '@/shared';
 import { createStore } from '@/store';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE } from '../../support/fakeClaude';
-import { glafkaPlugin } from '../../support/plugins';
+import { glafkaPlugin, withPlugin } from '../../support/plugins';
 import { makeGlafkaTicket } from '../../support/ticket';
 
 let project: string;
@@ -29,13 +29,12 @@ const settings: Settings = {
 // Two apps on the same store folder are Elaia before and after a restart.
 const app = () =>
   createApp({
-    store: createStore(storeRoot),
+    store: withPlugin(createStore(storeRoot), glafkaPlugin(FAKE_GLAFKA)),
     settings: () => settings,
     post: () => {},
     notify: () => {},
     isLeader: () => true,
     now: () => '2026-10-13T10:00:00Z',
-    builtInPlugins: [glafkaPlugin(FAKE_GLAFKA)],
   });
 
 // Writes the epic into the project and approves it as a whole, as the Approve button does.
