@@ -9,6 +9,7 @@ import { createStore } from '@/store';
 import { FAKE_GLAFKA, fakeGlafkaDir } from '../../support/fakeGlafka';
 import { FAKE_CLAUDE } from '../../support/fakeClaude';
 import { glafkaPlugin } from '../../support/plugins';
+import { makeGlafkaTicket } from '../../support/ticket';
 
 let project: string;
 let storeRoot: string;
@@ -132,5 +133,28 @@ describe('an epic ticket that waits on a cancelled one', { timeout: 30_000 }, ()
     expect(epicLines(a)).toContain(
       '"Fix C", "Fix D" and "Fix E" wait on "Fix B", which was cancelled. They do not start on their own: change the plan here to go on.',
     );
+  });
+});
+
+describe('the epic chat and its tickets', { timeout: 30_000 }, () => {
+  it("gets nothing from a ticket: the ticket's stop shows only in the ticket's own chat", async () => {
+    const id = '2026-10-13-fix-a';
+    approvedEpic({
+      title: 'Polish',
+      tickets: [{ key: 'a', title: 'Fix A', brief: 'a', ticketId: id, state: 'started' }],
+    });
+    const ticket = makeGlafkaTicket({ id, title: 'Fix A' });
+    fake.answer('poreia', { contract: 1, tickets: [ticket] });
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'glafka');
+    await trusted(a);
+    const before = epicLines(a);
+    const stuck = { rank: 0, text: `${id}  ⚠ needs you  — checks failed` };
+    fake.answer('poreia', { contract: 1, tickets: [{ ...ticket, summary: stuck }] });
+    await a.refresh(project);
+    const own = a.store.threads.read({ project, thread: id }).map((e) => e.text);
+    expect(own).toContain('Needs you: checks failed');
+    expect(epicLines(a)).toEqual(before);
   });
 });

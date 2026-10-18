@@ -5,7 +5,7 @@ import type { AppState } from './types';
 // clears it, even a question you have not answered yet (his rule).
 
 const ASKS = new Set<ThreadEntry['kind']>(['question', 'approval', 'needs-you']);
-// A ticket's card copied into its epic chat is answered in the ticket, so it never waits here.
+// Older epic chats hold copies of their tickets' cards: answered in the ticket, never here.
 const isCopy = (e: ThreadEntry) =>
   (e.actions ?? []).length > 0 && (e.actions ?? []).every((a) => a.thread || a.kind === 'open');
 const asks = (e: ThreadEntry) => e.shown && ASKS.has(e.kind) && !isCopy(e);

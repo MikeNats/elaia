@@ -1,7 +1,6 @@
 import { modelsFor } from '@/agents';
 import { guarded } from '@/workflow';
 import type { Snapshot, ThreadEntry, ThreadRef } from '@/shared';
-import { copiesForEpic } from './epicMirror';
 import { keepSoon } from './keep';
 import { knowWritten } from './known';
 import { attentionView, noteAttention } from './attention';
@@ -29,15 +28,13 @@ export function record(app: AppState, ref: ThreadRef, entries: ThreadEntry[]): v
   showKept(app, ref, entries);
 }
 
-// Entries just kept: show them, write the chat into the repo's .elaia/ (git ignores it),
-// and copy what waits for you into the epic chat.
+// Entries just kept: show them, and write the chat into the repo's .elaia/ (git ignores it).
+// A ticket's lines stay in its own chat; its epic chat gets none of them.
 export function showKept(app: AppState, ref: ThreadRef, entries: ThreadEntry[]): void {
   knowWritten(app, ref, entries.length);
   app.deps.post({ type: 'entries', ref, entries });
   keepSoon(app, ref);
   if (noteAttention(app, ref, entries)) postSnapshot(app);
-  const epic = copiesForEpic(ref, entries);
-  if (epic) record(app, epic.epicRef, epic.copies);
 }
 
 // Tool entries that mean "your move" also become a VS Code notification.
