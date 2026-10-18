@@ -1,5 +1,13 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+  mkdirSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -83,6 +91,22 @@ describe('runs', () => {
     writeFileSync(src, 'line\n');
     expect(store.runs.copy(ref, 'coder-1700000000000', src)).toBe(true);
     expect(store.runs.copy(ref, 'coder-1700000000000', src)).toBe(false);
+    const copied = path.join(store.runs.dir(ref), 'coder-1700000000000.log');
+    expect(readFileSync(copied, 'utf8')).toBe('line\n');
+  });
+
+  it('copies no symlink and no folder: a short note takes the place of each log', () => {
+    const secret = path.join(root, 'secret');
+    writeFileSync(secret, 'my secret\n');
+    const link = path.join(root, 'link.log');
+    symlinkSync(secret, link);
+    expect(store.runs.copy(ref, 'qa-1', link)).toBe(true);
+    expect(store.runs.copy(ref, 'qa-2', root)).toBe(true);
+    const read = (key: string) =>
+      readFileSync(path.join(store.runs.dir(ref), `${key}.log`), 'utf8');
+    expect(read('qa-1')).toBe(`Elaia did not copy ${link}: it is not a plain file.\n`);
+    expect(read('qa-2')).toBe(`Elaia did not copy ${root}: it is not a plain file.\n`);
+    expect(store.runs.copy(ref, 'qa-1', link)).toBe(false);
   });
 });
 

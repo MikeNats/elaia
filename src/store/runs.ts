@@ -1,4 +1,11 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import type { ThreadRef } from '@/shared';
 import { appendLines } from './files';
@@ -23,11 +30,14 @@ export function runsStore(root: string) {
         .map((f) => f.slice(0, -'.log'.length));
     },
     // Copies a finished run once, by its key. Returns false when it was already copied.
+    // Only a plain file: for a symlink or anything else, the copy is a short note instead.
     copy(ref: ThreadRef, key: string, source: string): boolean {
       const target = path.join(dir(ref), `${safeName(key)}.log`);
       if (existsSync(target)) return false;
+      const plain = lstatSync(source).isFile();
       mkdirSync(path.dirname(target), { recursive: true });
-      copyFileSync(source, target);
+      if (plain) copyFileSync(source, target);
+      else writeFileSync(target, `Elaia did not copy ${source}: it is not a plain file.\n`);
       return true;
     },
   };
