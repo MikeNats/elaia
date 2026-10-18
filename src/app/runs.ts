@@ -1,11 +1,10 @@
-import type { FinishedRun } from '@/workflow';
-import type { ThreadEntry } from '@/shared';
+import type { FinishedRun, ThreadEntry } from '@/shared';
 import { record, workflowOf } from './record';
 import type { AppState } from './types';
 import { noteRun } from './usage';
 
 const REPORT_MAX = 6000;
-const NAMES: Record<string, string> = { coder: 'Coder', verifier: 'QA', reviewer: 'Review' };
+const NAMES: Record<string, string> = { build: 'Coder', qa: 'QA', review: 'Review' };
 
 // One short line you see ("QA finished."); the run's own report sits behind "Show details".
 function endEntries(run: FinishedRun, said: string | null, at: string): ThreadEntry[] {
@@ -45,7 +44,7 @@ export function copyRuns(
   const workflow = workflowOf(app, projectPath);
   for (const run of workflow.finishedRuns(projectPath, ticketId)) {
     // A run deleted while we copy it (glafka lysis) is tried again on the next refresh.
-    if (!orNull(() => app.deps.store.runs.copy(ref, run.role, run.startedAt, run.log))) continue;
+    if (!orNull(() => app.deps.store.runs.copy(ref, run.key, run.log))) continue;
     // The first look at a ticket copies old runs quietly; they are history, not news.
     if (!announce) continue;
     ended.push(run.role);

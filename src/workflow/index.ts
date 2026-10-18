@@ -3,8 +3,6 @@ import type { Workflow } from './types';
 
 export type {
   CommandResult,
-  FinishedRun,
-  NextStep,
   SetupFinding,
   SetupItem,
   SetupRun,

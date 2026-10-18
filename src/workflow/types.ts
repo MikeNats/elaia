@@ -1,4 +1,4 @@
-import type { Runnable, Ticket, TokenRow } from '@/shared';
+import type { FinishedRun, NextEvent, Runnable, Ticket, TokenRow } from '@/shared';
 
 export interface SetupItem {
   key: string;
@@ -29,13 +29,6 @@ export interface SetupFinding {
   keep: string;
 }
 
-export interface FinishedRun {
-  role: string;
-  startedAt: string;
-  log: string;
-  exitCode: number | null;
-}
-
 // What a ticket's own chat is told to plan: the ask, and its epic when it has one.
 export interface TicketBrief {
   id: string;
@@ -53,12 +46,6 @@ export interface TicketPlace {
   title: string;
   worktree: string | null;
   branch: string | null;
-}
-
-export interface NextStep {
-  id: string;
-  action: string;
-  reason?: string;
 }
 
 // What Elaia needs from a ticket tool. glafka is the default; another tool
@@ -114,7 +101,7 @@ export interface Workflow {
   ticket(project: string, id: string): Promise<Ticket | null>;
   tokens(project: string): Promise<TokenRow[]>;
   create(project: string, idea: string): Promise<string>;
-  advance(project: string, id: string): Promise<NextStep[]>;
+  advance(project: string, id: string): Promise<NextEvent[]>;
   // Where the planning chat writes a ticket's plan, relative to the project.
   planFile(id: string): string;
   // A planned ticket gets its worktree (glafka: plan), then its coder (glafka: ergon --background).

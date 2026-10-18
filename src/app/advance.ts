@@ -1,5 +1,5 @@
-import { NotTrustedError, type NextStep } from '@/workflow';
-import type { ThreadEntry } from '@/shared';
+import { NotTrustedError } from '@/workflow';
+import type { NextEvent, ThreadEntry } from '@/shared';
 import { noteAgent } from './liveAgents';
 import { explainStop, stopMoved } from './nextStep';
 import { messageOf, note, record, workflowOf } from './record';
@@ -17,7 +17,7 @@ export async function autoAdvance(app: AppState, projectPath: string, id: string
   if (app.advancing.has(key)) return;
   app.advancing.add(key);
   const ref = { project: projectPath, thread: id };
-  if (roles.includes('coder'))
+  if (roles.includes('build'))
     note(
       app,
       ref,
@@ -28,7 +28,7 @@ export async function autoAdvance(app: AppState, projectPath: string, id: string
   noteAgent(app, ref, {
     kind: 'agent-step',
     id: STEP,
-    doing: roles.includes('coder') ? 'running the checks' : 'starting the next step',
+    doing: roles.includes('build') ? 'running the checks' : 'starting the next step',
   });
   try {
     await advance(app, projectPath, id);
@@ -40,7 +40,7 @@ export async function autoAdvance(app: AppState, projectPath: string, id: string
 }
 
 // glafka's next step, in plain words. "ready" says nothing here: the Ready card says it.
-function plain(r: NextStep, at: string): ThreadEntry | null {
+function plain(e: NextEvent, at: string): ThreadEntry | null {
   const line = (kind: ThreadEntry['kind'], text: string, shown = true): ThreadEntry => ({
     at,
     kind,
@@ -48,23 +48,24 @@ function plain(r: NextStep, at: string): ThreadEntry | null {
     shown,
     source: 'glafka',
   });
-  switch (r.action) {
-    case 'spawned-verifier':
-      return line('progress', 'QA started: it checks each acceptance criterion.');
-    case 'spawned-reviewer':
-      return line('progress', 'Review started.');
-    case 'spawned-coder':
+  switch (e.kind) {
+    case 'started':
+      if (e.what === 'qa')
+        return line('progress', 'QA started: it checks each acceptance criterion.');
+      if (e.what === 'review') return line('progress', 'Review started.');
       return line(
         'progress',
-        `Review found issues: the coder is fixing them.${r.reason ? ` (${r.reason})` : ''}`,
+        `Review found issues: the coder is fixing them.${e.reason ? ` (${e.reason})` : ''}`,
       );
     case 'error':
       return line(
         'error',
-        `glafka could not take the next step${r.reason ? `: ${r.reason}` : '.'}`,
+        `glafka could not take the next step${e.reason ? `: ${e.reason}` : '.'}`,
       );
-    default:
-      return line('progress', `Next step: ${r.action}${r.reason ? ` — ${r.reason}` : ''}`, false);
+    case 'waits':
+      return line('progress', `Next step: none — ${e.reason}`, false);
+    case 'other':
+      return line('progress', `Next step: ${e.text}`, false);
   }
 }
 
@@ -79,7 +80,7 @@ export async function advance(app: AppState, projectPath: string, id: string): P
       results.flatMap((r) => plain(r, app.deps.now()) ?? []),
     );
     const stuck = results.find(waitsForYou);
-    if (stuck) explainStop(app, ref, stuck.reason ?? stuck.action);
+    if (stuck) explainStop(app, ref, stuck.reason);
   } catch (err) {
     note(app, ref, 'error', messageOf(err));
     // Not trusted: the line above says why. There is nothing for the agent to explain.
@@ -94,5 +95,5 @@ export async function advanceByHand(app: AppState, projectPath: string, id: stri
 }
 
 // glafka did nothing because you must act, or failed: the chat must not just go quiet.
-const waitsForYou = (r: NextStep) =>
-  r.action === 'error' || (r.action === 'none' && /needs you|review manually/.test(r.reason ?? ''));
+const waitsForYou = (e: NextEvent): e is Extract<NextEvent, { reason: string }> =>
+  e.kind === 'error' || e.kind === 'waits';

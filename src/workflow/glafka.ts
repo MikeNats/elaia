@@ -17,6 +17,7 @@ import {
   type SetupKey,
   glafkaSetupSteps,
   glafkaTrust,
+  runOf,
 } from '@/glafka';
 import {
   GLAFKA_NEW_TICKET_RULES,
@@ -74,7 +75,7 @@ export function glafkaWorkflow(bin: string): Workflow {
     startCoder: (project, id) => runGlafka(bin, ['ergon', id, '--background'], project),
     close: (project, id) => runGlafka(bin, ['lysis', id], project, 300_000),
     cancel: (project, id) => runGlafka(bin, ['cancel', id], project, 300_000),
-    finishedRuns: endedRuns,
+    finishedRuns: (project, id) => endedRuns(project, id).map(runOf),
     lastWords: lastResult,
     cannotRunAlone: (project) =>
       hasCoder(project)

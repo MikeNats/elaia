@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import type { Ticket, TokenRow } from '@/shared';
 import { runGlafka, type RunResult } from './run';
 import { AuditSummarySchema, CreateJsonSchema, PoreiaJsonSchema, VimaJsonSchema } from './schemas';
+import { toNextEvent } from './next';
 import { toTicket } from './toTicket';
 
 const tail = (text: string) => text.trim().slice(-400);
@@ -49,7 +50,9 @@ export function glafkaClient(bin: string) {
       return found ? toTicket(found) : null;
     },
     advance: async (cwd: string, id: string) =>
-      (await call(cwd, ['vima', id, '--json'], VimaJsonSchema, NO_TIME_LIMIT)).results,
+      (await call(cwd, ['vima', id, '--json'], VimaJsonSchema, NO_TIME_LIMIT)).results.map(
+        toNextEvent,
+      ),
     create: async (cwd: string, idea: string): Promise<string> =>
       (await call(cwd, ['create', idea, '--json'], CreateJsonSchema)).id,
     tokens: async (cwd: string): Promise<TokenRow[]> =>

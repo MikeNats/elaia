@@ -80,3 +80,19 @@ export interface ChatTokens {
   cacheWrite: number;
   costUsd: number;
 }
+
+// What the tool did when asked for a ticket's next step.
+export type NextEvent =
+  | { kind: 'started'; what: 'review' | 'qa' | 'fix'; reason?: string }
+  | { kind: 'waits'; reason: string }
+  | { kind: 'error'; reason: string }
+  | { kind: 'other'; text: string };
+
+// A background run that ended. `role` is build, review or qa; `key` names this one run.
+export interface FinishedRun {
+  role: string;
+  key: string;
+  startedAt: string;
+  log: string;
+  exitCode: number | null;
+}

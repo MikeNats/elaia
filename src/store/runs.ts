@@ -14,9 +14,9 @@ export function runsStore(root: string) {
     appendChat(ref: ThreadRef, lines: string[]): void {
       appendLines(path.join(dir(ref), 'chat.log'), lines);
     },
-    // Copies a finished glafka run once. Returns false when it was already copied.
-    copy(ref: ThreadRef, role: string, startedAt: string, source: string): boolean {
-      const target = path.join(dir(ref), `${safeName(role)}-${safeName(startedAt)}.log`);
+    // Copies a finished glafka run once, by its key. Returns false when it was already copied.
+    copy(ref: ThreadRef, key: string, source: string): boolean {
+      const target = path.join(dir(ref), `${safeName(key)}.log`);
       if (existsSync(target)) return false;
       mkdirSync(path.dirname(target), { recursive: true });
       copyFileSync(source, target);

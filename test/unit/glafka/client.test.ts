@@ -32,7 +32,7 @@ describe('glafka client', { timeout: 20_000 }, () => {
 
   it('keeps vima results even when vima exits 1', async () => {
     fake.answer('vima', { contract: 1, results: [{ id: 'a', action: 'error', reason: 'r' }] }, 1);
-    expect(await glafka.advance(project, 'a')).toEqual([{ id: 'a', action: 'error', reason: 'r' }]);
+    expect(await glafka.advance(project, 'a')).toEqual([{ kind: 'error', reason: 'r' }]);
   });
 
   it('reads token rows from audit --json', async () => {

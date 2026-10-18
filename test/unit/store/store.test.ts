@@ -81,8 +81,8 @@ describe('runs', () => {
   it('copies a finished run log once', () => {
     const src = path.join(root, 'log');
     writeFileSync(src, 'line\n');
-    expect(store.runs.copy(ref, 'coder', '1700000000000', src)).toBe(true);
-    expect(store.runs.copy(ref, 'coder', '1700000000000', src)).toBe(false);
+    expect(store.runs.copy(ref, 'coder-1700000000000', src)).toBe(true);
+    expect(store.runs.copy(ref, 'coder-1700000000000', src)).toBe(false);
   });
 });
 

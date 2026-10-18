@@ -19,3 +19,4 @@ export {
 } from './setup';
 export { glafkaSetupSteps } from './setupSteps';
 export { glafkaTrust } from './runnables';
+export { runOf } from './next';
