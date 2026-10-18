@@ -7,11 +7,11 @@ function toolMessage(action: EntryAction, project: string): ToHost | null {
     case 'use-tool':
       return { type: 'use-tool', project, tool: action.value };
     case 'pick-tool':
-      return { type: 'pick-tool', project };
+    case 'use-default':
+      return { type: action.kind, project };
     case 'run-plugin':
-      return { type: 'run-plugin', project, id: action.value };
     case 'not-run-plugin':
-      return { type: 'not-run-plugin', project, id: action.value };
+      return { type: action.kind, project, id: action.value };
     default:
       return null;
   }

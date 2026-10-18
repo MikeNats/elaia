@@ -11,6 +11,14 @@ const IN_NAMES = /[a-z](Genesis|Vima|Epistle|Lysis|Ergon|Poreia|Krisis|Aporia|He
 const ROOT = path.resolve(__dirname, '../../..');
 const PLACES = ['src', 'test', 'scripts', 'README.md', 'CHANGELOG.md', 'package.json', 'run'];
 const THIS_FILE = path.relative(ROOT, __filename);
+// The one place a tool is named (his choice, 2026-10-18): the default value of the
+// elaia.defaultWorkflow setting, its plugin and install lines.
+const DEFAULT_LINE = /^\s*"(plugin|install)": "/;
+function inDefaultWorkflow(rel: string, lines: string[], i: number): boolean {
+  if (rel !== 'package.json' || !DEFAULT_LINE.test(lines[i] ?? '')) return false;
+  const start = lines.findIndex((l) => l.includes('"elaia.defaultWorkflow"'));
+  return start >= 0 && i > start && i <= start + 6;
+}
 
 function files(at: string): string[] {
   const full = path.join(ROOT, at);
@@ -26,8 +34,10 @@ describe('Elaia names no workflow tool', () => {
       .flatMap((rel) =>
         readFileSync(path.join(ROOT, rel), 'utf8')
           .split('\n')
-          .flatMap((line, i) =>
-            WORDS.test(line) || IN_NAMES.test(line) ? [`${rel}:${i + 1}  ${line.trim()}`] : [],
+          .flatMap((line, i, lines) =>
+            (WORDS.test(line) || IN_NAMES.test(line)) && !inDefaultWorkflow(rel, lines, i)
+              ? [`${rel}:${i + 1}  ${line.trim()}`]
+              : [],
           ),
       );
     expect(hits).toEqual([]);

@@ -32,12 +32,15 @@ async function install(app: AppState, ref: ThreadRef): Promise<boolean> {
 
 // Set up: install, then what the tool does with no agent, then one card at a time. The main
 // chat only gets what no command could do.
-export async function runSetup(app: AppState, project: string): Promise<void> {
+// `auto`: no Set up was pressed (you took the default workflow).
+export async function runSetup(app: AppState, project: string, auto = false): Promise<void> {
   const ref = projectRef(project);
   closeCards(app, ref, ['setup']);
-  record(app, ref, [
-    { at: app.deps.now(), kind: 'you', text: 'Set up', shown: true, source: 'chat' },
-  ]);
+  if (auto) note(app, ref, 'progress', 'Setting up the default workflow…');
+  else
+    record(app, ref, [
+      { at: app.deps.now(), kind: 'you', text: 'Set up', shown: true, source: 'chat' },
+    ]);
   // Set up runs the workflow tool, which runs the repo's commands. The card stays until you trust it.
   if (!(await trustedNow(app, project))) {
     note(app, ref, 'error', NOT_TRUSTED_SETUP);

@@ -23,7 +23,31 @@ function savePlugin(app: AppState, plugin: PluginCommand): void {
 }
 
 // Your line as code, whole even when it has a backtick in it.
-const asCode = (text: string) => (text.includes('`') ? `\`\` ${text} \`\`` : `\`${text}\``);
+export const asCode = (text: string) => (text.includes('`') ? `\`\` ${text} \`\`` : `\`${text}\``);
+
+// Asks a command what plugin it is: its tool id, or why it did not answer as one.
+export async function askPlugin(
+  command: string,
+  args: string[],
+): Promise<{ id: string } | { why: string }> {
+  try {
+    // Your own retry: a plugin that failed a moment ago is asked again at once.
+    const answer = await handshake({ id: path.basename(command), command, args, env: {} }, true);
+    return { id: answer.info.id };
+  } catch (err) {
+    return { why: `That did not answer as an Elaia plugin. ${messageOf(err)}` };
+  }
+}
+
+// A plugin that answered: saved on this machine, then used for this project.
+export async function usePlugin(app: AppState, project: string, plugin: PluginCommand) {
+  // Picked meanwhile (a button, say): nothing changes.
+  if (alreadyPicked(app, project)) return;
+  if (settingsWin(app, plugin))
+    return note(app, projectRef(project), 'error', inSettings(plugin.id));
+  savePlugin(app, plugin);
+  await useTool(app, project, plugin.id, true);
+}
 
 // While a project waits for its tool, a main-chat line may be its plugin command. Nothing runs
 // yet: a card asks first, and the agent never sees the line. False for any other message.
@@ -58,21 +82,12 @@ export async function runPlugin(app: AppState, project: string, id: string): Pro
   if (alreadyPicked(app, project)) return;
   const [command, ...args] = commandLine(line.text);
   if (!command) return;
-  let tool: string;
-  try {
-    // Your own retry: a plugin that failed a moment ago is asked again at once.
-    tool = (await handshake({ id: path.basename(command), command, args, env: {} }, true)).info.id;
-  } catch (err) {
-    const why = `That did not answer as an Elaia plugin. ${messageOf(err)}`;
-    note(app, ref, 'error', `${why} Type another command, or press None on the card below.`);
+  const answer = await askPlugin(command, args);
+  if ('why' in answer) {
+    note(app, ref, 'error', `${answer.why} Type another command, or press None on the card below.`);
     return offerPickIfMissing(app, project);
   }
-  // Picked meanwhile (a button, say): nothing changes.
-  if (alreadyPicked(app, project)) return;
-  const typed = { id: tool, command, args, env: {} };
-  if (settingsWin(app, typed)) return note(app, ref, 'error', inSettings(tool));
-  savePlugin(app, typed);
-  await useTool(app, project, tool, true);
+  await usePlugin(app, project, { id: answer.id, command, args, env: {} });
 }
 
 // Your User settings give this id another command: that one is used, never the typed one.

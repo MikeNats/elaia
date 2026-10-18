@@ -15,6 +15,9 @@ export const SettingsSchema = z.object({
   // Workflow tool plugins from your User settings. Plugins you give Elaia in a chat are saved
   // on this machine; an entry here with the same id changes that one.
   plugins: z.array(PluginEntrySchema).default([]),
+  // What "Use the default workflow" uses: its plugin command, and how to install it when this
+  // machine does not have that command. Your User value, or Elaia's default.
+  defaultWorkflow: z.object({ plugin: z.string().min(1), install: z.string() }).optional(),
   platform: z.enum(PLATFORMS),
   agent: z.enum(AGENT_KINDS),
   claudePath: z.string().min(1),
@@ -63,6 +66,8 @@ export interface AppState {
   explainedStops: Set<string>;
   // Projects whose setup card you answered (Set up or Skip): not offered again until Elaia restarts.
   setupAnswered: Set<string>;
+  // Projects that took the default workflow: Set up runs on its own, with no card.
+  autoSetup: Set<string>;
   // Setup cards you answered this run, by project. A project here has its setup under way.
   setupSteps: Map<string, Set<string>>;
   // Epic tickets being created or tickets being started right now, so a second refresh or

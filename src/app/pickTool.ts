@@ -1,42 +1,23 @@
-import { entriesLeftOut } from '@/plugins';
-import type { EntryAction } from '@/shared';
 import { cardOpen, closeCards } from './cards';
+import { useDefault } from './defaultWorkflow';
 import { NO_TOOL, noTool } from './noTool';
+import { pickCard } from './pickCards';
 import { chatEntry, note, postSnapshot, record } from './record';
 import { refresh } from './refresh';
 import { offerSetup } from './setup';
 import { projectRef } from './setupCards';
-import { pluginsOf, saveTool, toolOf, waitsForTool } from './tools';
+import { saveTool, toolOf, waitsForTool } from './tools';
 import { offerTrust } from './trustCard';
 import { inTurn } from './serial';
 import type { AppState } from './types';
 import { toolsFound, usableTools } from './usableTools';
 
-const use = (id: string, label: string): EntryAction => ({ kind: 'use-tool', label, value: id });
-const TYPE_IT =
-  'Or type its plugin command here (the program that connects the tool to Elaia), and press Send.';
 const PICKED = 'Workflow tool: ';
 const NONE_PICKED =
   'No workflow tool: this project has no tickets. The main chat still helps with the code.';
 
-// The card's question: a new project, or one whose tool is not known here or will not start.
-function whichText(app: AppState, project: string): string {
-  const entry = app.deps.store.projects.get(project);
-  if (entry?.ask || !entry?.tool) return '**Which workflow tool should this project use?**';
-  const known = pluginsOf(app).some((p) => p.id === entry.tool);
-  const why = known ? 'whose plugin cannot start now' : 'which is not known on this machine';
-  return `**This project uses the workflow tool "${entry.tool}", ${why}.**`;
-}
-
-// Your settings entries with no command and an id no plugin has, with why they are not used.
-const leftOut = (app: AppState) =>
-  entriesLeftOut(app.deps.store.plugins.list(), app.deps.settings().plugins ?? []).map(
-    (p) =>
-      `- The plugin "${p.id}" in your settings has no command, and no plugin you added has this id, so it is not used. Give it a command, or type its plugin command here.`,
-  );
-
-// The card in the main chat: the tool this repo already uses, or a pick from all of them.
-// `all` is Pick another: every tool, and None.
+// The card in the main chat: the tool this repo already uses, default or your own, or a pick
+// from all of them. `all` is Pick another and I have my own: every tool, and None.
 export async function offerPick(app: AppState, project: string, all = false): Promise<void> {
   if (cardOpen(app, projectRef(project))) return;
   const { tools, broken } = await usableTools(app);
@@ -44,21 +25,8 @@ export async function offerPick(app: AppState, project: string, all = false): Pr
   // Asking the plugins takes time: a tool may be picked, or a card shown, meanwhile.
   if (!waitsForTool(app, project) || cardOpen(app, projectRef(project))) return;
   const only = found.length === 1 ? found[0] : undefined;
-  const card = only
-    ? {
-        text: `**This repo uses ${only.name}.** Use it for this project?`,
-        actions: [
-          use(only.id, `Use ${only.name}`),
-          { kind: 'pick-tool' as const, label: 'Pick another', value: project },
-        ],
-      }
-    : {
-        text: `${whichText(app, project)}\n\n${TYPE_IT}`,
-        actions: [...tools.map((t) => use(t.id, t.name)), use(NO_TOOL, 'None')],
-      };
-  const notes = [...broken.map((t) => `- ${t.problem}`), ...leftOut(app)];
-  const text = notes.length > 0 ? `${card.text}\n\n${notes.join('\n')}` : card.text;
-  record(app, projectRef(project), [{ ...chatEntry(app, 'approval', text), ...card, text }]);
+  const card = pickCard(app, project, { tools, broken, only, all });
+  record(app, projectRef(project), [{ ...chatEntry(app, 'approval', card.text), ...card }]);
 }
 
 // Still waiting for your pick and no card on screen (Clear hid it, say): show it again.
@@ -107,5 +75,9 @@ export async function useTool(
 
 export const toolActions = (app: AppState) => ({
   useTool: (p: string, id: string) => useTool(app, p, id),
-  pickTool: (p: string) => offerPick(app, p, true),
+  useDefault: (p: string) => useDefault(app, p),
+  pickTool: (p: string) => {
+    closeCards(app, projectRef(p), ['pick-tool']);
+    return offerPick(app, p, true);
+  },
 });

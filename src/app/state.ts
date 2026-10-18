@@ -12,6 +12,7 @@ export function newState(deps: AppDeps): AppState {
     advancing: new Set(),
     explainedStops: new Set(),
     setupAnswered: new Set(),
+    autoSetup: new Set(),
     setupSteps: new Map(),
     starting: new Set(),
     autoStarted: new Set(),

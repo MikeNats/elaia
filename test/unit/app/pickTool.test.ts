@@ -71,7 +71,7 @@ describe('picking the workflow tool when you add a project', { timeout: 20_000 }
   it('asks which tool when none is set up, and offers None', async () => {
     const a = app();
     await a.addProject(project);
-    expect(cards(a).at(-1)?.text).toContain('Which workflow tool');
+    expect(cards(a).at(-1)?.text).toContain('Your own workflow tool');
     expect(buttons(a)).toEqual(['Fake tool', 'None']);
     await a.pickTool(project);
     expect(buttons(a)).toEqual(['Fake tool', 'None']);
@@ -92,7 +92,7 @@ describe('picking the workflow tool when you add a project', { timeout: 20_000 }
     fake.offer(['describe', 'tickets']);
     const a = app();
     await a.addProject(project);
-    expect(cards(a).at(-1)?.text).toContain('Which workflow tool');
+    expect(cards(a).at(-1)?.text).toContain('Your own workflow tool');
     expect(buttons(a)).toEqual(['Fake tool', 'None']);
   });
 });
@@ -201,7 +201,7 @@ describe('a project waiting for its pick', { timeout: 20_000 }, () => {
     const thread = b.store.threads.read(main());
     const sinceClear = thread.slice(thread.findLastIndex((e) => e.kind === 'cleared') + 1);
     const card = sinceClear.find((e) => e.actions?.some((x) => x.kind === 'use-tool'));
-    expect(card?.text).toContain('Which workflow tool');
+    expect(card?.text).toContain('Your own workflow tool');
     expect(cards(b).length).toBe(2);
   });
 });

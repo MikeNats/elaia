@@ -40,6 +40,7 @@ export const ToHostSchema = z.discriminatedUnion('type', [
   // A plugin id from your settings or a built-in one; the app checks it against the list.
   z.strictObject({ type: z.literal('use-tool'), project: z.string(), tool: z.string().max(200) }),
   z.strictObject({ type: z.literal('pick-tool'), project: z.string() }),
+  z.strictObject({ type: z.literal('use-default'), project: z.string() }),
   // The card for a plugin command you typed: `id` names the card; the app keeps the line.
   z.strictObject({ type: z.literal('run-plugin'), project: z.string(), id: z.string().max(100) }),
   z.strictObject({

@@ -129,15 +129,23 @@ folder, `docs/elaia/` and `.elaia/handoffs/` of projects added to Elaia.
 
 ## Install
 
-1. Install the workflow tool you want to use, and its Elaia plugin (the tool's own docs say
-   how).
-2. Install Elaia:
+1. Install Elaia:
    ```bash
    ./run install-ext
    ```
-3. In VS Code: **Reload Window**, then click the olive tree icon in the left bar
+2. In VS Code: **Reload Window**, then click the olive tree icon in the left bar
    (or run **Elaia: Open Panel**). A new install shows "Elaia was updated" with a
    Reload button.
+3. Add a project. Its first card asks which workflow you want:
+
+```
+[Use the default workflow] ──► installed when this machine does not have it
+                               ──► Trust (if the repo can run things) ──► Set up runs on its own
+[I have my own]            ──► type your plugin's command or path, and press Send
+```
+
+The default workflow is the `elaia.defaultWorkflow` setting: a plugin command, and how to
+install it. Change it in your User settings to make another tool the default.
 
 ## How it works
 
@@ -212,18 +220,19 @@ the agent. A repo can never add a plugin. Your User settings can also list plugi
 
 ## Settings
 
-| Setting                | Default                         | What                                                                                                                               |
-| ---------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `elaia.plugins`        | empty                           | workflow tool plugins you add (see [Plugins](#plugins))                                                                            |
-| `elaia.platform`       | `claude`                        | the agent platform the workflow tool sets up                                                                                       |
-| `elaia.agent`          | `claude`                        | `claude`, or `command` for any other CLI                                                                                           |
-| `elaia.claudePath`     | `claude`                        | the Claude Code command                                                                                                            |
-| `elaia.agentCommand`   | empty                           | for `command`: a CLI that reads the prompt on stdin. Empty = the workflow tool's default agent                                     |
-| `elaia.permissionMode` | `acceptEdits`                   | Claude permission mode for chat                                                                                                    |
-| `elaia.allowedTools`   | skills, git read, ls/tree/mkdir | tools the chat may use without asking (the tool's own commands come from its plugin)                                               |
-| `elaia.autoAdvance`    | `true`                          | take the next step on its own when a background run ends                                                                           |
-| `elaia.permissions`    | `auto`                          | `ask`: a card for each command outside your allow list. `auto`: agents run commands without asking; Elaia's block rules still hold |
-| `elaia.handoffAt`      | `70`                            | % full at which a chat's agent hands over to a fresh one. `0` = never                                                              |
+| Setting                 | Default                         | What                                                                                                                               |
+| ----------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `elaia.defaultWorkflow` | a plugin and its install        | what **Use the default workflow** uses: `plugin` (its command) and `install` (run in Elaia's own tools folder when it is missing)  |
+| `elaia.plugins`         | empty                           | workflow tool plugins you add (see [Plugins](#plugins))                                                                            |
+| `elaia.platform`        | `claude`                        | the agent platform the workflow tool sets up                                                                                       |
+| `elaia.agent`           | `claude`                        | `claude`, or `command` for any other CLI                                                                                           |
+| `elaia.claudePath`      | `claude`                        | the Claude Code command                                                                                                            |
+| `elaia.agentCommand`    | empty                           | for `command`: a CLI that reads the prompt on stdin. Empty = the workflow tool's default agent                                     |
+| `elaia.permissionMode`  | `acceptEdits`                   | Claude permission mode for chat                                                                                                    |
+| `elaia.allowedTools`    | skills, git read, ls/tree/mkdir | tools the chat may use without asking (the tool's own commands come from its plugin)                                               |
+| `elaia.autoAdvance`     | `true`                          | take the next step on its own when a background run ends                                                                           |
+| `elaia.permissions`     | `auto`                          | `ask`: a card for each command outside your allow list. `auto`: agents run commands without asking; Elaia's block rules still hold |
+| `elaia.handoffAt`       | `70`                            | % full at which a chat's agent hands over to a fresh one. `0` = never                                                              |
 
 Only your User settings can set these, except `platform` and `handoffAt`. A repo's `.vscode/settings.json` cannot change what Elaia runs.
 

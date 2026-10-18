@@ -27,6 +27,9 @@ export async function setupAction(msg: ToHost, ctx: MessageContext): Promise<boo
     case 'pick-tool':
       await app.pickTool(msg.project);
       return true;
+    case 'use-default':
+      await app.useDefault(msg.project);
+      break;
     case 'run-plugin':
       await app.runPlugin(msg.project, msg.id);
       break;

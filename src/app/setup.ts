@@ -44,6 +44,8 @@ async function offerSetupNow(app: AppState, project: string): Promise<void> {
   const ref = projectRef(project);
   // The workflow tool, then the trust card, come first: Set up runs the tool.
   if (waitsForTool(app, project) || !(await trustedNow(app, project))) return;
+  // You took the default workflow: Set up runs now, with no card to press.
+  if (app.autoSetup.delete(project)) return void runSetup(app, project, true);
   const items = await workflowOf(app, project).setupStatus(project);
   if (items.every((i) => i.done || i.optional)) return dropCards(app, ref, ['setup']);
   const next = card(app, project, items);

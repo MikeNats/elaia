@@ -71,6 +71,29 @@
     "configuration": {
       "title": "Elaia",
       "properties": {
+        "elaia.defaultWorkflow": {
+          "type": "object",
+          "scope": "machine",
+          "default": {
+            "plugin": "glafka-elaia",
+            "install": "(git clone --depth 1 https://github.com/MikeNats/glafka.git || git -C glafka pull --ff-only) && cd glafka && npm install && npm install -g ."
+          },
+          "required": [
+            "plugin"
+          ],
+          "properties": {
+            "plugin": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The plugin command of the default workflow tool."
+            },
+            "install": {
+              "type": "string",
+              "description": "How to install it when this machine does not have the plugin command. It runs in Elaia's own tools folder."
+            }
+          },
+          "markdownDescription": "What **Use the default workflow** uses, on a new project's first card."
+        },
         "elaia.plugins": {
           "type": "array",
           "scope": "machine",

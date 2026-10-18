@@ -69,7 +69,7 @@ describe('telling Elaia the plugin command in the chat', { timeout: 20_000 }, ()
     fake.answer('detect', { installed: true });
     const a = app();
     await a.addProject(project);
-    expect(lines(a).at(-1)).toContain('Or type its plugin command here');
+    expect(lines(a).at(-1)).toContain('type its plugin command or path here');
     await typeAndRun(a, typed(fake.dir));
     expect(a.store.plugins.list()).toEqual([
       { id: 'faketool', command: process.execPath, args: [FAKE, '--dir', fake.dir], env: {} },
