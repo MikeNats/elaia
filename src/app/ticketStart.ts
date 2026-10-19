@@ -1,5 +1,6 @@
 import type { CommandResult } from '@/workflow';
 import { PROJECT_THREAD, type ThreadRef } from '@/shared';
+import { closeCards } from './cards';
 import { trustedEpics } from './epicTrust';
 import { chatEntry, messageOf, note, postSnapshot, record, workflowOf } from './record';
 import { refresh } from './refresh';
@@ -44,6 +45,8 @@ export async function startTicket(
   const title = ticket?.title ?? id;
   try {
     if (pressed) record(app, from, [chatEntry(app, 'you', `Start the coder: ${title}`)]);
+    // Its plan card is answered, whichever Start was pressed (the card's, or the bar's).
+    for (const chat of [from, { project, thread: id }]) closeCards(app, chat, ['start'], id);
     if (ticket?.started) return note(app, from, 'progress', `"${title}" has already started.`);
     const blocked = await workflow.cannotRunAlone(project);
     if (blocked) return note(app, from, 'error', blocked);

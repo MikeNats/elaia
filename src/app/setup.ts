@@ -1,6 +1,6 @@
 import { handOffNewTickets, type TurnStart } from './ticketHandOff';
 import { PROJECT_THREAD, type ThreadRef } from '@/shared';
-import { cardOpen, cardsInLine, closeCards } from './cards';
+import { cardOpen, closeCards } from './cards';
 import { note, record } from './record';
 import { keepTrust, trustedNow } from './repoTrust';
 import { refresh } from './refresh';
@@ -34,9 +34,11 @@ export async function setupStep(app: AppState, project: string, id: string, choi
   const answers = answersOf(app, project);
   if (id in answers) return;
   const value = `${id}:${choice}`;
-  const pressed = cardsInLine(app, ref)
+  // The newest card with this button: the press may have closed it already.
+  const pressed = app.deps.store.threads
+    .read(ref)
     .flatMap((e) => e.actions ?? [])
-    .find((a) => a.kind === 'setup-step' && a.value === value);
+    .findLast((a) => a.kind === 'setup-step' && a.value === value);
   closeCards(app, ref, ['setup-step']);
   record(app, ref, [
     {

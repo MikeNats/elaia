@@ -62,6 +62,28 @@ describe('Thread', () => {
     expect(post).toHaveBeenCalledWith({ type: 'allow', ...ref, tool: 'Write' });
   });
 
+  it('hides the bottom bar while a card is open, so Start shows once', () => {
+    const start = { kind: 'start' as const, label: 'Start the coder', value: 'T' };
+    const plan = e('approval', 'Plan ready', true, { actions: [start] });
+    const next = { text: 'The plan is written.', actions: [start] };
+    const view = (entries: ThreadEntry[]) => (
+      <Thread
+        title="t1"
+        threadRef={ref}
+        entries={entries}
+        agentName="Claude"
+        busy={false}
+        next={next}
+        post={vi.fn()}
+      />
+    );
+    const { rerender } = render(view([plan]));
+    expect(screen.getAllByRole('button', { name: 'Start the coder' })).toHaveLength(1);
+    expect(screen.queryByText('The plan is written.')).toBeNull();
+    rerender(view([plan, answeredMark('2026-10-13T10:00:01Z', plan)]));
+    expect(screen.getByText('The plan is written.')).toBeTruthy();
+  });
+
   it('hides a card Elaia dropped because it no longer fits', () => {
     const old = e('approval', 'Old tool card', true, {
       actions: [{ kind: 'use-tool', label: 'Use it', value: 'x' }],

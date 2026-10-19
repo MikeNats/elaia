@@ -45,6 +45,7 @@ function onScreen(entries: ThreadEntry[], details: boolean) {
   return {
     hidden: listed.length - shown.length,
     visible: [...(details ? listed : shown), ...card],
+    cardOpen: open >= 0,
   };
 }
 
@@ -53,7 +54,7 @@ export function Thread(props: ThreadProps) {
   const { title, threadRef, entries, agentName, busy, queued, post } = props;
   const [details, setDetails] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  const { hidden, visible } = onScreen(entries, details);
+  const { hidden, visible, cardOpen } = onScreen(entries, details);
 
   // The main chat takes spec files: drop them here (VS Code wants Shift held while dropping).
   const mainChat = threadRef.thread === PROJECT_THREAD;
@@ -92,7 +93,8 @@ export function Thread(props: ThreadProps) {
         {busy && <p className="muted working">{agentName} is working…</p>}
         <div ref={end} />
       </div>
-      {props.next && <NextBar next={props.next} threadRef={threadRef} post={post} />}
+      {/* One card at a time: the bar waits while a card asks you something. */}
+      {props.next && !cardOpen && <NextBar next={props.next} threadRef={threadRef} post={post} />}
       {todoOf(threadRef.thread) ? (
         <p className="muted todo-note">
           This ticket has not started, so it has no chat yet. Ask about it in its epic chat.

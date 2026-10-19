@@ -128,4 +128,39 @@ describe('one card at a time', { timeout: 20_000 }, () => {
     await a.trust(project, hash);
     expect(inLine(a).map((e) => e.text)).toEqual(['Set up?']);
   });
+
+  it("Start closes its plan card, even when the bar's Start was pressed", async () => {
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    const T = makeTicket().id;
+    const chat = { project, thread: T };
+    a.store.threads.append(chat, [
+      {
+        ...card('Plan ready', 'setup'),
+        actions: [{ kind: 'start', label: 'Start the coder', value: T }],
+      },
+    ]);
+    await a.startTicket(chat, T);
+    const { open } = cardLine(a.store.threads.read(chat));
+    expect(open).toBe(-1);
+  });
+
+  it('a setup answer shows the label you pressed, after its card closed', async () => {
+    const choices = [{ id: 'keep', label: 'Keep' }];
+    fake.answer('setup-next', {
+      said: [],
+      step: { kind: 'ask', id: 'workspace', text: 'Found it', choices },
+    });
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    a.cardDone(main(), cardKey(inLine(a)[0]!));
+    await a.setupStep(project, 'workspace', 'keep');
+    expect(
+      kept(a)
+        .filter((e) => e.kind === 'you')
+        .at(-1)?.text,
+    ).toBe('Keep');
+  });
 });
