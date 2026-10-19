@@ -1,4 +1,4 @@
-import type { ThreadEntry, ThreadRef } from '@/shared';
+import { PROJECT_THREAD, type ThreadEntry, type ThreadRef } from '@/shared';
 import { cardOpen, cardsInLine, closeCards, dropCards } from './cards';
 import { runHeld } from './chat';
 import { chatEntry, note, record } from './record';
@@ -21,15 +21,26 @@ export const NOT_NOW = 'Nothing from this repo runs until you press Trust.';
 export const TRUST_CHANGED =
   'What this repo can run changed since that card. Read the new card, then press Trust there.';
 
-// The card in the main chat while the repo can run things you have not trusted. Not twice in a
-// row since the last Clear. After Not now only your own action (force) shows it again.
-export function offerTrust(app: AppState, project: string, force = false): Promise<void> {
-  return inTurn(app, `trust:${project}`, () => offerTrustNow(app, project, force));
+// The card while the repo can run things you have not trusted: in the chat that needs it
+// (`where`, the main chat by default). After Not now only your own action (force) shows it again.
+export function offerTrust(
+  app: AppState,
+  project: string,
+  force = false,
+  where: ThreadRef = projectRef(project),
+): Promise<void> {
+  return inTurn(app, `trust:${project}`, () => offerTrustNow(app, project, force, where));
 }
 
-async function offerTrustNow(app: AppState, project: string, force: boolean): Promise<void> {
-  const ref = projectRef(project);
-  if (await trustedNow(app, project)) return dropCards(app, ref, ['trust']);
+// Every Trust card of the project goes: the main chat's, and the ones shown where you were.
+function dropTrustCards(app: AppState, project: string): void {
+  const chats = app.trustChats.get(project) ?? new Set();
+  for (const thread of [PROJECT_THREAD, ...chats]) dropCards(app, { project, thread }, ['trust']);
+  app.trustChats.delete(project);
+}
+
+async function offerTrustNow(app: AppState, project: string, force: boolean, ref: ThreadRef) {
+  if (await trustedNow(app, project)) return dropTrustCards(app, project);
   // The workflow tool comes first: its card is the one on screen.
   if (waitsForTool(app, project)) return;
   if (app.trustDeclined.has(project) && !force) return;
@@ -41,6 +52,10 @@ async function offerTrustNow(app: AppState, project: string, force: boolean): Pr
   dropCards(app, ref, ['trust']);
   if (cardOpen(app, ref)) return;
   app.trustDeclined.delete(project);
+  if (ref.thread !== PROJECT_THREAD) {
+    const chats = app.trustChats.get(project) ?? new Set<string>();
+    app.trustChats.set(project, chats.add(ref.thread));
+  }
   record(app, ref, [
     {
       ...chatEntry(app, 'approval', ''),
@@ -53,29 +68,31 @@ async function offerTrustNow(app: AppState, project: string, force: boolean): Pr
   ]);
 }
 
-// Trust: what the card listed is saved as yours. A card older than the files trusts nothing.
-export async function trustRepo(app: AppState, project: string, hash: string): Promise<void> {
-  const ref = projectRef(project);
+// Trust, pressed in `thread`: what the card listed is saved as yours. A card older than the
+// files trusts nothing.
+export async function trustRepo(app: AppState, project: string, hash: string, thread?: string) {
+  const ref = { project, thread: thread ?? PROJECT_THREAD };
   record(app, ref, [chatEntry(app, 'you', 'Trust')]);
   if (hash !== trustHash(await repoRunnables(app, project))) {
     note(app, ref, 'progress', TRUST_CHANGED);
-    return offerTrust(app, project, true);
+    return offerTrust(app, project, true, ref);
   }
   await keepTrust(app, project);
   closeCards(app, ref, ['trust']);
+  dropTrustCards(app, project);
   app.trustDeclined.delete(project);
   note(app, ref, 'progress', TRUSTED);
   try {
     await offerSetup(app, project);
-    // What waited for Trust goes on now: an epic's tickets, then your held messages.
+    // What waited for Trust goes on now: an epic's tickets, the next steps, your held messages.
     await refresh(app, project);
   } finally {
     await runHeld(app, project);
   }
 }
 
-export function notNowTrust(app: AppState, project: string): void {
-  const ref = projectRef(project);
+export function notNowTrust(app: AppState, project: string, thread?: string): void {
+  const ref = { project, thread: thread ?? PROJECT_THREAD };
   closeCards(app, ref, ['trust']);
   record(app, ref, [chatEntry(app, 'you', 'Not now')]);
   app.trustDeclined.add(project);
@@ -90,6 +107,6 @@ export function holdForTrust(app: AppState, ref: ThreadRef, text: string, opts: 
 }
 
 export const trustActions = (app: AppState) => ({
-  trust: (p: string, hash: string) => trustRepo(app, p, hash),
-  notNowTrust: (p: string) => notNowTrust(app, p),
+  trust: (p: string, hash: string, thread?: string) => trustRepo(app, p, hash, thread),
+  notNowTrust: (p: string, thread?: string) => notNowTrust(app, p, thread),
 });

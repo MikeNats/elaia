@@ -57,7 +57,7 @@ owl (γλαύξ) stands beside an olive sprig.
 - **Only what matters is shown:** questions, approvals, progress, QA per criterion.
   Tool calls and full run reports sit behind **Show details**.
 - **A card when the ticket needs you.** When only you can go on, the ticket's chat shows a
-  card with the button: **Push it** after the review and QA, then **Merge it** and **Close
+  card with the button: **Done** after the review and QA (**Open the app**, **Create the PR**), then **Merge it** and **Close
   ticket**, or a step only a person may do. The ticket's stage and **Next step** are in the
   side panel.
 - **No commands to type.** Steps only a person may do (skip a check QA could not do, say)

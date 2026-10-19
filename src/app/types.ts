@@ -90,6 +90,10 @@ export interface AppState {
   stopPressed: Set<string>;
   // Turns that waited for your Trust, by project. They run once you press it; a reload drops them.
   heldForTrust: Map<string, QueuedTurn[]>;
+  // Next steps that came while the repo was not trusted, by project: they run after Trust.
+  heldSteps: Map<string, { id: string; roles: string[] }[]>;
+  // Chats with a Trust card, by project, besides the main chat: Trust closes them all.
+  trustChats: Map<string, Set<string>>;
   // Projects whose trust card you answered Not now: refresh does not show it again.
   trustDeclined: Set<string>;
   // VS Code is closing: no turn starts any more.

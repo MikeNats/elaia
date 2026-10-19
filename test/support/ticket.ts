@@ -23,6 +23,7 @@ export function makeTicket(overrides: Partial<Ticket> = {}): Ticket {
     worktree: null,
     branch: null,
     prUrl: null,
+    appUrl: null,
     ...overrides,
   };
 }

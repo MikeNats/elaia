@@ -26,6 +26,8 @@ export function newState(deps: AppDeps): AppState {
     startingTurns: new Set(),
     stopPressed: new Set(),
     heldForTrust: new Map(),
+    heldSteps: new Map(),
+    trustChats: new Map(),
     trustDeclined: new Set(),
     disposed: false,
     heard: new WeakSet(),

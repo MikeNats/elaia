@@ -49,6 +49,6 @@ export async function agentMayStart(
   // The queue still moves on. This turn waits for your Trust.
   holdForTrust(app, ref, text, opts);
   note(app, ref, 'error', NOT_TRUSTED_TURN);
-  await offerTrust(app, ref.project, true);
+  await offerTrust(app, ref.project, true, ref);
   return false;
 }

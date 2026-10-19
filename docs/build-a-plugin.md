@@ -507,6 +507,7 @@ new ─► planning ─► planned ─► building ─► checking ─► review
 | `specPath`, `planPath` | Paths relative to the main checkout, or `null`. The ticket chat shows the spec's first paragraph at the top. **Start the coder** needs `specPath` (section 5, `planFile`).                    |
 | `worktree`             | The worktree's **absolute** path, or `null`. A ticket chat works there once it exists.                                                                                                        |
 | `branch`, `prUrl`      | Or `null`. With `prUrl`, the card says "merge it on GitHub, then close".                                                                                                                      |
+| `appUrl`               | Where the ticket's app runs **now** (`http://` or `https://`), or `null`. The Done card shows **Open the app** with it. Optional: an older plugin sends none.                                 |
 
 A full ticket, as Elaia accepts it:
 
@@ -557,7 +558,7 @@ the current code**. If new commits came after the last check, the ticket is not 
 Elaia puts one card in the ticket's chat when only the person can go on:
 
 1. `waitsForYou` → "Waits for you: …", one button per `personSteps` item, plus **Next step**.
-2. `ready` → **Push it**.
+2. `ready` → **Done**: the review and QA result, **Open the app** (with `appUrl`), and **Create the PR** (your `push-prompt`).
 3. `pushed` → **Close ticket** (with `prUrl`), or **Merge it** + **Close ticket**.
 
 When the ticket moves on, an old card that no longer fits goes away. **Start the coder** is on

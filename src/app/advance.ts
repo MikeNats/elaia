@@ -4,6 +4,7 @@ import { noteAgent } from './liveAgents';
 import { explainStop, stopMoved } from './nextStep';
 import { messageOf, note, record, workflowOf } from './record';
 import { refresh } from './refresh';
+import { offerTrust } from './trustCard';
 import type { AppState } from './types';
 
 // The "agent" that stands for the tool's own step in the right panel.
@@ -83,8 +84,9 @@ export async function advance(app: AppState, projectPath: string, id: string): P
     if (stuck) explainStop(app, ref, stuck.reason);
   } catch (err) {
     note(app, ref, 'error', messageOf(err));
-    // Not trusted: the line above says why. There is nothing for the agent to explain.
-    if (!(err instanceof NotTrustedError)) explainStop(app, ref, messageOf(err));
+    // Not trusted: the line above says why, and the Trust card comes here.
+    if (err instanceof NotTrustedError) await offerTrust(app, projectPath, true, ref);
+    else explainStop(app, ref, messageOf(err));
   }
 }
 

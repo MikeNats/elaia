@@ -62,6 +62,29 @@ describe('Thread', () => {
     expect(post).toHaveBeenCalledWith({ type: 'allow', ...ref, tool: 'Write' });
   });
 
+  it('Open the app opens it and keeps the Done card open', () => {
+    const post = vi.fn();
+    const done = e('approval', 'Done.', true, {
+      actions: [
+        { kind: 'open-app', label: 'Open the app', value: 'http://localhost:4170' },
+        { kind: 'push', label: 'Create the PR', value: 'T' },
+      ],
+    });
+    render(
+      <Thread
+        title="t1"
+        threadRef={ref}
+        entries={[done]}
+        agentName="Claude"
+        busy={false}
+        post={post}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open the app' }));
+    expect(post).toHaveBeenCalledWith({ type: 'open-app', url: 'http://localhost:4170' });
+    expect(post).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'card-done' }));
+  });
+
   it('hides a card Elaia dropped because it no longer fits', () => {
     const old = e('approval', 'Old tool card', true, {
       actions: [{ kind: 'use-tool', label: 'Use it', value: 'x' }],

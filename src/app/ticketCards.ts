@@ -5,7 +5,7 @@ import type { AppState } from './types';
 // A ticket's own cards (Ready to push, Pushed, Needs you) come from its tracker. When the ticket
 // moved on another way (you typed `push`, say), one that no longer fits goes.
 
-const STAGE_BUTTONS = new Set<EntryAction['kind']>(['push', 'merge', 'close']);
+const STAGE_BUTTONS = new Set<EntryAction['kind']>(['push', 'merge', 'close', 'open-app']);
 
 function fits(e: ThreadEntry, t: Ticket): boolean {
   if (e.kind === 'needs-you') return e.text === `Needs you: ${t.waitsForYou}`;

@@ -1,8 +1,11 @@
-import type { ThreadEntry } from './thread';
+import type { EntryAction, ThreadEntry } from './thread';
 
-// A card asks you something: it has a button that is more than a link to another chat.
+// Buttons that only open something (another chat, the app): they answer nothing.
+export const isLink = (a: EntryAction) => a.kind === 'open' || a.kind === 'open-app';
+
+// A card asks you something: it has a button that is more than a link.
 export const isCard = (e: ThreadEntry): boolean =>
-  e.kind !== 'intro' && (e.actions ?? []).some((a) => a.kind !== 'open');
+  e.kind !== 'intro' && (e.actions ?? []).some((a) => !isLink(a));
 
 // The agent's own question or refused tool: your next message answers it too.
 const answeredByMessage = (e: ThreadEntry) =>

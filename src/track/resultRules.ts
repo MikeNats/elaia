@@ -11,15 +11,25 @@ export const reviewRule: Rule = (old, now, at) => {
   return clean ? [...blocking, toolEntry(at, 'progress', 'Review clean')] : blocking;
 };
 
-// Ready means review clean and QA done, so the Push button never comes before QA.
-export const readyRule: Rule = (old, now, at) =>
-  now.stage === 'ready' && old.stage !== 'ready'
-    ? [
-        toolEntry(at, 'approval', 'Ready to push', [
-          { kind: 'push', label: 'Push it', value: now.id },
-        ]),
-      ]
+// Ready means review clean and QA done, so this card never comes before QA. It says the work
+// is done, lets you try the app, and creates the pull request.
+export const readyRule: Rule = (old, now, at) => {
+  if (now.stage !== 'ready' || old.stage === 'ready') return [];
+  const all = now.qa.results.length;
+  const passed = now.qa.results.filter((r) => r.result === 'pass').length;
+  const qa = all > 0 ? `QA passed ${passed} of ${all} checks` : 'QA is done';
+  const tryIt = now.appUrl ? 'Try it yourself, then create' : 'Create';
+  const text = `**Done.** The review is clean and ${qa}. ${tryIt} the pull request.`;
+  const open = now.appUrl
+    ? [{ kind: 'open-app' as const, label: 'Open the app', value: now.appUrl }]
     : [];
+  return [
+    toolEntry(at, 'approval', text, [
+      ...open,
+      { kind: 'push', label: 'Create the PR', value: now.id },
+    ]),
+  ];
+};
 
 // The tool stopped and waits for you: say why, once per reason, with what you can do (a step
 // only a person may do runs in a terminal), and Next step.

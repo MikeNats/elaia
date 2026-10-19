@@ -25,6 +25,9 @@ export async function vscodeAction(msg: ToHost, ctx: MessageContext): Promise<bo
     case 'add-project':
       await pickProject(ctx);
       return true;
+    case 'open-app':
+      await vscode.env.openExternal(vscode.Uri.parse(msg.url));
+      return true;
     case 'set-permissions':
       await vscode.workspace
         .getConfiguration('elaia')

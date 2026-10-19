@@ -31,7 +31,7 @@ describe('diffTicket', () => {
     const ready = makeTicket({ stage: 'ready', summary: 'ready for you' });
     expect(texts(diffTicket(undefined, ready, at))).toEqual([
       'Ticket found — ready for you',
-      'Ready to push',
+      '**Done.** The review is clean and QA is done. Create the pull request.',
     ]);
   });
 
@@ -59,16 +59,26 @@ describe('diffTicket', () => {
     expect(texts(diffTicket(blocking, clean, at))).toContain('Review clean');
   });
 
-  it('asks you to push only when the ticket is ready', () => {
-    const [entry] = diffTicket(makeTicket(), makeTicket({ stage: 'ready' }), at).filter(
-      (e) => e.shown,
-    );
-    expect(entry).toMatchObject({ kind: 'approval', text: 'Ready to push' });
+  it('says Done when the ticket is ready: try the app, then create the PR', () => {
+    const qa = {
+      state: 'passed' as const,
+      results: [
+        { id: 'AC-1', result: 'pass' as const, evidence: 'ok' },
+        { id: 'AC-2', result: 'pass' as const, evidence: 'ok' },
+      ],
+    };
+    const ready = makeTicket({ stage: 'ready', qa, appUrl: 'http://localhost:4170' });
+    const entry = diffTicket(makeTicket(), ready, at).find((e) => e.kind === 'approval');
+    expect(entry).toMatchObject({
+      kind: 'approval',
+      text: '**Done.** The review is clean and QA passed 2 of 2 checks. Try it yourself, then create the pull request.',
+    });
     expect(entry?.actions).toEqual([
-      { kind: 'push', label: 'Push it', value: '2026-10-13-add-csv-export' },
+      { kind: 'open-app', label: 'Open the app', value: 'http://localhost:4170' },
+      { kind: 'push', label: 'Create the PR', value: '2026-10-13-add-csv-export' },
     ]);
     const testing = diffTicket(makeTicket(), makeTicket({ stage: 'testing' }), at);
-    expect(texts(testing)).not.toContain('Ready to push');
+    expect(testing.some((e) => e.text.startsWith('**Done.**'))).toBe(false);
   });
 
   it('flags needs-you with the reason', () => {

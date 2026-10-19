@@ -49,6 +49,8 @@ export const ACTION_KINDS = [
   'pick-tool',
   // The first card of a new project: install and use the default workflow.
   'use-default',
+  // Open the ticket's running app in your browser: `value` is its address.
+  'open-app',
   // The card for a plugin command you typed: run it, or not. `value` is the card's id.
   'run-plugin',
   'not-run-plugin',

@@ -1,4 +1,4 @@
-import type { EntryAction, ThreadRef, ToHost } from '@/shared';
+import { isLink, type EntryAction, type ThreadRef, type ToHost } from '@/shared';
 import type { Post } from './host';
 
 // The workflow tool card and the typed plugin command card. Null: not one of those.
@@ -35,9 +35,9 @@ function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
     case 'skip-setup':
       return post({ type: 'skip-setup', project: action.value });
     case 'trust':
-      return post({ type: 'trust', project: ref.project, hash: action.value });
+      return post({ type: 'trust', project: ref.project, hash: action.value, thread: ref.thread });
     case 'not-trust':
-      return post({ type: 'not-trust', project: ref.project });
+      return post({ type: 'not-trust', project: ref.project, thread: ref.thread });
     case 'terminal':
       return post({
         type: 'terminal',
@@ -50,19 +50,10 @@ function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
       return post({ type: 'setup-step', project: ref.project, step, choice });
     }
     case 'approve-epic':
-      return post({
-        type: 'approve-epic',
-        project: ref.project,
-        epic: action.value,
-        approval: 'epic',
-      });
-    case 'approve-tickets':
-      return post({
-        type: 'approve-epic',
-        project: ref.project,
-        epic: action.value,
-        approval: 'ticket',
-      });
+    case 'approve-tickets': {
+      const approval = action.kind === 'approve-epic' ? 'epic' : 'ticket';
+      return post({ type: 'approve-epic', project: ref.project, epic: action.value, approval });
+    }
     case 'merge':
       return post({ type: 'merge', project: ref.project, ticket: action.value });
     case 'close':
@@ -73,6 +64,8 @@ function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
       return post({ type: 'start-ticket', ...ref, ticket: action.value });
     case 'open':
       return post({ type: 'show-thread', project: ref.project, thread: action.value });
+    case 'open-app':
+      return post({ type: 'open-app', url: action.value });
   }
 }
 
@@ -91,7 +84,7 @@ export function Actions({
 }) {
   if (!actions || actions.length === 0) return null;
   const press = (action: EntryAction) => {
-    if (card) post({ type: 'card-done', ...threadRef, card });
+    if (card && !isLink(action)) post({ type: 'card-done', ...threadRef, card });
     act(action, threadRef, post);
   };
   return (

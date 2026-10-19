@@ -60,7 +60,7 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     expect(inLine(a)).toEqual([]);
     fake.answer('tickets', [makeTicket({ stage: 'ready' })]);
     await a.refresh(project);
-    expect(labels(a)).toEqual([['Push it']]);
+    expect(labels(a)).toEqual([['Create the PR']]);
     fake.answer('tickets', [makeTicket({ stage: 'pushed' })]);
     await a.refresh(project);
     expect(labels(a)).toEqual([['Merge it', 'Close ticket']]);

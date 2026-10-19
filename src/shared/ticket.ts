@@ -25,6 +25,8 @@ const QaResultSchema = z.object({
   evidence: z.string(),
 });
 
+const httpUrl = z.string().regex(/^https?:\/\/\S+$/);
+
 // Typed into a terminal: a new line (or any control character) would run it without your Enter.
 const typedText = z
   .string()
@@ -70,6 +72,8 @@ export const TicketSchema = z.object({
   worktree: z.string().nullable(),
   branch: z.string().nullable(),
   prUrl: z.string().nullable(),
+  // Where the ticket's app runs now (http or https), for Open the app. Null when it is not running.
+  appUrl: httpUrl.nullable().default(null),
 });
 export type Ticket = z.infer<typeof TicketSchema>;
 

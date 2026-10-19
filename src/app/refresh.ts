@@ -3,7 +3,7 @@ import type { Ticket } from '@/shared';
 import { epicViews, offerCuts } from './epicCard';
 import { runEpics } from './epicRunner';
 import { messageOf, postSnapshot, workflowOf } from './record';
-import { autoAdvance } from './advance';
+import { nextSteps } from './nextSteps';
 import { offerPlans } from './planCard';
 import { dropOldTicketCards } from './ticketCards';
 import { offerTrust } from './trustCard';
@@ -112,6 +112,5 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   state.tokens = await workflow.tokens(projectPath).catch(() => state.tokens);
   state.chatTokens = app.deps.store.tokens.read(projectPath);
   postSnapshot(app);
-  if (trusted && app.deps.settings().autoAdvance)
-    for (const { id, roles } of ended) void autoAdvance(app, projectPath, id, roles);
+  await nextSteps(app, projectPath, ended, trusted);
 }

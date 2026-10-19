@@ -13,10 +13,10 @@ export async function setupAction(msg: ToHost, ctx: MessageContext): Promise<boo
       app.skipSetup(msg.project);
       return true;
     case 'trust':
-      await app.trust(msg.project, msg.hash);
+      await app.trust(msg.project, msg.hash, msg.thread);
       break;
     case 'not-trust':
-      app.notNowTrust(msg.project);
+      app.notNowTrust(msg.project, msg.thread);
       return true;
     case 'setup-step':
       await app.setupStep(msg.project, msg.step, msg.choice);
