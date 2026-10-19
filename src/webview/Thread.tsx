@@ -1,19 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  cardLine,
-  PROJECT_THREAD,
-  todoOf,
-  type ThreadEntry,
-  type ThreadRef,
-  type TicketNext,
-} from '@/shared';
+import { cardLine, PROJECT_THREAD, todoOf, type ThreadEntry, type ThreadRef } from '@/shared';
 import { useAtBottom } from './atBottom';
 import { useFileDrop } from './dropFiles';
 import { Entry } from './Entry';
 import { Message, speakerOf } from './Message';
 import type { Post } from './host';
 import { MessageBox } from './MessageBox';
-import { NextBar } from './NextBar';
 import { ThreadHeader } from './ThreadHeader';
 
 interface ThreadProps {
@@ -27,8 +19,6 @@ interface ThreadProps {
   // The models this chat can pick, and the one it uses.
   models?: { id: string; label: string }[];
   model?: string;
-  // A ticket chat: what the ticket waits for now, shown above the message box.
-  next?: TicketNext;
   post: Post;
 }
 
@@ -45,7 +35,6 @@ function onScreen(entries: ThreadEntry[], details: boolean) {
   return {
     hidden: listed.length - shown.length,
     visible: [...(details ? listed : shown), ...card],
-    cardOpen: open >= 0,
   };
 }
 
@@ -54,7 +43,7 @@ export function Thread(props: ThreadProps) {
   const { title, threadRef, entries, agentName, busy, queued, post } = props;
   const [details, setDetails] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  const { hidden, visible, cardOpen } = onScreen(entries, details);
+  const { hidden, visible } = onScreen(entries, details);
 
   // The main chat takes spec files: drop them here (VS Code wants Shift held while dropping).
   const mainChat = threadRef.thread === PROJECT_THREAD;
@@ -93,8 +82,6 @@ export function Thread(props: ThreadProps) {
         {busy && <p className="muted working">{agentName} is working…</p>}
         <div ref={end} />
       </div>
-      {/* One card at a time: the bar waits while a card asks you something. */}
-      {props.next && !cardOpen && <NextBar next={props.next} threadRef={threadRef} post={post} />}
       {todoOf(threadRef.thread) ? (
         <p className="muted todo-note">
           This ticket has not started, so it has no chat yet. Ask about it in its epic chat.

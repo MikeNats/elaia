@@ -21,11 +21,19 @@ export const readyRule: Rule = (old, now, at) =>
       ]
     : [];
 
-// The tool stopped and waits for you: say why, once per reason.
-export const waitsRule: Rule = (old, now, at) =>
-  now.waitsForYou && now.waitsForYou !== old.waitsForYou
-    ? [toolEntry(at, 'needs-you', `Needs you: ${now.waitsForYou}`)]
-    : [];
+// The tool stopped and waits for you: say why, once per reason, with what you can do (a step
+// only a person may do runs in a terminal), and Next step.
+export const waitsRule: Rule = (old, now, at) => {
+  if (!now.waitsForYou || now.waitsForYou === old.waitsForYou) return [];
+  const steps = now.personSteps.map((s) => ({
+    kind: 'terminal' as const,
+    label: s.label,
+    value: s.command,
+    thread: now.id,
+  }));
+  const next = { kind: 'advance' as const, label: 'Next step', value: now.id };
+  return [toolEntry(at, 'needs-you', `Needs you: ${now.waitsForYou}`, [...steps, next])];
+};
 
 export const prRule: Rule = (old, now, at) =>
   !old.prUrl && now.prUrl ? [toolEntry(at, 'progress', `PR opened: ${now.prUrl}`)] : [];

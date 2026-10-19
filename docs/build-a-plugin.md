@@ -506,7 +506,7 @@ new ─► planning ─► planned ─► building ─► checking ─► review
 | `started`              | `true` once `start-work` made the worktree. Before that, the ticket is still being planned.                                                                                                   |
 | `specPath`, `planPath` | Paths relative to the main checkout, or `null`. The ticket chat shows the spec's first paragraph at the top. **Start the coder** needs `specPath` (section 5, `planFile`).                    |
 | `worktree`             | The worktree's **absolute** path, or `null`. A ticket chat works there once it exists.                                                                                                        |
-| `branch`, `prUrl`      | Or `null`. With `prUrl`, the bar says "merge it on GitHub, then close".                                                                                                                       |
+| `branch`, `prUrl`      | Or `null`. With `prUrl`, the card says "merge it on GitHub, then close".                                                                                                                      |
 
 A full ticket, as Elaia accepts it:
 
@@ -552,17 +552,16 @@ A full ticket, as Elaia accepts it:
 review is clean and QA is done. So set `ready` only when **all** of your tool's checks passed **on
 the current code**. If new commits came after the last check, the ticket is not `ready`.
 
-### The bar at the bottom of a ticket chat
+### The card when a ticket needs the person
 
-Elaia picks it from the ticket, in this order:
+Elaia puts one card in the ticket's chat when only the person can go on:
 
-1. `closed` or `cancelled` → no bar.
-2. `working` → "Working: <summary>", no buttons.
-3. `waitsForYou` → "Waits for you: …", one button per `personSteps` item, plus **Next step**.
-4. `ready` → **Push it**.
-5. `pushed` → **Close ticket** (with `prUrl`), or **Merge it** + **Close ticket**.
-6. not `started` → **Start the coder** once the plan is written. Before that: "Planning".
-7. anything else → "Now: <summary>" + **Next step**.
+1. `waitsForYou` → "Waits for you: …", one button per `personSteps` item, plus **Next step**.
+2. `ready` → **Push it**.
+3. `pushed` → **Close ticket** (with `prUrl`), or **Merge it** + **Close ticket**.
+
+When the ticket moves on, an old card that no longer fits goes away. **Start the coder** is on
+the plan card. **Next step** is always in the side panel.
 
 **Rule for your texts:** the person must always know what to do next. In `chatRules`, `plan-prompt`
 and `ticket-rules`, never tell the person to type a command that your `blocked` rules block.

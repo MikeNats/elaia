@@ -1,7 +1,6 @@
 import type { ChatTokens, Ticket, TokenRow } from './ticket';
 import type { ProviderLimits } from './limits';
 import type { LiveAgent } from './live';
-import type { EntryAction } from './thread';
 
 // An epic and how far each of its tickets is, for the tree.
 export interface EpicView {
@@ -9,12 +8,6 @@ export interface EpicView {
   title: string;
   status: string;
   tickets: { key: string; title: string; ticketId: string | null; state: string }[];
-}
-
-// What a ticket waits for now, and the buttons for it: the bar at the bottom of its chat.
-export interface TicketNext {
-  text: string;
-  actions: EntryAction[];
 }
 
 export interface ProjectState {
@@ -26,8 +19,6 @@ export interface ProjectState {
   // Token use of Elaia's chat turns, by thread name.
   chatTokens: Record<string, ChatTokens>;
   epics: EpicView[];
-  // The next step of each open ticket, by ticket id.
-  next: Record<string, TicketNext>;
   error: string | null;
 }
 

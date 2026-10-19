@@ -92,7 +92,6 @@ describe('a plugin that will not start never stops Elaia', { timeout: 20_000 }, 
       'The workflow tool "mytool" is not known on this machine',
     );
     expect(lastProject()?.tickets.map((t) => t.id)).toEqual([T]);
-    expect(lastProject()?.next).toEqual({});
     expect(texts(a, T)).toEqual([]);
   });
 

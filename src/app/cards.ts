@@ -68,7 +68,17 @@ type Which = { kinds: ActionKind[]; value: string | undefined; drop: boolean };
 function markCards(app: AppState, ref: ThreadRef, { kinds, value, drop }: Which) {
   const fits = (a: EntryAction) =>
     kinds.includes(a.kind) && (value === undefined || a.value === value);
-  const old = cardsInLine(app, ref).filter((e) => e.actions?.some(fits));
+  markWhere(app, ref, (e) => e.actions?.some(fits) ?? false, drop);
+}
+
+// Cards in line that `which` picks: closed, and gone from the chat when `drop`.
+export function markWhere(
+  app: AppState,
+  ref: ThreadRef,
+  which: (e: ThreadEntry) => boolean,
+  drop: boolean,
+) {
+  const old = cardsInLine(app, ref).filter(which);
   record(
     app,
     ref,
