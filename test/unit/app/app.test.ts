@@ -397,6 +397,20 @@ describe('app', { timeout: 30_000 }, () => {
     );
   });
 
+  it('your first line in a ticket chat that was never planned starts its planning', async () => {
+    fakeClaude('turn');
+    fake.answer('tickets', [newIdea('2026-10-13T09:00:00Z')]);
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    await a.send({ project, thread: '2026-10-13-new-idea' }, 'make it say goodbye');
+    await vi.waitFor(() => expect(fake.calls().some((c) => c.tool === 'plan-prompt')).toBe(true));
+    expect(threadTexts(a, '2026-10-13-new-idea')).toContain('make it say goodbye');
+    await vi.waitFor(() =>
+      expect(threadTexts(a, '2026-10-13-new-idea')).toContain('It says hello from file "a".'),
+    );
+  });
+
   it('leaves a ticket made before the main-chat turn where it is', async () => {
     fakeClaude('turn');
     fake.answer('tickets', [newIdea('2026-10-13T09:00:00Z')]);

@@ -1,4 +1,5 @@
 import { tellTokenFor } from '@/memory';
+import { planOnFirstLine } from './ticketHandOff';
 import { threadKey, type ThreadRef } from '@/shared';
 import { queueIfBusy, takeQueued } from './queue';
 import { clearAgents } from './liveAgents';
@@ -116,5 +117,6 @@ export async function send(app: AppState, ref: ThreadRef, text: string): Promise
   if (app.disposed) return;
   // A project waiting for its tool: your line is the tool's plugin command, for Elaia only.
   if (await takeToolLine(app, ref, text)) return;
+  if (planOnFirstLine(app, ref, text)) return;
   if (!(await notNow(app, ref, text))) await runTurn(app, ref, text, { prompt: null });
 }

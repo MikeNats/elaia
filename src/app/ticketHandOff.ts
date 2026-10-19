@@ -1,17 +1,38 @@
-import { isEnded, PROJECT_THREAD, type Ticket } from '@/shared';
+import { isEnded, PROJECT_THREAD, type Ticket, type ThreadRef } from '@/shared';
 import type { TicketBrief } from '@/workflow';
 import { chatTurn } from './chat';
 import { trustedEpics } from './epicTrust';
 import { chatEntry, messageOf, note, record, workflowOf } from './record';
 import type { AppState } from './types';
 
+const PLAN_IT = 'Plan this ticket with me';
+
 // A ticket's own chat plans it with you: Elaia starts that turn, the questions come there.
-export function startPlanning(app: AppState, project: string, ticket: TicketBrief): void {
+// `shown`: the line the chat shows for it (your own words, when you wrote first).
+export function startPlanning(
+  app: AppState,
+  project: string,
+  ticket: TicketBrief,
+  shown = PLAN_IT,
+): void {
   const ref = { project, thread: ticket.id };
+  // Your own first words go to the agent too; the usual start adds nothing.
+  const yours = shown !== PLAN_IT;
   void workflowOf(app, project)
     .planPrompt(project, ticket)
-    .then((prompt) => chatTurn(app, ref, 'Plan this ticket with me', prompt))
+    .then((prompt) => chatTurn(app, ref, shown, yours ? `${prompt}\n\n${shown}` : prompt))
     .catch((err: unknown) => note(app, ref, 'error', messageOf(err)));
+}
+
+// You wrote in the chat of a ticket that was never planned (its hand-off was missed, or it
+// was made in a terminal): that first turn plans it, as the hand-off would have.
+export function planOnFirstLine(app: AppState, ref: ThreadRef, text: string): boolean {
+  const t = app.projects.get(ref.project)?.tickets.find((x) => x.id === ref.thread);
+  if (!t || isEnded(t) || t.started || t.specPath || inEpic(app, ref.project, t.id)) return false;
+  if (app.deps.store.threads.read(ref).some((e) => e.kind === 'you')) return false;
+  const title = t.title ?? t.id;
+  startPlanning(app, ref.project, { id: t.id, title, brief: text, epic: null }, text);
+  return true;
 }
 
 const inEpic = (app: AppState, project: string, id: string) =>

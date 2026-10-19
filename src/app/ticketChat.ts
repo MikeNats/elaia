@@ -5,9 +5,9 @@ import { refresh } from './refresh';
 import { startTicket } from './ticketStart';
 import type { AppState } from './types';
 
-// "Push it" on a ready ticket: the chat runs the tool's own push step.
+// "Create the PR" on a ready ticket: the chat runs the tool's own push step.
 // `said` is your line: the button's label, or the word you typed.
-export async function push(app: AppState, ref: ThreadRef, said = 'Push it'): Promise<void> {
+export async function push(app: AppState, ref: ThreadRef, said = 'Create the PR'): Promise<void> {
   const prompt = await workflowOf(app, ref.project).pushPrompt(ref.project, ref.thread);
   return chatTurn(app, ref, said, prompt, { push: true });
 }
