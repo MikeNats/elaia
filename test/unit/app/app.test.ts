@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readFileSync,
   realpathSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -374,6 +375,23 @@ describe('app', { timeout: 30_000 }, () => {
       expect(threadTexts(a, '2026-10-13-new-idea')).toContain('Plan this ticket with me'),
     );
     // Wait for the planning turn's answer, so it does not run on into the next test.
+    await vi.waitFor(() =>
+      expect(threadTexts(a, '2026-10-13-new-idea')).toContain('It says hello from file "a".'),
+    );
+  });
+
+  it('a ticket made while the tickets could not be read: its chat starts on the next refresh', async () => {
+    fakeClaude('turn');
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    fake.fail('tickets', 'the plugin is still starting');
+    await a.send({ project, thread: 'project' }, 'add a new idea');
+    expect(threadTexts(a, 'project')).not.toContain(handedOff);
+    fake.answer('tickets', [newIdea('2026-10-13T10:00:05Z')]);
+    rmSync(path.join(fake.dir, 'tickets.error'));
+    await a.refresh(project);
+    expect(threadTexts(a, 'project')).toContain(handedOff);
     await vi.waitFor(() =>
       expect(threadTexts(a, '2026-10-13-new-idea')).toContain('It says hello from file "a".'),
     );

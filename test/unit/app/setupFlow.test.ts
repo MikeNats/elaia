@@ -1,10 +1,10 @@
-import { mkdtempSync, realpathSync } from 'node:fs';
+import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/app';
 import { CALLS } from '@/contract';
-import { PROJECT_THREAD } from '@/shared';
+import { answeredMark, PROJECT_THREAD } from '@/shared';
 import { createStore } from '@/store';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
@@ -93,5 +93,37 @@ describe('setup, led by the tool', { timeout: 20_000 }, () => {
     await a.setup(project);
     expect(calls('setup-next')).toHaveLength(0);
     expect(a.store.threads.read(main()).filter((e) => e.kind === 'error')).toEqual([]);
+  });
+
+  it('a card that held setup goes away: the next refresh goes on with setup', async () => {
+    const ask = (id: string) => ({
+      said: [],
+      step: { kind: 'ask', id, text: `Question ${id}?`, choices: [{ id: 'ok', label: 'OK' }] },
+    });
+    fake.answer('setup-next', ask('first'));
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    expect(texts(a)).toContain('Question first?');
+    // Elaia drops that card (it no longer fits): nothing is open, and setup must not stop.
+    const card = a.store.threads.read(main()).findLast((e) => e.text === 'Question first?')!;
+    a.store.threads.append(main(), [answeredMark('2026-10-18T10:00:01Z', card, true)]);
+    fake.answer('setup-next', ask('second'));
+    await a.refresh(project);
+    expect(texts(a)).toContain('Question second?');
+  });
+
+  it('no Trust card while setup is under way: setup keeps what it writes trusted', async () => {
+    fake.answer('setup-next', {
+      said: [],
+      step: { kind: 'ask', id: 'first', text: 'Question?', choices: [{ id: 'ok', label: 'OK' }] },
+    });
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    writeFileSync(path.join(project, '.mcp.json'), '{"mcpServers":{"db":{"command":"npx db"}}}');
+    await a.refresh(project);
+    const kinds = a.store.threads.read(main()).flatMap((e) => (e.actions ?? []).map((x) => x.kind));
+    expect(kinds).not.toContain('trust');
   });
 });

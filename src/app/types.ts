@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { TurnStart } from './ticketHandOff';
 import type { Turns } from '@/chat';
 import type { ThreadAttention } from './attention';
 import type { ChatTokens, LiveAgent, ProjectState, ThreadRef, ToWebview } from '@/shared';
@@ -92,6 +93,8 @@ export interface AppState {
   heldForTrust: Map<string, QueuedTurn[]>;
   // Next steps that came while the repo was not trusted, by project: they run after Trust.
   heldSteps: Map<string, { id: string; roles: string[] }[]>;
+  // A main-chat turn whose new tickets could not be read yet, by project: handed off later.
+  pendingHandOffs: Map<string, TurnStart>;
   // Chats with a Trust card, by project, besides the main chat: Trust closes them all.
   trustChats: Map<string, Set<string>>;
   // Projects whose trust card you answered Not now: refresh does not show it again.

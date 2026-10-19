@@ -12,6 +12,10 @@ import type { AppState } from './types';
 const DONE = 'Setup is complete. Tell me the next feature or epic.';
 export const WORKING = 'Setting up… this can take a few minutes.';
 
+// Setup is under way: the tool asked something, and it has not ended.
+export const settingUp = (app: AppState, project: string) =>
+  app.setupAnswers.has(project) && !app.setupAnswered.has(project);
+
 // Your answers for this project. Kept from the tool's first card on: setup is under way.
 export function answersOf(app: AppState, project: string): Record<string, string> {
   const answers = app.setupAnswers.get(project) ?? {};

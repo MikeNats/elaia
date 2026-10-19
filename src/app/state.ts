@@ -27,6 +27,7 @@ export function newState(deps: AppDeps): AppState {
     stopPressed: new Set(),
     heldForTrust: new Map(),
     heldSteps: new Map(),
+    pendingHandOffs: new Map(),
     trustChats: new Map(),
     trustDeclined: new Set(),
     disposed: false,

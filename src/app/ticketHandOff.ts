@@ -32,7 +32,13 @@ const madeSince = (t: Ticket, since: string) =>
 
 // After a main-chat turn: a ticket made during it (no spec, not in an epic, nothing said in its
 // own chat yet) moves to its own chat, which opens. An epic's tickets start from the epic.
+// Tickets that cannot be read now (the plugin is starting, say): the next refresh does it.
 export function handOffNewTickets(app: AppState, project: string, turn: TurnStart): void {
+  if (app.projects.get(project)?.error) {
+    app.pendingHandOffs.set(project, turn);
+    return;
+  }
+  app.pendingHandOffs.delete(project);
   const main = { project, thread: PROJECT_THREAD };
   for (const t of app.projects.get(project)?.tickets ?? []) {
     if (!madeSince(t, turn.since)) continue;

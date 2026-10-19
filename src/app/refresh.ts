@@ -10,6 +10,9 @@ import { offerTrust } from './trustCard';
 import { track } from './track';
 import { offerPickIfMissing } from './pickTool';
 import { dropCards } from './cards';
+import { handOffNewTickets } from './ticketHandOff';
+import { offerSetup } from './setup';
+import { settingUp } from './setupFlow';
 import { projectRef } from './setupCards';
 import { trustedNow } from './repoTrust';
 import { toolOf, toolReady, waitsForTool } from './tools';
@@ -80,6 +83,8 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   // A repo that can run things you have not trusted: its card in the main chat. It comes before
   // the not-installed return: a repo with no workflow tool can still ship Claude hooks.
   if (app.deps.isLeader()) await offerTrust(app, projectPath);
+  // Setup under way and nothing open or running: it goes on (a card that held it may be gone).
+  if (app.deps.isLeader() && settingUp(app, projectPath)) await offerSetup(app, projectPath);
   const workflow = workflowOf(app, projectPath);
   // Its plugin is gone or will not start: say why, and keep the tickets it knew.
   if (workflow.problem) return keepTickets(app, projectPath, workflow.problem);
@@ -105,10 +110,13 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   }
   // Before the plan cards: a Start pressed now must see the tickets as they are.
   state.tickets = tickets;
+  state.error = null;
+  // A ticket the main chat made while the tickets could not be read: its chat starts now.
+  const missed = app.pendingHandOffs.get(projectPath);
+  if (leader && missed) handOffNewTickets(app, projectPath, missed);
   if (leader) offerPlans(app, projectPath, tickets);
   if (leader) dropOldTicketCards(app, projectPath, tickets);
   state.epics = epicViews(app, projectPath);
-  state.error = null;
   state.tokens = await workflow.tokens(projectPath).catch(() => state.tokens);
   state.chatTokens = app.deps.store.tokens.read(projectPath);
   postSnapshot(app);

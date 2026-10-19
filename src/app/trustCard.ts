@@ -9,6 +9,7 @@ import { projectRef } from './setupCards';
 import { trustCardText } from './trustText';
 import type { TurnOptions } from './turnOnce';
 import { inTurn } from './serial';
+import { settingUp } from './setupFlow';
 import { waitsForTool } from './tools';
 import type { AppState } from './types';
 
@@ -41,6 +42,8 @@ function dropTrustCards(app: AppState, project: string): void {
 
 async function offerTrustNow(app: AppState, project: string, force: boolean, ref: ThreadRef) {
   if (await trustedNow(app, project)) return dropTrustCards(app, project);
+  // Setup writes the repo's settings and keeps them trusted when its turn ends: no card meanwhile.
+  if (!force && settingUp(app, project)) return;
   // The workflow tool comes first: its card is the one on screen.
   if (waitsForTool(app, project)) return;
   if (app.trustDeclined.has(project) && !force) return;

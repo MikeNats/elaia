@@ -20,7 +20,8 @@ export function offerSetup(app: AppState, project: string): Promise<void> {
     if (app.setupAnswered.has(project) || app.setupAgent.has(project)) return;
     // The workflow tool, then the trust card, come first: setup runs the tool.
     if (waitsForTool(app, project) || !(await trustedNow(app, project))) return;
-    if (cardOpen(app, projectRef(project))) return;
+    // A card waits for you, or the main chat is talking: setup goes on after.
+    if (cardOpen(app, projectRef(project)) || app.turns.isBusy(projectRef(project))) return;
     // Under way, or you said yes: a failure is news. Elaia only looking: it says nothing.
     const asked = app.setupGo.has(project) || app.setupAnswers.has(project);
     if (app.setupGo.has(project)) note(app, projectRef(project), 'progress', WORKING);
@@ -30,30 +31,33 @@ export function offerSetup(app: AppState, project: string): Promise<void> {
 
 // A button on a setup card: your answer goes to the tool, and its next step comes back.
 export async function setupStep(app: AppState, project: string, id: string, choice: string) {
-  const ref = projectRef(project);
-  const answers = answersOf(app, project);
-  if (id in answers) return;
-  const value = `${id}:${choice}`;
-  // The newest card with this button: the press may have closed it already.
-  const pressed = app.deps.store.threads
-    .read(ref)
-    .flatMap((e) => e.actions ?? [])
-    .findLast((a) => a.kind === 'setup-step' && a.value === value);
-  closeCards(app, ref, ['setup-step']);
-  record(app, ref, [
-    {
-      at: app.deps.now(),
-      kind: 'you',
-      text: pressed?.label ?? choice,
-      shown: true,
-      source: 'chat',
-    },
-  ]);
-  answers[id] = choice;
-  note(app, ref, 'progress', WORKING);
-  const ask = { ...askOf(app, project), id, choice };
-  // Failed: the tool asks it again next time.
-  if (!(await setupCall(app, project, (w) => w.setupAnswer(project, ask)))) delete answers[id];
+  // One setup call at a time: a refresh that goes on with setup waits for this one.
+  return inTurn(app, `setup:${project}`, async () => {
+    const ref = projectRef(project);
+    const answers = answersOf(app, project);
+    if (id in answers) return;
+    const value = `${id}:${choice}`;
+    // The newest card with this button: the press may have closed it already.
+    const pressed = app.deps.store.threads
+      .read(ref)
+      .flatMap((e) => e.actions ?? [])
+      .findLast((a) => a.kind === 'setup-step' && a.value === value);
+    closeCards(app, ref, ['setup-step']);
+    record(app, ref, [
+      {
+        at: app.deps.now(),
+        kind: 'you',
+        text: pressed?.label ?? choice,
+        shown: true,
+        source: 'chat',
+      },
+    ]);
+    answers[id] = choice;
+    note(app, ref, 'progress', WORKING);
+    const ask = { ...askOf(app, project), id, choice };
+    // Failed: the tool asks it again next time.
+    if (!(await setupCall(app, project, (w) => w.setupAnswer(project, ask)))) delete answers[id];
+  });
 }
 
 // An old Set up button, or a Set up you asked for: setup starts with your yes.
