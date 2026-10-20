@@ -126,4 +126,16 @@ describe('setup, led by the tool', { timeout: 20_000 }, () => {
     const kinds = a.store.threads.read(main()).flatMap((e) => (e.actions ?? []).map((x) => x.kind));
     expect(kinds).not.toContain('trust');
   });
+
+  it('a quick setup step says nothing about working on it', async () => {
+    fake.answer('setup-next', {
+      said: [],
+      step: { kind: 'ask', id: 'g', text: 'Guardrails?', choices: [{ id: 'skip', label: 'Skip' }] },
+    });
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    await a.setupStep(project, 'g', 'skip');
+    expect(texts(a).some((t) => t.startsWith('Setting up…'))).toBe(false);
+  });
 });

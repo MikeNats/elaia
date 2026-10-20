@@ -6,7 +6,8 @@ import { keepTrust, trustedNow } from './repoTrust';
 import { refresh } from './refresh';
 import { inTurn } from './serial';
 import { projectRef } from './setupCards';
-import { answersOf, askOf, setupCall, WORKING } from './setupFlow';
+import type { Workflow } from '@/workflow';
+import { answersOf, askOf, setupCall } from './setupFlow';
 import { waitsForTool } from './tools';
 import { NOT_TRUSTED_SETUP, offerTrust } from './trustCard';
 import type { AppState } from './types';
@@ -24,8 +25,11 @@ export function offerSetup(app: AppState, project: string): Promise<void> {
     if (cardOpen(app, projectRef(project)) || app.turns.isBusy(projectRef(project))) return;
     // Under way, or you said yes: a failure is news. Elaia only looking: it says nothing.
     const asked = app.setupGo.has(project) || app.setupAnswers.has(project);
-    if (app.setupGo.has(project)) note(app, projectRef(project), 'progress', WORKING);
-    await setupCall(app, project, (w) => w.setupNext(project, askOf(app, project)), !asked);
+    const slow = app.setupGo.has(project);
+    await setupCall(app, project, (w) => w.setupNext(project, askOf(app, project)), {
+      quiet: !asked,
+      slow,
+    });
   });
 }
 
@@ -53,10 +57,10 @@ export async function setupStep(app: AppState, project: string, id: string, choi
       },
     ]);
     answers[id] = choice;
-    note(app, ref, 'progress', WORKING);
     const ask = { ...askOf(app, project), id, choice };
+    const answered = (w: Workflow) => w.setupAnswer(project, ask);
     // Failed: the tool asks it again next time.
-    if (!(await setupCall(app, project, (w) => w.setupAnswer(project, ask)))) delete answers[id];
+    if (!(await setupCall(app, project, answered, { slow: true }))) delete answers[id];
   });
 }
 

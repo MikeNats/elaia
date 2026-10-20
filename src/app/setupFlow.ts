@@ -38,22 +38,26 @@ function askCard(app: AppState, project: string, step: Extract<SetupStep, { kind
   ]);
 }
 
-// One setup call: the tool's lines, then its next step. False when the call failed; `quiet`
-// (Elaia only looked, you pressed nothing): a failure says nothing.
+// One setup call: the tool's lines, then its next step. False when the call failed. `quiet`
+// (Elaia only looked, you pressed nothing): a failure says nothing. `slow`: a step you started
+// says it works on it, but only when it takes more than 2 seconds.
 export async function setupCall(
   app: AppState,
   project: string,
   call: (w: Workflow) => Promise<SetupReply>,
-  quiet = false,
+  { quiet = false, slow = false } = {},
 ) {
   const ref = projectRef(project);
   let reply: SetupReply;
+  const working = slow ? setTimeout(() => note(app, ref, 'progress', WORKING), 2000) : null;
   try {
     // What setup writes (an agent command, say) stays trusted: you let setup run.
     reply = await keepingTrust(app, project, () => call(workflowOf(app, project)));
   } catch (err) {
     if (!quiet) note(app, ref, 'error', messageOf(err));
     return false;
+  } finally {
+    if (working) clearTimeout(working);
   }
   for (const line of reply.said) note(app, ref, 'progress', line);
   const { step } = reply;

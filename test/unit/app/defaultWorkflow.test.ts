@@ -71,6 +71,8 @@ describe('a new project: the default workflow, or your own', { timeout: 30_000 }
 
   it('the default, already on this machine: no install, and setup starts with your yes', async () => {
     const fake = fakePlugin('faketool');
+    // A slow first setup step: it says it works on it.
+    fake.slow('setup-next', 2500);
     const marker = path.join(root, 'installed');
     settings.defaultWorkflow = {
       plugin: `${NODE} ${FAKE} --dir ${fake.dir}`,
