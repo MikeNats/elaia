@@ -54,6 +54,8 @@ export const ACTION_KINDS = [
   // The card for a plugin command you typed: run it, or not. `value` is the card's id.
   'run-plugin',
   'not-run-plugin',
+  // The tool's own question: `value` is "<ask>:<choice>", `thread` its ticket.
+  'tool-answer',
   // A step only a person may do: `value` is its command, `thread` its ticket.
   'terminal',
 ] as const;

@@ -45,8 +45,9 @@ const lastDots = (posts: ToWebview[]) => {
 };
 
 // The leader sees a new commit on T and writes one line about it.
+// A commit (a status line, hidden) and the Done card (shown): the shown one makes the dot.
 async function leaderWritesALine(a: Window) {
-  fake.answer('tickets', [makeTicket({ commits: ['add the button'] })]);
+  fake.answer('tickets', [makeTicket({ commits: ['add the button'], stage: 'ready' })]);
   await a.app.refresh(project);
 }
 

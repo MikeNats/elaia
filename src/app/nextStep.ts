@@ -1,6 +1,7 @@
 import { threadKey, type ThreadRef } from '@/shared';
 import { chatTurn } from './chat';
 import { workflowOf } from './record';
+import { refresh } from './refresh';
 import type { AppState } from './types';
 
 // The ticket tool stopped and waits for you: the ticket's agent says why and what is next.
@@ -9,7 +10,13 @@ export function explainStop(app: AppState, ref: ThreadRef, reason: string): void
   const key = threadKey(ref);
   if (app.explainedStops.has(key)) return;
   app.explainedStops.add(key);
-  void chatTurn(app, ref, '', stopPrompt(workflowOf(app, ref.project).name, reason));
+  void (async () => {
+    // The tool may ask its own question with the stop: then its card says it, not the agent.
+    await refresh(app, ref.project);
+    const ticket = app.projects.get(ref.project)?.tickets.find((t) => t.id === ref.thread);
+    if (ticket?.asks) return;
+    await chatTurn(app, ref, '', stopPrompt(workflowOf(app, ref.project).name, reason));
+  })();
 }
 
 // A run ended or you pressed next step: the ticket moved, so its next stop is explained again.

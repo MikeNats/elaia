@@ -19,12 +19,15 @@ export async function autoAdvance(app: AppState, projectPath: string, id: string
   app.advancing.add(key);
   const ref = { project: projectPath, thread: id };
   if (roles.includes('build'))
-    note(
-      app,
-      ref,
-      'progress',
-      'Next: the checks, then the review and QA. This can take a few minutes.',
-    );
+    record(app, ref, [
+      {
+        at: app.deps.now(),
+        kind: 'progress',
+        text: 'Next: the checks, then the review and QA.',
+        shown: false,
+        source: 'tool',
+      },
+    ]);
   noteAgent(app, ref, { kind: 'agent-start', id: STEP, about: 'Next step' });
   noteAgent(app, ref, {
     kind: 'agent-step',
@@ -50,14 +53,11 @@ function plain(e: NextEvent, at: string): ThreadEntry | null {
     source: 'tool',
   });
   switch (e.kind) {
+    // Status: for the activity on the right, not the chat.
     case 'started':
-      if (e.what === 'qa')
-        return line('progress', 'QA started: it checks each acceptance criterion.');
-      if (e.what === 'review') return line('progress', 'Review started.');
-      return line(
-        'progress',
-        `Review found issues: the coder is fixing them.${e.reason ? ` (${e.reason})` : ''}`,
-      );
+      if (e.what === 'qa') return line('progress', 'QA started.', false);
+      if (e.what === 'review') return line('progress', 'Review started.', false);
+      return line('progress', 'Review found issues: the coder is fixing them.', false);
     case 'error':
       return line(
         'error',

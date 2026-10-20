@@ -92,7 +92,8 @@ describe('app', { timeout: 30_000 }, () => {
     expect(snap?.type === 'snapshot' && snap.snapshot.projects[0]?.tickets[0]?.id).toBe(
       '2026-10-13-add-csv-export',
     );
-    expect(threadTexts(a, '2026-10-13-add-csv-export')).toEqual(['Ticket found — planned']);
+    // Status lines go to the right panel: the chat stays quiet.
+    expect(threadTexts(a, '2026-10-13-add-csv-export')).toEqual([]);
   });
 
   it('after an update, takes the tickets in quietly: no "Ticket found" in every chat', async () => {
@@ -112,7 +113,11 @@ describe('app', { timeout: 30_000 }, () => {
     // From now on it tracks as usual.
     fake.answer('tickets', [makeTicket({ commits: ['task 1'] })]);
     await a.refresh(project);
-    expect(threadTexts(a, '2026-10-13-add-csv-export')).toEqual(['Commit: task 1']);
+    // A commit is a status line: saved, but not shown in the chat.
+    expect(threadTexts(a, '2026-10-13-add-csv-export')).toEqual([]);
+    expect(a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' })).toContainEqual(
+      expect.objectContaining({ text: 'Commit: task 1', shown: false }),
+    );
   });
 
   it("shows the tool's setup question as one card, and sends your answer back", async () => {
@@ -174,16 +179,18 @@ describe('app', { timeout: 30_000 }, () => {
     });
     fake.answer('next', [{ kind: 'started', what: 'review' }]);
     await a.refresh(project);
-    // A short line you see; the run's own report behind "Show details".
+    // The run's own report is what you see; "Coder finished." goes to the activity.
     const entries = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
     expect(entries).toContainEqual(
-      expect.objectContaining({ text: 'Coder finished.', shown: true }),
+      expect.objectContaining({ text: 'Coder finished.', shown: false }),
     );
     expect(entries).toContainEqual(
-      expect.objectContaining({ text: 'All tasks done.', shown: false }),
+      expect.objectContaining({ text: 'All tasks done.', shown: true }),
     );
     await vi.waitFor(() =>
-      expect(threadTexts(a, '2026-10-13-add-csv-export')).toContain('Review started.'),
+      expect(a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' })).toContainEqual(
+        expect.objectContaining({ text: 'Review started.', shown: false }),
+      ),
     );
   });
 
@@ -218,9 +225,7 @@ describe('app', { timeout: 30_000 }, () => {
     });
     await a.refresh(project);
     const entries = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
-    expect(entries).toContainEqual(
-      expect.objectContaining({ text: 'Review finished.', shown: true }),
-    );
+    expect(entries).toContainEqual(expect.objectContaining({ text: 'No findings.', shown: true }));
     expect(entries.filter((e) => e.kind === 'error')).toEqual([]);
   });
 
@@ -252,7 +257,7 @@ describe('app', { timeout: 30_000 }, () => {
     expect(readFileSync(path.join(project, '.elaia', '.gitignore'), 'utf8')).toContain('*');
     const file = path.join(project, '.elaia', 'chats', '2026-10-13-add-csv-export.jsonl');
     expect(existsSync(file)).toBe(true);
-    expect(readFileSync(file, 'utf8')).toContain('Ticket found');
+    expect(readFileSync(file, 'utf8')).toContain('Ticket closed');
   });
 
   it('chats in the project folder and keeps the session', async () => {

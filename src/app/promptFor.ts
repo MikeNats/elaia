@@ -20,8 +20,9 @@ export function promptFor(
   const yours = shown.findLastIndex((e) => e.kind === 'you' && e.text === text);
   const tail = yours >= 0 ? shown.slice(0, yours) : shown;
   const resumed = agent.kind === 'claude' && app.deps.store.sessions.get(ref, folder) !== null;
-  if (resumed || (agent.kind === 'claude' && tail.length === 0)) return text;
   const ticket = ticketOf(app, ref);
+  // A ticket chat always gets its ticket, even before any line shows in it.
+  if (resumed || (agent.kind === 'claude' && tail.length === 0 && !ticket)) return text;
   return contextPrompt({
     ticketId: ticket?.id ?? null,
     title: ticket?.title ?? null,

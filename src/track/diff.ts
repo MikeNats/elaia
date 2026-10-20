@@ -1,6 +1,14 @@
 import type { ThreadEntry, Ticket } from '@/shared';
-import { checksRule, coderRule, toolEntry, qaRule, stageRule, stepsRule } from './workRules';
-import { closeRule, prRule, pushedRule, readyRule, reviewRule, waitsRule } from './resultRules';
+import { checksRule, coderRule, hidden, qaRule, stageRule, stepsRule } from './workRules';
+import {
+  asksRule,
+  closeRule,
+  prRule,
+  pushedRule,
+  readyRule,
+  reviewRule,
+  waitsRule,
+} from './resultRules';
 
 // In the order things happen: the work, its checks and review, then what you do next.
 const RULES = [
@@ -13,6 +21,7 @@ const RULES = [
   prRule,
   pushedRule,
   readyRule,
+  asksRule,
   waitsRule,
   closeRule,
 ];
@@ -21,10 +30,11 @@ const RULES = [
 // is seen, it is also checked for "needs you" or "ready", so a blocked ticket is never silent.
 export function diffTicket(old: Ticket | undefined, now: Ticket, at: string): ThreadEntry[] {
   if (old) return RULES.flatMap((rule) => rule(old, now, at));
-  const unseen: Ticket = { ...now, stage: 'new', waitsForYou: null };
+  const unseen: Ticket = { ...now, stage: 'new', waitsForYou: null, asks: null };
   return [
-    toolEntry(at, 'progress', `Ticket found — ${now.summary}`),
+    hidden(at, 'progress', `Ticket found — ${now.summary}`),
     ...readyRule(unseen, now, at),
+    ...asksRule(unseen, now, at),
     ...waitsRule(unseen, now, at),
   ];
 }

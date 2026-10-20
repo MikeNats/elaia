@@ -6,20 +6,21 @@ import { noteRun } from './usage';
 const REPORT_MAX = 6000;
 const NAMES: Record<string, string> = { build: 'Coder', qa: 'QA', review: 'Review' };
 
-// One short line you see ("QA finished."); the run's own report sits behind "Show details".
+// The run's own report is what you see; "QA finished." goes to the activity. A run with no
+// report, or one that failed, shows its line so the chat is never silent.
 function endEntries(run: FinishedRun, said: string | null, at: string): ThreadEntry[] {
   const ok = run.exitCode === 0;
   const name = NAMES[run.role] ?? run.role;
+  const report = said?.trim().slice(0, REPORT_MAX) ?? '';
   const line: ThreadEntry = {
     at,
     kind: ok ? 'progress' : 'finding',
     text: ok ? `${name} finished.` : `${name} stopped with an error (exit ${run.exitCode ?? '?'}).`,
-    shown: true,
+    shown: !ok || !report,
     source: 'tool',
   };
-  if (!said?.trim()) return [line];
-  const report = said.trim().slice(0, REPORT_MAX);
-  return [line, { at, kind: 'progress', text: report, shown: false, source: 'tool' }];
+  if (!report) return [line];
+  return [line, { at, kind: 'progress', text: report, shown: true, source: 'tool' }];
 }
 
 // A read that may find the file gone: the tool may delete its runs at close.

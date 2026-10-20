@@ -68,7 +68,26 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     expect(inLine(a)).toHaveLength(1);
   });
 
-  it('Needs you comes with the steps only you can do, and Next step', async () => {
+  it("the tool's question shows alone, and goes once the tool stops asking", async () => {
+    fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded' })]);
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    const asks = {
+      id: 'rounds',
+      text: '3 rounds, 2 left.',
+      choices: [{ id: 'more', label: 'More' }],
+    };
+    fake.answer('tickets', [makeTicket({ waitsForYou: 'max rounds', asks })]);
+    await a.refresh(project);
+    expect(inLine(a).map((e) => e.text)).toEqual(['3 rounds, 2 left.']);
+    expect(labels(a)).toEqual([['More']]);
+    fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded' })]);
+    await a.refresh(project);
+    expect(inLine(a)).toEqual([]);
+  });
+
+  it('Needs you comes with the steps only you can do, and no Next step', async () => {
     fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded' })]);
     const a = app();
     await a.addProject(project);
@@ -77,7 +96,7 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     fake.answer('tickets', [makeTicket({ waitsForYou: 'e2e could not run', personSteps: steps })]);
     await a.refresh(project);
     expect(inLine(a)[0]?.text).toBe('Needs you: e2e could not run');
-    expect(labels(a)).toEqual([['Skip the e2e check', 'Next step']]);
+    expect(labels(a)).toEqual([['Skip the e2e check']]);
     // It no longer waits for you: the card goes.
     fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded' })]);
     await a.refresh(project);

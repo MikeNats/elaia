@@ -194,7 +194,8 @@ describe('turns Elaia starts itself', { timeout: 15_000 }, () => {
     const { done } = await startBusy(a, ref);
     fake.answer('tickets', [makeTicket({ waitsForYou: 'checks failed' })]);
     await a.refresh(project);
-    expect(lastSnapshot()?.queued?.[threadKey(ref)]).toBe(1);
+    // The stop is explained after a refresh, in case the tool asks its own question.
+    await vi.waitFor(() => expect(lastSnapshot()?.queued?.[threadKey(ref)]).toBe(1));
     expect(lastSnapshot()?.attention?.[threadKey(ref)]).toBe('waiting');
     await done;
     expect(texts(a, ref, 'you')).toEqual(['hello']);

@@ -8,16 +8,19 @@ import type { AppState } from './types';
 const STAGE_BUTTONS = new Set<EntryAction['kind']>(['push', 'merge', 'close', 'open-app']);
 
 function fits(e: ThreadEntry, t: Ticket): boolean {
-  if (e.kind === 'needs-you') return e.text === `Needs you: ${t.waitsForYou}`;
+  if (e.kind === 'needs-you') return !t.asks && e.text === `Needs you: ${t.waitsForYou}`;
   const kinds = (e.actions ?? []).map((a) => a.kind);
+  // The tool's question fits while the tool still asks it.
+  if (kinds.includes('tool-answer')) return t.asks?.text === e.text;
   return kinds.includes('push') ? t.stage === 'ready' : t.stage === 'pushed';
 }
 
-// Only the tracker's cards: kind needs-you, or only stage buttons (not the worktree card).
+const isTrackerButton = (a: EntryAction) => STAGE_BUTTONS.has(a.kind) || a.kind === 'tool-answer';
+
+// Only the tracker's cards: kind needs-you, or only stage buttons or the tool's own answers.
 const isTicketCard = (e: ThreadEntry) =>
   e.source === 'tool' &&
-  (e.kind === 'needs-you' ||
-    (e.kind === 'approval' && (e.actions ?? []).every((a) => STAGE_BUTTONS.has(a.kind))));
+  (e.kind === 'needs-you' || (e.kind === 'approval' && (e.actions ?? []).every(isTrackerButton)));
 
 export function dropOldTicketCards(app: AppState, project: string, tickets: Ticket[]): void {
   for (const t of tickets)

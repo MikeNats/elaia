@@ -15,26 +15,28 @@ export function toolEntry(
   return { at, kind, text, shown: true, source: 'tool', ...(actions ? { actions } : {}) };
 }
 
+// A status line: saved for the right panel's activity, not shown in the chat.
+export const hidden = (at: string, kind: ThreadEntry['kind'], text: string): ThreadEntry => ({
+  ...toolEntry(at, kind, text),
+  shown: false,
+});
+
 export const stageRule: Rule = (old, now, at) =>
-  old.stage === now.stage
-    ? []
-    : [{ ...toolEntry(at, 'progress', `Stage: ${now.stage}`), shown: false }];
+  old.stage === now.stage ? [] : [hidden(at, 'progress', `Stage: ${now.stage}`)];
 
 // Only the start. A run's end is read from its exit-code file, so a run that ends between
 // two looks is never missed (see copyRuns in the app).
 export const coderRule: Rule = (old, now, at) =>
-  isActive(now.builder) && !isActive(old.builder)
-    ? [toolEntry(at, 'progress', 'Coder started')]
-    : [];
+  isActive(now.builder) && !isActive(old.builder) ? [hidden(at, 'progress', 'Coder started')] : [];
 
 export const stepsRule: Rule = (old, now, at) =>
   now.commits
     .filter((step) => !old.commits.includes(step))
-    .map((step) => toolEntry(at, 'progress', `Commit: ${step}`));
+    .map((step) => hidden(at, 'progress', `Commit: ${step}`));
 
 export const checksRule: Rule = (old, now, at) =>
   old.checks !== now.checks && now.checks === 'passed'
-    ? [toolEntry(at, 'progress', 'Checks passed.')]
+    ? [hidden(at, 'progress', 'Checks passed.')]
     : [];
 
 export const qaRule: Rule = (old, now, at) => {
@@ -43,8 +45,8 @@ export const qaRule: Rule = (old, now, at) => {
     .filter((r) => !seen.has(`${r.id}:${r.result}:${r.evidence}`))
     .map((r) =>
       r.result === 'pass'
-        ? toolEntry(at, 'progress', `QA ${r.id} passed`)
-        : toolEntry(
+        ? hidden(at, 'progress', `QA ${r.id} passed`)
+        : hidden(
             at,
             'finding',
             `QA ${r.id} ${r.result === 'fail' ? 'failed' : 'could not be checked'} — ${r.evidence}`,
