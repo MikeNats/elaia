@@ -212,6 +212,13 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
         );
         if (!done) await new Promise((r) => setTimeout(r, TICK_MS));
       }
+      // The ticket chats stay quiet: status lines are for the right panel only.
+      const STATUS =
+        /^(Ticket found|Stage: |Coder started|Commit: |Checks passed|QA AC-|Review: |Review clean|Review started|QA started)/;
+      for (const thread of threads().filter((t) => t !== PROJECT_THREAD))
+        for (const e of onScreen({ project: repo, thread }))
+          if (e.shown && e.source === 'tool' && STATUS.test(e.text))
+            problem(`a status line shows in ${short(thread)}: ${e.text}`);
       a.dispose();
       expect(problems).toEqual([]);
       expect(done).toBe(true);
