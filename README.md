@@ -54,12 +54,14 @@ owl (γλαύξ) stands beside an olive sprig.
   you approved as a whole starts its tickets without the card, in parallel where it can.
 - **One chat per ticket.** It keeps to its own ticket and worktree. Type `push`, `close`
   or `next` alone and that button is pressed for this ticket.
-- **Only what matters is shown:** questions, approvals, progress, QA per criterion.
-  Tool calls and full run reports sit behind **Show details**.
+- **A quiet chat:** the agent, each run's own report, and the buttons. Nothing else.
+  Status (stage, commits, checks, QA per criterion, review findings) goes to the right
+  panel's **Activity**, under the tool's own **Steps** ("Plan ✓ ─ Build ✓ ─ Review ●").
 - **A card when the ticket needs you.** When only you can go on, the ticket's chat shows a
-  card with the button: **Done** after the review and QA (**Open the app**, **Create the PR**), then **Merge it** and **Close
-  ticket**, or a step only a person may do. The ticket's stage and **Next step** are in the
-  side panel.
+  card: **Done** after the review and QA (**Open the app**, **Create the PR**), then **Merge it**
+  and **Close ticket**, or a step only a person may do. When the tool stops and must ask
+  (say, its review rounds ran out), the card is **the tool's own question, with its own
+  answers**. Every button is in the chat, under the newest message; the right panel has none.
 - **No commands to type.** Steps only a person may do (skip a check QA could not do, say)
   are buttons too: Elaia opens a terminal with the command typed, and you press Enter.
 - **Plain answers.** Ask `?` and the agent knows the ticket's real state; it ends with
@@ -204,12 +206,12 @@ workflow tool  ◄──  its plugin  ◄── MCP ──  Elaia
   tools: Elaia calls it with `{ "project": "…", "args": { … } }` and reads `{ "result": … }`
   from its structured content.
 - **The handshake:** Elaia lists the plugin's tools once. Only `describe` is required. A tool
-  it does not offer turns that feature off, with no error and no message (no `next` tool, no
-  Next step button).
+  it does not offer turns that feature off, with no error and no message (no `answer` tool:
+  no answers to a question).
 - **The tools:** `describe` (first: the tool's name, folders, rules and chat texts), `detect`,
   `tickets`, `ticket`, `tokens`, `runs`, `create`, `next`, `start-work`, `start-build`, `close`,
   `cancel`, `base-branch`, `agent-command`, `cannot-run-alone`, `setup-next`, `setup-answer`,
-  `plan-prompt`, `ticket-rules`, `push-prompt`, `trust-items`.
+  `plan-prompt`, `ticket-rules`, `push-prompt`, `trust-items`, `answer`.
 - **Setup is led by the plugin:** Elaia asks `setup-next`, shows the plugin's card (or runs its
   agent prompt in the main chat), and sends the button you pressed to `setup-answer`.
 - **Build one:** [docs/build-a-plugin.md](docs/build-a-plugin.md) says every tool, shape and rule.

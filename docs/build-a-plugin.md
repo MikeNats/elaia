@@ -27,7 +27,7 @@ The contract lives in this repo:
 
 | File                        | What it holds                                               |
 | --------------------------- | ----------------------------------------------------------- |
-| `src/contract/protocol.ts`  | `CONTRACT = 3`, the 21 tool names, the input shape          |
+| `src/contract/protocol.ts`  | `CONTRACT = 3`, the 22 tool names, the input shape          |
 | `src/contract/describe.ts`  | what `describe` must answer                                 |
 | `src/contract/results.ts`   | the answer shape of every tool, and which tools are long    |
 | `src/shared/ticket.ts`      | the ticket shape, stages, next-step events, finished runs   |
@@ -299,6 +299,7 @@ Called once, in the handshake. Paths are relative to a project.
 | `chatRules`           | Text added to every chat's system prompt: how the agent may use your tool.                                                                                                                                                                                                |
 | `newTicketRules`      | Text for the main chat: how to make **one** ticket with your tool. (For many tickets, the main chat writes an epic and Elaia makes the tickets with `create`.)                                                                                                            |
 | `planFile`            | Where the planning chat writes a ticket's plan, with `{id}`. Relative to the **main checkout**. Elaia does not tell the agent this path: your `plan-prompt` must. **Start the coder** shows once `specPath` is set and this file exists and is not empty.                 |
+| `stages`              | Optional. Your tool's own steps, in order, as `{ id, label }`, with **plain labels** ("Plan", "Review"). Elaia draws them on the right panel and marks the ticket's `step`. None: no strip.                                                                               |
 
 Locked files are a guard, not a sandbox: Elaia blocks the edit tools there, not every shell
 command that could write. Your tool should not trust those files blindly either.
@@ -340,19 +341,20 @@ and nothing runs. Only a button the person pressed shows that refusal.
 
 ### Tickets
 
-| Tool          | `args`            | Answer                    | When Elaia calls it                                                                                                                                              | Default                |
-| ------------- | ----------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| `detect`      | —                 | `{ installed }`           | Adding a project (is your tool set up in this repo?), and **every refresh**. `false` hides the tickets.                                                          | `{ installed: false }` |
-| `tickets`     | —                 | `Ticket[]`                | Every refresh: the **open** tickets. A ticket that leaves this list counts as ended. One bad ticket makes the whole answer fail.                                 | `[]`                   |
-| `ticket`      | `{ id }`          | `Ticket \| null`          | One fresh ticket: when a ticket left `tickets`, to learn closed or cancelled, and for epics. Return the ended ticket with stage `closed` or `cancelled` (below). | `null`                 |
-| `create`      | `{ idea }`        | `{ id }`                  | Making each ticket of an epic. `idea` is the ticket title. The id must follow the ticket id rules (section 7).                                                   | refused                |
-| `start-work`  | `{ id }`          | command result            | **Start** button, step 1: make the worktree and register the plan.                                                                                               | refused                |
-| `start-build` | `{ id }`          | command result            | **Start** button, step 2: start the coder **in the background**, then return. A long call: it may wait for a dev server first, for minutes.                      | refused                |
-| `next`        | `{ id }`          | `NextEvent[]`             | **Next step** button, and auto-advance when a run ends: take the next step (review, QA, a fix). **Never push here.**                                             | `[]`                   |
-| `runs`        | `{ ids, copied }` | `{ [id]: FinishedRun[] }` | Every refresh: background runs that ended, per ticket.                                                                                                           | `{}`                   |
-| `close`       | `{ id }`          | command result            | **Close ticket**: the work is merged; remove the worktree. Refuse with words if it is not safe.                                                                  | refused                |
-| `cancel`      | `{ id }`          | command result            | Drop a ticket and its work.                                                                                                                                      | refused                |
-| `tokens`      | —                 | `TokenRow[]`              | Every refresh, for the usage bar: tokens your background runs spent, per ticket.                                                                                 | `[]`                   |
+| Tool          | `args`                | Answer                    | When Elaia calls it                                                                                                                                              | Default                      |
+| ------------- | --------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `detect`      | —                     | `{ installed }`           | Adding a project (is your tool set up in this repo?), and **every refresh**. `false` hides the tickets.                                                          | `{ installed: false }`       |
+| `tickets`     | —                     | `Ticket[]`                | Every refresh: the **open** tickets. A ticket that leaves this list counts as ended. One bad ticket makes the whole answer fail.                                 | `[]`                         |
+| `ticket`      | `{ id }`              | `Ticket \| null`          | One fresh ticket: when a ticket left `tickets`, to learn closed or cancelled, and for epics. Return the ended ticket with stage `closed` or `cancelled` (below). | `null`                       |
+| `create`      | `{ idea }`            | `{ id }`                  | Making each ticket of an epic. `idea` is the ticket title. The id must follow the ticket id rules (section 7).                                                   | refused                      |
+| `start-work`  | `{ id }`              | command result            | **Start** button, step 1: make the worktree and register the plan.                                                                                               | refused                      |
+| `start-build` | `{ id }`              | command result            | **Start** button, step 2: start the coder **in the background**, then return. A long call: it may wait for a dev server first, for minutes.                      | refused                      |
+| `next`        | `{ id }`              | `NextEvent[]`             | Auto-advance when a run ends: take the next step (review, QA, a fix). **Never push here.**                                                                       | `[]`                         |
+| `answer`      | `{ id, ask, choice }` | `{ said, prompt }`        | The person picked an answer to your ticket's question (`asks`, section 7). `said`: lines to show. `prompt`: one agent turn in the ticket chat, or `null`.        | `{ said: [], prompt: null }` |
+| `runs`        | `{ ids, copied }`     | `{ [id]: FinishedRun[] }` | Every refresh: background runs that ended, per ticket.                                                                                                           | `{}`                         |
+| `close`       | `{ id }`              | command result            | **Close ticket**: the work is merged; remove the worktree. Refuse with words if it is not safe.                                                                  | refused                      |
+| `cancel`      | `{ id }`              | command result            | Drop a ticket and its work.                                                                                                                                      | refused                      |
+| `tokens`      | —                     | `TokenRow[]`              | Every refresh, for the usage bar: tokens your background runs spent, per ticket.                                                                                 | `[]`                         |
 
 **`ticket` and ended tickets:** for a ticket that ended, return it with stage `closed` or
 `cancelled`. `null` means "closed" for the ticket's chat, but an epic waits for ever on a
@@ -487,27 +489,29 @@ new ─► planning ─► planned ─► building ─► checking ─► review
                                                                                           └──► cancelled (any time)
 ```
 
-| Field                  | Meaning                                                                                                                                                                                       |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                   | Safe name: letters, digits, `.`, `_`, `-`; starts with a letter or digit; no `..`; at most 200 characters. Not `project`, and not starting with `epic-` or `todo-` (Elaia's own chats).       |
-| `title`                | Text or `null`.                                                                                                                                                                               |
-| `created`              | A **full ISO timestamp** (`2026-10-13T09:41:00.000Z`) or `null`. A ticket made during a main-chat turn moves to its own chat only when `created` falls in that turn (and it has no spec yet). |
-| `stage`                | One of the stages above. Use the closest one.                                                                                                                                                 |
-| `summary`              | Your tool's own one line about the ticket. Shown as "Now: …" and in tooltips. Name extra steps of your tool here ("checking the docs").                                                       |
-| `working`              | `true` while a background run is on. Elaia shows "Working" and no buttons.                                                                                                                    |
-| `waitsForYou`          | Why your tool stopped and needs the person, in plain words. `null` when it does not.                                                                                                          |
-| `personSteps`          | Commands **only a person** may run (your tool refuses agents): `{ label, command }`. See below.                                                                                               |
-| `builder`              | `idle`, `running`, `stalled`, `done` or `failed`. While `running` or `stalled`, the ticket's chat may read but **not edit**.                                                                  |
-| `commits`              | One line per commit the coder made.                                                                                                                                                           |
-| `checks`               | `passed`, `failed` or `null` (not run).                                                                                                                                                       |
-| `review`               | `{ state: none \| running \| clean \| blocking, findings: string[] }`.                                                                                                                        |
-| `criteria`             | Acceptance criteria `{ id, text }`, if your tool has them.                                                                                                                                    |
-| `qa`                   | `{ state: none \| running \| passed \| failed, results: { id, result: pass \| fail \| cannot, evidence }[] }`.                                                                                |
-| `started`              | `true` once `start-work` made the worktree. Before that, the ticket is still being planned.                                                                                                   |
-| `specPath`, `planPath` | Paths relative to the main checkout, or `null`. The ticket chat shows the spec's first paragraph at the top. **Start the coder** needs `specPath` (section 5, `planFile`).                    |
-| `worktree`             | The worktree's **absolute** path, or `null`. A ticket chat works there once it exists.                                                                                                        |
-| `branch`, `prUrl`      | Or `null`. With `prUrl`, the card says "merge it on GitHub, then close".                                                                                                                      |
-| `appUrl`               | Where the ticket's app runs **now** (`http://` or `https://`), or `null`. The Done card shows **Open the app** with it. Optional: an older plugin sends none.                                 |
+| Field                  | Meaning                                                                                                                                                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                   | Safe name: letters, digits, `.`, `_`, `-`; starts with a letter or digit; no `..`; at most 200 characters. Not `project`, and not starting with `epic-` or `todo-` (Elaia's own chats).                    |
+| `title`                | Text or `null`.                                                                                                                                                                                            |
+| `created`              | A **full ISO timestamp** (`2026-10-13T09:41:00.000Z`) or `null`. A ticket made during a main-chat turn moves to its own chat only when `created` falls in that turn (and it has no spec yet).              |
+| `stage`                | One of the stages above. Use the closest one.                                                                                                                                                              |
+| `summary`              | Your tool's own one line about the ticket. Shown as "Now: …" and in tooltips. Name extra steps of your tool here ("checking the docs").                                                                    |
+| `working`              | `true` while a background run is on. Elaia shows "Working" and no buttons.                                                                                                                                 |
+| `waitsForYou`          | Why your tool stopped and needs the person, in plain words. `null` when it does not.                                                                                                                       |
+| `personSteps`          | Commands **only a person** may run (your tool refuses agents): `{ label, command }`. See below.                                                                                                            |
+| `builder`              | `idle`, `running`, `stalled`, `done` or `failed`. While `running` or `stalled`, the ticket's chat may read but **not edit**.                                                                               |
+| `commits`              | One line per commit the coder made.                                                                                                                                                                        |
+| `checks`               | `passed`, `failed` or `null` (not run).                                                                                                                                                                    |
+| `review`               | `{ state: none \| running \| clean \| blocking, findings: string[] }`.                                                                                                                                     |
+| `criteria`             | Acceptance criteria `{ id, text }`, if your tool has them.                                                                                                                                                 |
+| `qa`                   | `{ state: none \| running \| passed \| failed, results: { id, result: pass \| fail \| cannot, evidence }[] }`.                                                                                             |
+| `started`              | `true` once `start-work` made the worktree. Before that, the ticket is still being planned.                                                                                                                |
+| `specPath`, `planPath` | Paths relative to the main checkout, or `null`. The ticket chat shows the spec's first paragraph at the top. **Start the coder** needs `specPath` (section 5, `planFile`).                                 |
+| `worktree`             | The worktree's **absolute** path, or `null`. A ticket chat works there once it exists.                                                                                                                     |
+| `branch`, `prUrl`      | Or `null`. With `prUrl`, the card says "merge it on GitHub, then close".                                                                                                                                   |
+| `appUrl`               | Where the ticket's app runs **now** (`http://` or `https://`), or `null`. The Done card shows **Open the app** with it. Optional: an older plugin sends none.                                              |
+| `step`                 | Optional. The `id` of your `stages` item this ticket is at, or `null`.                                                                                                                                     |
+| `asks`                 | Optional. Your tool's **question** while it waits: `{ id, text, choices: { id, label }[] }` (1–5 choices; ids are safe names). Elaia shows it as one card; the pick goes to `answer`. `null`: no question. |
 
 A full ticket, as Elaia accepts it:
 
@@ -557,12 +561,21 @@ the current code**. If new commits came after the last check, the ticket is not 
 
 Elaia puts one card in the ticket's chat when only the person can go on:
 
-1. `waitsForYou` → "Waits for you: …", one button per `personSteps` item, plus **Next step**.
-2. `ready` → **Done**: the review and QA result, **Open the app** (with `appUrl`), and **Create the PR** (your `push-prompt`).
-3. `pushed` → **Close ticket** (with `prUrl`), or **Merge it** + **Close ticket**.
+1. `asks` → **your question**, with **your answers** as buttons. The pick goes to `answer`.
+2. `waitsForYou` with no `asks` → "Needs you: …", with one button per `personSteps` item.
+3. `ready` → **Done**: the review and QA result, **Open the app** (with `appUrl`), and **Create the PR** (your `push-prompt`).
+4. `pushed` → **Close ticket** (with `prUrl`), or **Merge it** + **Close ticket**.
 
 When the ticket moves on, an old card that no longer fits goes away. **Start the coder** is on
-the plan card. **Next step** is always in the side panel.
+the plan card. Every button is in the chat; the right panel only shows information.
+
+**Ask, do not say "press Next step".** When your tool stops and the person must choose, send
+`asks` with the choices in plain words ("Try 3 more rounds", "Stop here"). Your `answer` does
+what the pick means. The person can also type their answer in words.
+
+**The chat stays quiet.** Status (stage, commits, checks, QA per criterion, review findings) goes
+to the right panel's **Activity**, not the chat. A finished run's `lastWords` is the one message
+the chat shows for it.
 
 **Rule for your texts:** the person must always know what to do next. In `chatRules`, `plan-prompt`
 and `ticket-rules`, never tell the person to type a command that your `blocked` rules block.
@@ -598,7 +611,8 @@ Point to a button, or put the command in `personSteps`.
   refresh.
 - `exitCode: 0` means it worked. Any other code, or `null`, shows as "stopped with an error".
   Report a run that was killed, or ended with no code, as `null`.
-- `lastWords` (or `null`): the run's closing words, kept behind "Show details".
+- `lastWords` (or `null`): the run's closing words. They are the chat's message for that run;
+  "Coder finished." goes to the activity. With no `lastWords`, the chat shows that line.
 - When a run ends, and auto-advance is on and the repo is trusted, Elaia calls `next` for that
   ticket.
 - Runs that ended before Elaia first saw a ticket are copied quietly, as history.
@@ -616,10 +630,10 @@ Point to a button, or put the command in `personSteps`.
      │
      ▼  refresh: tickets + runs                 (working, summary, commits…)
      │
-     ▼  [Next step] / auto-advance
+     ▼  auto-advance when a run ends
  next → review / QA / fix runs …               (until your tool says ready)
-     │
-     ▼  [Push it]
+     │   your tool stops and asks → asks card → [the person's pick] → answer
+     ▼  [Create the PR]
  push-prompt turn → stage pushed, prUrl
      │
      ▼  [Close ticket]
