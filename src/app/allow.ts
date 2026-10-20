@@ -1,7 +1,7 @@
 import { EDIT_TOOLS } from '@/agents';
 import type { ThreadEntry, ThreadRef } from '@/shared';
 import { coderWorking } from './agent';
-import { send } from './chat';
+import { toAgent } from './chat';
 import { record } from './record';
 import type { AppState } from './types';
 
@@ -47,5 +47,5 @@ export async function allow(app: AppState, ref: ThreadRef, rule: string): Promis
     return;
   }
   app.deps.store.sessions.allow(ref, rule);
-  await send(app, ref, `Allowed ${rule}. Please continue.`);
+  await toAgent(app, ref, `Allowed ${rule}. Please continue.`);
 }

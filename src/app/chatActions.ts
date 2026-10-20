@@ -1,7 +1,7 @@
 import { threadKey, type ThreadRef } from '@/shared';
 import { folderFor } from './agent';
 import { allow } from './allow';
-import { send } from './chat';
+import { send } from './send';
 import { keepSoon } from './keep';
 import { knowWritten } from './known';
 import { note } from './record';

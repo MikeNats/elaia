@@ -12,7 +12,7 @@ const ASK_TIMEOUT_MS = 30_000;
 
 // The smallest reply that still carries the report: Haiku, one word, no tools, no project files,
 // no personal setup. About $0.0007. Only Claude reports its limits today.
-const ASK = [
+export const ASK = [
   '-p',
   '--model',
   'haiku',

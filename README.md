@@ -180,8 +180,13 @@ chat ──► card on screen (always last, under the agent's text)
 ```
 
 - Each chat shows **one card**. Any other card waits, unseen, until you press a button.
-- Typing does not close a card. One exception: the agent's own question, which your message
-  answers.
+- You can **answer in words** instead of a button:
+  - A button's own name ("keep") presses it.
+  - Other words ("zero guardrails"): a small model (Haiku) says which button they mean. No
+    button fits (a question, say): it is a normal message, and the card stays.
+  - Trust is pressed only by its button or the word "Trust". While a project waits for its
+    workflow tool, your line is the plugin command: no model reads it.
+- The agent's own question: your message answers it.
 - A card that no longer fits closes, never shown. Example: Trust and Set up wait until the
   project has its workflow tool.
 - Cards stay short: Set up lists only what is missing; Trust folds its list of commands.

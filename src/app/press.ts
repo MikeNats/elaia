@@ -1,0 +1,68 @@
+import { cardKey, type EntryAction, type ThreadEntry, type ThreadRef } from '@/shared';
+import { advanceByHand } from './advance';
+import { notRunPlugin, runPlugin } from './addTool';
+import { cardDone, closeCards } from './cards';
+import { useDefault } from './defaultWorkflow';
+import { approveEpic } from './epicApprove';
+import { offerPick, useTool } from './pickTool';
+import { refresh } from './refresh';
+import { setupStep, skipSetup, startSetup } from './setup';
+import { cancelTicket, closeTicket, merge, push } from './ticketChat';
+import { startTicket } from './ticketStart';
+import { notNowTrust, trustRepo } from './trustCard';
+import type { AppState } from './types';
+
+// A button Elaia can press for you. Not: links and terminal steps (VS Code does those), and
+// reply or allow cards (your message itself answers them).
+export function pressable(action: EntryAction): boolean {
+  return !['open', 'open-app', 'terminal', 'reply', 'allow'].includes(action.kind);
+}
+
+// Presses a card's button, as the panel does: the card closes, then the button does its work.
+export async function press(app: AppState, ref: ThreadRef, card: ThreadEntry, a: EntryAction) {
+  cardDone(app, ref, cardKey(card));
+  const p = ref.project;
+  const at = a.thread ? { ...ref, thread: a.thread } : ref;
+  const ticket = { project: p, thread: a.value };
+  switch (a.kind) {
+    case 'use-tool':
+      return useTool(app, p, a.value);
+    case 'pick-tool':
+      closeCards(app, ref, ['pick-tool']);
+      return offerPick(app, p, true);
+    case 'use-default':
+      return useDefault(app, p);
+    case 'run-plugin':
+      return runPlugin(app, p, a.value);
+    case 'not-run-plugin':
+      return notRunPlugin(app, p, a.value);
+    case 'setup':
+      return startSetup(app, p);
+    case 'skip-setup':
+      return skipSetup(app, p);
+    case 'trust':
+      return trustRepo(app, p, a.value, at.thread);
+    case 'not-trust':
+      return notNowTrust(app, p, at.thread);
+    case 'setup-step': {
+      const [step = '', choice = ''] = a.value.split(':');
+      return setupStep(app, p, step, choice);
+    }
+    case 'approve-epic':
+    case 'approve-tickets':
+      return approveEpic(app, p, a.value, a.kind === 'approve-epic' ? 'epic' : 'ticket');
+    case 'advance':
+      await advanceByHand(app, p, a.value);
+      return refresh(app, p);
+    case 'push':
+      return push(app, ticket);
+    case 'merge':
+      return merge(app, ticket);
+    case 'close':
+      return closeTicket(app, ticket);
+    case 'cancel':
+      return cancelTicket(app, ticket);
+    case 'start':
+      return startTicket(app, p, a.value, at, true);
+  }
+}

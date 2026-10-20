@@ -45,7 +45,9 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
     case 'show-thread':
       return ctx.focusThread({ project: msg.project, thread: msg.thread });
     case 'send':
-      return app.send(msg, msg.text);
+      // Your words may press a card's button, a workflow tool's one among them.
+      await app.send(msg, msg.text);
+      return ctx.projectsChanged();
     case 'stop':
       return app.stop(msg);
     case 'clear-chat':
