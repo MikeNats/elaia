@@ -91,3 +91,18 @@ export function cardDone(app: AppState, ref: ThreadRef, key: string): void {
   const card = cardsInLine(app, ref).find((e) => cardKey(e) === key);
   if (card) record(app, ref, [answeredMark(app.deps.now(), card)]);
 }
+
+// The agent answered past the open card: cards older than its answer come again under it, same
+// words and buttons. Its own question, if it asked one, stays first.
+export function bringCardUp(app: AppState, ref: ThreadRef): void {
+  const shown = onScreen(app, ref);
+  const { open, waiting } = cardLine(shown);
+  const said = shown.findLastIndex((e) => e.shown && e.source === 'chat' && e.kind !== 'you');
+  const behind = [open, ...waiting].filter((i) => i >= 0 && i < said).map((i) => shown[i]!);
+  if (behind.length === 0) return;
+  const now = app.deps.now();
+  record(app, ref, [
+    ...behind.map((e) => answeredMark(now, e, true)),
+    ...behind.map((e) => ({ ...e, at: now })),
+  ]);
+}

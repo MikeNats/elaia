@@ -6,6 +6,7 @@ import { chatEntry, messageOf, note, postSnapshot, record } from './record';
 import { afterTurn } from './setup';
 import { notNow } from './typedStep';
 import { agentTurn } from './agentTurn';
+import { bringCardUp } from './cards';
 import type { TurnOptions } from './turnOnce';
 import { agentMayStart } from './turnGate';
 import type { AppState } from './types';
@@ -57,6 +58,7 @@ async function runTurnNow(
     if (await agentMayStart(app, ref, text, shown)) {
       ran = true;
       await agentTurn(app, ref, text, shown);
+      bringCardUp(app, ref);
     }
   } catch (err) {
     record(app, ref, [chatEntry(app, 'error', messageOf(err))]);

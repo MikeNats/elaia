@@ -1,7 +1,7 @@
 import { cardKey, type EntryAction, type ThreadEntry, type ThreadRef } from '@/shared';
 import { advanceByHand } from './advance';
 import { notRunPlugin, runPlugin } from './addTool';
-import { cardDone, closeCards } from './cards';
+import { bringCardUp, cardDone, closeCards } from './cards';
 import { useDefault } from './defaultWorkflow';
 import { approveEpic } from './epicApprove';
 import { offerPick, useTool } from './pickTool';
@@ -71,3 +71,12 @@ export async function press(app: AppState, ref: ThreadRef, card: ThreadEntry, a:
       return startTicket(app, p, a.value, at, true);
   }
 }
+
+// What you do to a card: press its button, close it, bring it under the newest answer, or answer
+// the tool's question. `press` is for presses from outside the panel (the end-to-end run).
+export const cardActions = (app: AppState) => ({
+  cardDone: (ref: ThreadRef, card: string) => cardDone(app, ref, card),
+  bringCardUp: (ref: ThreadRef) => bringCardUp(app, ref),
+  answerTool: (ref: ThreadRef, ask: string, choice: string) => answerTool(app, ref, ask, choice),
+  press: (ref: ThreadRef, card: ThreadEntry, action: EntryAction) => press(app, ref, card, action),
+});

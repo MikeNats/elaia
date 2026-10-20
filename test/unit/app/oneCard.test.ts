@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp, type Settings } from '@/app';
 import { cardKey, cardLine, PROJECT_THREAD, type ThreadEntry } from '@/shared';
 import { createStore } from '@/store';
-import { FAKE_CLAUDE } from '../../support/fakeClaude';
+import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
 
@@ -144,6 +144,49 @@ describe('one card at a time', { timeout: 20_000 }, () => {
     await a.startTicket(chat, T);
     const { open } = cardLine(a.store.threads.read(chat));
     expect(open).toBe(-1);
+  });
+
+  it('the agent answers past an open card: the card comes again under the answer', async () => {
+    fakeClaude('turn');
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    const T = makeTicket().id;
+    const chat = { project, thread: T };
+    const start = { kind: 'start' as const, label: 'Start the coder', value: T };
+    a.store.threads.append(chat, [{ ...card('Plan ready', 'setup'), actions: [start] }]);
+    await a.send(chat, 'one more change to the plan');
+    const all = a.store.threads.read(chat);
+    const { open, dropped } = cardLine(all);
+    const lastAgent = all.findLastIndex((e) => e.kind === 'agent');
+    expect(lastAgent).toBeGreaterThan(-1);
+    expect(open).toBeGreaterThan(lastAgent);
+    expect(all[open]?.text).toBe('Plan ready');
+    expect(dropped).toHaveLength(1);
+  });
+
+  it("the agent's own question comes first; the older card waits behind it", async () => {
+    const a = app();
+    const question: ThreadEntry = {
+      at: AT,
+      kind: 'question',
+      text: 'Which one?',
+      shown: true,
+      source: 'chat',
+      actions: [{ kind: 'reply', label: 'A', value: 'A' }],
+    };
+    a.store.threads.append(main(), [card('Set up p', 'setup'), question]);
+    a.bringCardUp(main());
+    expect(inLine(a).map((e) => e.text)).toEqual(['Which one?', 'Set up p']);
+  });
+
+  it('no answer after the card: it stays as it is', async () => {
+    const a = app();
+    a.store.threads.append(main(), [card('Trust p?', 'trust')]);
+    const before = cardLine(kept(a)).open;
+    a.bringCardUp(main());
+    expect(cardLine(kept(a)).open).toBe(before);
+    expect(cardLine(kept(a)).dropped).toEqual([]);
   });
 
   it('a setup answer shows the label you pressed, after its card closed', async () => {
