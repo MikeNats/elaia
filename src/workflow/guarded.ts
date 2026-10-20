@@ -38,6 +38,7 @@ const KIND: Record<Method, 'reads' | 'runs'> = {
   pushPrompt: 'reads',
   setupNext: 'runs',
   setupAnswer: 'runs',
+  answer: 'runs',
   create: 'runs',
   advance: 'runs',
   startWork: 'runs',

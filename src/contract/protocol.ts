@@ -26,6 +26,7 @@ export const CALLS = [
   'ticket-rules',
   'push-prompt',
   'trust-items',
+  'answer',
 ] as const;
 export type CallName = (typeof CALLS)[number];
 

@@ -33,5 +33,7 @@ export const DescribeSchema = z.object({
   newTicketRules: z.string(),
   // Where the planning chat writes a ticket's plan; {id} stands for the ticket.
   planFile: z.string(),
+  // The tool's own steps, in order, with plain labels: the right panel draws them. Optional.
+  stages: z.array(z.object({ id: z.string().min(1), label: z.string().min(1) })).default([]),
 });
 export type PluginInfo = z.infer<typeof DescribeSchema>;

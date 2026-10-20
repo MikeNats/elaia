@@ -20,6 +20,13 @@ export interface SetupAsk {
   platform: string;
 }
 
+// Your answer to the tool's question about a ticket.
+export interface ToolPick {
+  id: string;
+  ask: string;
+  choice: string;
+}
+
 // What Elaia needs from a workflow tool. Each tool plugs in by answering the same questions.
 // Elaia's core never names a tool.
 export interface Workflow {
@@ -60,6 +67,10 @@ export interface Workflow {
   // Setting a project up: the tool leads. What comes next, and your answer to a setup card.
   setupNext(project: string, ask: SetupAsk): Promise<SetupReply>;
   setupAnswer(project: string, ask: SetupAsk & { id: string; choice: string }): Promise<SetupReply>;
+  // The tool's own steps, in order, with plain labels. Empty: the tool gives none.
+  stages: { id: string; label: string }[];
+  // Your pick on the tool's question: lines to show, and a prompt for one agent turn (or null).
+  answer(project: string, pick: ToolPick): Promise<{ said: string[]; prompt: string | null }>;
   // Tickets.
   tickets(project: string): Promise<Ticket[]>;
   ticket(project: string, id: string): Promise<Ticket | null>;

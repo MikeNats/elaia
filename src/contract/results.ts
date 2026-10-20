@@ -40,6 +40,8 @@ export const RESULTS = {
   'ticket-rules': text,
   'push-prompt': text,
   'trust-items': z.array(RunnableSchema),
+  // Your pick on the tool's question: lines to show, and a prompt for one agent turn (or null).
+  answer: z.object({ said: z.array(z.string()), prompt: z.string().nullable() }),
 } satisfies Record<CallName, z.ZodType>;
 
 export type ResultOf<C extends CallName> = z.infer<(typeof RESULTS)[C]>;
@@ -54,4 +56,5 @@ export const LONG_CALLS: ReadonlySet<CallName> = new Set([
   'setup-answer',
   'close',
   'cancel',
+  'answer',
 ]);

@@ -26,6 +26,7 @@ export const FAKE_INFO = {
   chatRules: 'Run faketool as `faketool …`.',
   newTicketRules: 'One ticket: run `faketool create "<idea>"`.',
   planFile: 'docs/faketool/{id}/plan.md',
+  stages: [],
 };
 
 export interface FakeCall {

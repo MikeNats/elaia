@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isReservedThread, isSafeName } from './thread';
+import { TicketAskSchema } from './ticketAsk';
 
 // Where a ticket is, in plain software words. Every workflow tool's plugin maps to these.
 export const STAGES = [
@@ -74,31 +75,14 @@ export const TicketSchema = z.object({
   prUrl: z.string().nullable(),
   // Where the ticket's app runs now (http or https), for Open the app. Null when it is not running.
   appUrl: httpUrl.nullable().default(null),
+  // The id of the tool's own step this ticket is at (from describe's stages). Null: not given.
+  step: z.string().nullable().default(null),
+  // The tool's question while it waits for you. Null: it asks nothing.
+  asks: TicketAskSchema.nullable().default(null),
 });
 export type Ticket = z.infer<typeof TicketSchema>;
 
 export const isEnded = (t: Ticket) => t.stage === 'closed' || t.stage === 'cancelled';
-
-// Tokens the tool's background runs spent on one ticket.
-export const TokenRowSchema = z.object({
-  ticket: z.string(),
-  runs: z.number(),
-  durationMs: z.number().nullable(),
-  tokensIn: z.number().nullable(),
-  tokensOut: z.number().nullable(),
-  tokensCacheRead: z.number().nullable().optional(),
-  tokensCacheWrite: z.number().nullable().optional(),
-});
-export type TokenRow = z.infer<typeof TokenRowSchema>;
-
-// Tokens one chat thread spent, summed over its turns.
-export interface ChatTokens {
-  in: number;
-  out: number;
-  cacheRead: number;
-  cacheWrite: number;
-  costUsd: number;
-}
 
 // What the tool did when asked for a ticket's next step.
 export const NextEventSchema = z.discriminatedUnion('kind', [

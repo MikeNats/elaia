@@ -47,4 +47,6 @@ export const noTool: Workflow = {
   planPrompt: empty,
   ticketRules: empty,
   pushPrompt: empty,
+  stages: [],
+  answer: async () => ({ said: [], prompt: null }),
 };

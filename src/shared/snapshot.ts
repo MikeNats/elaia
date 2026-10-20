@@ -1,4 +1,5 @@
-import type { ChatTokens, Ticket, TokenRow } from './ticket';
+import type { Ticket } from './ticket';
+import type { ChatTokens, TokenRow } from './tokens';
 import type { ProviderLimits } from './limits';
 import type { LiveAgent } from './live';
 

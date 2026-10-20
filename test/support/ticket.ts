@@ -24,6 +24,8 @@ export function makeTicket(overrides: Partial<Ticket> = {}): Ticket {
     branch: null,
     prUrl: null,
     appUrl: null,
+    step: null,
+    asks: null,
     ...overrides,
   };
 }
