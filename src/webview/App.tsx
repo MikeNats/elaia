@@ -70,6 +70,7 @@ export function App() {
               post={post}
               permissions={state.snapshot.permissions}
               agents={state.snapshot.agents?.[threadKey(ref)]}
+              entries={state.threads[threadKey(ref)] ?? []}
             />
           )}
         </div>

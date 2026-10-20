@@ -93,6 +93,18 @@ describe('TicketFacts', () => {
     expect(screen.getByText('2.5M')).toBeTruthy();
   });
 
+  it('has no Next step button: the chat holds every button', () => {
+    render(
+      <TicketFacts
+        project={project}
+        ticket={makeTicket({ id: 't-ready', worktree: '/wt/t-ready' })}
+        threadRef={{ project: project.path, thread: 't-ready' }}
+        post={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Next step' })).toBeNull();
+  });
+
   it('Open folder names the ticket, not a path', () => {
     const post = vi.fn();
     const ticket = makeTicket({ id: 't-ready', worktree: '/wt/t-ready' });

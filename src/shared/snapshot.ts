@@ -21,6 +21,8 @@ export interface ProjectState {
   chatTokens: Record<string, ChatTokens>;
   epics: EpicView[];
   error: string | null;
+  // The workflow tool's own steps, with plain labels. Empty: it gives none.
+  stages?: { id: string; label: string }[];
 }
 
 // A dot in the tree: a question waits for your answer, or there is something new.

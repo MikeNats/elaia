@@ -1,10 +1,12 @@
-import type { LiveAgent, ProjectState, ThreadRef, Ticket } from '@/shared';
+import type { LiveAgent, ProjectState, ThreadEntry, ThreadRef, Ticket } from '@/shared';
+import { Activity } from './Activity';
 import { Fact } from './Fact';
 import { prLabel } from './format';
 import type { Post } from './host';
 import { LiveAgents } from './LiveAgents';
 import { Permissions } from './Permissions';
 import { Qa } from './Qa';
+import { Steps } from './Steps';
 import { TokenTable } from './TokenTable';
 
 interface FactsProps {
@@ -14,6 +16,8 @@ interface FactsProps {
   post: Post;
   permissions?: 'ask' | 'auto';
   agents?: LiveAgent[];
+  // This ticket's chat: its hidden status lines are the activity.
+  entries?: ThreadEntry[];
 }
 
 // Where the work went: the PR link, and the buttons that act on the ticket.
@@ -52,12 +56,6 @@ function PullRequest({
             Open folder
           </button>
         )}
-        <button
-          className="secondary"
-          onClick={() => post({ type: 'advance', project: project.path, ticket: ticket.id })}
-        >
-          Next step
-        </button>
       </div>
     </section>
   );
@@ -86,7 +84,9 @@ export function TicketFacts({ project, ticket, threadRef, post, ...live }: Facts
         )}
         {!ticket && <Fact label="Open tickets" value={String(project.tickets.length)} />}
       </section>
+      {ticket && <Steps stages={project.stages ?? []} step={ticket.step} />}
       {ticket && <Qa ticket={ticket} />}
+      {ticket && <Activity entries={live.entries ?? []} />}
       {ticket && <PullRequest project={project} ticket={ticket} post={post} />}
       <TokenTable project={project} threadRef={threadRef} ticketId={ticket?.id ?? null} />
       <Permissions mode={live.permissions ?? 'auto'} post={post} />

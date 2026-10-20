@@ -110,6 +110,7 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   }
   // Before the plan cards: a Start pressed now must see the tickets as they are.
   state.tickets = tickets;
+  state.stages = workflow.stages;
   state.error = null;
   // A ticket the main chat made while the tickets could not be read: its chat starts now.
   const missed = app.pendingHandOffs.get(projectPath);

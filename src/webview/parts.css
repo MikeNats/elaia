@@ -503,3 +503,32 @@ button.usage-refresh.spinning {
   overflow-wrap: anywhere;
   font-weight: 600;
 }
+
+/* The tool's own steps, and what happened: left-aligned lists. */
+.steps,
+.activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.step {
+  display: flex;
+  gap: 6px;
+  padding: 2px 0;
+}
+.step.next {
+  opacity: 0.6;
+}
+.step.now {
+  font-weight: 600;
+}
+.activity li {
+  padding: 2px 0;
+}
+.activity-time {
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+.activity-finding {
+  color: var(--vscode-errorForeground);
+}
