@@ -36,6 +36,7 @@ export { REPO_SETTINGS, settingsFrom, type ConfigSource } from './settings';
 import { refreshLimits } from './limitsRefresh';
 import { cardDone } from './cards';
 import { press } from './press';
+import { answerTool } from './toolAnswer';
 
 // The core of Elaia, with no VS Code in it: the host feeds it messages and settings.
 export function createApp(deps: AppDeps) {
@@ -87,6 +88,7 @@ export function createApp(deps: AppDeps) {
       approveEpic(app, p, slug, approval),
     saveInbox: (p: string, files: { name: string; data: string }[]) => saveInbox(app, p, files),
     cardDone: (ref: ThreadRef, card: string) => cardDone(app, ref, card),
+    answerTool: (ref: ThreadRef, ask: string, choice: string) => answerTool(app, ref, ask, choice),
     // A card's button pressed from outside the panel (the end-to-end run): what the panel does.
     press: (ref: ThreadRef, card: ThreadEntry, action: EntryAction) =>
       press(app, ref, card, action),

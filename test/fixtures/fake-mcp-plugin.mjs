@@ -20,6 +20,7 @@ const ALL = [
   'describe', 'detect', 'tickets', 'ticket', 'tokens', 'runs', 'create', 'next', 'start-work',
   'start-build', 'close', 'cancel', 'base-branch', 'agent-command', 'cannot-run-alone',
   'setup-next', 'setup-answer', 'plan-prompt', 'ticket-rules', 'push-prompt', 'trust-items',
+  'answer',
 ];
 appendFileSync(file('starts.log'), `${JSON.stringify({ pid: process.pid, cwd: process.cwd() })}\n`);
 if (existsSync(file('crash'))) {

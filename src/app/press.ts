@@ -10,6 +10,7 @@ import { setupStep, skipSetup, startSetup } from './setup';
 import { cancelTicket, closeTicket, merge, push } from './ticketChat';
 import { startTicket } from './ticketStart';
 import { notNowTrust, trustRepo } from './trustCard';
+import { answerTool } from './toolAnswer';
 import type { AppState } from './types';
 
 // A button Elaia can press for you. Not: links and terminal steps (VS Code does those), and
@@ -47,6 +48,10 @@ export async function press(app: AppState, ref: ThreadRef, card: ThreadEntry, a:
     case 'setup-step': {
       const [step = '', choice = ''] = a.value.split(':');
       return setupStep(app, p, step, choice);
+    }
+    case 'tool-answer': {
+      const [ask = '', choice = ''] = a.value.split(':');
+      return answerTool(app, at, ask, choice);
     }
     case 'approve-epic':
     case 'approve-tickets':

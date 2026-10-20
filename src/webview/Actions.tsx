@@ -49,6 +49,10 @@ function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
       const [step = '', choice = ''] = action.value.split(':');
       return post({ type: 'setup-step', project: ref.project, step, choice });
     }
+    case 'tool-answer': {
+      const [ask = '', choice = ''] = action.value.split(':');
+      return post({ type: 'tool-answer', ...ref, ask, choice });
+    }
     case 'approve-epic':
     case 'approve-tickets': {
       const approval = action.kind === 'approve-epic' ? 'epic' : 'ticket';

@@ -67,6 +67,8 @@ export const ToHostSchema = z.discriminatedUnion('type', [
     ticket: name,
     command: z.string().min(1).max(4000),
   }),
+  // A button on the tool's own question in a ticket chat.
+  z.strictObject({ type: z.literal('tool-answer'), ...ref, ask: name, choice: name }),
   z.strictObject({
     type: z.literal('setup-step'),
     project: z.string(),
