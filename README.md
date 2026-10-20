@@ -259,5 +259,18 @@ Only your User settings can set these, except `platform` and `handoffAt`. A repo
 ./run check        # format + lint + typecheck
 ./run test         # unit + webview tests
 ./run test:vscode  # a throwaway VS Code: open the panel, add a project
+./run test:e2e     # the whole flow, for real (see below)
 ./run package      # dist/elaia.vsix
 ```
+
+`./run test:e2e` runs what a person does, with no VS Code:
+
+```
+tiny repo ─► default workflow ─► setup ─► a feature ─► ticket ─► plan ─► coder ─► review ─► QA ─► Done card
+```
+
+- Real workflow tool, real plugin, real agent. It **costs tokens** and takes 30–60 minutes.
+- It presses cards like a person, and answers one card in words.
+- It fails on: 2 minutes of silence, a panel error, a card it cannot press, no Done card.
+- It never creates the PR. The log is `run.log` in its folder.
+- `ELAIA_E2E_DIR=<folder> ./run test:e2e` keeps the files there; a second run goes on.

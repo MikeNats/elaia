@@ -230,6 +230,7 @@
     "test": "vitest run --project unit --project webview",
     "test:coverage": "vitest run --project unit --project webview --coverage",
     "test:vscode": "npm run build && node test/vscode/run.mjs",
+    "test:e2e": "npm run build && ELAIA_E2E=1 vitest run --project e2e",
     "package": "npm run build && vsce package --no-dependencies --no-rewrite-relative-links -o dist/elaia.vsix"
   },
   "dependencies": {

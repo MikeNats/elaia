@@ -1,4 +1,10 @@
-import { PROJECT_THREAD, threadKey, type ThreadRef } from '@/shared';
+import {
+  PROJECT_THREAD,
+  threadKey,
+  type EntryAction,
+  type ThreadEntry,
+  type ThreadRef,
+} from '@/shared';
 import { chatActions } from './chatActions';
 import { ticketActions } from './ticketChat';
 import { addProject, loadProjects, removeProject, syncProjects } from './projects';
@@ -29,6 +35,7 @@ export { REPO_SETTINGS, settingsFrom, type ConfigSource } from './settings';
 
 import { refreshLimits } from './limitsRefresh';
 import { cardDone } from './cards';
+import { press } from './press';
 
 // The core of Elaia, with no VS Code in it: the host feeds it messages and settings.
 export function createApp(deps: AppDeps) {
@@ -80,6 +87,9 @@ export function createApp(deps: AppDeps) {
       approveEpic(app, p, slug, approval),
     saveInbox: (p: string, files: { name: string; data: string }[]) => saveInbox(app, p, files),
     cardDone: (ref: ThreadRef, card: string) => cardDone(app, ref, card),
+    // A card's button pressed from outside the panel (the end-to-end run): what the panel does.
+    press: (ref: ThreadRef, card: ThreadEntry, action: EntryAction) =>
+      press(app, ref, card, action),
     ...ticketActions(app),
     workflowFor: (p: string) => workflowOf(app, p),
     ...chatActions(app),
