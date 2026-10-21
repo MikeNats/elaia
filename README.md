@@ -64,8 +64,8 @@ owl (γλαύξ) stands beside an olive sprig.
   answers**. Every button is in the chat, under the newest message; the right panel has none.
 - **No commands to type.** Steps only a person may do (skip a check QA could not do, say)
   are buttons too: Elaia opens a terminal with the command typed, and you press Enter.
-- **Plain answers.** Ask `?` and the agent knows the ticket's real state; it ends with
-  "Your next step: … — press [button]".
+- **Plain answers.** Ask `?` and the agent knows the ticket's real state. What you can do next
+  is a button under its answer, never a button name in its text.
 - **Few permission cards.** If the agent was refused a tool but found another way, you
   get no card (the refusal is in the details). A card shows only when it is stuck.
 - **Dots** on the tree for anything you have not seen yet.

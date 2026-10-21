@@ -12,8 +12,6 @@ export const CHAT_RULES = [
   'printed (a list, findings, a diff), show it in your message, in plain words.',
   'Talk to me in plain software words: plan, build, review, QA, push, merge, close.',
   'Never tell me to type a command or run a tool step: everything I do is a button in Elaia.',
-  'When I need to act, end with one line: "Your next step: <what to do> — press [<button>]."',
-  'When nothing is needed from me, end with: "Your next step: nothing now — <what happens next>."',
   '',
   'Memory: past epics, tickets, specs, plans, decisions and chats are searchable.',
   'Run `elaia recall <words>` (add --all for every project), then `elaia show <ref>` to read one.',
