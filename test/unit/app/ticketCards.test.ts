@@ -1,11 +1,11 @@
 import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/app';
 import { cardLine } from '@/shared';
 import { createStore } from '@/store';
-import { FAKE_CLAUDE } from '../../support/fakeClaude';
+import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
 
@@ -101,5 +101,36 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded' })]);
     await a.refresh(project);
     expect(inLine(a)).toEqual([]);
+  });
+
+  it('a push you stopped: the Done card comes back, so you can press it again', async () => {
+    const claude = fakeClaude('turn');
+    const release = claude.hold();
+    fake.answer('tickets', [makeTicket({ stage: 'ready' })]);
+    fake.answer('push-prompt', '/tool:push T');
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    expect(labels(a)).toEqual([['Create the PR']]);
+    const pushing = a.press(chat(), inLine(a)[0]!, inLine(a)[0]!.actions![0]!);
+    await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
+    expect(inLine(a)).toEqual([]);
+    a.stop(chat());
+    await pushing;
+    release();
+    expect(labels(a)).toEqual([['Create the PR']]);
+  });
+
+  it('a push that worked: no Done card again', async () => {
+    fakeClaude('turn');
+    fake.answer('tickets', [makeTicket({ stage: 'ready' })]);
+    fake.answer('push-prompt', '/tool:push T');
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    // The push moved the ticket on while the turn ran.
+    fake.answer('tickets', [makeTicket({ stage: 'pushed', prUrl: 'https://x/pull/1' })]);
+    await a.press(chat(), inLine(a)[0]!, inLine(a)[0]!.actions![0]!);
+    expect(labels(a).flat()).not.toContain('Create the PR');
   });
 });

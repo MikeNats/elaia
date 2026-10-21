@@ -1,4 +1,6 @@
-import type { ThreadRef } from '@/shared';
+import { threadKey, type ThreadRef } from '@/shared';
+import { doneCard } from '@/track';
+import { cardOpen } from './cards';
 import { chatTurn } from './chat';
 import { chatEntry, messageOf, note, record, workflowOf } from './record';
 import { refresh } from './refresh';
@@ -9,7 +11,19 @@ import type { AppState } from './types';
 // `said` is your line: the button's label, or the word you typed.
 export async function push(app: AppState, ref: ThreadRef, said = 'Create the PR'): Promise<void> {
   const prompt = await workflowOf(app, ref.project).pushPrompt(ref.project, ref.thread);
-  return chatTurn(app, ref, said, prompt, { push: true });
+  await chatTurn(app, ref, said, prompt, { push: true });
+  await offerPushAgain(app, ref);
+}
+
+// The push turn ended and the ticket is still ready (you pressed Stop, or it failed): the Done
+// card comes back, so the button is there again. Not while that turn still waits its turn.
+async function offerPushAgain(app: AppState, ref: ThreadRef): Promise<void> {
+  const key = threadKey(ref);
+  if (app.turns.isBusy(ref) || app.startingTurns.has(key) || app.queued.has(key)) return;
+  await refresh(app, ref.project);
+  const ticket = app.projects.get(ref.project)?.tickets.find((t) => t.id === ref.thread);
+  if (ticket?.stage !== 'ready' || cardOpen(app, ref)) return;
+  record(app, ref, [doneCard(ticket, app.deps.now())]);
 }
 
 // "Merge it" after a push with no pull request: the chat merges the branch into the base branch

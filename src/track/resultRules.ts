@@ -1,4 +1,4 @@
-import { isEnded } from '@/shared';
+import { isEnded, type ThreadEntry, type Ticket } from '@/shared';
 import type { Rule } from './workRules';
 import { hidden, toolEntry } from './workRules';
 
@@ -13,8 +13,11 @@ export const reviewRule: Rule = (old, now, at) => {
 
 // Ready means review clean and QA done, so this card never comes before QA. It says the work
 // is done, lets you try the app, and creates the pull request.
-export const readyRule: Rule = (old, now, at) => {
-  if (now.stage !== 'ready' || old.stage === 'ready') return [];
+export const readyRule: Rule = (old, now, at) =>
+  now.stage === 'ready' && old.stage !== 'ready' ? [doneCard(now, at)] : [];
+
+// The Done card for a ready ticket.
+export function doneCard(now: Ticket, at: string): ThreadEntry {
   const all = now.qa.results.length;
   const passed = now.qa.results.filter((r) => r.result === 'pass').length;
   const qa = all > 0 ? `QA passed ${passed} of ${all} checks` : 'QA is done';
@@ -23,13 +26,11 @@ export const readyRule: Rule = (old, now, at) => {
   const open = now.appUrl
     ? [{ kind: 'open-app' as const, label: 'Open the app', value: now.appUrl }]
     : [];
-  return [
-    toolEntry(at, 'approval', text, [
-      ...open,
-      { kind: 'push', label: 'Create the PR', value: now.id },
-    ]),
-  ];
-};
+  return toolEntry(at, 'approval', text, [
+    ...open,
+    { kind: 'push', label: 'Create the PR', value: now.id },
+  ]);
+}
 
 // The tool stopped and asks you something: its question, with its own answers as buttons.
 export const asksRule: Rule = (old, now, at) => {
