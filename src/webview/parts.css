@@ -203,6 +203,15 @@ button.link.tree-add {
   font-size: 0.9em;
   margin: 4px 0;
 }
+/* Open diff and Open worktree: two small links at the end of the Ticket section. */
+.ticket-links {
+  display: flex;
+  gap: 10px;
+  padding-top: 6px;
+}
+.ticket-links button.link {
+  padding: 0;
+}
 .pr-link {
   font-weight: 600;
   color: var(--vscode-textLink-foreground);
@@ -291,19 +300,6 @@ button.link.tree-add {
 }
 .tree-loose {
   padding-left: 8px;
-}
-/* Open diff and Open worktree: two small links under the ticket's name, in line with it. */
-.tree-links {
-  display: flex;
-  gap: 10px;
-  padding: 0 6px 3px 42px;
-  font-size: 0.9em;
-}
-.tree-epic .tree-links {
-  padding-left: 52px;
-}
-.tree-links button.link {
-  padding: 0;
 }
 .tree-extra {
   margin-left: 6px;

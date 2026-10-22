@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectState, ThreadEntry } from '@/shared';
 import { TicketFacts } from '@/webview/TicketFacts';
 import { makeTicket } from '../support/ticket';
@@ -56,6 +56,7 @@ function facts(thread = 't1') {
       project={project}
       ticket={ticket}
       threadRef={{ project: project.path, thread }}
+      post={vi.fn()}
       entries={[status('Coder started')]}
     />,
   );
@@ -108,6 +109,7 @@ describe('the right panel', () => {
         project={project}
         ticket={ticket}
         threadRef={{ project: project.path, thread }}
+        post={vi.fn()}
         entries={[]}
       />
     );
@@ -119,12 +121,33 @@ describe('the right panel', () => {
     expect(screen.queryByText('2.5M')).toBeNull();
   });
 
-  it('has no Permissions section and no Open diff or Open folder buttons', () => {
+  it('has no Permissions section', () => {
     facts();
     expect(screen.queryByText('Permissions')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Open diff' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Open folder' })).toBeNull();
     expect(screen.getByText('#7 · o/r')).toBeTruthy();
+  });
+
+  it('the Ticket section ends with Open diff and Open worktree, only with a worktree', () => {
+    const post = vi.fn();
+    const show = (worktree: string | null) => (
+      <TicketFacts
+        project={project}
+        ticket={{ ...ticket, worktree }}
+        threadRef={{ project: project.path, thread: 't1' }}
+        post={post}
+      />
+    );
+    const { rerender } = render(show('/wt/t1'));
+    const section = screen.getByRole('heading', { name: 'Ticket' }).closest('section')!;
+    fireEvent.click(within(section).getByRole('button', { name: 'Open diff' }));
+    fireEvent.click(within(section).getByRole('button', { name: 'Open worktree' }));
+    expect(post.mock.calls).toEqual([
+      [{ type: 'open-diff', project: project.path, ticket: 't1' }],
+      [{ type: 'open-folder', project: project.path, ticket: 't1' }],
+    ]);
+    rerender(show(null));
+    expect(screen.queryByRole('button', { name: 'Open diff' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open worktree' })).toBeNull();
   });
 
   it('a project chat shows the project and its folded Tokens', () => {
@@ -133,6 +156,7 @@ describe('the right panel', () => {
         project={project}
         ticket={null}
         threadRef={{ project: project.path, thread: 'project' }}
+        post={vi.fn()}
         entries={[]}
       />,
     );

@@ -58,66 +58,6 @@ describe('ProjectTree', () => {
     expect(onSelect).toHaveBeenCalledWith({ project: '/repos/frontline', thread: 't-stuck' });
   });
 
-  it('under a ticket with a worktree: the links Open diff and Open worktree', () => {
-    const post = vi.fn();
-    const withWorktree = {
-      ...project,
-      tickets: [
-        makeTicket({ id: 't-wt', title: 'has a worktree', worktree: '/wt/t-wt' }),
-        makeTicket({ id: 't-none', title: 'no worktree yet', worktree: null }),
-      ],
-    };
-    render(
-      <ProjectTree
-        projects={[withWorktree]}
-        selected={null}
-        busy={[]}
-        post={post}
-        onSelect={vi.fn()}
-      />,
-    );
-    const diff = screen.getAllByRole('button', { name: 'Open diff' });
-    const folder = screen.getAllByRole('button', { name: 'Open worktree' });
-    expect(diff).toHaveLength(1);
-    expect(folder).toHaveLength(1);
-    expect(diff[0]?.className).toContain('link');
-    fireEvent.click(diff[0]!);
-    expect(post).toHaveBeenCalledWith({ type: 'open-diff', project: project.path, ticket: 't-wt' });
-    fireEvent.click(folder[0]!);
-    expect(post).toHaveBeenCalledWith({
-      type: 'open-folder',
-      project: project.path,
-      ticket: 't-wt',
-    });
-  });
-
-  it('shows the links under an epic ticket with a worktree too', () => {
-    const live = makeTicket({ id: 't-epic', title: 'in an epic', worktree: '/wt/t-epic' });
-    const inEpic = {
-      ...project,
-      tickets: [live],
-      epics: [
-        {
-          slug: 'polish',
-          title: 'Polish',
-          status: 'running',
-          tickets: [{ key: 'a', title: 'in an epic', ticketId: 't-epic', state: 'running' }],
-        },
-      ],
-    };
-    render(
-      <ProjectTree
-        projects={[inEpic]}
-        selected={null}
-        busy={[]}
-        post={vi.fn()}
-        onSelect={vi.fn()}
-      />,
-    );
-    expect(screen.getByRole('button', { name: 'Open diff' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Open worktree' })).toBeTruthy();
-  });
-
   it('adds a project', () => {
     const post = vi.fn();
     render(<ProjectTree projects={[]} selected={null} busy={[]} post={post} onSelect={vi.fn()} />);
@@ -144,6 +84,7 @@ describe('TicketFacts', () => {
         project={project}
         ticket={ticket}
         threadRef={{ project: project.path, thread: 't-ready' }}
+        post={vi.fn()}
       />,
     );
     expect(screen.getByText('planned')).toBeTruthy();
@@ -159,6 +100,7 @@ describe('TicketFacts', () => {
         project={project}
         ticket={makeTicket({ id: 't-ready', worktree: '/wt/t-ready' })}
         threadRef={{ project: project.path, thread: 't-ready' }}
+        post={vi.fn()}
       />,
     );
     expect(screen.queryByRole('button', { name: 'Next step' })).toBeNull();

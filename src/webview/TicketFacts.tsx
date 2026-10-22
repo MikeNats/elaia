@@ -10,6 +10,7 @@ import { Activity } from './Activity';
 import { Fact } from './Fact';
 import { useFolds } from './Fold';
 import { prLabel } from './format';
+import type { Post } from './host';
 import { LiveAgents } from './LiveAgents';
 import { Qa } from './Qa';
 import { QaNotes } from './QaNotes';
@@ -23,9 +24,10 @@ interface FactsProps {
   agents?: LiveAgent[];
   // This ticket's chat: its hidden status lines are the activity.
   entries?: ThreadEntry[];
+  post: Post;
 }
 
-// Where the work went: the PR link. Open diff and Open worktree are in the list on the left.
+// Where the work went: the PR link.
 function PullRequest({ ticket }: { ticket: Ticket }) {
   return (
     <section className="facts-section">
@@ -41,7 +43,21 @@ function PullRequest({ ticket }: { ticket: Ticket }) {
   );
 }
 
-function About({ project, ticket }: { project: ProjectState; ticket: Ticket | null }) {
+// Only for a ticket with a worktree: its diff, and its folder in a new window.
+function TicketLinks({ project, ticket, post }: { project: string; ticket: string; post: Post }) {
+  return (
+    <div className="ticket-links">
+      <button className="link" onClick={() => post({ type: 'open-diff', project, ticket })}>
+        Open diff
+      </button>
+      <button className="link" onClick={() => post({ type: 'open-folder', project, ticket })}>
+        Open worktree
+      </button>
+    </div>
+  );
+}
+
+function About({ project, ticket, post }: Pick<FactsProps, 'project' | 'ticket' | 'post'>) {
   const blocking = ticket?.review.findings ?? [];
   return (
     <section className="facts-section">
@@ -57,6 +73,7 @@ function About({ project, ticket }: { project: ProjectState; ticket: Ticket | nu
               ⚠️ {f}
             </p>
           ))}
+          {ticket.worktree && <TicketLinks project={project.path} ticket={ticket.id} post={post} />}
         </>
       )}
       {!ticket && <Fact label="Open tickets" value={String(project.tickets.length)} />}
@@ -65,12 +82,12 @@ function About({ project, ticket }: { project: ProjectState; ticket: Ticket | nu
 }
 
 // The right column: the facts about this chat. Tokens and Activity start folded, QA open.
-export function TicketFacts({ project, ticket, threadRef, ...live }: FactsProps) {
+export function TicketFacts({ project, ticket, threadRef, post, ...live }: FactsProps) {
   const fold = useFolds(threadKey(threadRef));
   return (
     <div className="facts">
       <LiveAgents agents={live.agents ?? []} />
-      <About project={project} ticket={ticket} />
+      <About project={project} ticket={ticket} post={post} />
       <TokenTable
         project={project}
         threadRef={threadRef}

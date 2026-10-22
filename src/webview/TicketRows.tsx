@@ -31,32 +31,13 @@ export function TicketRow({
   const status = ticketStatus(ticket);
   const working = rest.working?.includes(threadKey({ project: rest.project, thread: ticket.id }));
   return (
-    <>
-      <Row
-        {...rest}
-        refValue={{ project: rest.project, thread: ticket.id }}
-        icon={working ? '⏳' : status.icon === IDLE ? <Sprig /> : status.icon}
-        label={ticket.title ?? name ?? ticket.id}
-        title={working ? 'working' : status.label}
-      />
-      {ticket.worktree && (
-        <TicketLinks project={rest.project} ticket={ticket.id} post={rest.post} />
-      )}
-    </>
-  );
-}
-
-// Under a ticket that has a worktree: its diff, and its folder in a new window.
-function TicketLinks({ project, ticket, post }: { project: string; ticket: string; post: Post }) {
-  return (
-    <div className="tree-links">
-      <button className="link" onClick={() => post({ type: 'open-diff', project, ticket })}>
-        Open diff
-      </button>
-      <button className="link" onClick={() => post({ type: 'open-folder', project, ticket })}>
-        Open worktree
-      </button>
-    </div>
+    <Row
+      {...rest}
+      refValue={{ project: rest.project, thread: ticket.id }}
+      icon={working ? '⏳' : status.icon === IDLE ? <Sprig /> : status.icon}
+      label={ticket.title ?? name ?? ticket.id}
+      title={working ? 'working' : status.label}
+    />
   );
 }
 

@@ -71,6 +71,7 @@ export function App() {
               threadRef={ref}
               agents={state.snapshot.agents?.[threadKey(ref)]}
               entries={state.threads[threadKey(ref)] ?? []}
+              post={post}
             />
           )}
         </div>

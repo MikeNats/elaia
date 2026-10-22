@@ -66,7 +66,7 @@ export function activate(context: vscode.ExtensionContext): ElaiaApi {
       },
     }),
     vscode.workspace.registerTextDocumentContentProvider(BASE_SCHEME, baseContent(app)),
-    // Not in the menu: the same as the "Open diff" link under a ticket in the list.
+    // Not in the menu: the same as the "Open diff" link in the right panel's Ticket section.
     vscode.commands.registerCommand('elaia.openReview', (project: string, ticket: string) =>
       openReview(app, { project, thread: ticket }),
     ),
