@@ -37,6 +37,12 @@ export interface Snapshot {
   // The models a chat can pick (from the agent in use), and the one picked per thread key.
   models?: { id: string; label: string }[];
   chosenModels?: Record<string, string>;
+  // The same for efforts. Empty: the agent has none.
+  efforts?: { id: string; label: string }[];
+  chosenEfforts?: Record<string, string>;
+  // Claude's slash commands by project, and the real model name by thread key ("Opus 5.5").
+  slashCommands?: Record<string, string[]>;
+  modelNames?: Record<string, string>;
   // Your plan's limits, as each provider last reported them; what Elaia itself spent in the
   // last 5 hours and 7 days (dollars at API prices); whether an ask for new numbers is running
   // now (timer or button); and whether the last ask you made with the button failed.

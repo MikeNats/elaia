@@ -20,6 +20,10 @@ export const Line = z.object({
   // Set on lines a subagent printed through the Task tool.
   parent_tool_use_id: z.string().nullable().optional(),
   result: z.string().optional(),
+  // On the init line: the real model, and the slash commands. Read loosely, so an odd value
+  // never loses the line's session.
+  model: z.unknown().optional(),
+  slash_commands: z.unknown().optional(),
   message: z
     .object({
       // One API call; its lines repeat the same id and usage.

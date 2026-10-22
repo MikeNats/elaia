@@ -11,7 +11,7 @@ export interface ChatDeps {
   store: Store;
   now(): string;
   emit(ref: ThreadRef, entries: ThreadEntry[]): void;
-  // Agents the chat started began, did a step, or ended.
+  // Agents the chat started began, did a step, or ended; or the agent said its model and commands.
   agents?(ref: ThreadRef, event: AgentEvent): void;
 }
 

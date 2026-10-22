@@ -2,6 +2,7 @@ import type { ThreadRef } from '@/shared';
 import { folderFor } from './agent';
 import { turnAgent } from './permissions';
 import { noteAgent } from './liveAgents';
+import { noteFirstLine } from './firstLine';
 import { promptAndAgent } from './promptFor';
 import { postSnapshot, showKept } from './record';
 import { stoppedNow } from './stopChat';
@@ -39,7 +40,7 @@ export async function turnOnce(
       store: app.deps.store,
       now: app.deps.now,
       emit: (r, entries) => showKept(app, r, entries),
-      agents: (r, e) => noteAgent(app, r, e),
+      agents: (r, e) => (e.kind === 'init' ? noteFirstLine(app, r, e) : noteAgent(app, r, e)),
     },
     { ref, folder, text: shown, prompt, agent, tellToken: opts.tellToken },
   );

@@ -41,8 +41,10 @@ export function eventHandler(opts: {
         if (event.kind === 'done' && event.context) context = event.context;
         if (event.kind === 'limits')
           store.limits.set({ provider: event.provider, at: opts.now(), windows: event.windows });
-        // Live news for the right panel: running agents, tokens so far.
-        if (event.kind.startsWith('agent-') || event.kind === 'tokens') opts.agents(event);
+        // Live news for the right panel and the chat bar: running agents, tokens so far, the
+        // model and the commands.
+        if (event.kind.startsWith('agent-') || event.kind === 'tokens' || event.kind === 'init')
+          opts.agents(event);
         opts.record(toEntries(event, opts.now()));
       }
     },

@@ -1,7 +1,8 @@
-import { modelsFor } from '@/agents';
+import { effortsFor, modelsFor } from '@/agents';
 import { guarded } from '@/workflow';
 import type { Snapshot, ThreadEntry, ThreadRef } from '@/shared';
 import { keepSoon } from './keep';
+import { modelNamesView, slashCommandsView } from './firstLine';
 import { knowWritten } from './known';
 import { attentionView, noteAttention } from './attention';
 import { liveView, withLiveTokens } from './liveAgents';
@@ -55,7 +56,8 @@ const startingNow = (app: AppState) =>
   [...app.startingTurns].filter((key) => !app.stopPressed.has(key));
 
 export function snapshot(app: AppState): Snapshot {
-  const agentName = app.deps.settings().agent === 'claude' ? 'Claude' : 'Agent';
+  const agent = app.deps.settings().agent;
+  const agentName = agent === 'claude' ? 'Claude' : 'Agent';
   return {
     projects: [...app.projects.values()].map((p) => withLiveTokens(app, p)),
     agentName,
@@ -64,8 +66,12 @@ export function snapshot(app: AppState): Snapshot {
     permissions: app.deps.settings().permissions ?? 'auto',
     agents: liveView(app),
     queued: queuedView(app),
-    models: modelsFor(app.deps.settings().agent),
+    models: modelsFor(agent),
     chosenModels: app.deps.store.models.all(),
+    efforts: effortsFor(agent),
+    chosenEfforts: app.deps.store.efforts.all(),
+    slashCommands: slashCommandsView(app),
+    modelNames: modelNamesView(app),
     usage: usageView(app),
   };
 }

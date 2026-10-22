@@ -41,13 +41,15 @@ export function withPermissions(app: AppState, agent: AgentChoice): AgentChoice 
   return { ...agent, permissionMode: 'bypassPermissions', denyRules };
 }
 
-// The agent for one turn: who runs it, an epic hand-off's limits, your permission mode and the
-// model you picked for the chat.
+// The agent for one turn: who runs it, an epic hand-off's limits, your permission mode, and the
+// model and effort you picked for the chat.
 export async function turnAgent(app: AppState, ref: ThreadRef, typed: string, push?: boolean) {
   const agent = withPermissions(
     app,
     forEpicHandOff(ref, typed, await agentFor(app, ref, { push })),
   );
+  if (agent.kind !== 'claude') return agent;
   const model = app.deps.store.models.get(ref);
-  return agent.kind === 'claude' && model ? { ...agent, model } : agent;
+  const effort = app.deps.store.efforts.get(ref);
+  return { ...agent, ...(model ? { model } : {}), ...(effort ? { effort } : {}) };
 }

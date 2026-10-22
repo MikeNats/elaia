@@ -16,6 +16,7 @@ export const ToHostSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('show-thread'), ...ref }),
   z.strictObject({ type: z.literal('set-permissions'), mode: z.enum(['ask', 'auto']) }),
   z.strictObject({ type: z.literal('set-model'), ...ref, model: z.string().min(1) }),
+  z.strictObject({ type: z.literal('set-effort'), ...ref, effort: z.string().min(1) }),
   // The refresh button on the usage bar: ask for your plan's usage now.
   z.strictObject({ type: z.literal('refresh-usage') }),
   // This thread is on screen; atBottom = you have scrolled to its last message.

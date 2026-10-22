@@ -1,5 +1,6 @@
 import type { AgentEvent, Denial } from './types';
 import { askedQuestions, ASK_TOOL } from './askQuestion';
+import { initOf } from './claudeInit';
 import { limitsOf } from './claudeLimits';
 import { Line } from './claudeShape';
 import { allowRule } from './allowRule';
@@ -21,9 +22,7 @@ export function parseClaudeLine(raw: string): AgentEvent[] {
 }
 
 export function eventsOf(line: Line): AgentEvent[] {
-  if (line.type === 'system' && line.subtype === 'init' && line.session_id) {
-    return [{ kind: 'session', sessionId: line.session_id }];
-  }
+  if (line.type === 'system' && line.subtype === 'init') return initOf(line);
   if (line.type === 'system' && line.subtype === 'compact_boundary') return [{ kind: 'compacted' }];
   if (line.type === 'rate_limit_event') return limitsOf(line);
   if (line.type === 'result') {

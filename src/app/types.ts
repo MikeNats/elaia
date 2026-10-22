@@ -105,6 +105,10 @@ export interface AppState {
   heard: WeakSet<Promise<unknown>>;
   // A plugin command you typed, by project: it runs only when you press Run it on its card.
   typedLines: Map<string, { id: string; text: string }>;
+  // Claude's slash commands by project, and the real model name by thread key, from the newest
+  // init line. Kept in memory only.
+  slashCommands: Map<string, string[]>;
+  modelNames: Map<string, string>;
   // Agents each chat has running now, by thread key (and the timer that shows their steps).
   live: Map<string, Map<string, LiveAgent>>;
   // Tokens each running turn used so far, by thread key. Gone when the turn ends.

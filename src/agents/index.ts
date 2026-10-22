@@ -7,7 +7,7 @@ export {
   type ClaudeTurn,
 } from './claude';
 export { commandAdapter } from './command';
-export { CLAUDE_MODELS, modelsFor } from './models';
+export { CLAUDE_EFFORTS, CLAUDE_MODELS, effortsFor, modelName, modelsFor } from './models';
 export { parseClaudeLine } from './claudeLine';
 export { splitRules } from './allowRule';
 export { clip, describeRequest, plainRule } from './summary';

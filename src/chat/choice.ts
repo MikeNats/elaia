@@ -11,5 +11,6 @@ export type AgentChoice =
       addDirs?: string[];
       tools?: string[];
       model?: string;
+      effort?: string;
     }
   | { kind: 'command'; command: string };

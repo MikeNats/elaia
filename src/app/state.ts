@@ -21,6 +21,8 @@ export function newState(deps: AppDeps): AppState {
     handingOver: new Map(),
     attention: new Map(),
     live: new Map(),
+    slashCommands: new Map(),
+    modelNames: new Map(),
     liveTokens: new Map(),
     queued: new Map(),
     startingTurns: new Set(),

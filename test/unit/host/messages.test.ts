@@ -119,6 +119,38 @@ describe('handleMessage: the project', () => {
   });
 });
 
+describe('handleMessage: model and effort', () => {
+  it('saves the effort picked for a chat and says so in the snapshot', async () => {
+    const seen: ToWebview[] = [];
+    const store = createStore(newDir('elaia-msg-effort-'));
+    store.projects.add(project);
+    const own = createApp({
+      store,
+      settings: () => settings,
+      post: (m) => seen.push(m),
+      notify: () => {},
+      isLeader: () => true,
+      now: () => '2026-10-22T10:00:00Z',
+    });
+    const thread = 'project';
+    await handleMessage(
+      { type: 'set-effort', project, thread, effort: 'max' },
+      { ...ctx, app: own },
+    );
+    expect(errors()).toEqual([]);
+    expect(own.store.efforts.get({ project, thread })).toBe('max');
+    const snap = seen.filter((m) => m.type === 'snapshot').at(-1);
+    const key = snap?.type === 'snapshot' ? snap.snapshot.chosenEfforts : undefined;
+    expect(Object.values(key ?? {})).toEqual(['max']);
+    expect(snap?.type === 'snapshot' && snap.snapshot.efforts?.map((e) => e.id)).toContain('xhigh');
+  });
+
+  it('refuses an empty effort', async () => {
+    await handleMessage({ type: 'set-effort', project, thread: 'project', effort: '' }, ctx);
+    expect(errors()[0]).toContain('does not understand');
+  });
+});
+
 describe('handleMessage: names', () => {
   it('refuses epic ../../y and writes no file', async () => {
     const approve = vi.spyOn(app, 'approveEpic');

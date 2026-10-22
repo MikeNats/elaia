@@ -126,6 +126,14 @@ describe('views, tokens, published', () => {
     });
   });
 
+  it('keeps the effort picked per chat, across restarts', () => {
+    expect(store.efforts.get(ref)).toBeNull();
+    store.efforts.set(ref, 'high');
+    expect(createStore(root).efforts.get(ref)).toBe('high');
+    expect(createStore(root).efforts.get({ ...ref, thread: 'project' })).toBeNull();
+    expect(Object.values(store.efforts.all())).toEqual(['high']);
+  });
+
   it('marks a published thread', () => {
     expect(store.published.has(ref)).toBe(false);
     store.published.mark(ref);

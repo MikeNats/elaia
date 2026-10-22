@@ -13,6 +13,8 @@ export interface Denial {
 
 export type AgentEvent =
   | { kind: 'session'; sessionId: string }
+  // The turn's first line: the real model in use and the slash commands it knows.
+  | { kind: 'init'; model: string | null; slashCommands: string[] }
   | { kind: 'text'; text: string }
   | { kind: 'tool'; name: string; summary: string }
   | { kind: 'tool-result'; isError: boolean; text: string }

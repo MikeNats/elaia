@@ -15,6 +15,7 @@ export function toEntries(event: AgentEvent, at: string): ThreadEntry[] {
   });
   switch (event.kind) {
     case 'session':
+    case 'init':
       return [];
     case 'text':
       return [textEntry(event.text, at)];

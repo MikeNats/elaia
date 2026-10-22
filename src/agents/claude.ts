@@ -23,6 +23,8 @@ export interface ClaudeTurn {
   tools?: string[];
   // The model you picked for this chat; "default" or none leaves it to Claude.
   model?: string;
+  // The effort you picked for this chat; "default" or none leaves it to Claude.
+  effort?: string;
   prompt: string;
 }
 
@@ -47,6 +49,7 @@ export function claudeArgs(turn: ClaudeTurn): string[] {
   if (turn.addDirs && turn.addDirs.length > 0) args.push('--add-dir', ...turn.addDirs);
   if (turn.tools) args.push('--tools', turn.tools.join(','));
   if (turn.model && turn.model !== 'default') args.push('--model', turn.model);
+  if (turn.effort && turn.effort !== 'default') args.push('--effort', turn.effort);
   return args;
 }
 

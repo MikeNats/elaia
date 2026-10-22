@@ -22,11 +22,18 @@ function run(name: string): AgentEvent[] {
 }
 
 describe('claude adapter', () => {
-  it('turns a recorded turn into session, tool, result, text and done events', () => {
+  it('turns a recorded turn into session, init, tool, result, text and done events', () => {
     const events = run('turn').filter((e) => e.kind !== 'tokens');
-    expect(events.map((e) => e.kind)).toEqual(['session', 'tool', 'tool-result', 'text', 'done']);
-    expect(events[1]).toMatchObject({ kind: 'tool', name: 'Read' });
-    expect(events[3]).toMatchObject({ kind: 'text', text: 'It says hello from file "a".' });
+    expect(events.map((e) => e.kind)).toEqual([
+      'session',
+      'init',
+      'tool',
+      'tool-result',
+      'text',
+      'done',
+    ]);
+    expect(events[2]).toMatchObject({ kind: 'tool', name: 'Read' });
+    expect(events[4]).toMatchObject({ kind: 'text', text: 'It says hello from file "a".' });
   });
 
   it('counts cached tokens, not only input_tokens', () => {
@@ -75,6 +82,38 @@ describe('claude adapter', () => {
     );
     expect(adapter.args).not.toContain('hi');
     expect(adapter.input).toBe('hi');
+  });
+
+  it('sends the effort you picked, and none for the default', () => {
+    expect(claudeAdapter({ ...base, effort: 'xhigh' }).args.join(' ')).toContain('--effort xhigh');
+    expect(claudeAdapter({ ...base, effort: 'default' }).args).not.toContain('--effort');
+    expect(claudeAdapter(base).args).not.toContain('--effort');
+  });
+});
+
+describe('the init line', () => {
+  const line = (o: object) => claudeAdapter(base).parseLine(JSON.stringify(o));
+
+  it('gives the real model and the slash commands', () => {
+    const events = line({
+      type: 'system',
+      subtype: 'init',
+      session_id: 's1',
+      model: 'claude-opus-5-5',
+      slash_commands: ['review', 'compact', 7],
+    });
+    expect(events).toEqual([
+      { kind: 'session', sessionId: 's1' },
+      { kind: 'init', model: 'claude-opus-5-5', slashCommands: ['review', 'compact'] },
+    ]);
+  });
+
+  it('still gives the session when the model and commands are missing or odd', () => {
+    const events = line({ type: 'system', subtype: 'init', session_id: 's1', slash_commands: 'x' });
+    expect(events).toEqual([
+      { kind: 'session', sessionId: 's1' },
+      { kind: 'init', model: null, slashCommands: [] },
+    ]);
   });
 });
 

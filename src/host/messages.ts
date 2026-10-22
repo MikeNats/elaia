@@ -40,6 +40,9 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
     case 'set-model':
       app.store.models.set({ project: msg.project, thread: msg.thread }, msg.model);
       return app.snapshot();
+    case 'set-effort':
+      app.store.efforts.set({ project: msg.project, thread: msg.thread }, msg.effort);
+      return app.snapshot();
     case 'refresh-usage':
       return app.refreshUsage();
     case 'show-thread':
