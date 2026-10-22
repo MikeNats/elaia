@@ -539,14 +539,20 @@ button.fold-title:hover {
 button.terminal-bar {
   flex: none;
   width: 100%;
-  padding: 3px 12px;
+  padding: 0 12px;
   border-top: 1px solid var(--vscode-panel-border);
   border-radius: 0;
-  font-size: 11px;
+  font-size: 9.5px;
+  line-height: 16px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--vscode-panelTitle-activeForeground, var(--vscode-foreground));
   background: var(--vscode-panel-background, var(--vscode-editor-background));
+}
+/* The arrow says the bar toggles: ▸ open it, ▾ hide it. */
+.terminal-arrow {
+  display: inline-block;
+  width: 10px;
 }
 button.terminal-bar:hover {
   background: var(--vscode-list-hoverBackground);

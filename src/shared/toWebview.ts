@@ -12,5 +12,7 @@ export type ToWebview =
   // The Elaia tab is in its own window: it shows its own tree (the sidebar cannot come along).
   | { type: 'own-window'; on: boolean }
   | { type: 'error'; text: string }
+  // A ticket was closed or cancelled: a page showing its chat goes back to the project chat.
+  | { type: 'closed'; ref: ThreadRef }
   // A ticket chat's Inspect: its live code, moments, comments and map.
   | { type: 'inspect'; ref: ThreadRef; view: InspectView };

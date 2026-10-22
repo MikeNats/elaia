@@ -1,3 +1,4 @@
+import { syncInspect } from './inspect';
 import { diffTicket } from '@/track';
 import type { ThreadRef, Ticket } from '@/shared';
 import { keepNow } from './keep';
@@ -21,4 +22,18 @@ export function publishThread(app: AppState, ref: ThreadRef): string | null {
   const file = keepNow(app, ref);
   store.published.mark(ref);
   return file;
+}
+
+// The tickets just read become the project's. A ticket gone from the list was closed or
+// cancelled: every page that shows its chat goes back to the project chat. Inspect then watches
+// the tickets it is on.
+export function takeTickets(app: AppState, project: string, now: Ticket[]): void {
+  const state = app.projects.get(project);
+  if (!state) return;
+  const open = new Set(now.map((t) => t.id));
+  for (const t of state.tickets) {
+    if (!open.has(t.id)) app.deps.post({ type: 'closed', ref: { project, thread: t.id } });
+  }
+  state.tickets = now;
+  syncInspect(app, project);
 }

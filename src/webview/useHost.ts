@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useReducer } from 'react';
-import type { ThreadRef, ToWebview } from '@/shared';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { PROJECT_THREAD, sameRef, type ThreadRef, type ToWebview } from '@/shared';
 import { post, saveState, vscodeApi } from './host';
 import { initialState, reduce, type ViewAction } from './state';
 
@@ -16,11 +16,18 @@ export function useHost(fixed: ThreadRef | null = null) {
     selected: fixed ?? savedSelection(),
   }));
 
+  const shown = useRef(state.selected);
+  shown.current = state.selected;
+
   useEffect(() => {
     const onMessage = (event: MessageEvent<ToWebview>) => {
-      if (fixed && event.data.type === 'focus') return;
-      dispatch(event.data);
-      if (event.data.type === 'focus') post({ type: 'open-thread', ...event.data.ref });
+      const m = event.data;
+      // A ticket chat in its own panel stays where it is.
+      if (fixed && (m.type === 'focus' || m.type === 'closed')) return;
+      dispatch(m);
+      if (m.type === 'focus') post({ type: 'open-thread', ...m.ref });
+      if (m.type === 'closed' && sameRef(shown.current, m.ref))
+        post({ type: 'open-thread', project: m.ref.project, thread: PROJECT_THREAD });
     };
     window.addEventListener('message', onMessage);
     post({ type: 'ready' });

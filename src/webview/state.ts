@@ -1,4 +1,6 @@
 import {
+  PROJECT_THREAD,
+  sameRef,
   threadKey,
   type Snapshot,
   type ThreadEntry,
@@ -51,6 +53,10 @@ export function reduce(state: ViewState, action: ViewAction): ViewState {
       return { ...state, error: action.text };
     case 'dismiss-error':
       return { ...state, error: null };
+    case 'closed':
+      return sameRef(state.selected, action.ref)
+        ? { ...state, selected: { project: action.ref.project, thread: PROJECT_THREAD } }
+        : state;
     case 'inspect':
       return { ...state, inspect: { ...state.inspect, [threadKey(action.ref)]: action.view } };
   }

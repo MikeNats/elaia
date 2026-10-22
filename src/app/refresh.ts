@@ -16,7 +16,7 @@ import { settingUp } from './setupFlow';
 import { projectRef } from './setupCards';
 import { trustedNow } from './repoTrust';
 import { toolOf, toolReady, waitsForTool } from './tools';
-import { syncInspect } from './inspect';
+import { takeTickets } from './close';
 import type { AppState } from './types';
 
 // One refresh per project at a time. A request that lands mid-refresh runs once more after.
@@ -32,7 +32,6 @@ export function refresh(app: AppState, projectPath: string): Promise<void> {
       // A plugin that fails (gone, slow, a bad answer) shows as the project's error line.
       await refreshOnce(app, projectPath).catch((err: unknown) => showError(app, projectPath, err));
     } while (app.again.has(projectPath));
-    syncInspect(app, projectPath);
   })().finally(() => app.refreshing.delete(projectPath));
   app.refreshing.set(projectPath, work);
   return work;
@@ -111,7 +110,7 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
     if (trusted) await runEpics(app, projectPath, new Set(tickets.map((t) => t.id)));
   }
   // Before the plan cards: a Start pressed now must see the tickets as they are.
-  state.tickets = tickets;
+  takeTickets(app, projectPath, tickets);
   state.stages = workflow.stages;
   state.error = null;
   // A ticket the main chat made while the tickets could not be read: its chat starts now.
