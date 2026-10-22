@@ -117,6 +117,15 @@ describe('claude adapter', () => {
     expect(claudeAdapter({ ...base, effort: 'default' }).args).not.toContain('--effort');
     expect(claudeAdapter(base).args).not.toContain('--effort');
   });
+
+  it('always turns off the co-author line, as one --settings argument', () => {
+    for (const turn of [base, { ...base, sessionId: 'abc', readOnly: true }]) {
+      const args = claudeAdapter(turn).args;
+      const at = args.indexOf('--settings');
+      expect(at).toBeGreaterThan(-1);
+      expect(args[at + 1]).toBe('{"includeCoAuthoredBy":false}');
+    }
+  });
 });
 
 describe('the init line', () => {

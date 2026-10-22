@@ -37,8 +37,11 @@ export const EDIT_TOOLS = ['Edit', 'Write', 'NotebookEdit'] as const;
 // Tools that need Claude Code's own window. In a chat panel they can only fail, again and again.
 export const WINDOW_ONLY_TOOLS = ['AskUserQuestion'] as const;
 
+// Elaia's own turns never add a co-author line to a commit.
+const SETTINGS = JSON.stringify({ includeCoAuthoredBy: false });
+
 export function claudeArgs(turn: ClaudeTurn): string[] {
-  const args = ['-p', '--output-format', 'stream-json', '--verbose'];
+  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--settings', SETTINGS];
   if (turn.images && turn.images.length > 0) args.push('--input-format', 'stream-json');
   args.push('--permission-mode', turn.permissionMode);
   if (turn.sessionId) args.push('--resume', turn.sessionId);
