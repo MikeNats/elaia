@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ImageSchema, MAX_PHOTOS } from './photos';
+import { ShellToHostSchemas, type ShellToWebview } from './shell';
 import { COMMIT_CHOICES, type Snapshot } from './snapshot';
 import { isSafeName, isThreadName, type ThreadEntry, type ThreadRef } from './thread';
 
@@ -105,9 +106,9 @@ export const ToHostSchema = z.discriminatedUnion('type', [
   // Open a ticket's worktree in a new window. The host looks the folder up: no path comes in.
   z.strictObject({ type: z.literal('open-folder'), project: z.string(), ticket: name }),
   z.strictObject({ type: z.literal('open-diff'), project: z.string(), ticket: name }),
+  ...ShellToHostSchemas,
 ]);
 export type ToHost = z.infer<typeof ToHostSchema>;
-export type ToHostType = ToHost['type'];
 
 // Host → webview.
 export type ToWebview =
@@ -118,4 +119,5 @@ export type ToWebview =
   | { type: 'focus'; ref: ThreadRef }
   // The Elaia tab is in its own window: it shows its own tree (the sidebar cannot come along).
   | { type: 'own-window'; on: boolean }
-  | { type: 'error'; text: string };
+  | { type: 'error'; text: string }
+  | ShellToWebview;

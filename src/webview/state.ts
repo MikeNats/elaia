@@ -47,5 +47,9 @@ export function reduce(state: ViewState, action: ViewAction): ViewState {
       return { ...state, error: action.text };
     case 'dismiss-error':
       return { ...state, error: null };
+    // The terminal reads these itself.
+    case 'shell-output':
+    case 'shell-exit':
+      return state;
   }
 }
