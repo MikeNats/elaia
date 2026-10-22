@@ -534,3 +534,20 @@ button.fold-title:hover {
 .activity-finding {
   color: var(--vscode-errorForeground);
 }
+
+/* The Terminal bar: like VS Code's panel title, small capitals on the left, full width. */
+button.terminal-bar {
+  flex: none;
+  width: 100%;
+  padding: 3px 12px;
+  border-top: 1px solid var(--vscode-panel-border);
+  border-radius: 0;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vscode-panelTitle-activeForeground, var(--vscode-foreground));
+  background: var(--vscode-panel-background, var(--vscode-editor-background));
+}
+button.terminal-bar:hover {
+  background: var(--vscode-list-hoverBackground);
+}

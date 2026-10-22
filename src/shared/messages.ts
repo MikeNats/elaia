@@ -7,6 +7,8 @@ import { isSafeName, isThreadName, type ThreadEntry, type ThreadRef } from './th
 // Names become paths and tool arguments: only safe ones get through.
 const name = z.string().refine(isSafeName, 'not a safe name');
 const ref = { project: z.string(), thread: z.string().refine(isThreadName, 'not a thread name') };
+// The Terminal bar: which window Elaia is in, and the project a new terminal starts in.
+const terminal = { ownWindow: z.boolean(), project: z.string().optional() };
 
 export const ToHostSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('ready') }),
@@ -105,6 +107,8 @@ export const ToHostSchema = z.discriminatedUnion('type', [
   // Open a ticket's worktree in a new window. The host looks the folder up: no path comes in.
   z.strictObject({ type: z.literal('open-folder'), project: z.string(), ticket: name }),
   z.strictObject({ type: z.literal('open-diff'), project: z.string(), ticket: name }),
+  // The Terminal bar at the bottom of the Elaia tab.
+  z.strictObject({ type: z.literal('toggle-terminal'), ...terminal }),
 ]);
 export type ToHost = z.infer<typeof ToHostSchema>;
 export type ToHostType = ToHost['type'];

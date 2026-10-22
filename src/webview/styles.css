@@ -103,9 +103,16 @@ textarea {
   opacity: 0.7;
 }
 
+/* The tab: the columns on top, the Terminal bar under them at full width. */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
 .layout {
   display: grid;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   transition: grid-template-columns 200ms ease;
 }
 /* While a column is dragged: no text selection, resize cursor everywhere, no slide. */

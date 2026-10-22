@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { PROJECT_THREAD, type ToHost } from '@/shared';
 import { insideProject } from './insideProject';
 import type { MessageContext } from './messages';
+import { toggleTerminal } from './terminal';
 
 async function pickProject(ctx: MessageContext): Promise<void> {
   const picked = await vscode.window.showOpenDialog({
@@ -42,6 +43,9 @@ export async function vscodeAction(msg: ToHost, ctx: MessageContext): Promise<bo
       return true;
     case 'own-window':
       await ctx.ownWindow(msg.on);
+      return true;
+    case 'toggle-terminal':
+      await toggleTerminal(msg.project, msg.ownWindow);
       return true;
     case 'open-folder': {
       const worktree = ctx.app.ticket({ project: msg.project, thread: msg.ticket })?.worktree;
