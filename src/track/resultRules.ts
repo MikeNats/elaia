@@ -11,18 +11,28 @@ export const reviewRule: Rule = (old, now, at) => {
   return clean ? [...blocking, hidden(at, 'progress', 'Review clean')] : blocking;
 };
 
-// Ready means review clean and QA done, so this card never comes before QA. It says the work
-// is done, lets you try the app, and creates the pull request.
+// Ready means review clean and QA done, so this card never comes before QA. It says where
+// and how to test it, and creates the pull request.
 export const readyRule: Rule = (old, now, at) =>
   now.stage === 'ready' && old.stage !== 'ready' ? [doneCard(now, at)] : [];
 
-// The Done card for a ready ticket.
+// The acceptance checks are how you test it yourself, in the order the tool wrote them.
+function howToTest(t: Ticket): string[] {
+  if (t.criteria.length === 0) return ['No checks were written for this ticket.'];
+  return ['How to test it by hand:', ...t.criteria.map((c, i) => `${i + 1}. ${c.text}`)];
+}
+
+// The Done card for a ready ticket: where to try it, how to test it by hand, then the PR.
 export function doneCard(now: Ticket, at: string): ThreadEntry {
-  const all = now.qa.results.length;
-  const passed = now.qa.results.filter((r) => r.result === 'pass').length;
-  const qa = all > 0 ? `QA passed ${passed} of ${all} checks` : 'QA is done';
-  const tryIt = now.appUrl ? 'Try it yourself, then create' : 'Create';
-  const text = `**Done.** The review is clean and ${qa}. ${tryIt} the pull request.`;
+  const notes = now.qa.notes?.length ?? 0;
+  const text = [
+    '**Ready for you to test**',
+    '',
+    now.appUrl ? `Try it: ${now.appUrl}` : 'Start the app to try it.',
+    '',
+    ...howToTest(now),
+    ...(notes > 0 ? ['', `QA notes: ${notes} — see the right panel`] : []),
+  ].join('\n');
   const open = now.appUrl
     ? [{ kind: 'open-app' as const, label: 'Open the app', value: now.appUrl }]
     : [];

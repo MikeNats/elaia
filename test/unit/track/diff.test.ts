@@ -31,7 +31,7 @@ describe('diffTicket', () => {
     const ready = makeTicket({ stage: 'ready', summary: 'ready for you' });
     expect(texts(diffTicket(undefined, ready, at))).toEqual([
       'Ticket found — ready for you',
-      '**Done.** The review is clean and QA is done. Create the pull request.',
+      '**Ready for you to test**\n\nStart the app to try it.\n\nNo checks were written for this ticket.',
     ]);
   });
 
@@ -67,18 +67,35 @@ describe('diffTicket', () => {
         { id: 'AC-2', result: 'pass' as const, evidence: 'ok' },
       ],
     };
-    const ready = makeTicket({ stage: 'ready', qa, appUrl: 'http://localhost:4170' });
-    const entry = diffTicket(makeTicket(), ready, at).find((e) => e.kind === 'approval');
-    expect(entry).toMatchObject({
-      kind: 'approval',
-      text: '**Done.** The review is clean and QA passed 2 of 2 checks. Try it yourself, then create the pull request.',
+    const ready = makeTicket({
+      stage: 'ready',
+      qa: { ...qa, notes: ['A share over 100% may be a bug.'] },
+      appUrl: 'http://localhost:4170',
+      criteria: [
+        { id: 'AC-1', text: 'Open Layers → type 603550 on Ukraine → it shows 603550 km²' },
+        { id: 'AC-2', text: 'Type an area on a subcategory → the server says no' },
+      ],
     });
+    const entry = diffTicket(makeTicket(), ready, at).find((e) => e.kind === 'approval');
+    expect(entry?.text).toBe(
+      [
+        '**Ready for you to test**',
+        '',
+        'Try it: http://localhost:4170',
+        '',
+        'How to test it by hand:',
+        '1. Open Layers → type 603550 on Ukraine → it shows 603550 km²',
+        '2. Type an area on a subcategory → the server says no',
+        '',
+        'QA notes: 1 — see the right panel',
+      ].join('\n'),
+    );
     expect(entry?.actions).toEqual([
       { kind: 'open-app', label: 'Open the app', value: 'http://localhost:4170' },
       { kind: 'push', label: 'Create the PR', value: '2026-10-13-add-csv-export' },
     ]);
     const testing = diffTicket(makeTicket(), makeTicket({ stage: 'testing' }), at);
-    expect(testing.some((e) => e.text.startsWith('**Done.**'))).toBe(false);
+    expect(testing.some((e) => e.text.startsWith('**Ready for you to test**'))).toBe(false);
   });
 
   it('flags needs-you with the reason', () => {
