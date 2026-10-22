@@ -1,21 +1,6 @@
-import { isLink, type EntryAction, type ThreadRef, type ToHost } from '@/shared';
+import { isLink, type EntryAction, type ThreadRef } from '@/shared';
 import type { Post } from './host';
-
-// The workflow tool card and the typed plugin command card. Null: not one of those.
-function toolMessage(action: EntryAction, project: string): ToHost | null {
-  switch (action.kind) {
-    case 'use-tool':
-      return { type: 'use-tool', project, tool: action.value };
-    case 'pick-tool':
-    case 'use-default':
-      return { type: action.kind, project };
-    case 'run-plugin':
-    case 'not-run-plugin':
-      return { type: action.kind, project, id: action.value };
-    default:
-      return null;
-  }
-}
+import { toolMessage } from './toolMessage';
 
 function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
   const ref = action.thread ? { ...shownIn, thread: action.thread } : shownIn;

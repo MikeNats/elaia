@@ -6,6 +6,7 @@ import { TreeApp } from './TreeApp';
 import './styles.css';
 import './parts.css';
 import './messages.css';
+import './inspect.css';
 
 // One bundle for the main panel, a ticket chat panel and the sidebar tree; the host says which.
 const root = document.getElementById('root');

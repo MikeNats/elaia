@@ -1,29 +1,12 @@
-import { epicSlugOf, PROJECT_THREAD, threadKey, todoOf, type ThreadRef } from '@/shared';
-import { barOf } from './barInfo';
+import { threadKey } from '@/shared';
+import { ChatColumn } from './ChatColumn';
 import { ErrorBanner } from './ErrorBanner';
 import { OwnTree, WindowButton } from './OwnWindow';
 import { Splitter } from './Splitter';
 import { TerminalBar } from './TerminalBar';
-import { Thread } from './Thread';
 import { TicketFacts } from './TicketFacts';
 import { useColumns } from './useColumns';
 import { useHost } from './useHost';
-import type { ViewState } from './state';
-
-function titleOf(state: ViewState, ref: ThreadRef): string {
-  const project = state.snapshot.projects.find((p) => p.path === ref.project);
-  if (ref.thread === PROJECT_THREAD) return `${project?.name ?? ref.project} › Project chat`;
-  const todo = todoOf(ref.thread);
-  const planned = project?.epics
-    .find((e) => e.slug === todo?.slug)
-    ?.tickets.find((t) => t.key === todo?.key);
-  if (todo) return `${project?.name ?? ''} › ${planned?.title ?? todo.key} (not started)`;
-  const slug = epicSlugOf(ref.thread);
-  const epic = project?.epics.find((e) => e.slug === slug);
-  if (slug) return `${project?.name ?? ''} › Epic: ${epic?.title ?? slug}`;
-  const ticket = project?.tickets.find((t) => t.id === ref.thread);
-  return `${project?.name ?? ''} › ${ticket?.title ?? ref.thread}`;
-}
 
 // The Elaia tab: the thread · the facts, and the Terminal bar under them. The tree is in VS
 // Code's sidebar, next to it, or in the tab itself while the tab has its own window.
@@ -43,14 +26,10 @@ export function App() {
         <main className="column center">
           <ErrorBanner text={state.error} onDismiss={() => local({ type: 'dismiss-error' })} />
           {ref ? (
-            <Thread
-              title={titleOf(state, ref)}
+            <ChatColumn
+              state={state}
               threadRef={ref}
-              entries={state.threads[threadKey(ref)] ?? []}
-              agentName={state.snapshot.agentName}
-              busy={state.snapshot.busy.includes(threadKey(ref))}
-              queued={state.snapshot.queued?.[threadKey(ref)]}
-              bar={barOf(state.snapshot, ref)}
+              ticket={ticket}
               tools={windowButton}
               post={post}
             />
@@ -73,6 +52,7 @@ export function App() {
                 threadRef={ref}
                 agents={state.snapshot.agents?.[threadKey(ref)]}
                 entries={state.threads[threadKey(ref)] ?? []}
+                inspect={state.inspect[threadKey(ref)]}
                 post={post}
               />
             )}

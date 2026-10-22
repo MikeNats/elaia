@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { LiveCode } from '@/inspect';
 import type { TurnStart } from './ticketHandOff';
 import type { Turns } from '@/chat';
 import type { ThreadAttention } from './attention';
@@ -139,4 +140,14 @@ export interface AppState {
   // The ask for your plan's usage: running now, whether the last one you clicked for failed, and
   // when the last one started (ms), report or not.
   limitsAsk: { running: boolean; failed: boolean; lastAt: number | null };
+  // Inspect, by thread key: each ticket's folder watch and live code, the looks and notes running
+  // now, and those asked for again while one ran.
+  inspect: {
+    watching: Map<string, () => void>;
+    live: Map<string, LiveCode & { shown: string }>;
+    looking: Set<string>;
+    lookAgain: Set<string>;
+    writing: Set<string>;
+    noteAgain: Set<string>;
+  };
 }

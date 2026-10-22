@@ -18,7 +18,8 @@ export const STAGES = [
 ] as const;
 export type Stage = (typeof STAGES)[number];
 
-export const BUILDER_STATES = ['idle', 'running', 'stalled', 'done', 'failed'] as const;
+// paused: you pressed Pause in Inspect; the coder waits for Continue.
+export const BUILDER_STATES = ['idle', 'running', 'stalled', 'done', 'failed', 'paused'] as const;
 
 const QaResultSchema = z.object({
   id: z.string(),

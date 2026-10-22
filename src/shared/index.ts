@@ -4,6 +4,8 @@ export * from './ticket';
 export * from './ticketAsk';
 export * from './tokens';
 export * from './messages';
+export * from './toWebview';
+export * from './inspect';
 export * from './snapshot';
 export * from './limits';
 export * from './live';

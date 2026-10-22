@@ -21,6 +21,9 @@ interface ThreadProps {
   bar?: ChatBarInfo;
   // Buttons for the header: the main panel's Own window.
   tools?: ReactNode;
+  // Shown under the header: Inspect's live code. `words`: what Inspect takes as typed commands.
+  top?: ReactNode;
+  words?: (word: string) => boolean;
   post: Post;
 }
 
@@ -63,6 +66,7 @@ export function Thread(props: ThreadProps) {
         tools={props.tools}
         onToggle={() => setDetails(!details)}
       />
+      {props.top}
       {mainChat && (
         <p className="drop-hint">
           Plan an epic: drop spec files here (hold Shift), paste text, or name a path.
@@ -94,6 +98,7 @@ export function Thread(props: ThreadProps) {
           queued={queued}
           canClear={mainChat}
           bar={props.bar}
+          words={props.words}
           post={post}
         />
       )}

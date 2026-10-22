@@ -12,7 +12,8 @@ import { commandAgent } from './commandAgent';
 import { liveTicket } from './liveTicket';
 import type { AppState, TurnRights } from './types';
 
-const ACTIVE = new Set(['running', 'stalled']);
+// paused: the coder waits for Continue, and its files are still its own.
+const ACTIVE = new Set(['running', 'stalled', 'paused']);
 
 export function ticketOf(app: AppState, ref: ThreadRef): Ticket | null {
   if (ref.thread === PROJECT_THREAD) return null;

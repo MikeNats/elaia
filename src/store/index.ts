@@ -13,6 +13,7 @@ import { approvalsStore } from './approvals';
 import { locksStore } from './locks';
 import { trustedStore } from './trusted';
 import { pluginsStore } from './plugins';
+import { inspectStore } from './inspect';
 import { publishedStore, tokensStore, viewsStore } from './views';
 
 export type { ProjectEntry } from './projects';
@@ -40,6 +41,7 @@ export function createStore(root: string) {
     locks: locksStore(root),
     trusted: trustedStore(root),
     plugins: pluginsStore(root),
+    inspect: inspectStore(root),
   };
 }
 

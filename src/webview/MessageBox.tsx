@@ -20,10 +20,11 @@ export function MessageBox(p: {
   queued?: number;
   canClear?: boolean;
   bar?: ChatBarInfo;
+  words?: (word: string) => boolean;
   post: Post;
 }) {
   const { threadRef, busy, queued = 0, canClear = false, bar = NO_BAR, post } = p;
-  const m = useMessage(threadRef, post);
+  const m = useMessage(threadRef, post, p.words);
   const waiting = queued === 1 ? '1 message waits' : `${queued} messages wait`;
   return (
     <div className="message-box">

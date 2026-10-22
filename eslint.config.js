@@ -17,6 +17,7 @@ const AREAS = [
   'workflow',
   'epics',
   'memory',
+  'inspect',
   'host',
   'webview',
 ];

@@ -86,6 +86,12 @@ export interface Workflow {
   close(project: string, id: string): Promise<CommandResult>;
   // Drop a ticket without its work.
   cancel(project: string, id: string): Promise<CommandResult>;
+  // Inspect: what the tool offers (Elaia hides the rest), and the calls themselves.
+  inspectCan: { pause: boolean; liveLog: boolean };
+  pause(project: string, id: string): Promise<CommandResult>;
+  // `message`: your Tell-coder comments, or empty.
+  resume(project: string, id: string, message: string): Promise<CommandResult>;
+  liveLog(project: string, id: string, since: number): Promise<{ text: string; next: number }>;
   // Background runs that ended, for several tickets in one ask, by ticket id.
   // `copied`: the keys of runs Elaia already has, so their logs are not read again.
   finishedRuns(

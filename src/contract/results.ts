@@ -42,6 +42,10 @@ export const RESULTS = {
   'trust-items': z.array(RunnableSchema),
   // Your pick on the tool's question: lines to show, and a prompt for one agent turn (or null).
   answer: z.object({ said: z.array(z.string()), prompt: z.string().nullable() }),
+  pause: CommandResultSchema,
+  resume: CommandResultSchema,
+  // What the running coder said since `since` (a place in its log), and where to read on.
+  'live-log': z.object({ text: z.string(), next: z.number().int().min(0) }),
 } satisfies Record<CallName, z.ZodType>;
 
 export type ResultOf<C extends CallName> = z.infer<(typeof RESULTS)[C]>;
@@ -57,4 +61,7 @@ export const LONG_CALLS: ReadonlySet<CallName> = new Set([
   'close',
   'cancel',
   'answer',
+  // pause waits for the coder's step to end; resume starts the coder again.
+  'pause',
+  'resume',
 ]);

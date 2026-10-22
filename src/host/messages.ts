@@ -2,6 +2,7 @@ import type { App } from '@/app';
 import { ToHostSchema, type ThreadRef, type ToHost, type ToWebview } from '@/shared';
 import { chatChoice } from './chatChoices';
 import { openReview } from './diff';
+import { inspectAction } from './inspectMessages';
 import { setupAction } from './setupActions';
 import { vscodeAction } from './vscodeActions';
 
@@ -24,6 +25,7 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
   const { app } = ctx;
   if (await vscodeAction(msg, ctx)) return;
   if (await setupAction(msg, ctx)) return;
+  if (await inspectAction(msg, app)) return;
   if (await chatChoice(msg, app)) return;
   switch (msg.type) {
     case 'ready':

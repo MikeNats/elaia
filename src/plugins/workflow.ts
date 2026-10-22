@@ -33,6 +33,9 @@ const DEFAULTS: { [C in CallName]?: ResultOf<C> } = {
   'push-prompt': '',
   'trust-items': [],
   answer: { said: [], prompt: null },
+  pause: cannot('pause a coder'),
+  resume: cannot('resume a coder'),
+  'live-log': { text: '', next: 0 },
 };
 
 // A Workflow that asks a plugin. What the core needs at once comes from the handshake; everything
@@ -78,6 +81,13 @@ export function pluginWorkflow(plugin: PluginCommand, { info, offers }: Handshak
     close: (p, id) => call(p, 'close', { id }),
     cancel: (p, id) => call(p, 'cancel', { id }),
     finishedRuns: (p, ids, copied) => call(p, 'runs', { ids, copied }),
+    inspectCan: {
+      pause: offers.has('pause') && offers.has('resume'),
+      liveLog: offers.has('live-log'),
+    },
+    pause: (p, id) => call(p, 'pause', { id }),
+    resume: (p, id, message) => call(p, 'resume', message ? { id, message } : { id }),
+    liveLog: (p, id, since) => call(p, 'live-log', { id, since }),
     cannotRunAlone: (p) => call(p, 'cannot-run-alone'),
     chatRules: info.chatRules,
     newTicketRules: info.newTicketRules,

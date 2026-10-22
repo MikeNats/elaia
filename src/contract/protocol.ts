@@ -27,6 +27,10 @@ export const CALLS = [
   'push-prompt',
   'trust-items',
   'answer',
+  // Inspect: pause the coder after its step, let it go on, and read what it says while it works.
+  'pause',
+  'resume',
+  'live-log',
 ] as const;
 export type CallName = (typeof CALLS)[number];
 

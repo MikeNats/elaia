@@ -29,6 +29,7 @@ export { REPO_SETTINGS, settingsFrom, type ConfigSource } from './settings';
 
 import { refreshLimits } from './limitsRefresh';
 import { cardActions } from './press';
+import { inspectActions, inspectOpened, stopAllInspect } from './inspect';
 
 // The core of Elaia, with no VS Code in it: the host feeds it messages and settings.
 export function createApp(deps: AppDeps) {
@@ -65,6 +66,7 @@ export function createApp(deps: AppDeps) {
         void offerSetup(app, ref.project).catch(() => undefined);
       }
       deps.post({ type: 'thread', ref, entries: threadPage(app, ref) });
+      inspectOpened(app, ref);
     },
     // The store's thread files or seen.json changed, in this window or another one.
     storeChanged: (paths: string[]) => storeChanged(app, paths),
@@ -83,6 +85,7 @@ export function createApp(deps: AppDeps) {
     ...ticketActions(app),
     workflowFor: (p: string) => workflowOf(app, p),
     ...chatActions(app),
+    ...inspectActions(app),
     ticket: (ref: ThreadRef) =>
       app.projects.get(ref.project)?.tickets.find((t) => t.id === ref.thread) ?? null,
     dispose: () => {
@@ -91,6 +94,7 @@ export function createApp(deps: AppDeps) {
       dropQueued(app);
       app.heldForTrust.clear();
       app.turns.stopAll();
+      stopAllInspect(app);
       // Every plugin's MCP server stops with Elaia.
       void closePlugins();
       // After the Not sent lines, so they are written into the repo too.

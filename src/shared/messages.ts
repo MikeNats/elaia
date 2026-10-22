@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { ImageSchema, MAX_PHOTOS } from './photos';
-import { COMMIT_CHOICES, type Snapshot } from './snapshot';
-import { isSafeName, isThreadName, type ThreadEntry, type ThreadRef } from './thread';
+import { InspectToHostSchemas } from './inspectMessages';
+import { COMMIT_CHOICES } from './snapshot';
+import { isSafeName, isThreadName } from './thread';
 
 // Webview → host. Requests are strict: an unknown field is a bug, not a no-op.
 // Names become paths and tool arguments: only safe ones get through.
@@ -109,17 +110,7 @@ export const ToHostSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('open-diff'), project: z.string(), ticket: name }),
   // The Terminal bar at the bottom of the Elaia tab.
   z.strictObject({ type: z.literal('toggle-terminal'), ...terminal }),
+  ...InspectToHostSchemas,
 ]);
 export type ToHost = z.infer<typeof ToHostSchema>;
 export type ToHostType = ToHost['type'];
-
-// Host → webview.
-export type ToWebview =
-  | { type: 'snapshot'; snapshot: Snapshot }
-  | { type: 'thread'; ref: ThreadRef; entries: ThreadEntry[] }
-  | { type: 'entries'; ref: ThreadRef; entries: ThreadEntry[] }
-  // Open this thread now, e.g. the ticket you just created.
-  | { type: 'focus'; ref: ThreadRef }
-  // The Elaia tab is in its own window: it shows its own tree (the sidebar cannot come along).
-  | { type: 'own-window'; on: boolean }
-  | { type: 'error'; text: string };

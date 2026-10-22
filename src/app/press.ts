@@ -16,7 +16,9 @@ import type { AppState } from './types';
 // A button Elaia can press for you. Not: links and terminal steps (VS Code does those), and
 // reply or allow cards (your message itself answers them).
 export function pressable(action: EntryAction): boolean {
-  return !['open', 'open-app', 'open-file', 'terminal', 'reply', 'allow'].includes(action.kind);
+  return !['open', 'open-app', 'open-file', 'terminal', 'reply', 'allow', 'inspect-retry'].includes(
+    action.kind,
+  );
 }
 
 // Presses a card's button, as the panel does: the card closes, then the button does its work.

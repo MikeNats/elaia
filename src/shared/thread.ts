@@ -62,6 +62,8 @@ export const ACTION_KINDS = [
   'tool-answer',
   // A step only a person may do: `value` is its command, `thread` its ticket.
   'terminal',
+  // Inspect could not explain a moment: write the note again. `value` is the ticket.
+  'inspect-retry',
 ] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
 

@@ -32,6 +32,10 @@ const KIND: Record<Method, 'reads' | 'runs'> = {
   tokens: 'reads',
   planFile: 'reads',
   finishedRuns: 'reads',
+  // Pause only stops the coder; resume starts it again.
+  pause: 'reads',
+  resume: 'runs',
+  liveLog: 'reads',
   cannotRunAlone: 'reads',
   planPrompt: 'reads',
   ticketRules: 'reads',

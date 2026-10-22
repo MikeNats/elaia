@@ -40,5 +40,13 @@ export function newState(deps: AppDeps): AppState {
     known: new Map(),
     opened: new Set(),
     limitsAsk: { running: false, failed: false, lastAt: null },
+    inspect: {
+      watching: new Map(),
+      live: new Map(),
+      looking: new Set(),
+      lookAgain: new Set(),
+      writing: new Set(),
+      noteAgain: new Set(),
+    },
   };
 }

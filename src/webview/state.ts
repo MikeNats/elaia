@@ -2,6 +2,7 @@ import {
   threadKey,
   type Snapshot,
   type ThreadEntry,
+  type InspectView,
   type ThreadRef,
   type ToWebview,
 } from '@/shared';
@@ -14,6 +15,8 @@ export interface ViewState {
   error: string | null;
   // The Elaia tab is in its own window, so it shows its own tree.
   ownWindow: boolean;
+  // Each ticket chat's Inspect, by thread key.
+  inspect: Record<string, InspectView>;
 }
 
 export type ViewAction = ToWebview | { type: 'select'; ref: ThreadRef } | { type: 'dismiss-error' };
@@ -24,6 +27,7 @@ export const initialState: ViewState = {
   selected: null,
   error: null,
   ownWindow: false,
+  inspect: {},
 };
 
 export function reduce(state: ViewState, action: ViewAction): ViewState {
@@ -47,5 +51,7 @@ export function reduce(state: ViewState, action: ViewAction): ViewState {
       return { ...state, error: action.text };
     case 'dismiss-error':
       return { ...state, error: null };
+    case 'inspect':
+      return { ...state, inspect: { ...state.inspect, [threadKey(action.ref)]: action.view } };
   }
 }
