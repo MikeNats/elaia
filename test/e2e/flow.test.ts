@@ -220,6 +220,7 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
           if (e.shown && e.source === 'tool' && STATUS.test(e.text))
             problem(`a status line shows in ${short(thread)}: ${e.text}`);
       // A run report never shows in a ticket chat, and the Done card says how to test it.
+      const toolName = new RegExp(a.workflowFor(repo).id, 'i');
       for (const thread of threads().filter((t) => t !== PROJECT_THREAD))
         for (const e of onScreen({ project: repo, thread })) {
           const tool = e.shown && e.source === 'tool';
@@ -227,7 +228,7 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
           if (tool && !e.actions?.length && e.text.length > 400)
             problem(`a run report shows in ${short(thread)}: ${e.text.slice(0, 80)}`);
           const asks = e.actions?.some((x) => x.kind === 'tool-answer' || x.kind === 'terminal');
-          if (tool && !asks && /glafka/i.test(e.text))
+          if (tool && !asks && toolName.test(e.text))
             problem(`the tool's name shows in ${short(thread)}: ${e.text.slice(0, 80)}`);
           const done = e.actions?.some((x) => x.kind === 'push');
           if (done && !/How to test it by hand|No checks were written/.test(e.text))
