@@ -67,8 +67,6 @@ export function App() {
               project={project}
               ticket={ticket}
               threadRef={ref}
-              post={post}
-              permissions={state.snapshot.permissions}
               agents={state.snapshot.agents?.[threadKey(ref)]}
               entries={state.threads[threadKey(ref)] ?? []}
             />

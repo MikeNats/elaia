@@ -30,6 +30,17 @@ describe("Steps: the tool's own steps", () => {
     expect(screen.getByText('QA').closest('li')?.className).toContain('next');
   });
 
+  it('marks the step now with a filled blue dot; done ✓, to come ○', () => {
+    render(<Steps stages={STAGES} step="review" />);
+    const mark = (label: string) =>
+      screen.getByText(label).closest('li')?.querySelector('.step-mark');
+    expect(mark('Review')?.className).toContain('step-dot');
+    expect(mark('Review')?.textContent).toBe('●');
+    expect(mark('Plan')?.textContent).toBe('✓');
+    expect(mark('Plan')?.className).not.toContain('step-dot');
+    expect(mark('QA')?.textContent).toBe('○');
+  });
+
   it('no steps from the tool: nothing', () => {
     const { container } = render(<Steps stages={[]} step={null} />);
     expect(container.textContent).toBe('');
@@ -44,7 +55,7 @@ describe('Activity: what happened, from the status lines', () => {
       line('a tool call', { source: 'chat' }),
       line('Review: a.ts:3 — bug', { kind: 'finding' }),
     ];
-    render(<Activity entries={entries} />);
+    render(<Activity entries={entries} open onToggle={() => undefined} />);
     const items = screen.getAllByRole('listitem').map((li) => li.textContent);
     expect(items).toHaveLength(2);
     expect(items[0]).toContain('Coder started');
@@ -56,14 +67,14 @@ describe('Activity: what happened, from the status lines', () => {
       line('Build done: 2 commits.', { shown: true }),
       line('**Status:** done.', { kind: 'report' }),
     ];
-    render(<Activity entries={entries} />);
+    render(<Activity entries={entries} open onToggle={() => undefined} />);
     const summary = screen.getByText('Build done: 2 commits.');
     expect(summary.closest('details')).not.toBeNull();
     expect(screen.getByText('done.', { exact: false })).toBeTruthy();
   });
 
   it('nothing yet: says so', () => {
-    render(<Activity entries={[]} />);
+    render(<Activity entries={[]} open onToggle={() => undefined} />);
     expect(screen.getByText('Nothing yet.')).toBeTruthy();
   });
 });

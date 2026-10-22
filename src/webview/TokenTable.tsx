@@ -1,4 +1,5 @@
 import type { ProjectState, ThreadRef, TokenRow } from '@/shared';
+import { Fold, type FoldState } from './Fold';
 import { tokens } from './format';
 
 function sum(
@@ -14,7 +15,8 @@ export function TokenTable({
   project,
   threadRef,
   ticketId,
-}: {
+  ...fold
+}: FoldState & {
   project: ProjectState;
   threadRef: ThreadRef;
   ticketId: string | null;
@@ -22,8 +24,7 @@ export function TokenTable({
   const rows = ticketId ? project.tokens.filter((r) => r.ticket === ticketId) : project.tokens;
   const chat = project.chatTokens[threadRef.thread];
   return (
-    <section className="facts-section">
-      <h3>Tokens</h3>
+    <Fold title="Tokens" {...fold}>
       <table className="tokens">
         <thead>
           <tr>
@@ -52,6 +53,6 @@ export function TokenTable({
         </tbody>
       </table>
       {chat && <p className="muted">Chat cost so far: ${chat.costUsd.toFixed(2)}</p>}
-    </section>
+    </Fold>
   );
 }

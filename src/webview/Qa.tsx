@@ -1,5 +1,6 @@
 import type { Ticket } from '@/shared';
 import { Fact } from './Fact';
+import { Fold, type FoldState } from './Fold';
 import { QA_ICONS } from './format';
 
 // `code` in a criterion shows in the editor font; the rest stays plain text.
@@ -30,18 +31,22 @@ function Steps({ text }: { text: string }) {
   );
 }
 
-export function Qa({ ticket }: { ticket: Ticket }) {
+export function Qa({ ticket, ...fold }: FoldState & { ticket: Ticket }) {
   if (ticket.criteria.length === 0) return <Fact label="QA" value="no acceptance criteria" />;
   const results = new Map(ticket.qa.results.map((r) => [r.id, r]));
   const passed = ticket.criteria.filter((c) => results.get(c.id)?.result === 'pass').length;
   return (
-    <section className="facts-section">
-      <h3>
-        QA{' '}
-        <span className="muted">
-          {passed}/{ticket.criteria.length} pass
-        </span>
-      </h3>
+    <Fold
+      title={
+        <>
+          QA{' '}
+          <span className="muted">
+            {passed}/{ticket.criteria.length} pass
+          </span>
+        </>
+      }
+      {...fold}
+    >
       {ticket.criteria.map((c) => {
         const result = results.get(c.id);
         return (
@@ -59,6 +64,6 @@ export function Qa({ ticket }: { ticket: Ticket }) {
           </div>
         );
       })}
-    </section>
+    </Fold>
   );
 }

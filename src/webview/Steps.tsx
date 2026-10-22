@@ -1,4 +1,6 @@
-// The tool's own steps in a row: done ✓, now ●, the rest to come. No steps from the tool: none.
+const MARKS = { done: '✓', now: '●', next: '○' } as const;
+
+// The tool's own steps in a row: done ✓, now a blue ●, the rest to come. No steps from the tool: none.
 export function Steps({
   stages,
   step,
@@ -15,8 +17,8 @@ export function Steps({
       <ol className="steps">
         {stages.map((s, i) => (
           <li key={s.id} className={`step ${state(i)}`}>
-            <span className="step-mark">
-              {state(i) === 'done' ? '✓' : state(i) === 'now' ? '●' : '○'}
+            <span className={`step-mark${state(i) === 'now' ? ' step-dot' : ''}`}>
+              {MARKS[state(i)]}
             </span>
             <span>{s.label}</span>
           </li>

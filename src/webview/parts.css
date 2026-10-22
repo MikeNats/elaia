@@ -199,16 +199,6 @@ button.link.tree-add {
 .fact-value {
   overflow-wrap: anywhere;
 }
-.facts-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
-}
-.facts-actions button {
-  font-size: 0.85em;
-  padding: 2px 8px;
-}
 .finding {
   font-size: 0.9em;
   margin: 4px 0;
@@ -325,12 +315,6 @@ button.link.tree-add {
   outline-offset: -6px;
 }
 
-/* Permissions: two buttons, the chosen one filled. */
-.switch {
-  display: flex;
-  gap: 4px;
-  margin: 4px 0;
-}
 .small {
   font-size: 0.85em;
 }
@@ -508,6 +492,28 @@ button.usage-refresh.spinning {
 }
 .step.now {
   font-weight: 600;
+}
+/* The step now: a filled dot in the blue of the Usage bar. */
+.step-dot {
+  color: var(--vscode-progressBar-background, #0e70c0);
+}
+/* A section that folds: its whole title is the button, ▸ folded and ▾ open. */
+button.fold-title {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+}
+button.fold-title:hover {
+  background: none;
+  color: var(--vscode-textLink-foreground);
+}
+.fold-mark {
+  width: 1em;
 }
 .activity li {
   padding: 2px 0;
