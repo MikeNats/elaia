@@ -127,11 +127,13 @@
   outline: none;
 }
 
-/* The bar: + / ● N agents (model effort) on the left, Clear Stop Send on the right. */
+/* The bar: + / ● N agents (model effort) Auto Commit on the left, Clear Stop Send on the right.
+   A narrow panel wraps it onto two lines. */
 .chat-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 4px 10px;
   font-size: 11px;
   color: var(--vscode-descriptionForeground);
 }
@@ -175,6 +177,10 @@
 }
 .bar-pill:hover {
   background: var(--vscode-toolbar-hoverBackground);
+}
+/* Commit all now: a small link next to the commit pill. */
+button.link.bar-link {
+  padding: 0;
 }
 .bar-agents .dot {
   opacity: 0.4;

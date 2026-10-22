@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LiveAgent, ThreadEntry } from '@/shared';
 import { MessageBox } from '@/webview/MessageBox';
 import { Thread } from '@/webview/Thread';
-import type { ChatBarInfo } from '@/webview/barInfo';
+import { barOf, type ChatBarInfo } from '@/webview/barInfo';
 
 afterEach(() => {
   cleanup();
@@ -27,6 +27,8 @@ const claude: ChatBarInfo = {
   modelName: null,
   commands: ['review', 'compact', 'context'],
   agents: [],
+  permissions: 'auto',
+  commit: 'commit',
 };
 const commandAgent: ChatBarInfo = {
   ...claude,
@@ -243,5 +245,72 @@ describe('your message with photos', () => {
       'https://webview.test/store/uploads/p-1/project/1-0.png',
       'https://webview.test/store/uploads/p-1/project/1-1.jpg',
     ]);
+  });
+});
+
+describe('the permissions pill', () => {
+  it('shows Auto or Ask, says what each means, and a pick sets it for every chat', () => {
+    const post = vi.fn();
+    const { rerender } = render(
+      <MessageBox threadRef={ref} busy={false} bar={claude} post={post} />,
+    );
+    const pill = screen.getByRole('button', { name: 'Auto' });
+    expect(pill.getAttribute('title')).toContain('Agents run commands without asking.');
+    expect(pill.getAttribute('title')).toContain('This is not a sandbox.');
+    expect(pill.getAttribute('title')).toContain(
+      'A card asks you before a command outside your allow list.',
+    );
+    fireEvent.click(pill);
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitemradio', { name: 'Ask' }));
+    expect(post).toHaveBeenCalledWith({ type: 'set-permissions', mode: 'ask' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    rerender(
+      <MessageBox
+        threadRef={ref}
+        busy={false}
+        bar={{ ...claude, permissions: 'ask' }}
+        post={post}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Ask' })).toBeTruthy();
+  });
+});
+
+describe('the commit pill', () => {
+  it('shows Commit, and a pick of No commit goes to the host for this chat', () => {
+    const post = box();
+    expect(screen.queryByRole('button', { name: 'Commit all now' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Commit' }));
+    const menu = screen.getByRole('menu');
+    fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'No commit' }));
+    expect(post).toHaveBeenCalledWith({ type: 'set-commit', ...ref, commit: 'no-commit' });
+  });
+
+  it('with No commit: the bar shows Commit all now, which asks for that one turn', () => {
+    const post = box({ ...claude, commit: 'no-commit' });
+    expect(screen.getByRole('button', { name: 'No commit' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Commit all now' }));
+    expect(post).toHaveBeenCalledWith({ type: 'commit-now', ...ref });
+  });
+
+  it('shows for every agent, the permissions pill too', () => {
+    box({ ...commandAgent, commit: 'no-commit' });
+    expect(screen.getByRole('button', { name: 'No commit' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Commit all now' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Auto' })).toBeTruthy();
+  });
+});
+
+describe('the bar info', () => {
+  it('takes permissions from the snapshot and the commit choice per chat', () => {
+    const snapshot = { projects: [], agentName: 'Claude', busy: [] };
+    expect(barOf(snapshot, ref)).toMatchObject({ permissions: 'auto', commit: 'commit' });
+    const picked = {
+      ...snapshot,
+      permissions: 'ask' as const,
+      chosenCommits: { '/p::project': 'no-commit' as const },
+    };
+    expect(barOf(picked, ref)).toMatchObject({ permissions: 'ask', commit: 'no-commit' });
+    expect(barOf(picked, { project: '/p', thread: 't1' }).commit).toBe('commit');
   });
 });

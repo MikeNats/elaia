@@ -1,4 +1,10 @@
-import { threadKey, type LiveAgent, type Snapshot, type ThreadRef } from '@/shared';
+import {
+  threadKey,
+  type CommitChoice,
+  type LiveAgent,
+  type Snapshot,
+  type ThreadRef,
+} from '@/shared';
 
 export interface Choice {
   id: string;
@@ -18,6 +24,9 @@ export interface ChatBarInfo {
   commands: string[] | null;
   // Helper agents this chat runs now.
   agents: LiveAgent[];
+  // Ask or Auto, for every chat; and whether this chat's agent may commit.
+  permissions: 'ask' | 'auto';
+  commit: CommitChoice;
 }
 
 export const NO_BAR: ChatBarInfo = {
@@ -28,6 +37,8 @@ export const NO_BAR: ChatBarInfo = {
   modelName: null,
   commands: null,
   agents: [],
+  permissions: 'auto',
+  commit: 'commit',
 };
 
 export function barOf(snapshot: Snapshot, ref: ThreadRef): ChatBarInfo {
@@ -40,5 +51,7 @@ export function barOf(snapshot: Snapshot, ref: ThreadRef): ChatBarInfo {
     modelName: snapshot.modelNames?.[key] ?? null,
     commands: snapshot.slashCommands?.[ref.project] ?? null,
     agents: snapshot.agents?.[key] ?? [],
+    permissions: snapshot.permissions ?? 'auto',
+    commit: snapshot.chosenCommits?.[key] ?? 'commit',
   };
 }
