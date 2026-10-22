@@ -292,6 +292,19 @@ button.link.tree-add {
 .tree-loose {
   padding-left: 8px;
 }
+/* Open diff and Open worktree: two small links under the ticket's name, in line with it. */
+.tree-links {
+  display: flex;
+  gap: 10px;
+  padding: 0 6px 3px 42px;
+  font-size: 0.9em;
+}
+.tree-epic .tree-links {
+  padding-left: 52px;
+}
+.tree-links button.link {
+  padding: 0;
+}
 .tree-extra {
   margin-left: 6px;
   font-size: 0.85em;

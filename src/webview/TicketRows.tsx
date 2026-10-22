@@ -7,6 +7,7 @@ import {
   type Ticket,
 } from '@/shared';
 import { IDLE, ticketStatus } from './format';
+import type { Post } from './host';
 import { Sprig } from './Sprig';
 import { Row } from './TreeRow';
 
@@ -16,6 +17,7 @@ export interface RowsProps {
   // Thread keys with an agent or a tool step running now: their ticket shows ⏳.
   working?: string[];
   attention?: Record<string, Attention>;
+  post: Post;
   onSelect(ref: ThreadRef): void;
 }
 
@@ -29,13 +31,32 @@ export function TicketRow({
   const status = ticketStatus(ticket);
   const working = rest.working?.includes(threadKey({ project: rest.project, thread: ticket.id }));
   return (
-    <Row
-      {...rest}
-      refValue={{ project: rest.project, thread: ticket.id }}
-      icon={working ? '⏳' : status.icon === IDLE ? <Sprig /> : status.icon}
-      label={ticket.title ?? name ?? ticket.id}
-      title={working ? 'working' : status.label}
-    />
+    <>
+      <Row
+        {...rest}
+        refValue={{ project: rest.project, thread: ticket.id }}
+        icon={working ? '⏳' : status.icon === IDLE ? <Sprig /> : status.icon}
+        label={ticket.title ?? name ?? ticket.id}
+        title={working ? 'working' : status.label}
+      />
+      {ticket.worktree && (
+        <TicketLinks project={rest.project} ticket={ticket.id} post={rest.post} />
+      )}
+    </>
+  );
+}
+
+// Under a ticket that has a worktree: its diff, and its folder in a new window.
+function TicketLinks({ project, ticket, post }: { project: string; ticket: string; post: Post }) {
+  return (
+    <div className="tree-links">
+      <button className="link" onClick={() => post({ type: 'open-diff', project, ticket })}>
+        Open diff
+      </button>
+      <button className="link" onClick={() => post({ type: 'open-folder', project, ticket })}>
+        Open worktree
+      </button>
+    </div>
   );
 }
 

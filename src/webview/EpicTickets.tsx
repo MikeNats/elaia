@@ -6,6 +6,7 @@ import {
   type ThreadRef,
 } from '@/shared';
 import { Bough } from './Bough';
+import type { Post } from './host';
 import { TicketRow, TodoRow } from './TicketRows';
 import { Row } from './TreeRow';
 
@@ -15,6 +16,7 @@ interface Props {
   busy: string[];
   attention?: Record<string, Attention>;
   working?: string[];
+  post: Post;
   onSelect(ref: ThreadRef): void;
 }
 
