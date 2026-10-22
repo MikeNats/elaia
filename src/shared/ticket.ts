@@ -63,6 +63,8 @@ export const TicketSchema = z.object({
   qa: z.object({
     state: z.enum(['none', 'running', 'passed', 'failed']),
     results: z.array(QaResultSchema),
+    // What the newest QA run says you should know (an odd result, test data left behind).
+    notes: z.array(z.string()).optional(),
   }),
   // Steps only a person may do, at a terminal. Elaia types the command; you press Enter.
   personSteps: z.array(z.object({ label: typedText, command: typedText })).default([]),
