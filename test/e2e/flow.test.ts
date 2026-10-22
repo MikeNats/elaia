@@ -1,9 +1,11 @@
+import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createApp, settingsFrom } from '@/app';
+import { addCoAuthorHook } from '@/host/coAuthorHook';
 import { installCli } from '@/memory';
 import {
   cardKey,
@@ -88,6 +90,7 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
         notify: (text) => log(`notify: ${text.slice(0, 120)}`),
         isLeader: () => true,
         now: () => new Date().toISOString(),
+        gitHook: addCoAuthorHook,
       });
       installCli(root, path.join(ROOT, 'dist/elaia-cli.cjs'), process.execPath);
       log(`repo ${repo}, log ${logFile}`);
@@ -234,6 +237,12 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
           if (done && !/How to test it by hand|No checks were written/.test(e.text))
             problem(`the Done card has no test steps in ${short(thread)}`);
         }
+      // No commit made during the run names an AI as co-author: the repo's hook removes it.
+      const messages = execFileSync('git', ['log', '--all', '--format=%B'], {
+        cwd: repo,
+      }).toString();
+      if (/^co-authored-by:.*(claude|anthropic|openai|gpt|codex|gemini|copilot)/im.test(messages))
+        problem('a commit still names an AI as co-author');
       a.dispose();
       expect(problems).toEqual([]);
       expect(done).toBe(true);
