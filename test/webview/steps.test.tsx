@@ -51,6 +51,17 @@ describe('Activity: what happened, from the status lines', () => {
     expect(items[1]).toContain('Review: a.ts:3 — bug');
   });
 
+  it('lists a run report under its line, opened with one click', () => {
+    const entries = [
+      line('Build done: 2 commits.', { shown: true }),
+      line('**Status:** done.', { kind: 'report' }),
+    ];
+    render(<Activity entries={entries} />);
+    const summary = screen.getByText('Build done: 2 commits.');
+    expect(summary.closest('details')).not.toBeNull();
+    expect(screen.getByText('done.', { exact: false })).toBeTruthy();
+  });
+
   it('nothing yet: says so', () => {
     render(<Activity entries={[]} />);
     expect(screen.getByText('Nothing yet.')).toBeTruthy();

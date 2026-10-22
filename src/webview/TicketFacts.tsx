@@ -6,6 +6,7 @@ import type { Post } from './host';
 import { LiveAgents } from './LiveAgents';
 import { Permissions } from './Permissions';
 import { Qa } from './Qa';
+import { QaNotes } from './QaNotes';
 import { Steps } from './Steps';
 import { TokenTable } from './TokenTable';
 
@@ -86,6 +87,7 @@ export function TicketFacts({ project, ticket, threadRef, post, ...live }: Facts
       </section>
       {ticket && <Steps stages={project.stages ?? []} step={ticket.step} />}
       {ticket && <Qa ticket={ticket} />}
+      {ticket && <QaNotes ticket={ticket} />}
       {ticket && <Activity entries={live.entries ?? []} />}
       {ticket && <PullRequest project={project} ticket={ticket} post={post} />}
       <TokenTable project={project} threadRef={threadRef} ticketId={ticket?.id ?? null} />
