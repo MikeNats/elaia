@@ -19,7 +19,13 @@ function planFacts(file: string): string[] {
 }
 
 // The time in the text makes a changed plan a new card.
-function planCard(app: AppState, t: Ticket, file: string, full: string, at: number): ThreadEntry {
+export function planCard(
+  app: AppState,
+  t: Ticket,
+  file: string,
+  full: string,
+  at: number,
+): ThreadEntry {
   const title = t.title ?? t.id;
   const written = new Date(at).toTimeString().slice(0, 5);
   return {
@@ -28,13 +34,14 @@ function planCard(app: AppState, t: Ticket, file: string, full: string, at: numb
       `**Plan ready: ${title}**`,
       '',
       ...planFacts(full),
-      `- Plan: \`${file}\` (written ${written})`,
+      `- Written ${written}`,
       '',
       'Start the coder? The ticket gets its own worktree and its own chat.',
     ].join('\n'),
     actions: [
       { kind: 'start', label: 'Start the coder', value: t.id },
       { kind: 'reply', label: 'Change it', value: `I want to change the plan of "${title}".` },
+      { kind: 'open-file', label: 'Open the plan', value: file },
     ],
   };
 }

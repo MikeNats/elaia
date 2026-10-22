@@ -53,6 +53,8 @@ export const ACTION_KINDS = [
   'use-default',
   // Open the ticket's running app in your browser: `value` is its address.
   'open-app',
+  // Open a file of the project in the editor: `value` is its path inside the project.
+  'open-file',
   // The card for a plugin command you typed: run it, or not. `value` is the card's id.
   'run-plugin',
   'not-run-plugin',

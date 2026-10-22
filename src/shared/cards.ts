@@ -1,7 +1,8 @@
 import type { EntryAction, ThreadEntry } from './thread';
 
-// Buttons that only open something (another chat, the app): they answer nothing.
-export const isLink = (a: EntryAction) => a.kind === 'open' || a.kind === 'open-app';
+// Buttons that only open something (another chat, the app, a file): they answer nothing.
+export const isLink = (a: EntryAction) =>
+  a.kind === 'open' || a.kind === 'open-app' || a.kind === 'open-file';
 
 // A card asks you something: it has a button that is more than a link.
 export const isCard = (e: ThreadEntry): boolean =>

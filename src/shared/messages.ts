@@ -53,6 +53,7 @@ export const ToHostSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('use-default'), project: z.string() }),
   // Open the ticket's running app: only an http or https address.
   z.strictObject({ type: z.literal('open-app'), url: z.string().regex(/^https?:\/\/\S+$/) }),
+  z.strictObject({ type: z.literal('open-file'), project: z.string(), path: z.string().max(500) }),
   // The card for a plugin command you typed: `id` names the card; the app keeps the line.
   z.strictObject({ type: z.literal('run-plugin'), project: z.string(), id: z.string().max(100) }),
   z.strictObject({

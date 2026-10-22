@@ -85,6 +85,33 @@ describe('Thread', () => {
     expect(post).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'card-done' }));
   });
 
+  it('Open the plan opens it and keeps the plan card open', () => {
+    const post = vi.fn();
+    const plan = e('approval', 'Plan ready', true, {
+      actions: [
+        { kind: 'start', label: 'Start the coder', value: 'T' },
+        { kind: 'open-file', label: 'Open the plan', value: 'docs/plan.md' },
+      ],
+    });
+    render(
+      <Thread
+        title="t1"
+        threadRef={ref}
+        entries={[plan]}
+        agentName="Claude"
+        busy={false}
+        post={post}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open the plan' }));
+    expect(post).toHaveBeenCalledWith({
+      type: 'open-file',
+      project: ref.project,
+      path: 'docs/plan.md',
+    });
+    expect(post).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'card-done' }));
+  });
+
   it('hides a card Elaia dropped because it no longer fits', () => {
     const old = e('approval', 'Old tool card', true, {
       actions: [{ kind: 'use-tool', label: 'Use it', value: 'x' }],

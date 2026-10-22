@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { PROJECT_THREAD, type ToHost } from '@/shared';
+import { insideProject } from './insideProject';
 import type { MessageContext } from './messages';
 
 async function pickProject(ctx: MessageContext): Promise<void> {
@@ -28,6 +29,11 @@ export async function vscodeAction(msg: ToHost, ctx: MessageContext): Promise<bo
     case 'open-app':
       await vscode.env.openExternal(vscode.Uri.parse(msg.url));
       return true;
+    case 'open-file': {
+      const file = insideProject(msg.project, msg.path);
+      if (file) await vscode.window.showTextDocument(vscode.Uri.file(file), { preview: true });
+      return true;
+    }
     case 'set-permissions':
       await vscode.workspace
         .getConfiguration('elaia')

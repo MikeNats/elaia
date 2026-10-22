@@ -1,4 +1,11 @@
-import { existsSync, mkdtempSync, readdirSync, realpathSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,13 +18,19 @@ import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
 
 // VS Code itself, faked: the host only needs to open a folder here.
-const { executeCommand, terminal, createTerminal } = vi.hoisted(() => {
+const { executeCommand, terminal, createTerminal, showTextDocument } = vi.hoisted(() => {
   const terminal = { show: vi.fn(), sendText: vi.fn() };
-  return { executeCommand: vi.fn(), terminal, createTerminal: vi.fn(() => terminal) };
+  const showTextDocument = vi.fn();
+  return {
+    executeCommand: vi.fn(),
+    terminal,
+    createTerminal: vi.fn(() => terminal),
+    showTextDocument,
+  };
 });
 vi.mock('vscode', () => ({
   commands: { executeCommand },
-  window: { createTerminal },
+  window: { createTerminal, showTextDocument },
   Uri: { file: (fsPath: string) => ({ fsPath }) },
 }));
 
@@ -71,6 +84,7 @@ beforeEach(() => {
   };
   executeCommand.mockClear();
   createTerminal.mockClear();
+  showTextDocument.mockClear();
   terminal.sendText.mockClear();
 });
 
@@ -153,12 +167,28 @@ describe('handleMessage: open-folder', () => {
     expect(executeCommand).not.toHaveBeenCalled();
   });
 
-  it('takes no path, and open-file is gone', async () => {
+  it('takes no path, and an open-file with no project is refused', async () => {
     await handleMessage({ type: 'open-folder', path: '/etc' }, ctx);
     await handleMessage({ type: 'open-file', path: '/etc/passwd' }, ctx);
     expect(errors()).toHaveLength(2);
     expect(errors().every((t) => t.includes('does not understand'))).toBe(true);
     expect(executeCommand).not.toHaveBeenCalled();
+  });
+});
+
+describe('handleMessage: open-file', () => {
+  it('opens a file of the project in the editor, and nothing outside it', async () => {
+    mkdirSync(path.join(project, 'docs'));
+    writeFileSync(path.join(project, 'docs', 'plan.md'), '# Plan');
+    await handleMessage({ type: 'open-file', project, path: 'docs/plan.md' }, ctx);
+    expect(errors()).toEqual([]);
+    expect(showTextDocument).toHaveBeenCalledWith(
+      { fsPath: path.join(project, 'docs', 'plan.md') },
+      { preview: true },
+    );
+    showTextDocument.mockClear();
+    await handleMessage({ type: 'open-file', project, path: '../x' }, ctx);
+    expect(showTextDocument).not.toHaveBeenCalled();
   });
 });
 

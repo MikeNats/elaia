@@ -70,6 +70,8 @@ function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
       return post({ type: 'show-thread', project: ref.project, thread: action.value });
     case 'open-app':
       return post({ type: 'open-app', url: action.value });
+    case 'open-file':
+      return post({ type: 'open-file', project: ref.project, path: action.value });
   }
 }
 
