@@ -1,9 +1,9 @@
-import type { InspectView, ThreadEntry, ThreadRef, Ticket } from '@/shared';
+import type { InspectView, ThreadRef, Ticket } from '@/shared';
 import type { Post } from './host';
 import { InspectBar } from './InspectBar';
 import { InspectDiff } from './InspectDiff';
 import { HeightHandle, Tabs, useHeight } from './InspectParts';
-import { answerOf, type InspectAction, type InspectNav } from './useInspect';
+import type { InspectAction, InspectNav } from './useInspect';
 
 // Inspect's live code, over the chat: the buttons, the changed files, and one file's diff.
 // Back shows a saved moment instead, with its note.
@@ -11,7 +11,6 @@ export function InspectCode(p: {
   view: InspectView;
   nav: InspectNav;
   builder: Ticket['builder'];
-  entries: ThreadEntry[];
   threadRef: ThreadRef;
   control(action: InspectAction): void;
   post: Post;
@@ -46,13 +45,7 @@ export function InspectCode(p: {
       <Tabs files={files} shown={file?.path} latest={latest} pick={nav.setFile} />
       <div className="inspect-code">
         {file ? (
-          <InspectDiff
-            file={file}
-            comments={view.comments}
-            answer={(said) => answerOf(p.entries, said)}
-            canTell={view.can.pause}
-            send={send}
-          />
+          <InspectDiff file={file} comments={view.comments} canTell={view.can.pause} send={send} />
         ) : (
           <p className="muted">No changes yet. The code shows here as the coder writes it.</p>
         )}

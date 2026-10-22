@@ -19,6 +19,8 @@ export interface TurnOptions extends TurnRights {
   tellToken?: string;
   // Photos you sent with your message.
   photos?: Photo[];
+  // Hears this turn's own words from the agent (Inspect keeps them as its note or answer).
+  onReply?(text: string): void;
 }
 
 // One agent turn. `shown` is what appears as your message; `text` is what you meant.
@@ -40,7 +42,11 @@ export async function turnOnce(
     {
       store: app.deps.store,
       now: app.deps.now,
-      emit: (r, entries) => showKept(app, r, entries),
+      emit: (r, entries) => {
+        showKept(app, r, entries);
+        for (const e of entries)
+          if (e.kind === 'agent' || e.kind === 'question') opts.onReply?.(e.text);
+      },
       agents: (r, e) => (e.kind === 'init' ? noteFirstLine(app, r, e) : noteAgent(app, r, e)),
     },
     { ref, folder, text: shown, prompt, agent, tellToken: opts.tellToken, photos: opts.photos },

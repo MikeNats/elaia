@@ -4,7 +4,6 @@ import type { InspectComment } from '@/shared';
 // Your comments on one code line, and the box for a new one.
 export function LineComments(p: {
   comments: InspectComment[];
-  answer(said: string | undefined): string | null;
   open: boolean;
   canTell: boolean;
   send(text: string, mode: 'ask' | 'tell'): void;
@@ -29,7 +28,7 @@ export function LineComments(p: {
               {c.sent ? 'Sent to the coder.' : 'Waits for Continue or Next.'}
             </div>
           ) : (
-            <div className="line-answer">{p.answer(c.said) ?? 'Inspect is answering…'}</div>
+            <div className="line-answer">{c.answer ?? 'Inspect is answering…'}</div>
           )}
         </div>
       ))}

@@ -8,7 +8,7 @@ import { agentTurn } from './agentTurn';
 import { bringCardUp } from './cards';
 import type { TurnOptions } from './turnOnce';
 import { agentMayStart } from './turnGate';
-import type { AppState, TurnRights } from './types';
+import type { AppState, QueuedTurn, TurnRights } from './types';
 
 const ANOTHER_WINDOW = 'This chat is answering in another VS Code window. Wait for it there.';
 
@@ -103,7 +103,7 @@ export function chatTurn(
   ref: ThreadRef,
   shown: string,
   prompt: string,
-  opts: TurnRights = {},
+  opts: TurnRights & Pick<QueuedTurn, 'onReply'> = {},
 ) {
   if (app.disposed) return Promise.resolve();
   if (queueIfBusy(app, ref, { text: shown, prompt, ...opts })) return Promise.resolve();

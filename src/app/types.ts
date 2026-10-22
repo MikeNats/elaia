@@ -65,6 +65,8 @@ export interface QueuedTurn extends TurnRights {
   prompt: string | null;
   // Photos you sent with it: they wait with it.
   photos?: Photo[];
+  // A turn Elaia starts for itself (Inspect) hears the agent's words of this turn only.
+  onReply?(text: string): void;
 }
 
 export interface AppState {
@@ -149,5 +151,7 @@ export interface AppState {
     lookAgain: Set<string>;
     writing: Set<string>;
     noteAgain: Set<string>;
+    // Inspect's own turns (notes, answers) go one after another, never mixed.
+    turns: Map<string, Promise<unknown>>;
   };
 }

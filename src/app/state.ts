@@ -47,6 +47,7 @@ export function newState(deps: AppDeps): AppState {
       lookAgain: new Set(),
       writing: new Set(),
       noteAgain: new Set(),
+      turns: new Map(),
     },
   };
 }

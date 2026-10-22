@@ -43,16 +43,3 @@ export function inspectWords(
     return false;
   };
 }
-
-// The answer to an Ask comment: the agent's first words after your question in the chat (a
-// question line too: an answer may end with one).
-export function answerOf(
-  entries: { kind: string; text: string }[],
-  said: string | undefined,
-): string | null {
-  if (!said) return null;
-  const asked = entries.map((e) => e.kind === 'you' && e.text === said).lastIndexOf(true);
-  if (asked < 0) return null;
-  const answer = entries.slice(asked + 1).find((e) => e.kind === 'agent' || e.kind === 'question');
-  return answer?.text ?? null;
-}

@@ -1,26 +1,10 @@
 import { notePrompt, stepOf } from '@/inspect';
 import { threadKey, type InspectFile, type InspectMoment, type ThreadRef } from '@/shared';
 import { dropCards } from './cards';
-import { chatTurn } from './chat';
+import { inspectTurn } from './inspectTurn';
 import { showInspect } from './inspectView';
 import { record, workflowOf } from './record';
 import type { AppState } from './types';
-
-// A note waits while the chat is busy (your own turn first), for five minutes at most.
-const WAIT_MS = 2_000;
-const WAIT_TIMES = 150;
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const busy = (app: AppState, ref: ThreadRef) => {
-  const key = threadKey(ref);
-  return (
-    app.turns.isBusy(ref) ||
-    app.startingTurns.has(key) ||
-    app.handingOver.has(key) ||
-    app.queued.has(key)
-  );
-};
 
 // A note for the newest moments, one at a time per chat. Moments that come while a note is
 // written get one note after it, for all of them.
@@ -64,23 +48,15 @@ async function writeNote(app: AppState, ref: ThreadRef): Promise<void> {
   const saved = app.deps.store.inspect.get(ref);
   const moments = saved.moments.filter((m) => !m.note);
   if (!saved.on || moments.length === 0) return;
-  for (let i = 0; busy(app, ref) && i < WAIT_TIMES && !app.disposed; i++) await sleep(WAIT_MS);
   const label = moments.map((m) => m.label).join('; ');
   const coderSaid = await coderWords(app, ref, saved.logAt);
-  const since = app.deps.now();
-  await chatTurn(
+  const files = filesOf(moments);
+  const note = await inspectTurn(
     app,
     ref,
     '',
-    notePrompt({ label, files: filesOf(moments), map: saved.map, coderSaid }),
+    notePrompt({ label, files, map: saved.map, coderSaid }),
   );
-  const note = app.deps.store.threads
-    .read(ref)
-    // A note that ends with a question is kept as a question line: both are the agent's words.
-    .filter((e) => (e.kind === 'agent' || e.kind === 'question') && e.at >= since)
-    .map((e) => e.text)
-    .join('\n')
-    .trim();
   if (!note) return failed(app, ref);
   // A Try again card from an earlier failed note no longer fits.
   dropCards(app, ref, ['inspect-retry']);

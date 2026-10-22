@@ -35,8 +35,9 @@ export const InspectCommentSchema = z.object({
   line: z.number().int(),
   text: z.string(),
   mode: z.enum(['ask', 'tell']),
-  // ask: the line it put in the chat, so the page finds the answer under it.
+  // ask: the line it put in the chat, and the agent's answer once it came.
   said: z.string().optional(),
+  answer: z.string().optional(),
   // tell: true once the coder got it.
   sent: z.boolean().optional(),
 });

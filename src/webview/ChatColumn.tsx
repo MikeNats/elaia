@@ -74,11 +74,7 @@ export function ChatColumn(p: {
       top={
         view?.on &&
         ticket && (
-          <InspectCode
-            {...{ view, nav, entries, control, post }}
-            builder={ticket.builder}
-            threadRef={ref}
-          />
+          <InspectCode {...{ view, nav, control, post }} builder={ticket.builder} threadRef={ref} />
         )
       }
       words={inspectWords(view, nav, control)}

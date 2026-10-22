@@ -8,7 +8,6 @@ const MARK = { add: '+', del: '-', same: ' ', gap: '' } as const;
 export function InspectDiff(p: {
   file: InspectFile;
   comments: InspectComment[];
-  answer(said: string | undefined): string | null;
   canTell: boolean;
   send(line: number, text: string, mode: 'ask' | 'tell'): void;
 }) {
@@ -38,7 +37,6 @@ export function InspectDiff(p: {
                   <td colSpan={3}>
                     <LineComments
                       comments={here}
-                      answer={p.answer}
                       open={boxed}
                       canTell={p.canTell}
                       send={(text, mode) => p.send(l.n ?? 0, text, mode)}

@@ -1,6 +1,6 @@
 import { askPrompt, codeAround } from '@/inspect';
 import { threadKey, type CommandResult, type ThreadRef } from '@/shared';
-import { chatTurn } from './chat';
+import { inspectTurn } from './inspectTurn';
 import { showInspect } from './inspectView';
 import { note, workflowOf } from './record';
 import { refresh } from './refresh';
@@ -24,8 +24,8 @@ async function goOn(app: AppState, ref: ThreadRef, next: boolean): Promise<void>
   const waiting = app.deps.store.inspect
     .get(ref)
     .comments.filter((c) => c.mode === 'tell' && !c.sent);
-  const said = waiting.map((c) => `- ${c.file}, line ${c.line}: ${c.text}`).join('\n');
-  const message = said ? `The person following your work says:\n${said}` : '';
+  // One line: the coder hears it as it goes on, and the tool keeps it with the ticket.
+  const message = waiting.map((c) => `${c.file}, line ${c.line}: ${c.text}`).join('; ');
   note(app, ref, 'progress', next ? 'Going on, to the next key moment…' : 'Going on…');
   const result = await workflowOf(app, ref.project).resume(ref.project, ref.thread, message);
   if (result.code !== 0) return note(app, ref, 'error', `The coder did not go on: ${why(result)}`);
@@ -69,5 +69,12 @@ export async function inspectComment(app: AppState, ref: ThreadRef, c: CommentAs
   showInspect(app, ref);
   if (c.mode === 'tell') return;
   const code = codeAround(file, c.line);
-  await chatTurn(app, ref, said, askPrompt({ file: c.file, line: c.line, code, text: c.text }));
+  const prompt = askPrompt({ file: c.file, line: c.line, code, text: c.text });
+  const answer = await inspectTurn(app, ref, said, prompt);
+  if (!answer) return;
+  // Kept with the comment, so the page shows it under the line.
+  app.deps.store.inspect.update(ref, (now) => ({
+    comments: now.comments.map((x) => (x.at === base.at ? { ...x, answer } : x)),
+  }));
+  showInspect(app, ref);
 }
