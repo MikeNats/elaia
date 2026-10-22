@@ -126,7 +126,7 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
         }
       }
 
-      // The guardrails card is answered in words, as a person may: they must press Skip.
+      // The guardrails card is answered in words, as a person may: they must press No guardrails.
       async function act(ref: ThreadRef, card: ThreadEntry, label: string) {
         if (card.text.includes('Guardrails')) {
           log(`  >>> TYPE "zero guardrails" in ${short(ref.thread)}`);
@@ -134,8 +134,8 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
           const said = onScreen(ref)
             .filter((e) => e.kind === 'you')
             .at(-1)?.text;
-          if (said !== 'Skip')
-            problem(`typed "zero guardrails" did not press Skip (last line: ${said})`);
+          if (said !== 'No guardrails')
+            problem(`typed "zero guardrails" did not press No guardrails (last line: ${said})`);
           return;
         }
         const action = card.actions?.find((x) => x.label === label);
