@@ -105,10 +105,10 @@ exports.run = async function run() {
 
   const dir = repo();
   await api.app.addProject(dir);
-  // No plugin is known yet: the card asks for one, and you may type its command.
+  // A new project: the card asks for the default workflow or your own; you may type its command.
   const main = api.app.store.threads.read({ project: dir, thread: 'project' });
-  const card = main.find((e) => (e.actions ?? []).some((a) => a.kind === 'use-tool'));
-  assert.ok(card && card.text.includes('Which workflow tool'), 'Elaia asks for a workflow tool');
+  const card = main.find((e) => (e.actions ?? []).some((a) => a.kind === 'use-default'));
+  assert.ok(card && card.text.includes('Which workflow'), 'Elaia asks for a workflow tool');
   // Type the plugin command in the main chat, as you would. Nothing runs until Run it.
   const line = `"${NODE}" "${FAKE}" --dir "${answers()}"`;
   await api.app.send({ project: dir, thread: 'project' }, line);
