@@ -1,4 +1,5 @@
 import { threadKey, type ThreadRef } from '@/shared';
+import { barOf } from './barInfo';
 import { ErrorBanner } from './ErrorBanner';
 import { Thread } from './Thread';
 import { useHost } from './useHost';
@@ -18,8 +19,7 @@ export function ThreadView({ threadRef }: { threadRef: ThreadRef }) {
         agentName={state.snapshot.agentName}
         busy={state.snapshot.busy.includes(threadKey(threadRef))}
         queued={state.snapshot.queued?.[threadKey(threadRef)]}
-        models={state.snapshot.models}
-        model={state.snapshot.chosenModels?.[threadKey(threadRef)]}
+        bar={barOf(state.snapshot, threadRef)}
         post={post}
       />
     </div>

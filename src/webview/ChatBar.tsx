@@ -1,0 +1,30 @@
+import type { ReactNode } from 'react';
+import type { ThreadRef } from '@/shared';
+import { AgentsPill } from './AgentsPill';
+import type { ChatBarInfo } from './barInfo';
+import type { Post } from './host';
+import { ModelPill } from './ModelPill';
+import { PlusButton } from './PlusButton';
+import { SlashMenu } from './SlashMenu';
+
+// The row under a chat's input: + / ● N agents (model effort) on the left, the buttons you pass
+// on the right. An agent with no models (not Claude) has no / and no pill.
+export function ChatBar(p: {
+  threadRef: ThreadRef;
+  bar: ChatBarInfo;
+  post: Post;
+  onFiles(files: File[]): void;
+  onCommand(name: string): void;
+  children: ReactNode;
+}) {
+  const claude = p.bar.models.length > 0;
+  return (
+    <div className="chat-bar">
+      <PlusButton onFiles={p.onFiles} />
+      {claude && <SlashMenu commands={p.bar.commands} onPick={p.onCommand} />}
+      <AgentsPill agents={p.bar.agents} />
+      {claude && <ModelPill threadRef={p.threadRef} bar={p.bar} post={p.post} />}
+      <div className="chat-bar-right">{p.children}</div>
+    </div>
+  );
+}

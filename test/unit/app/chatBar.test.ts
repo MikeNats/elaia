@@ -77,6 +77,16 @@ describe('chat bar: what the agent says about itself', { timeout: 30_000 }, () =
     expect(lastSnapshot()?.modelNames).toEqual({ [threadKey(main())]: 'Opus 4.6' });
   });
 
+  it('a new model pick drops the old real name until the next turn tells it', async () => {
+    const a = await ready();
+    await a.send(main(), 'hello');
+    expect(lastSnapshot()?.modelNames).toEqual({ [threadKey(main())]: 'Opus 4.6' });
+    a.setModel(main(), 'haiku');
+    expect(a.store.models.get(main())).toBe('haiku');
+    expect(lastSnapshot()?.modelNames).toEqual({});
+    expect(lastSnapshot()?.chosenModels).toEqual({ [threadKey(main())]: 'haiku' });
+  });
+
   it('sends the model and effort picked for the chat', async () => {
     const a = await ready();
     a.store.models.set(main(), 'sonnet');

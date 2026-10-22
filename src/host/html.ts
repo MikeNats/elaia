@@ -12,12 +12,15 @@ export function buildHtml(o: {
   thread?: { project: string; thread: string };
   // Set for the sidebar: the page shows only the tree.
   tree?: boolean;
+  // The store's uploads folder as a webview link: your photos in the chat come from there.
+  uploadsUri?: string;
 }): string {
-  const thread = o.thread
+  const mode = o.thread
     ? ` data-thread="${escapeAttr(JSON.stringify(o.thread))}"`
     : o.tree
       ? ' data-mode="tree"'
       : '';
+  const uploads = o.uploadsUri ? ` data-uploads="${escapeAttr(o.uploadsUri)}"` : '';
   const csp = [
     "default-src 'none'",
     `img-src ${o.cspSource} data:`,
@@ -35,7 +38,7 @@ export function buildHtml(o: {
     <title>Elaia</title>
   </head>
   <body>
-    <div id="root"${thread}></div>
+    <div id="root"${mode}${uploads}></div>
     <script nonce="${o.nonce}" src="${o.scriptUri}"></script>
   </body>
 </html>`;

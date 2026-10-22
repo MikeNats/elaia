@@ -4,6 +4,7 @@ import { Actions } from './Actions';
 import { time } from './format';
 import type { Post } from './host';
 import { Markdown } from './Markdown';
+import { photoUrl } from './photos';
 
 export type Speaker = 'you' | 'agent';
 
@@ -42,6 +43,13 @@ export function Message({ entry, speaker, agentName, continued, threadRef, post 
         <Markdown text={entry.text} />
       ) : (
         <div className="entry-text">{entry.text}</div>
+      )}
+      {entry.images && entry.images.length > 0 && (
+        <div className="message-photos">
+          {entry.images.map((file) => (
+            <img key={file} src={photoUrl(file)} alt="" />
+          ))}
+        </div>
       )}
       <Actions actions={entry.actions} card={keyOf(entry)} threadRef={threadRef} post={post} />
     </div>

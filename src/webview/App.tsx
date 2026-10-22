@@ -1,4 +1,5 @@
 import { epicSlugOf, PROJECT_THREAD, threadKey, todoOf, type ThreadRef } from '@/shared';
+import { barOf } from './barInfo';
 import { ErrorBanner } from './ErrorBanner';
 import { OwnTree, WindowLink } from './OwnWindow';
 import { Splitter } from './Splitter';
@@ -46,8 +47,7 @@ export function App() {
             agentName={state.snapshot.agentName}
             busy={state.snapshot.busy.includes(threadKey(ref))}
             queued={state.snapshot.queued?.[threadKey(ref)]}
-            models={state.snapshot.models}
-            model={state.snapshot.chosenModels?.[threadKey(ref)]}
+            bar={barOf(state.snapshot, ref)}
             post={post}
           />
         ) : (

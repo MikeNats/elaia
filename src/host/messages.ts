@@ -38,8 +38,7 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
     case 'viewing':
       return app.viewing({ project: msg.project, thread: msg.thread }, msg.atBottom);
     case 'set-model':
-      app.store.models.set({ project: msg.project, thread: msg.thread }, msg.model);
-      return app.snapshot();
+      return app.setModel({ project: msg.project, thread: msg.thread }, msg.model);
     case 'set-effort':
       app.store.efforts.set({ project: msg.project, thread: msg.thread }, msg.effort);
       return app.snapshot();

@@ -1,62 +1,56 @@
-import { useState, type KeyboardEvent } from 'react';
 import type { ThreadRef } from '@/shared';
+import { NO_BAR, type ChatBarInfo } from './barInfo';
+import { ChatBar } from './ChatBar';
 import type { Post } from './host';
+import { PhotoChips } from './PhotoChips';
+import { useMessage } from './useMessage';
 
-// Enter sends, Shift+Enter is a new line. While the agent works you can still send: the message
-// waits and goes next. Stop shows beside Send. Clear (project chat only) sits at the top, above Send.
-export function MessageBox({
-  threadRef,
-  busy,
-  queued = 0,
-  canClear = false,
-  post,
-}: {
+const placeholder = (busy: boolean, canClear: boolean) =>
+  busy
+    ? 'The agent is working. Your message waits and goes next.'
+    : canClear
+      ? 'Tell me the next feature or epic. Enter sends, Shift+Enter is a new line.'
+      : 'Type a message. Enter sends, Shift+Enter is a new line.';
+
+// While the agent works you can still send: the message waits and goes next. Photos come from
+// + or a paste; the bar under the words holds the buttons.
+export function MessageBox(p: {
   threadRef: ThreadRef;
   busy: boolean;
   queued?: number;
   canClear?: boolean;
+  bar?: ChatBarInfo;
   post: Post;
 }) {
-  const [text, setText] = useState('');
-  const send = () => {
-    const trimmed = text.trim();
-    if (!trimmed) return;
-    post({ type: 'send', ...threadRef, text: trimmed });
-    setText('');
-  };
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      send();
-    }
-  };
+  const { threadRef, busy, queued = 0, canClear = false, bar = NO_BAR, post } = p;
+  const m = useMessage(threadRef, post);
   const waiting = queued === 1 ? '1 message waits' : `${queued} messages wait`;
   return (
     <div className="message-box">
-      <textarea
-        value={text}
-        placeholder={
-          busy
-            ? 'The agent is working. Your message waits and goes next.'
-            : canClear
-              ? 'Tell me the next feature or epic. Enter sends, Shift+Enter is a new line.'
-              : 'Type a message. Enter sends, Shift+Enter is a new line.'
-        }
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={onKeyDown}
-        rows={3}
-      />
-      <div className="message-buttons">
-        {canClear && <ClearLink threadRef={threadRef} busy={busy} post={post} />}
-        <button onClick={send} disabled={!text.trim()}>
-          Send
-        </button>
-        {busy && (
-          <button className="secondary" onClick={() => post({ type: 'stop', ...threadRef })}>
-            Stop
+      <div className="composer">
+        <textarea
+          ref={m.box}
+          value={m.text}
+          placeholder={placeholder(busy, canClear)}
+          onChange={(event) => m.setText(event.target.value)}
+          onKeyDown={m.onKeyDown}
+          onPaste={m.onPaste}
+          rows={2}
+        />
+        <PhotoChips photos={m.photos.photos} onRemove={m.photos.remove} />
+        <ChatBar {...{ threadRef, bar, post }} onFiles={m.photos.add} onCommand={m.command}>
+          {canClear && <ClearLink threadRef={threadRef} busy={busy} post={post} />}
+          {busy && (
+            <button className="secondary" onClick={() => post({ type: 'stop', ...threadRef })}>
+              Stop
+            </button>
+          )}
+          <button onClick={m.send} disabled={m.empty}>
+            Send
           </button>
-        )}
+        </ChatBar>
       </div>
+      {m.photos.problem && <p className="small photo-problem">{m.photos.problem}</p>}
       {queued > 0 && <p className="muted small queued">{waiting} for the agent to finish.</p>}
     </div>
   );

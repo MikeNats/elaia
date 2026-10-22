@@ -16,8 +16,12 @@ function webviewRoot(context: vscode.ExtensionContext) {
   return vscode.Uri.joinPath(context.extensionUri, 'dist', 'webview');
 }
 
+// Your photos, saved in Elaia's store: the page may show them.
+const uploadsRoot = (context: vscode.ExtensionContext) =>
+  vscode.Uri.joinPath(context.globalStorageUri, 'uploads');
+
 export function options(context: vscode.ExtensionContext): vscode.WebviewOptions {
-  return { enableScripts: true, localResourceRoots: [webviewRoot(context)] };
+  return { enableScripts: true, localResourceRoots: [webviewRoot(context), uploadsRoot(context)] };
 }
 
 // Opens a new panel in the main editor area. The tree sits in the sidebar next to it.
@@ -46,6 +50,7 @@ export function setPage(
     styleUri: webview.asWebviewUri(vscode.Uri.joinPath(root, 'main.css')).toString(),
     cspSource: webview.cspSource,
     nonce: makeNonce(),
+    uploadsUri: webview.asWebviewUri(uploadsRoot(context)).toString(),
     ...mode,
   });
 }

@@ -159,8 +159,8 @@ button.link.tree-add {
 }
 .message-box {
   display: flex;
-  gap: 8px;
-  align-items: flex-end;
+  flex-direction: column;
+  gap: 4px;
   padding: var(--gap);
   border-top: 1px solid var(--vscode-panel-border);
 }
@@ -402,24 +402,11 @@ button.live-agent:hover .live-about {
   padding: 2px 0;
 }
 
-/* Chat header tools: the model picker and Show details, side by side. */
+/* Chat header tools: Show details. */
 .thread-tools {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-.model-picker {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.9em;
-  opacity: 0.85;
-}
-.model-picker select {
-  color: var(--vscode-dropdown-foreground);
-  background: var(--vscode-dropdown-background);
-  border: 1px solid var(--vscode-dropdown-border, transparent);
-  padding: 1px 4px;
 }
 
 /* Usage under the Elaia title: a name and %, and a thin bar under it. */

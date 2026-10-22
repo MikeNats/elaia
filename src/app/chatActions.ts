@@ -4,7 +4,7 @@ import { allow } from './allow';
 import { send } from './send';
 import { keepSoon } from './keep';
 import { knowWritten } from './known';
-import { note } from './record';
+import { note, postSnapshot } from './record';
 import { stopChat } from './stopChat';
 import { threadPage } from './ticketIntro';
 import type { AppState } from './types';
@@ -27,10 +27,18 @@ export function clearChat(app: AppState, ref: ThreadRef): void {
   app.deps.post({ type: 'thread', ref, entries: threadPage(app, ref) });
 }
 
-// What you do in a chat: send, allow a refused tool, stop, clear.
+// A new model for this chat: the real name of the old one no longer fits, until a turn says it.
+function setModel(app: AppState, ref: ThreadRef, model: string): void {
+  app.deps.store.models.set(ref, model);
+  app.modelNames.delete(threadKey(ref));
+  postSnapshot(app);
+}
+
+// What you do in a chat: send, allow a refused tool, stop, clear, pick a model.
 export const chatActions = (app: AppState) => ({
   send: (ref: ThreadRef, text: string, images: Image[] = []) => send(app, ref, text, images),
   allow: (ref: ThreadRef, rule: string) => allow(app, ref, rule),
   stop: (ref: ThreadRef) => stopChat(app, ref),
   clearChat: (ref: ThreadRef) => clearChat(app, ref),
+  setModel: (ref: ThreadRef, model: string) => setModel(app, ref, model),
 });

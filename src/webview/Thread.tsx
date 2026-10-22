@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cardLine, PROJECT_THREAD, todoOf, type ThreadEntry, type ThreadRef } from '@/shared';
 import { useAtBottom } from './atBottom';
 import { useFileDrop } from './dropFiles';
+import type { ChatBarInfo } from './barInfo';
 import { Entry } from './Entry';
 import { Message, speakerOf } from './Message';
 import type { Post } from './host';
@@ -16,9 +17,8 @@ interface ThreadProps {
   busy: boolean;
   // Messages you sent while it was busy, still waiting.
   queued?: number;
-  // The models this chat can pick, and the one it uses.
-  models?: { id: string; label: string }[];
-  model?: string;
+  // What the bar under the input shows: models, effort, commands, agents.
+  bar?: ChatBarInfo;
   post: Post;
 }
 
@@ -56,12 +56,7 @@ export function Thread(props: ThreadProps) {
 
   return (
     <section className={`thread${drop.dropping ? ' dropping' : ''}`} {...drop.handlers}>
-      <ThreadHeader
-        {...{ title, threadRef, hidden, details, busy, post }}
-        onToggle={() => setDetails(!details)}
-        models={props.models ?? []}
-        model={props.model ?? 'default'}
-      />
+      <ThreadHeader {...{ title, hidden, details }} onToggle={() => setDetails(!details)} />
       {mainChat && (
         <p className="drop-hint">
           Plan an epic: drop spec files here (hold Shift), paste text, or name a path.
@@ -92,6 +87,7 @@ export function Thread(props: ThreadProps) {
           busy={busy}
           queued={queued}
           canClear={mainChat}
+          bar={props.bar}
           post={post}
         />
       )}
