@@ -193,6 +193,24 @@ describe('app', { timeout: 30_000 }, () => {
     );
   });
 
+  it('shows the same run line once when two runs end alike', async () => {
+    settings.autoAdvance = false;
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    const log = path.join(project, 'review.log');
+    writeFileSync(log, '{"type":"result","result":"clean"}\n');
+    const clean = makeTicket({ review: { state: 'clean', findings: [] } });
+    fake.answer('tickets', [clean]);
+    const second = { ...run('review', log, 0, null), key: 'review-1700000000001' };
+    fake.answer('runs', { [clean.id]: [run('review', log, 0, null), second] });
+    await a.refresh(project);
+    const shown = a.store.threads
+      .read({ project, thread: clean.id })
+      .filter((e) => e.shown && e.text === 'Review done: clean.');
+    expect(shown).toHaveLength(1);
+  });
+
   it('keeps a failed run as a finding', async () => {
     const a = app();
     await a.addProject(project);

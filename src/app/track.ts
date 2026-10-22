@@ -44,7 +44,7 @@ export async function track(
   for (const ticket of tickets) {
     const ref = refOf(ticket.id);
     const seen = old[ticket.id] !== undefined;
-    // A run's end first, then what changed: "Review finished" comes before the Ready card.
+    // A run's end first, then what changed: "QA done: …" comes before the Ready card.
     const roles = copyRuns(app, ref, runs[ticket.id] ?? [], seen, ticket);
     if (roles.length > 0) {
       ended.push({ id: ticket.id, roles });
