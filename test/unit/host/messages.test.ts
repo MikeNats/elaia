@@ -77,7 +77,6 @@ beforeEach(() => {
     },
     projectsChanged: vi.fn(),
     ready: vi.fn(),
-    showChat: vi.fn(),
     focusThread: vi.fn(),
     opened: vi.fn(),
     ownWindow: vi.fn(async () => {}),

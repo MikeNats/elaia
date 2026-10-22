@@ -12,8 +12,6 @@ export interface MessageContext {
   projectsChanged(): void;
   // The webview loaded and is listening. A focus asked for before that is sent now.
   ready(): void;
-  // Opens (or brings back) the small chat panel for one ticket.
-  showChat(ref: ThreadRef): void;
   // Shows this thread in the main panel (opening it if needed); the tree marks it.
   focusThread(ref: ThreadRef): void;
   // A page opened a thread: the tree marks it as the open one.
@@ -74,7 +72,7 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
     case 'drop-files':
       return app.saveInbox(msg.project, msg.files);
     case 'open-diff':
-      return openReview(app, { project: msg.project, thread: msg.ticket }, ctx.showChat);
+      return openReview(app, { project: msg.project, thread: msg.ticket });
   }
 }
 

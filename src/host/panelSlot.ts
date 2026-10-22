@@ -7,10 +7,7 @@ import type { MessageContext } from './messages';
 import { ownWindowState } from './ownWindow';
 import { adoptPanel, createPanel, type PanelHost } from './panel';
 
-type Wiring = Omit<
-  MessageContext,
-  'post' | 'ready' | 'showChat' | 'focusThread' | 'opened' | 'ownWindow'
->;
+type Wiring = Omit<MessageContext, 'post' | 'ready' | 'focusThread' | 'opened' | 'ownWindow'>;
 
 // The sidebar tree, and the thread it marks as the one the panel shows.
 function treeLink() {
@@ -69,22 +66,18 @@ export function createPanelSlot(context: vscode.ExtensionContext) {
     queue.focus(ref, visible);
     tree.opened(ref);
   };
-  const extra = () => ({ showChat, focusThread: focus, opened: tree.opened, ownWindow: own.move });
+  const extra = () => ({ focusThread: focus, opened: tree.opened, ownWindow: own.move });
   const chats = createChatPanels(context, () => ({
     ...base(),
     ready: () => undefined,
     ...extra(),
   }));
-  function showChat(ref: ThreadRef): void {
-    chats.show(base().app, ref);
-  }
   const ctx = () => ({ ...base(), ready, ...extra() });
   return {
     bind: (w: Wiring) => {
       wiring = w;
     },
     show,
-    showChat,
     treeContext: () => ({ ...base(), ...extra() }),
     adoptTree: tree.adopt,
     tree: tree.get,

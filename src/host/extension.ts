@@ -63,9 +63,9 @@ export function activate(context: vscode.ExtensionContext): ElaiaApi {
       },
     }),
     vscode.workspace.registerTextDocumentContentProvider(BASE_SCHEME, baseContent(app)),
-    // Not in the menu: the panel's "Open diff" button and the smoke test use it.
+    // Not in the menu: the same as the "Open diff" link under a ticket in the list.
     vscode.commands.registerCommand('elaia.openReview', (project: string, ticket: string) =>
-      openReview(app, { project, thread: ticket }, slot.showChat),
+      openReview(app, { project, thread: ticket }),
     ),
     watchForUpdate(context),
     // The sidebar tree; opening it opens the panel. It follows the Elaia tab, so the
