@@ -179,13 +179,12 @@ describe('app', { timeout: 30_000 }, () => {
     });
     fake.answer('next', [{ kind: 'started', what: 'review' }]);
     await a.refresh(project);
-    // The run's own report is what you see; "Coder finished." goes to the activity.
     const entries = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
     expect(entries).toContainEqual(
-      expect.objectContaining({ text: 'Coder finished.', shown: false }),
+      expect.objectContaining({ text: 'Build done: 0 commits.', shown: true }),
     );
     expect(entries).toContainEqual(
-      expect.objectContaining({ text: 'All tasks done.', shown: true }),
+      expect.objectContaining({ kind: 'report', text: 'All tasks done.', shown: false }),
     );
     await vi.waitFor(() =>
       expect(a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' })).toContainEqual(
@@ -204,7 +203,10 @@ describe('app', { timeout: 30_000 }, () => {
     await a.refresh(project);
     const entries = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
     expect(entries).toContainEqual(
-      expect.objectContaining({ kind: 'finding', text: 'Coder stopped with an error (exit 1).' }),
+      expect.objectContaining({
+        kind: 'finding',
+        text: 'Build stopped with an error (exit 1). Details on the right.',
+      }),
     );
   });
 
@@ -225,7 +227,12 @@ describe('app', { timeout: 30_000 }, () => {
     });
     await a.refresh(project);
     const entries = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
-    expect(entries).toContainEqual(expect.objectContaining({ text: 'No findings.', shown: true }));
+    expect(entries).toContainEqual(
+      expect.objectContaining({ text: 'Review finished.', shown: true }),
+    );
+    expect(entries).toContainEqual(
+      expect.objectContaining({ kind: 'report', text: 'No findings.', shown: false }),
+    );
     expect(entries.filter((e) => e.kind === 'error')).toEqual([]);
   });
 

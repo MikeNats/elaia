@@ -1,26 +1,35 @@
-import type { FinishedRun, ThreadEntry, ThreadRef } from '@/shared';
+import type { FinishedRun, ThreadEntry, ThreadRef, Ticket } from '@/shared';
 import { record } from './record';
+import { runLine } from './runLine';
 import type { AppState } from './types';
 import { noteRun } from './usage';
 
 const REPORT_MAX = 6000;
-const NAMES: Record<string, string> = { build: 'Coder', qa: 'QA', review: 'Review' };
 
-// The run's own report is what you see; "QA finished." goes to the activity. A run with no
-// report, or one that failed, shows its line so the chat is never silent.
-function endEntries(run: FinishedRun, said: string | null, at: string): ThreadEntry[] {
+// The chat gets one short line; the run's own report waits on the right, one click away.
+function endEntries(run: FinishedRun, t: Ticket | undefined, at: string): ThreadEntry[] {
   const ok = run.exitCode === 0;
-  const name = NAMES[run.role] ?? run.role;
-  const report = said?.trim().slice(0, REPORT_MAX) ?? '';
   const line: ThreadEntry = {
     at,
     kind: ok ? 'progress' : 'finding',
-    text: ok ? `${name} finished.` : `${name} stopped with an error (exit ${run.exitCode ?? '?'}).`,
-    shown: !ok || !report,
+    text: runLine(run, t),
+    shown: true,
     source: 'tool',
   };
+  const report = run.lastWords?.trim().slice(0, REPORT_MAX) ?? '';
   if (!report) return [line];
-  return [line, { at, kind: 'progress', text: report, shown: true, source: 'tool' }];
+  return [line, { at, kind: 'report', text: report, shown: false, source: 'tool' }];
+}
+
+// The same line twice in a row (two reviewers, both clean) shows once.
+function notTwice(app: AppState, ref: ThreadRef, entries: ThreadEntry[]): ThreadEntry[] {
+  const last = app.deps.store.threads
+    .read(ref)
+    .filter((e) => e.shown)
+    .at(-1);
+  const [line, ...rest] = entries;
+  if (!line || last?.text !== line.text) return entries;
+  return [{ ...line, shown: false }, ...rest];
 }
 
 // A read that may find the file gone: the tool may delete its runs at close.
@@ -39,6 +48,7 @@ export function copyRuns(
   ref: ThreadRef,
   runs: FinishedRun[],
   announce: boolean,
+  ticket?: Ticket,
 ): string[] {
   const ended: string[] = [];
   for (const run of runs) {
@@ -47,7 +57,7 @@ export function copyRuns(
     // The first look at a ticket copies old runs quietly; they are history, not news.
     if (!announce) continue;
     ended.push(run.role);
-    record(app, ref, endEntries(run, run.lastWords, app.deps.now()));
+    record(app, ref, notTwice(app, ref, endEntries(run, ticket, app.deps.now())));
     orNull(() => noteRun(app, ref, run.log));
   }
   return ended;

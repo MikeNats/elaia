@@ -8,6 +8,8 @@ export const ENTRY_KINDS = [
   'approval',
   'progress',
   'finding',
+  // A finished run's own report: kept for the right panel, never shown in the chat.
+  'report',
   'needs-you',
   'tool',
   'tool-result',

@@ -7,6 +7,7 @@ export const ENTRY_ICONS: Record<EntryKind, string> = {
   approval: '✋',
   progress: '⚙️',
   finding: '⚠️',
+  report: '',
   'needs-you': '🔔',
   tool: '🔧',
   'tool-result': '↳',

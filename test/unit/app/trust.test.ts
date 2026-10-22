@@ -209,7 +209,7 @@ describe('the trust card', { timeout: 15_000 }, () => {
     await new Promise((r) => setTimeout(r, 200));
     expect(trustCards(a)).toHaveLength(1);
     expect(ran('next')).toBe(false);
-    expect(texts(a, { project, thread: TICKET }, 'progress')).toContain('Coder finished.');
+    expect(texts(a, { project, thread: TICKET }, 'progress')).toContain('Build done: 0 commits.');
   });
 });
 

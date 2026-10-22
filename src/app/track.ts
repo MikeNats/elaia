@@ -45,7 +45,7 @@ export async function track(
     const ref = refOf(ticket.id);
     const seen = old[ticket.id] !== undefined;
     // A run's end first, then what changed: "Review finished" comes before the Ready card.
-    const roles = copyRuns(app, ref, runs[ticket.id] ?? [], seen);
+    const roles = copyRuns(app, ref, runs[ticket.id] ?? [], seen, ticket);
     if (roles.length > 0) {
       ended.push({ id: ticket.id, roles });
       stopMoved(app, ref);
