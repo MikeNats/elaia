@@ -33,6 +33,9 @@ export const SettingsSchema = z.object({
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
+// What adding Elaia's commit-msg hook found: done, another hook there (its file), or no repo.
+export type HookResult = { kind: 'ours' } | { kind: 'foreign'; file: string } | { kind: 'none' };
+
 // Everything the app needs from outside. The VS Code host fills it; tests fill it with fakes.
 export interface AppDeps {
   store: Store;
@@ -43,6 +46,8 @@ export interface AppDeps {
   // True in the one VS Code window that keeps the threads. Other windows only show state.
   isLeader(): boolean;
   now(): string;
+  // Adds the git hook that removes AI co-author lines to a project's repo. None: no hook.
+  gitHook?(project: string): Promise<HookResult>;
 }
 
 // What one turn may do that a chat's rules block: push (the Push button), commit (Commit all now).

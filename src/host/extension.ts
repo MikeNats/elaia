@@ -5,6 +5,7 @@ import { createApp, type App } from '@/app';
 import { installCli } from '@/memory';
 import { createStore } from '@/store';
 import { CHAT_PANEL_TYPE } from './chatPanels';
+import { addCoAuthorHook } from './coAuthorHook';
 import { openReview } from './diff';
 import { BASE_SCHEME, baseContent } from './gitFiles';
 import { followElaiaTab, registerTree } from './launcher';
@@ -46,6 +47,7 @@ export function activate(context: vscode.ExtensionContext): ElaiaApi {
     notify: slot.notify,
     isLeader: leader.isLeader,
     now: () => new Date().toISOString(),
+    gitHook: addCoAuthorHook,
   });
   const watchers = createWatchers(app, leader.tick, slot.isOpen);
   slot.bind({ app, projectsChanged: () => watchers.sync() });

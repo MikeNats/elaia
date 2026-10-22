@@ -23,7 +23,7 @@ import { closePlugins, closePluginsBut } from '@/plugins';
 import { pluginsOf } from './tools';
 import type { AppDeps } from './types';
 
-export type { AppDeps, Settings, AgentKind } from './types';
+export type { AppDeps, Settings, AgentKind, HookResult } from './types';
 export { AGENT_KINDS, PLATFORMS, PERMISSION_MODES, SettingsSchema } from './types';
 export { REPO_SETTINGS, settingsFrom, type ConfigSource } from './settings';
 

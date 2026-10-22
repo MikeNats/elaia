@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { ProjectState } from '@/shared';
 import { markOldCards } from './cards';
 import { epicViews } from './epicCard';
+import { addGitHook } from './gitHook';
 import { postSnapshot } from './record';
 import { refresh } from './refresh';
 import { offerSetup } from './setup';
@@ -25,10 +26,14 @@ function stateFor(app: AppState, projectPath: string): ProjectState {
   };
 }
 
-// What we knew last time, shown at once; a refresh then brings it up to date.
+// What we knew last time, shown at once; a refresh then brings it up to date. Each repo gets
+// Elaia's git hook (again).
 export function loadProjects(app: AppState): void {
   markOldCards(app);
-  for (const p of app.deps.store.projects.list()) app.projects.set(p.path, stateFor(app, p.path));
+  for (const p of app.deps.store.projects.list()) {
+    app.projects.set(p.path, stateFor(app, p.path));
+    void addGitHook(app, p.path);
+  }
   loadAttention(app);
   postSnapshot(app);
 }
@@ -37,6 +42,7 @@ export function loadProjects(app: AppState): void {
 export async function addProject(app: AppState, projectPath: string): Promise<void> {
   app.deps.store.projects.add(projectPath);
   app.projects.set(projectPath, stateFor(app, projectPath));
+  void addGitHook(app, projectPath);
   postSnapshot(app);
   // No tool saved yet: it waits for your pick of a workflow tool. Trust and Set up come after it.
   if (waitsForTool(app, projectPath)) return offerPick(app, projectPath);
