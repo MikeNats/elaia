@@ -84,6 +84,34 @@ describe('claude adapter', () => {
     expect(adapter.input).toBe('hi');
   });
 
+  it('sends photos as one stream-json user message: the words, then one image block each', () => {
+    const images = [
+      { mediaType: 'image/png', data: 'AAA' },
+      { mediaType: 'image/jpeg', data: 'BBB' },
+    ];
+    const adapter = claudeAdapter({ ...base, images });
+    expect(adapter.args.join(' ')).toContain('--input-format stream-json');
+    expect(adapter.input.endsWith('\n')).toBe(true);
+    expect(adapter.input.trim().split('\n')).toHaveLength(1);
+    expect(JSON.parse(adapter.input)).toEqual({
+      type: 'user',
+      message: {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'hi' },
+          { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAA' } },
+          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'BBB' } },
+        ],
+      },
+    });
+  });
+
+  it('without photos sends plain text, as before', () => {
+    const adapter = claudeAdapter({ ...base, images: [] });
+    expect(adapter.args).not.toContain('--input-format');
+    expect(adapter.input).toBe('hi');
+  });
+
   it('sends the effort you picked, and none for the default', () => {
     expect(claudeAdapter({ ...base, effort: 'xhigh' }).args.join(' ')).toContain('--effort xhigh');
     expect(claudeAdapter({ ...base, effort: 'default' }).args).not.toContain('--effort');

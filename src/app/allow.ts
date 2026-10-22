@@ -1,7 +1,7 @@
 import { EDIT_TOOLS } from '@/agents';
 import type { ThreadEntry, ThreadRef } from '@/shared';
 import { coderWorking } from './agent';
-import { toAgent } from './chat';
+import { toAgent } from './toAgent';
 import { record } from './record';
 import type { AppState } from './types';
 

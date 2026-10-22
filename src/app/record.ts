@@ -1,6 +1,6 @@
 import { effortsFor, modelsFor } from '@/agents';
 import { guarded } from '@/workflow';
-import type { Snapshot, ThreadEntry, ThreadRef } from '@/shared';
+import type { Photo, Snapshot, ThreadEntry, ThreadRef } from '@/shared';
 import { keepSoon } from './keep';
 import { modelNamesView, slashCommandsView } from './firstLine';
 import { knowWritten } from './known';
@@ -87,6 +87,12 @@ export const chatEntry = (app: AppState, kind: ThreadEntry['kind'], text: string
   text,
   shown: true,
   source: 'chat',
+});
+
+// Your line in the chat, with the photos you sent.
+export const youEntry = (app: AppState, text: string, photos: Photo[] = []): ThreadEntry => ({
+  ...chatEntry(app, 'you', text),
+  ...(photos.length > 0 ? { images: photos.map((p) => p.file) } : {}),
 });
 
 export const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));

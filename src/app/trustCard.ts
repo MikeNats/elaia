@@ -1,7 +1,7 @@
 import { PROJECT_THREAD, type ThreadEntry, type ThreadRef } from '@/shared';
 import { cardOpen, cardsInLine, closeCards, dropCards } from './cards';
 import { runHeld } from './chat';
-import { chatEntry, note, record } from './record';
+import { chatEntry, note, record, youEntry } from './record';
 import { refresh } from './refresh';
 import { keepTrust, repoRunnables, trustedNow, trustHash } from './repoTrust';
 import { offerSetup } from './setup';
@@ -104,9 +104,10 @@ export function notNowTrust(app: AppState, project: string, thread?: string): vo
 
 // A turn that waits for your Trust. Your line shows now; the turn runs once, after Trust.
 export function holdForTrust(app: AppState, ref: ThreadRef, text: string, opts: TurnOptions) {
-  if (text && !opts.queued) record(app, ref, [chatEntry(app, 'you', text)]);
+  if (text && !opts.queued) record(app, ref, [youEntry(app, text, opts.photos)]);
   const held = app.heldForTrust.get(ref.project) ?? [];
-  app.heldForTrust.set(ref.project, [...held, { ref, text, prompt: opts.prompt, push: opts.push }]);
+  const turn = { ref, text, prompt: opts.prompt, push: opts.push, photos: opts.photos };
+  app.heldForTrust.set(ref.project, [...held, turn]);
 }
 
 export const trustActions = (app: AppState) => ({

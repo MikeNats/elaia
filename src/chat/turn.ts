@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { claudeAdapter, commandAdapter, type AgentAdapter, type AgentEvent } from '@/agents';
 import { memoryEnv } from '@/memory';
-import type { ThreadEntry, ThreadRef } from '@/shared';
+import type { Photo, ThreadEntry, ThreadRef } from '@/shared';
 import type { Store } from '@/store';
 import type { AgentChoice } from './choice';
 import { eventHandler } from './events';
@@ -25,6 +25,8 @@ export interface TurnRequest {
   agent: AgentChoice;
   // Main and epic chats: the secret `elaia tell` puts in its notes, new for each turn.
   tellToken?: string;
+  // Photos you sent with this message, saved in the store.
+  photos?: Photo[];
 }
 
 export interface TurnResult {
@@ -40,12 +42,17 @@ export interface Turn {
 }
 
 function adapterFor(deps: ChatDeps, req: TurnRequest) {
+  const photos = req.photos ?? [];
+  const { uploads } = deps.store;
   if (req.agent.kind === 'command') {
-    const adapter = commandAdapter({ command: req.agent.command, prompt: req.prompt });
+    const images = photos.map((p) => uploads.abs(p.file));
+    const adapter = commandAdapter({ command: req.agent.command, prompt: req.prompt, images });
     return { adapter, resumed: false };
   }
   const sessionId = deps.store.sessions.get(req.ref, req.folder);
-  const adapter: AgentAdapter = claudeAdapter({ ...req.agent, sessionId, prompt: req.prompt });
+  const images = photos.map((p) => ({ mediaType: p.mediaType, data: uploads.base64(p.file) }));
+  const turn = { ...req.agent, sessionId, prompt: req.prompt, images };
+  const adapter: AgentAdapter = claudeAdapter(turn);
   return { adapter, resumed: sessionId !== null };
 }
 
@@ -70,7 +77,8 @@ export function startTurn(deps: ChatDeps, req: TurnRequest): Turn {
     deps.store.threads.append(req.ref, entries);
     deps.emit(req.ref, entries);
   };
-  if (req.text) record([say('you', req.text)]);
+  const images = req.photos?.map((p) => p.file) ?? [];
+  if (req.text) record([{ ...say('you', req.text), ...(images.length > 0 ? { images } : {}) }]);
   if (!existsSync(req.folder)) {
     record([say('error', missingFolder(req.folder))]);
     return { done: Promise.resolve({ resumeFailed: false, context: null }), stop: () => undefined };

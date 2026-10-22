@@ -3,18 +3,22 @@ import { failed } from './types';
 
 // Any agent CLI that reads a prompt on stdin and prints an answer — the same
 // contract workflow tools use for their own agents. No sessions, so the caller replays context.
+// Photos reach it as file paths under the prompt.
 export function commandAdapter({
   command,
   prompt,
+  images = [],
 }: {
   command: string;
   prompt: string;
+  images?: string[];
 }): AgentAdapter {
   const lines: string[] = [];
+  const attached = images.length > 0 ? `\n\nAttached images:\n${images.join('\n')}` : '';
   return {
     command: 'sh',
     args: ['-c', command],
-    input: prompt,
+    input: prompt + attached,
     parseLine(line) {
       lines.push(line);
       return [];

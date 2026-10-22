@@ -1,10 +1,9 @@
 import { tellTokenFor } from '@/memory';
 import { threadKey, type ThreadRef } from '@/shared';
-import { queueIfBusy, takeQueued } from './queue';
+import { queueIfBusy, takeQueued, waited } from './queue';
 import { clearAgents } from './liveAgents';
-import { chatEntry, messageOf, note, postSnapshot, record } from './record';
+import { chatEntry, messageOf, note, postSnapshot, record, youEntry } from './record';
 import { afterTurn } from './setup';
-import { notNow } from './typedStep';
 import { agentTurn } from './agentTurn';
 import { bringCardUp } from './cards';
 import type { TurnOptions } from './turnOnce';
@@ -14,7 +13,7 @@ import type { AppState } from './types';
 const ANOTHER_WINDOW = 'This chat is answering in another VS Code window. Wait for it there.';
 
 // The chat counts as busy for the whole turn, from before trust and the plugin are asked.
-async function runTurn(
+export async function runTurn(
   app: AppState,
   ref: ThreadRef,
   text: string,
@@ -50,7 +49,7 @@ async function runTurnNow(
   let ran = false;
   // Your line shows at once, before trust and the plugin are asked: a message sent meanwhile
   // shows after it, in order.
-  if (text && !opts.queued) record(app, ref, [chatEntry(app, 'you', text)]);
+  if (text && !opts.queued) record(app, ref, [youEntry(app, text, opts.photos)]);
   const shown = { ...opts, queued: true, tellToken };
   try {
     // A button pressed while the old agent writes its handoff note goes to the fresh agent.
@@ -84,8 +83,7 @@ async function runTurnNow(
 async function runNext(app: AppState, ref: ThreadRef): Promise<void> {
   app.stopPressed.delete(threadKey(ref));
   const next = takeQueued(app, ref);
-  if (next)
-    await runTurn(app, ref, next.text, { prompt: next.prompt, push: next.push, queued: true });
+  if (next) await runTurn(app, ref, next.text, waited(next));
 }
 
 // After Trust: the turns that waited for it, one after another. Their lines are shown already.
@@ -95,7 +93,7 @@ export async function runHeld(app: AppState, project: string): Promise<void> {
   for (const turn of held) {
     if (app.disposed) return;
     if (queueIfBusy(app, turn.ref, turn, false)) continue;
-    await runTurn(app, turn.ref, turn.text, { prompt: turn.prompt, push: turn.push, queued: true });
+    await runTurn(app, turn.ref, turn.text, waited(turn));
   }
 }
 
@@ -110,10 +108,4 @@ export function chatTurn(
   if (app.disposed) return Promise.resolve();
   if (queueIfBusy(app, ref, { text: shown, prompt, ...opts })) return Promise.resolve();
   return runTurn(app, ref, shown, { prompt, ...opts });
-}
-
-// Your line goes to the agent, now or after the running turn. `shown`: it is in the chat already.
-export async function toAgent(app: AppState, ref: ThreadRef, text: string, shown = false) {
-  if (!(await notNow(app, ref, text, shown)))
-    await runTurn(app, ref, text, { prompt: null, queued: shown });
 }

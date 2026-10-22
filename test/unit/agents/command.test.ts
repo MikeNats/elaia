@@ -9,6 +9,15 @@ describe('command adapter', () => {
     expect(adapter.input).toBe('hello');
   });
 
+  it('adds the paths of attached photos to the prompt, one per line', () => {
+    const images = ['/store/uploads/a/1-0.png', '/store/uploads/a/1-1.jpg'];
+    const adapter = commandAdapter({ command: 'x', prompt: 'look', images });
+    expect(adapter.input).toBe(
+      'look\n\nAttached images:\n/store/uploads/a/1-0.png\n/store/uploads/a/1-1.jpg',
+    );
+    expect(commandAdapter({ command: 'x', prompt: 'look', images: [] }).input).toBe('look');
+  });
+
   it('turns all output into one answer at the end', () => {
     const adapter = commandAdapter({ command: 'x', prompt: 'p' });
     expect(adapter.parseLine('line one')).toEqual([]);

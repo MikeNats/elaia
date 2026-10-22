@@ -1,4 +1,4 @@
-import { threadKey, type ThreadRef } from '@/shared';
+import { threadKey, type Image, type ThreadRef } from '@/shared';
 import { folderFor } from './agent';
 import { allow } from './allow';
 import { send } from './send';
@@ -29,7 +29,7 @@ export function clearChat(app: AppState, ref: ThreadRef): void {
 
 // What you do in a chat: send, allow a refused tool, stop, clear.
 export const chatActions = (app: AppState) => ({
-  send: (ref: ThreadRef, text: string) => send(app, ref, text),
+  send: (ref: ThreadRef, text: string, images: Image[] = []) => send(app, ref, text, images),
   allow: (ref: ThreadRef, rule: string) => allow(app, ref, rule),
   stop: (ref: ThreadRef) => stopChat(app, ref),
   clearChat: (ref: ThreadRef) => clearChat(app, ref),

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { TurnStart } from './ticketHandOff';
 import type { Turns } from '@/chat';
 import type { ThreadAttention } from './attention';
-import type { ChatTokens, LiveAgent, ProjectState, ThreadRef, ToWebview } from '@/shared';
+import type { ChatTokens, LiveAgent, Photo, ProjectState, ThreadRef, ToWebview } from '@/shared';
 import type { Store } from '@/store';
 import { PluginEntrySchema } from '@/plugins';
 
@@ -52,6 +52,8 @@ export interface QueuedTurn {
   text: string;
   prompt: string | null;
   push?: boolean;
+  // Photos you sent with it: they wait with it.
+  photos?: Photo[];
 }
 
 export interface AppState {

@@ -1,5 +1,6 @@
 import { threadKey, type ThreadRef } from '@/shared';
-import { chatEntry, note, postSnapshot, record } from './record';
+import { note, postSnapshot, record, youEntry } from './record';
+import type { TurnOptions } from './turnOnce';
 import type { AppState, QueuedTurn } from './types';
 
 // You wrote, or Elaia started a turn, while the chat was busy. Its line shows at once and
@@ -25,10 +26,18 @@ export function queueIfBusy(
   }
   app.queued.set(key, [...(app.queued.get(key) ?? []), { ...turn, ref }]);
   // A turn Elaia starts itself has no line of yours. An empty one would also clear the dot.
-  if (show && turn.text) record(app, ref, [chatEntry(app, 'you', turn.text)]);
+  if (show && turn.text) record(app, ref, [youEntry(app, turn.text, turn.photos)]);
   postSnapshot(app);
   return true;
 }
+
+// A turn that waited (busy chat, or Trust): its line is shown already; it keeps its photos.
+export const waited = (turn: QueuedTurn): TurnOptions => ({
+  prompt: turn.prompt,
+  push: turn.push,
+  queued: true,
+  photos: turn.photos,
+});
 
 // The next waiting turn, taken off the queue.
 export function takeQueued(app: AppState, ref: ThreadRef): QueuedTurn | null {

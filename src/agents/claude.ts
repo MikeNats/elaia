@@ -4,6 +4,7 @@ import { eventsOf, readLine } from './claudeLine';
 import { contextUsed, contextWindow, tokensSoFar } from './context';
 import { blockedOnPurpose } from './deny';
 import { agentsOf } from './subagents';
+import { imageInput, type ClaudeImage } from './claudeInput';
 
 export interface ClaudeTurn {
   bin: string;
@@ -26,6 +27,8 @@ export interface ClaudeTurn {
   // The effort you picked for this chat; "default" or none leaves it to Claude.
   effort?: string;
   prompt: string;
+  // Photos sent with your words, as real images.
+  images?: ClaudeImage[];
 }
 
 // The tools that change files. Denied while a background coder owns the worktree.
@@ -36,6 +39,7 @@ export const WINDOW_ONLY_TOOLS = ['AskUserQuestion'] as const;
 
 export function claudeArgs(turn: ClaudeTurn): string[] {
   const args = ['-p', '--output-format', 'stream-json', '--verbose'];
+  if (turn.images && turn.images.length > 0) args.push('--input-format', 'stream-json');
   args.push('--permission-mode', turn.permissionMode);
   if (turn.sessionId) args.push('--resume', turn.sessionId);
   if (turn.allowedTools.length > 0) args.push('--allowedTools', turn.allowedTools.join(','));
@@ -71,7 +75,8 @@ export function claudeAdapter(turn: ClaudeTurn): AgentAdapter {
   return {
     command: turn.bin,
     args: claudeArgs(turn),
-    input: turn.prompt,
+    input:
+      turn.images && turn.images.length > 0 ? imageInput(turn.prompt, turn.images) : turn.prompt,
     parseLine(raw: string): AgentEvent[] {
       const line = readLine(raw);
       if (!line) return [];

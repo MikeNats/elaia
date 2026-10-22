@@ -5,6 +5,7 @@ import { runsStore } from './runs';
 import { seenStore } from './seen';
 import { modelsStore } from './models';
 import { effortsStore } from './efforts';
+import { uploadsStore } from './uploads';
 import { usageStore } from './usage';
 import { limitsStore } from './limits';
 import { approvalsStore } from './approvals';
@@ -30,6 +31,7 @@ export function createStore(root: string) {
     seen: seenStore(root),
     models: modelsStore(root),
     efforts: effortsStore(root),
+    uploads: uploadsStore(root),
     usage: usageStore(root),
     limits: limitsStore(root),
     approvals: approvalsStore(root),

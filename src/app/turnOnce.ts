@@ -1,4 +1,4 @@
-import type { ThreadRef } from '@/shared';
+import type { Photo, ThreadRef } from '@/shared';
 import { folderFor } from './agent';
 import { turnAgent } from './permissions';
 import { noteAgent } from './liveAgents';
@@ -18,6 +18,8 @@ export interface TurnOptions {
   queued?: boolean;
   // Main and epic chats: this turn's secret for `elaia tell` (its lock keeps only a hash).
   tellToken?: string;
+  // Photos you sent with your message.
+  photos?: Photo[];
 }
 
 // One agent turn. `shown` is what appears as your message; `text` is what you meant.
@@ -42,7 +44,7 @@ export async function turnOnce(
       emit: (r, entries) => showKept(app, r, entries),
       agents: (r, e) => (e.kind === 'init' ? noteFirstLine(app, r, e) : noteAgent(app, r, e)),
     },
-    { ref, folder, text: shown, prompt, agent, tellToken: opts.tellToken },
+    { ref, folder, text: shown, prompt, agent, tellToken: opts.tellToken, photos: opts.photos },
   );
   postSnapshot(app);
   return { ...(await turn), folder };

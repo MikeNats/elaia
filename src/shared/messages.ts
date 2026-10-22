@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ImageSchema, MAX_PHOTOS } from './photos';
 import type { Snapshot } from './snapshot';
 import { isSafeName, isThreadName, type ThreadEntry, type ThreadRef } from './thread';
 
@@ -21,7 +22,15 @@ export const ToHostSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('refresh-usage') }),
   // This thread is on screen; atBottom = you have scrolled to its last message.
   z.strictObject({ type: z.literal('viewing'), ...ref, atBottom: z.boolean() }),
-  z.strictObject({ type: z.literal('send'), ...ref, text: z.string().min(1) }),
+  // Words, photos, or both.
+  z
+    .strictObject({
+      type: z.literal('send'),
+      ...ref,
+      text: z.string(),
+      images: z.array(ImageSchema).max(MAX_PHOTOS).optional(),
+    })
+    .refine((m) => m.text.length > 0 || (m.images ?? []).length > 0, 'no words and no photos'),
   z.strictObject({ type: z.literal('stop'), ...ref }),
   z.strictObject({ type: z.literal('clear-chat'), ...ref }),
   z.strictObject({ type: z.literal('allow'), ...ref, tool: z.string().min(1) }),

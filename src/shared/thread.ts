@@ -88,6 +88,8 @@ export const ThreadEntrySchema = z.object({
   actions: z.array(EntryActionSchema).optional(),
   // A long part of a card (the trust card's command list), folded until you open it.
   more: z.string().optional(),
+  // Your line's photos: paths inside Elaia's store ("uploads/…").
+  images: z.array(z.string()).optional(),
 });
 export type ThreadEntry = z.infer<typeof ThreadEntrySchema>;
 
@@ -133,9 +135,7 @@ export interface ThreadRef {
   thread: string;
 }
 
-export function threadKey(ref: ThreadRef): string {
-  return `${ref.project}::${ref.thread}`;
-}
+export const threadKey = (ref: ThreadRef): string => `${ref.project}::${ref.thread}`;
 
 export function sameRef(a: ThreadRef | null, b: ThreadRef | null): boolean {
   return a !== null && b !== null && a.project === b.project && a.thread === b.thread;

@@ -8,3 +8,4 @@ export * from './snapshot';
 export * from './limits';
 export * from './live';
 export * from './tool';
+export * from './photos';

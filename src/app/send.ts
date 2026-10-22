@@ -1,14 +1,27 @@
-import type { ThreadRef } from '@/shared';
+import type { Image, ThreadRef } from '@/shared';
 import { takeToolLine } from './addTool';
 import { wordsOnCard } from './cardWords';
-import { toAgent } from './chat';
+import { toAgent } from './toAgent';
 import { planOnFirstLine } from './ticketHandOff';
 import type { AppState } from './types';
 
-// A line you typed in a chat.
-export async function send(app: AppState, ref: ThreadRef, text: string): Promise<void> {
+// Photos always go to the agent: they never press a card's button or name a tool.
+function sendPhotos(app: AppState, ref: ThreadRef, text: string, images: Image[]) {
+  const photos = app.deps.store.uploads.save(ref, images);
+  const words = text.trim() ? text : photos.length === 1 ? 'See the photo.' : 'See the photos.';
+  return toAgent(app, ref, words, false, photos);
+}
+
+// A line you typed in a chat, maybe with photos.
+export async function send(
+  app: AppState,
+  ref: ThreadRef,
+  text: string,
+  images: Image[] = [],
+): Promise<void> {
   // VS Code is closing: the message is not taken (it would only wait for ever).
   if (app.disposed) return;
+  if (images.length > 0) return sendPhotos(app, ref, text, images);
   // Your words may answer the open card: Elaia presses the button they mean.
   const said = await wordsOnCard(app, ref, text);
   if (said === 'pressed') return;

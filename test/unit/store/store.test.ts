@@ -147,6 +147,47 @@ describe('views, tokens, published', () => {
   });
 });
 
+describe('uploads', () => {
+  const data = Buffer.from('fake png bytes').toString('base64');
+  const png = (name: string) => ({ name, mediaType: 'image/png' as const, data });
+
+  it("saves photos in the chat's own folder, never under the name they came with", () => {
+    const saved = store.uploads.save(ref, [
+      png('../../evil.png'),
+      { name: 'b.jpg', mediaType: 'image/jpeg', data },
+    ]);
+    expect(saved.map((p) => p.mediaType)).toEqual(['image/png', 'image/jpeg']);
+    for (const p of saved) {
+      expect(p.file.startsWith('uploads/')).toBe(true);
+      expect(p.file).not.toContain('evil');
+      expect(p.file).not.toContain('..');
+      expect(store.uploads.abs(p.file).startsWith(path.join(root, 'uploads') + path.sep)).toBe(
+        true,
+      );
+    }
+    expect(saved[0]?.file).toMatch(/\.png$/);
+    expect(saved[1]?.file).toMatch(/\.jpg$/);
+    expect(path.posix.dirname(saved[0]!.file)).toBe(path.posix.dirname(saved[1]!.file));
+    expect(store.uploads.base64(saved[0]!.file)).toBe(data);
+    const other = store.uploads.save({ ...ref, thread: 'project' }, [png('a.png')]);
+    expect(path.posix.dirname(other[0]!.file)).not.toBe(path.posix.dirname(saved[0]!.file));
+  });
+
+  it('two sends at the same moment never overwrite each other', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    const one = store.uploads.save(ref, [png('a.png')]);
+    const two = store.uploads.save(ref, [png('a.png')]);
+    vi.restoreAllMocks();
+    expect(one[0]?.file).not.toBe(two[0]?.file);
+  });
+
+  it('reads no file outside its uploads folder', () => {
+    expect(() => store.uploads.abs('models.json')).toThrow();
+    expect(() => store.uploads.abs('uploads/../models.json')).toThrow();
+    expect(() => store.uploads.abs('/etc/passwd')).toThrow();
+  });
+});
+
 describe('locks', () => {
   const lockFile = (key: string) =>
     path.join(root, 'locks', `${createHash('sha1').update(key).digest('hex')}.json`);
