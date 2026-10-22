@@ -3,7 +3,6 @@ import { ToHostSchema, type ThreadRef, type ToHost, type ToWebview } from '@/sha
 import { chatChoice } from './chatChoices';
 import { openReview } from './diff';
 import { setupAction } from './setupActions';
-import { shellAction, type PanelShell } from './shell';
 import { vscodeAction } from './vscodeActions';
 
 export interface MessageContext {
@@ -19,13 +18,10 @@ export interface MessageContext {
   opened(ref: ThreadRef): void;
   // Moves the Elaia tab into its own window, or back to the main window.
   ownWindow(on: boolean): Promise<void>;
-  // The terminal at the bottom of the tab. The sidebar tree has none.
-  shell?: PanelShell;
 }
 
 async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
   const { app } = ctx;
-  if (shellAction(msg, ctx.shell)) return;
   if (await vscodeAction(msg, ctx)) return;
   if (await setupAction(msg, ctx)) return;
   if (await chatChoice(msg, app)) return;

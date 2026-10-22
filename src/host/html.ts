@@ -24,8 +24,7 @@ export function buildHtml(o: {
   const csp = [
     "default-src 'none'",
     `img-src ${o.cspSource} data:`,
-    // The nonce: the terminal adds its own <style> tags, and they carry it.
-    `style-src ${o.cspSource} 'nonce-${o.nonce}'`,
+    `style-src ${o.cspSource}`,
     `font-src ${o.cspSource}`,
     `script-src 'nonce-${o.nonce}'`,
   ].join('; ');

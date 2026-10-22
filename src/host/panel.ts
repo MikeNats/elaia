@@ -2,7 +2,6 @@ import * as vscode from 'vscode';
 import type { ThreadRef, ToWebview } from '@/shared';
 import { buildHtml, makeNonce } from './html';
 import { handleMessage, type MessageContext } from './messages';
-import { panelShell } from './shell';
 
 export const PANEL_TYPE = 'elaia.panel';
 
@@ -72,17 +71,12 @@ export function adoptPanel(
   const { webview } = panel;
   setPage(context, webview, { thread });
   const post = (message: ToWebview) => void webview.postMessage(message);
-  // Only the main tab's page asks for a shell; it starts on that first ask.
-  const shell = panelShell(post);
-  const listener = webview.onDidReceiveMessage((raw) =>
-    handleMessage(raw, { ...ctx, post, shell }),
-  );
+  const listener = webview.onDidReceiveMessage((raw) => handleMessage(raw, { ...ctx, post }));
   panel.onDidChangeViewState(() => {
     if (!panel.visible) ctx.app.viewing(null, false);
   });
   panel.onDidDispose(() => {
     listener.dispose();
-    shell.dispose();
     ctx.app.viewing(null, false);
     onClose();
   });
