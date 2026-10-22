@@ -4,7 +4,7 @@ import { TELL_BLOCK } from '@/memory';
 import { epicSlugOf, PROJECT_THREAD, type ThreadRef } from '@/shared';
 import { workflowOf } from './record';
 import { worktreeReadOnly } from './ticketList';
-import type { AppState } from './types';
+import type { AppState, TurnRights } from './types';
 
 // Edit rules for files, both here and in the main checkout: a worktree chat reaches the
 // main checkout's docs through --add-dir. `//` starts an absolute path in a Claude rule.
@@ -15,6 +15,17 @@ const lockRules = (project: string, files: string[]) =>
 
 // A worktree goes only with its ticket's close; removed by hand, the ticket stays open for ever.
 const WORKTREE_REMOVE = ['Bash(git worktree remove:*)', 'Bash(git -C * worktree remove *)'];
+
+// No commit: every usual spelling of git commit. Only the Commit all now turn may commit.
+const NO_COMMIT = [
+  'Bash(git commit:*)',
+  'Bash(git commit)',
+  'Bash(git -C * commit*)',
+  'Bash(*&& git commit*)',
+  'Bash(*; git commit*)',
+];
+const noCommit = (app: AppState, ref: ThreadRef, turn: TurnRights) =>
+  !turn.commitNow && app.deps.store.commits.get(ref) === 'no-commit';
 
 // The store's last two path parts (globalStorage/<publisher>.<name>): they have no space, so a
 // command finds them however it spells the home folder (~, $HOME, `Application\ Support`).
@@ -48,7 +59,7 @@ function stillPlanning(app: AppState, ref: ThreadRef): string[] {
 }
 
 // What a chat may never do, as Claude deny rules. `push` is set only for the Push button's turn.
-export function denyRulesFor(app: AppState, ref: ThreadRef, turn: { push?: boolean }): string[] {
+export function denyRulesFor(app: AppState, ref: ThreadRef, turn: TurnRights): string[] {
   const workflow = workflowOf(app, ref.project);
   // Every chat: the tool's own files and Elaia's store stay as they are, only the Push button
   // pushes, and no worktree is removed by hand.
@@ -57,6 +68,7 @@ export function denyRulesFor(app: AppState, ref: ThreadRef, turn: { push?: boole
     ...storeRules(app.deps.store.root),
     ...(turn.push ? [] : workflow.pushOnly),
     ...WORKTREE_REMOVE,
+    ...(noCommit(app, ref, turn) ? NO_COMMIT : []),
   ];
   // Ticket and epic chats: nor the files that say which commands the tool runs. Nor do they
   // make tickets (Elaia makes an epic's tickets, and a ticket chat keeps to its own), nor run

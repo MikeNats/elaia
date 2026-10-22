@@ -45,13 +45,18 @@ export interface AppDeps {
   now(): string;
 }
 
+// What one turn may do that a chat's rules block: push (the Push button), commit (Commit all now).
+export interface TurnRights {
+  push?: boolean;
+  commitNow?: boolean;
+}
+
 // A turn waiting for a busy chat. `text` is your line (empty for a turn Elaia starts itself);
 // `prompt`, when set, is what the agent gets.
-export interface QueuedTurn {
+export interface QueuedTurn extends TurnRights {
   ref: ThreadRef;
   text: string;
   prompt: string | null;
-  push?: boolean;
   // Photos you sent with it: they wait with it.
   photos?: Photo[];
 }

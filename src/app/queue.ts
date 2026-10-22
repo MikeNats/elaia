@@ -35,6 +35,7 @@ export function queueIfBusy(
 export const waited = (turn: QueuedTurn): TurnOptions => ({
   prompt: turn.prompt,
   push: turn.push,
+  commitNow: turn.commitNow,
   queued: true,
   photos: turn.photos,
 });

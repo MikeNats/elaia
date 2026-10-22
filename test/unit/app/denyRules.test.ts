@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { denyRulesFor } from '@/app/denyRules';
 import type { AppState } from '@/app/types';
 import { handshake } from '@/plugins';
@@ -15,6 +15,8 @@ const EPIC = 'epic-publish-polish';
 // Where VS Code keeps Elaia's store on a Mac: a path with a space in it.
 const ROOT = '/Users/me/Library/Application Support/Code/User/globalStorage/x.elaia';
 const { plugin } = fakePlugin();
+// The commit choice of every chat in this file; a test sets it.
+let commitChoice: string | null = null;
 
 // Only what denyRulesFor reads: the fake tool's plugin, and the project's tickets.
 // T1 is still being planned, so its chat also gets the planner's rules.
@@ -25,6 +27,7 @@ const state = {
       root: ROOT,
       projects: { get: () => ({ tool: 'faketool', ask: false }) },
       plugins: { list: () => [plugin] },
+      commits: { get: () => commitChoice },
     },
   },
   projects: new Map([
@@ -35,7 +38,7 @@ const state = {
 // The rules come from the plugin's handshake: done before the first chat.
 beforeAll(() => handshake(plugin));
 
-const rulesIn = (thread: string, turn: { push?: boolean } = {}) =>
+const rulesIn = (thread: string, turn: { push?: boolean; commitNow?: boolean } = {}) =>
   denyRulesFor(state, { project, thread }, turn);
 
 describe('a ticket chat keeps to its own ticket', () => {
@@ -147,5 +150,48 @@ describe('telling other chats', () => {
     expect(blockedBy(rulesIn(T1), `"$ELAIA_STORE/bin/elaia" tell ${T2} "x"`)).toBe(true);
     expect(blockedBy(rulesIn('project'), tellCommand)).toBe(false);
     expect(blockedBy(rulesIn(EPIC), tellCommand)).toBe(false);
+  });
+});
+
+describe('No commit', () => {
+  const NO_COMMIT = [
+    'Bash(git commit:*)',
+    'Bash(git commit)',
+    'Bash(git -C * commit*)',
+    'Bash(*&& git commit*)',
+    'Bash(*; git commit*)',
+  ];
+  const commits = [
+    'git commit -m "fix"',
+    'git commit',
+    'git -C /repo commit -am "x"',
+    'git add . && git commit -m "x"',
+    'git add .; git commit -m "x"',
+  ];
+  afterEach(() => {
+    commitChoice = null;
+  });
+
+  it('adds a rule for every usual spelling of git commit, in every chat', () => {
+    commitChoice = 'no-commit';
+    for (const thread of [PROJECT_THREAD, EPIC, T1]) {
+      expect(rulesIn(thread)).toEqual(expect.arrayContaining(NO_COMMIT));
+      for (const command of commits) expect(blockedBy(rulesIn(thread), command)).toBe(true);
+    }
+    expect(blockedBy(rulesIn(T2), 'git status')).toBe(false);
+  });
+
+  it('the Commit all now turn has none of them', () => {
+    commitChoice = 'no-commit';
+    const rules = rulesIn(T2, { commitNow: true });
+    for (const rule of NO_COMMIT) expect(rules).not.toContain(rule);
+    for (const command of commits) expect(blockedBy(rules, command)).toBe(false);
+  });
+
+  it('Commit, or no choice yet: the agent may commit', () => {
+    for (const choice of ['commit', null]) {
+      commitChoice = choice;
+      for (const rule of NO_COMMIT) expect(rulesIn(T2)).not.toContain(rule);
+    }
   });
 });

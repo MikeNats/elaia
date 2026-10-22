@@ -1,6 +1,7 @@
 import { threadKey, type Image, type ThreadRef } from '@/shared';
 import { folderFor } from './agent';
 import { allow } from './allow';
+import { commitNow } from './commitNow';
 import { send } from './send';
 import { keepSoon } from './keep';
 import { knowWritten } from './known';
@@ -34,11 +35,12 @@ function setModel(app: AppState, ref: ThreadRef, model: string): void {
   postSnapshot(app);
 }
 
-// What you do in a chat: send, allow a refused tool, stop, clear, pick a model.
+// What you do in a chat: send, allow a refused tool, stop, clear, pick a model, commit now.
 export const chatActions = (app: AppState) => ({
   send: (ref: ThreadRef, text: string, images: Image[] = []) => send(app, ref, text, images),
   allow: (ref: ThreadRef, rule: string) => allow(app, ref, rule),
   stop: (ref: ThreadRef) => stopChat(app, ref),
   clearChat: (ref: ThreadRef) => clearChat(app, ref),
   setModel: (ref: ThreadRef, model: string) => setModel(app, ref, model),
+  commitNow: (ref: ThreadRef) => commitNow(app, ref),
 });

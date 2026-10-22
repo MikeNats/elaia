@@ -28,6 +28,10 @@ export interface ProjectState {
 // A dot in the tree: a question waits for your answer, or there is something new.
 export type Attention = 'waiting' | 'new';
 
+// May a chat's agent commit? No commit: only the Commit all now turn may.
+export const COMMIT_CHOICES = ['commit', 'no-commit'] as const;
+export type CommitChoice = (typeof COMMIT_CHOICES)[number];
+
 export interface Snapshot {
   projects: ProjectState[];
   // By thread key. Threads with nothing to say are left out.
@@ -40,6 +44,8 @@ export interface Snapshot {
   // The same for efforts. Empty: the agent has none.
   efforts?: { id: string; label: string }[];
   chosenEfforts?: Record<string, string>;
+  // The commit choice per thread key. None: Commit.
+  chosenCommits?: Record<string, CommitChoice>;
   // Claude's slash commands by project, and the real model name by thread key ("Opus 5.5").
   slashCommands?: Record<string, string[]>;
   modelNames?: Record<string, string>;

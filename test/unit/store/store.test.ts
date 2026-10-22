@@ -134,6 +134,16 @@ describe('views, tokens, published', () => {
     expect(Object.values(store.efforts.all())).toEqual(['high']);
   });
 
+  it('keeps the commit choice per chat, across restarts', () => {
+    expect(store.commits.get(ref)).toBeNull();
+    store.commits.set(ref, 'no-commit');
+    expect(createStore(root).commits.get(ref)).toBe('no-commit');
+    expect(createStore(root).commits.get({ ...ref, thread: 'project' })).toBeNull();
+    expect(existsSync(path.join(root, 'commits.json'))).toBe(true);
+    store.commits.set(ref, 'commit');
+    expect(store.commits.all()).toEqual({ [`${ref.project}::${ref.thread}`]: 'commit' });
+  });
+
   it('marks a published thread', () => {
     expect(store.published.has(ref)).toBe(false);
     store.published.mark(ref);

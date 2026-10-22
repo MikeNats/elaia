@@ -10,7 +10,7 @@ import { denyRulesFor } from './denyRules';
 import { ticketList } from './ticketList';
 import { commandAgent } from './commandAgent';
 import { liveTicket } from './liveTicket';
-import type { AppState } from './types';
+import type { AppState, TurnRights } from './types';
 
 const ACTIVE = new Set(['running', 'stalled']);
 
@@ -50,11 +50,11 @@ async function ticketChat(app: AppState, ref: ThreadRef) {
   };
 }
 
-// `push` is set only for the turn the Push button starts: no other turn may push.
+// `push` is set only for the turn the Push button starts, `commitNow` only for Commit all now.
 export async function agentFor(
   app: AppState,
   ref: ThreadRef,
-  turn: { push?: boolean } = {},
+  turn: TurnRights = {},
 ): Promise<AgentChoice> {
   const s = app.deps.settings();
   const readOnly = coderWorking(app, ref);

@@ -3,7 +3,7 @@ import type { AgentChoice } from '@/chat';
 import type { ThreadRef } from '@/shared';
 import { agentFor } from './agent';
 import { forEpicHandOff } from './epicHandOff';
-import type { AppState } from './types';
+import type { AppState, TurnRights } from './types';
 
 // Each head (git, /usr/bin/git, env git, xargs -n1 git) with each rest, as `X` and `X *`:
 // a rule with two `*` misses the bare command, and a bare `git push` still pushes.
@@ -43,11 +43,8 @@ export function withPermissions(app: AppState, agent: AgentChoice): AgentChoice 
 
 // The agent for one turn: who runs it, an epic hand-off's limits, your permission mode, and the
 // model and effort you picked for the chat.
-export async function turnAgent(app: AppState, ref: ThreadRef, typed: string, push?: boolean) {
-  const agent = withPermissions(
-    app,
-    forEpicHandOff(ref, typed, await agentFor(app, ref, { push })),
-  );
+export async function turnAgent(app: AppState, ref: ThreadRef, typed: string, turn: TurnRights) {
+  const agent = withPermissions(app, forEpicHandOff(ref, typed, await agentFor(app, ref, turn)));
   if (agent.kind !== 'claude') return agent;
   const model = app.deps.store.models.get(ref);
   const effort = app.deps.store.efforts.get(ref);

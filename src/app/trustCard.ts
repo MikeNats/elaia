@@ -106,7 +106,8 @@ export function notNowTrust(app: AppState, project: string, thread?: string): vo
 export function holdForTrust(app: AppState, ref: ThreadRef, text: string, opts: TurnOptions) {
   if (text && !opts.queued) record(app, ref, [youEntry(app, text, opts.photos)]);
   const held = app.heldForTrust.get(ref.project) ?? [];
-  const turn = { ref, text, prompt: opts.prompt, push: opts.push, photos: opts.photos };
+  const { prompt, push, commitNow, photos } = opts;
+  const turn = { ref, text, prompt, push, commitNow, photos };
   app.heldForTrust.set(ref.project, [...held, turn]);
 }
 

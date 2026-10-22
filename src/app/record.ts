@@ -70,6 +70,7 @@ export function snapshot(app: AppState): Snapshot {
     chosenModels: app.deps.store.models.all(),
     efforts: effortsFor(agent),
     chosenEfforts: app.deps.store.efforts.all(),
+    chosenCommits: app.deps.store.commits.all(),
     slashCommands: slashCommandsView(app),
     modelNames: modelNamesView(app),
     usage: usageView(app),

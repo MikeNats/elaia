@@ -1,5 +1,6 @@
 import type { App } from '@/app';
 import { ToHostSchema, type ThreadRef, type ToHost, type ToWebview } from '@/shared';
+import { chatChoice } from './chatChoices';
 import { openReview } from './diff';
 import { setupAction } from './setupActions';
 import { vscodeAction } from './vscodeActions';
@@ -25,6 +26,7 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
   const { app } = ctx;
   if (await vscodeAction(msg, ctx)) return;
   if (await setupAction(msg, ctx)) return;
+  if (await chatChoice(msg, app)) return;
   switch (msg.type) {
     case 'ready':
       app.snapshot();
@@ -37,11 +39,6 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
       return app.openThread(msg);
     case 'viewing':
       return app.viewing({ project: msg.project, thread: msg.thread }, msg.atBottom);
-    case 'set-model':
-      return app.setModel({ project: msg.project, thread: msg.thread }, msg.model);
-    case 'set-effort':
-      app.store.efforts.set({ project: msg.project, thread: msg.thread }, msg.effort);
-      return app.snapshot();
     case 'refresh-usage':
       return app.refreshUsage();
     case 'show-thread':

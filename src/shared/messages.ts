@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ImageSchema, MAX_PHOTOS } from './photos';
-import type { Snapshot } from './snapshot';
+import { COMMIT_CHOICES, type Snapshot } from './snapshot';
 import { isSafeName, isThreadName, type ThreadEntry, type ThreadRef } from './thread';
 
 // Webview → host. Requests are strict: an unknown field is a bug, not a no-op.
@@ -18,6 +18,9 @@ export const ToHostSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('set-permissions'), mode: z.enum(['ask', 'auto']) }),
   z.strictObject({ type: z.literal('set-model'), ...ref, model: z.string().min(1) }),
   z.strictObject({ type: z.literal('set-effort'), ...ref, effort: z.string().min(1) }),
+  z.strictObject({ type: z.literal('set-commit'), ...ref, commit: z.enum(COMMIT_CHOICES) }),
+  // One turn that commits all the work, in a chat with No commit.
+  z.strictObject({ type: z.literal('commit-now'), ...ref }),
   // The refresh button on the usage bar: ask for your plan's usage now.
   z.strictObject({ type: z.literal('refresh-usage') }),
   // This thread is on screen; atBottom = you have scrolled to its last message.

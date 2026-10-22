@@ -151,6 +151,46 @@ describe('handleMessage: model and effort', () => {
   });
 });
 
+describe('handleMessage: the commit choice', () => {
+  it('saves No commit for this chat only, and says so in the snapshot', async () => {
+    const seen: ToWebview[] = [];
+    const store = createStore(newDir('elaia-msg-commit-'));
+    store.projects.add(project);
+    const own = createApp({
+      store,
+      settings: () => settings,
+      post: (m) => seen.push(m),
+      notify: () => {},
+      isLeader: () => true,
+      now: () => '2026-10-22T10:00:00Z',
+    });
+    const thread = 'project';
+    await handleMessage(
+      { type: 'set-commit', project, thread, commit: 'no-commit' },
+      { ...ctx, app: own },
+    );
+    expect(errors()).toEqual([]);
+    expect(own.store.commits.get({ project, thread })).toBe('no-commit');
+    expect(own.store.commits.get({ project, thread: 'epic-x' })).toBeNull();
+    const snap = seen.filter((m) => m.type === 'snapshot').at(-1);
+    expect(snap?.type === 'snapshot' && snap.snapshot.chosenCommits).toEqual({
+      [`${project}::project`]: 'no-commit',
+    });
+  });
+
+  it('refuses a choice it does not know', async () => {
+    await handleMessage({ type: 'set-commit', project, thread: 'project', commit: 'maybe' }, ctx);
+    expect(errors()[0]).toContain('does not understand');
+  });
+
+  it('Commit all now runs the commit turn in that chat', async () => {
+    const commitNow = vi.spyOn(app, 'commitNow').mockResolvedValue();
+    await handleMessage({ type: 'commit-now', project, thread: 'project' }, ctx);
+    expect(errors()).toEqual([]);
+    expect(commitNow).toHaveBeenCalledWith({ project, thread: 'project' });
+  });
+});
+
 describe('handleMessage: names', () => {
   it('refuses epic ../../y and writes no file', async () => {
     const approve = vi.spyOn(app, 'approveEpic');
