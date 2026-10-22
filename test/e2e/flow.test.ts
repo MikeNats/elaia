@@ -219,6 +219,20 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
         for (const e of onScreen({ project: repo, thread }))
           if (e.shown && e.source === 'tool' && STATUS.test(e.text))
             problem(`a status line shows in ${short(thread)}: ${e.text}`);
+      // A run report never shows in a ticket chat, and the Done card says how to test it.
+      for (const thread of threads().filter((t) => t !== PROJECT_THREAD))
+        for (const e of onScreen({ project: repo, thread })) {
+          const tool = e.shown && e.source === 'tool';
+          // A card (the Done card lists its test steps) may be long; a plain line may not.
+          if (tool && !e.actions?.length && e.text.length > 400)
+            problem(`a run report shows in ${short(thread)}: ${e.text.slice(0, 80)}`);
+          const asks = e.actions?.some((x) => x.kind === 'tool-answer' || x.kind === 'terminal');
+          if (tool && !asks && /glafka/i.test(e.text))
+            problem(`the tool's name shows in ${short(thread)}: ${e.text.slice(0, 80)}`);
+          const done = e.actions?.some((x) => x.kind === 'push');
+          if (done && !/How to test it by hand|No checks were written/.test(e.text))
+            problem(`the Done card has no test steps in ${short(thread)}`);
+        }
       a.dispose();
       expect(problems).toEqual([]);
       expect(done).toBe(true);
