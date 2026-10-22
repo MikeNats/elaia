@@ -399,7 +399,7 @@ button.live-agent:hover .live-about {
   padding: 2px 0;
 }
 
-/* Chat header tools: Show details. */
+/* Chat header tools: Show details, and Own window in the main panel. */
 .thread-tools {
   display: flex;
   align-items: center;

@@ -4,11 +4,16 @@ import { ProjectTree } from './ProjectTree';
 import type { ViewState } from './state';
 import { UsageBar } from './UsageBar';
 
-// Moves the Elaia tab into its own window, or back. VS Code leaves the sidebar behind.
-export function WindowLink({ own, post }: { own: boolean; post: Post }) {
+// In the panel's header: moves the Elaia tab into its own window, or back. VS Code leaves the
+// sidebar behind.
+export function WindowButton({ own, post }: { own: boolean; post: Post }) {
   return (
-    <button className="link window-link" onClick={() => post({ type: 'own-window', on: !own })}>
-      {own ? '↩ Back to main window' : '⧉ Open in own window'}
+    <button
+      className="link"
+      title={own ? 'Move Elaia back to the main window' : 'Open Elaia in its own window'}
+      onClick={() => post({ type: 'own-window', on: !own })}
+    >
+      {own ? 'Back to main window' : 'Own window'}
     </button>
   );
 }

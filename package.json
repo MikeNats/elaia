@@ -58,7 +58,8 @@
         {
           "type": "webview",
           "id": "elaia.launcher",
-          "name": "Elaia"
+          "name": "Elaia",
+          "when": "!elaia.ownWindow"
         }
       ]
     },
@@ -66,6 +67,10 @@
       {
         "command": "elaia.open",
         "title": "Elaia: Open Panel"
+      },
+      {
+        "command": "elaia.openOwnWindow",
+        "title": "Elaia: Open in Own Window"
       }
     ],
     "configuration": {

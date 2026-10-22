@@ -1,7 +1,7 @@
 import { epicSlugOf, PROJECT_THREAD, threadKey, todoOf, type ThreadRef } from '@/shared';
 import { barOf } from './barInfo';
 import { ErrorBanner } from './ErrorBanner';
-import { OwnTree, WindowLink } from './OwnWindow';
+import { OwnTree, WindowButton } from './OwnWindow';
 import { Splitter } from './Splitter';
 import { Thread } from './Thread';
 import { TicketFacts } from './TicketFacts';
@@ -32,6 +32,7 @@ export function App() {
   const ref = state.selected;
   const project = ref ? state.snapshot.projects.find((p) => p.path === ref.project) : undefined;
   const ticket = ref && project ? (project.tickets.find((t) => t.id === ref.thread) ?? null) : null;
+  const windowButton = <WindowButton own={state.ownWindow} post={post} />;
 
   return (
     <div className="layout" style={{ gridTemplateColumns: columns.template }}>
@@ -48,12 +49,14 @@ export function App() {
             busy={state.snapshot.busy.includes(threadKey(ref))}
             queued={state.snapshot.queued?.[threadKey(ref)]}
             bar={barOf(state.snapshot, ref)}
+            tools={windowButton}
             post={post}
           />
         ) : (
           <div className="empty">
             <h2>Pick a project chat or a ticket on the left.</h2>
             <p className="muted">Or add a project. Elaia sets up a workflow tool in it.</p>
+            {windowButton}
           </div>
         )}
       </main>
@@ -61,7 +64,6 @@ export function App() {
       <aside className="right" inert={columns.rightClosed}>
         {/* Fixed width inside a column that shrinks: the panel slides out, text never reflows. */}
         <div className="column right-inner" style={{ width: columns.widths.right }}>
-          <WindowLink own={state.ownWindow} post={post} />
           {ref && project && (
             <TicketFacts
               project={project}

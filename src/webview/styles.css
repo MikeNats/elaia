@@ -208,7 +208,3 @@ body.in-sidebar #root {
 .own-tree {
   padding: 4px 8px 12px 4px;
 }
-.window-link {
-  display: block;
-  margin: 0 0 var(--gap) auto;
-}

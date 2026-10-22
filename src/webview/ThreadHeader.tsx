@@ -1,9 +1,12 @@
-// The chat's title and Show details.
+import type { ReactNode } from 'react';
+
+// The chat's title, Show details, and the panel's own buttons (`tools`).
 export function ThreadHeader(p: {
   title: string;
   hidden: number;
   details: boolean;
   onToggle(): void;
+  tools?: ReactNode;
 }) {
   return (
     <header className="thread-header">
@@ -14,6 +17,7 @@ export function ThreadHeader(p: {
             {p.details ? 'Hide details' : `Show details (${p.hidden} hidden)`}
           </button>
         )}
+        {p.tools}
       </div>
     </header>
   );

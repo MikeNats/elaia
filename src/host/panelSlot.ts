@@ -18,6 +18,7 @@ function treeLink() {
       tree = t;
     },
     get: () => tree,
+    visible: () => tree?.visible() ?? false,
     current: () => current,
     opened: (ref: ThreadRef) => {
       current = ref;
@@ -42,7 +43,7 @@ export function createPanelSlot(context: vscode.ExtensionContext) {
   const queue = focusQueue((ref) => panel?.post({ type: 'focus', ref }));
   const tree = treeLink();
   let wiring: Wiring | null = null;
-  const own = ownWindowState(context, () => panel);
+  const own = ownWindowState(context, () => panel, tree.visible);
   const closed = () => {
     panel = null;
     queue.reset();
@@ -78,6 +79,11 @@ export function createPanelSlot(context: vscode.ExtensionContext) {
       wiring = w;
     },
     show,
+    // The command Elaia: Open in Own Window: the panel opens if needed, then moves.
+    openOwnWindow: async () => {
+      show();
+      await own.move(true);
+    },
     treeContext: () => ({ ...base(), ...extra() }),
     adoptTree: tree.adopt,
     tree: tree.get,
