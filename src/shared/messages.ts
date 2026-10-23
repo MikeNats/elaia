@@ -103,8 +103,6 @@ export const ToHostSchema = z.discriminatedUnion('type', [
     project: z.string(),
     files: z.array(z.strictObject({ name: z.string().min(1), data: z.string() })).max(20),
   }),
-  // Move the Elaia tab into its own window (with its own tree), or back to the main window.
-  z.strictObject({ type: z.literal('own-window'), on: z.boolean() }),
   // Open a ticket's worktree in a new window. The host looks the folder up: no path comes in.
   z.strictObject({ type: z.literal('open-folder'), project: z.string(), ticket: name }),
   z.strictObject({ type: z.literal('open-diff'), project: z.string(), ticket: name }),

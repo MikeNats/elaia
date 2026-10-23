@@ -103,6 +103,7 @@ describe('package.json', () => {
     expect(pkg.contributes.commands).toContainEqual({
       command: 'elaia.openOwnWindow',
       title: 'Elaia: Open in Own Window',
+      icon: '$(multiple-windows)',
     });
   });
 

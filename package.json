@@ -70,9 +70,39 @@
       },
       {
         "command": "elaia.openOwnWindow",
-        "title": "Elaia: Open in Own Window"
+        "title": "Elaia: Open in Own Window",
+        "icon": "$(multiple-windows)"
+      },
+      {
+        "command": "elaia.backToMainWindow",
+        "title": "Elaia: Back to Main Window",
+        "icon": "$(reply)"
       }
     ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "elaia.openOwnWindow",
+          "when": "activeWebviewPanelId == 'elaia.panel' && !elaia.ownWindow",
+          "group": "navigation"
+        },
+        {
+          "command": "elaia.backToMainWindow",
+          "when": "activeWebviewPanelId == 'elaia.panel' && elaia.ownWindow",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "elaia.openOwnWindow",
+          "when": "!elaia.ownWindow"
+        },
+        {
+          "command": "elaia.backToMainWindow",
+          "when": "elaia.ownWindow"
+        }
+      ]
+    },
     "configuration": {
       "title": "Elaia",
       "properties": {

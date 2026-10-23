@@ -79,7 +79,6 @@ beforeEach(() => {
     ready: vi.fn(),
     focusThread: vi.fn(),
     opened: vi.fn(),
-    ownWindow: vi.fn(async () => {}),
   };
   executeCommand.mockClear();
   createTerminal.mockClear();

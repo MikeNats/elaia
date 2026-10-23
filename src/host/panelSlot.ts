@@ -7,7 +7,7 @@ import type { MessageContext } from './messages';
 import { ownWindowState } from './ownWindow';
 import { adoptPanel, createPanel, type PanelHost } from './panel';
 
-type Wiring = Omit<MessageContext, 'post' | 'ready' | 'focusThread' | 'opened' | 'ownWindow'>;
+type Wiring = Omit<MessageContext, 'post' | 'ready' | 'focusThread' | 'opened'>;
 
 // The sidebar tree, and the thread it marks as the one the panel shows.
 function treeLink() {
@@ -67,7 +67,7 @@ export function createPanelSlot(context: vscode.ExtensionContext) {
     queue.focus(ref, visible);
     tree.opened(ref);
   };
-  const extra = () => ({ focusThread: focus, opened: tree.opened, ownWindow: own.move });
+  const extra = () => ({ focusThread: focus, opened: tree.opened });
   const chats = createChatPanels(context, () => ({
     ...base(),
     ready: () => undefined,
@@ -79,10 +79,11 @@ export function createPanelSlot(context: vscode.ExtensionContext) {
       wiring = w;
     },
     show,
-    // The command Elaia: Open in Own Window: the panel opens if needed, then moves.
-    openOwnWindow: async () => {
-      show();
-      await own.move(true);
+    // The window icons in the Elaia tab's title bar: its own window (the panel opens if
+    // needed, then moves), or back to the main window.
+    moveWindow: async (on: boolean) => {
+      if (on) show();
+      await own.move(on);
     },
     treeContext: () => ({ ...base(), ...extra() }),
     adoptTree: tree.adopt,

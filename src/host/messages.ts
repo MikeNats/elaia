@@ -17,8 +17,6 @@ export interface MessageContext {
   focusThread(ref: ThreadRef): void;
   // A page opened a thread: the tree marks it as the open one.
   opened(ref: ThreadRef): void;
-  // Moves the Elaia tab into its own window, or back to the main window.
-  ownWindow(on: boolean): Promise<void>;
 }
 
 async function route(msg: ToHost, ctx: MessageContext): Promise<void> {

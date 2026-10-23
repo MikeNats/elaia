@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import {
   epicSlugOf,
   PROJECT_THREAD,
@@ -35,7 +34,6 @@ export function ChatColumn(p: {
   state: ViewState;
   threadRef: ThreadRef;
   ticket: Ticket | null;
-  tools: ReactNode;
   post: Post;
 }) {
   const { state, threadRef: ref, ticket, post } = p;
@@ -65,12 +63,7 @@ export function ChatColumn(p: {
       busy={state.snapshot.busy.includes(key)}
       queued={state.snapshot.queued?.[key]}
       bar={barOf(state.snapshot, ref)}
-      tools={
-        <>
-          {toggle}
-          {p.tools}
-        </>
-      }
+      tools={toggle}
       top={
         view?.on &&
         ticket && (

@@ -65,38 +65,6 @@ describe('App', () => {
     expect(screen.getByText('Stage')).toBeTruthy();
   });
 
-  it('has an Own window button in the header, and a way back once it is there', () => {
-    render(<App />);
-    fromHost({
-      type: 'snapshot',
-      snapshot: {
-        projects: [
-          {
-            path: '/r/shop',
-            name: 'shop',
-            tickets: [],
-            tokens: [],
-            chatTokens: {},
-            epics: [],
-            error: null,
-          },
-        ],
-        agentName: 'Claude',
-        busy: [],
-      },
-    });
-    fromHost({ type: 'focus', ref: { project: '/r/shop', thread: 'project' } });
-    const button = screen.getByRole('button', { name: 'Own window' });
-    expect(button.getAttribute('title')).toBe('Open Elaia in its own window');
-    expect(button.closest('header')).not.toBeNull();
-    fireEvent.click(button);
-    expect(postMessage).toHaveBeenCalledWith({ type: 'own-window', on: true });
-    fromHost({ type: 'own-window', on: true });
-    fireEvent.click(screen.getByRole('button', { name: 'Back to main window' }));
-    expect(postMessage).toHaveBeenCalledWith({ type: 'own-window', on: false });
-    expect(screen.queryByRole('button', { name: 'Own window' })).toBeNull();
-  });
-
   it('shows an error from the host until you dismiss it', () => {
     render(<App />);
     fromHost({ type: 'error', text: 'faketool was not found' });

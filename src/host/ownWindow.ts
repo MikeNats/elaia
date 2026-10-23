@@ -42,3 +42,10 @@ export function ownWindowState(
     },
   };
 }
+
+// The two icons in the Elaia tab's title bar (package.json shows the one that fits): its own
+// window, and back to the main window.
+export const windowCommands = (move: (on: boolean) => Promise<void>) => [
+  vscode.commands.registerCommand('elaia.openOwnWindow', () => move(true)),
+  vscode.commands.registerCommand('elaia.backToMainWindow', () => move(false)),
+];

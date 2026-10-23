@@ -1,3 +1,4 @@
+import { windowCommands } from './ownWindow';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import * as vscode from 'vscode';
@@ -54,7 +55,7 @@ export function activate(context: vscode.ExtensionContext): ElaiaApi {
 
   context.subscriptions.push(
     vscode.commands.registerCommand('elaia.open', slot.show),
-    vscode.commands.registerCommand('elaia.openOwnWindow', slot.openOwnWindow),
+    ...windowCommands(slot.moveWindow),
     vscode.window.registerWebviewPanelSerializer(PANEL_TYPE, {
       async deserializeWebviewPanel(restored) {
         slot.adopt(restored);

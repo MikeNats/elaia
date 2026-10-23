@@ -41,9 +41,6 @@ export async function vscodeAction(msg: ToHost, ctx: MessageContext): Promise<bo
         .update('permissions', msg.mode, vscode.ConfigurationTarget.Global);
       ctx.app.snapshot();
       return true;
-    case 'own-window':
-      await ctx.ownWindow(msg.on);
-      return true;
     case 'toggle-terminal':
       await toggleTerminal(msg.project, msg.ownWindow);
       return true;
