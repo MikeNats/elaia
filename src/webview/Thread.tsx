@@ -67,13 +67,8 @@ export function Thread(props: ThreadProps) {
         onToggle={() => setDetails(!details)}
       />
       {props.top}
-      {mainChat && (
-        <p className="drop-hint">
-          Plan an epic: drop spec files here (hold Shift), paste text, or name a path.
-        </p>
-      )}
+      {mainChat && <p className="drop-hint">Plan an epic, tickets ask questions.</p>}
       <div className="thread-entries">
-        {visible.length === 0 && <p className="muted">Nothing here yet. Say something below.</p>}
         {visible.map((entry, i) => {
           const key = `${entry.at}-${i}`;
           const speaker = speakerOf(entry);
