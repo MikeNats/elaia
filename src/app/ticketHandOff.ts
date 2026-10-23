@@ -2,7 +2,7 @@ import { isEnded, PROJECT_THREAD, type Ticket, type ThreadRef } from '@/shared';
 import type { TicketBrief } from '@/workflow';
 import { chatTurn } from './chat';
 import { trustedEpics } from './epicTrust';
-import { chatEntry, messageOf, note, record, workflowOf } from './record';
+import { chatEntry, messageOf, note, record, workflowOf, youEntry } from './record';
 import type { AppState } from './types';
 
 const PLAN_IT = 'Plan this ticket with me';
@@ -16,11 +16,13 @@ export function startPlanning(
   shown = PLAN_IT,
 ): void {
   const ref = { project, thread: ticket.id };
+  // The line shows at once; the turn starts once the tool gives its planning prompt.
+  record(app, ref, [youEntry(app, shown)]);
   // Your own first words go to the agent too; the usual start adds nothing.
   const yours = shown !== PLAN_IT;
   void workflowOf(app, project)
     .planPrompt(project, ticket)
-    .then((prompt) => chatTurn(app, ref, shown, yours ? `${prompt}\n\n${shown}` : prompt))
+    .then((prompt) => chatTurn(app, ref, '', yours ? `${prompt}\n\n${shown}` : prompt))
     .catch((err: unknown) => note(app, ref, 'error', messageOf(err)));
 }
 
