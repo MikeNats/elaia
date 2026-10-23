@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import {
   existsSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   statSync,
   symlinkSync,
@@ -12,7 +13,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStore, type Store } from '@/store';
-import type { ThreadEntry } from '@/shared';
+import { ALL_CHATS, type ThreadEntry } from '@/shared';
 import { makeTicket } from '../../support/ticket';
 
 let root: string;
@@ -134,6 +135,34 @@ describe('views, tokens, published', () => {
     store.tokens.clear(ref);
     expect(store.tokens.read(ref.project)[ref.thread]).toBeUndefined();
     expect(store.tokens.read(ref.project)[other.thread]).toEqual(t);
+  });
+
+  it('keeps an all-time total of every chat in the project, which Clear never resets', () => {
+    const t = { in: 1, out: 2, cacheRead: 3, cacheWrite: 4, costUsd: 0.5 };
+    store.tokens.add(ref, t);
+    store.tokens.add({ ...ref, thread: 'other' }, t);
+    store.tokens.clear(ref);
+    expect(store.tokens.read(ref.project)[ALL_CHATS]).toEqual({
+      in: 2,
+      out: 4,
+      cacheRead: 6,
+      cacheWrite: 8,
+      costUsd: 1,
+    });
+  });
+
+  it('the first time, the project total starts from what the chats hold now', () => {
+    const t = { in: 1, out: 2, cacheRead: 3, cacheWrite: 4, costUsd: 0.5 };
+    store.tokens.add(ref, t);
+    // A token file from before the project total: no "*" key yet.
+    const file = readdirSync(path.join(store.root, 'tokens')).map((f) =>
+      path.join(store.root, 'tokens', f),
+    )[0]!;
+    const old = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+    delete old[ALL_CHATS];
+    writeFileSync(file, JSON.stringify(old));
+    store.tokens.add({ ...ref, thread: 'other' }, t);
+    expect(store.tokens.read(ref.project)[ALL_CHATS]?.in).toBe(2);
   });
 
   it('keeps the effort picked per chat, across restarts', () => {

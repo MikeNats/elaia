@@ -1,4 +1,4 @@
-import type { ProjectState, ThreadRef, TokenRow } from '@/shared';
+import { ALL_CHATS, type ProjectState, type ThreadRef, type TokenRow } from '@/shared';
 import { Fold, type FoldState } from './Fold';
 import { tokens } from './format';
 
@@ -11,7 +11,7 @@ function sum(
 }
 
 // A ticket chat: that ticket's background runs (coder, review, QA) and this chat. The main
-// chat: one row, the runs of every ticket in the project.
+// chat: one row, the runs of every ticket plus every chat in the project.
 export function TokenTable({
   project,
   threadRef,
@@ -24,6 +24,10 @@ export function TokenTable({
 }) {
   const rows = ticketId ? project.tokens.filter((r) => r.ticket === ticketId) : project.tokens;
   const chat = project.chatTokens[threadRef.thread];
+  // The main chat: every ticket's runs plus every chat in the project.
+  const chats = ticketId ? null : project.chatTokens[ALL_CHATS];
+  const cell = (n: number | null, extra = 0) =>
+    tokens(n === null && !extra ? null : (n ?? 0) + extra);
   return (
     <Fold title="Tokens" {...fold}>
       <table className="tokens">
@@ -38,11 +42,11 @@ export function TokenTable({
         </thead>
         <tbody>
           <tr>
-            <td>{ticketId ? 'Background runs' : 'This project, all tickets'}</td>
-            <td>{tokens(sum(rows, 'tokensIn'))}</td>
-            <td>{tokens(sum(rows, 'tokensOut'))}</td>
-            <td>{tokens(sum(rows, 'tokensCacheRead'))}</td>
-            <td>{tokens(sum(rows, 'tokensCacheWrite'))}</td>
+            <td>{ticketId ? 'Background runs' : 'This project: all tickets and chats'}</td>
+            <td>{cell(sum(rows, 'tokensIn'), chats?.in)}</td>
+            <td>{cell(sum(rows, 'tokensOut'), chats?.out)}</td>
+            <td>{cell(sum(rows, 'tokensCacheRead'), chats?.cacheRead)}</td>
+            <td>{cell(sum(rows, 'tokensCacheWrite'), chats?.cacheWrite)}</td>
           </tr>
           {ticketId && (
             <tr>

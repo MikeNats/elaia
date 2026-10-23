@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PROJECT_THREAD, type ProjectState } from '@/shared';
+import { ALL_CHATS, PROJECT_THREAD, type ProjectState } from '@/shared';
 import { TokenTable } from '@/webview/TokenTable';
 
 afterEach(cleanup);
@@ -19,18 +19,22 @@ const project: ProjectState = {
   name: 'shop',
   tickets: [],
   tokens: [row('a', 1_000_000), row('b', 1_500_000)],
-  chatTokens: { project: { in: 5, out: 6, cacheRead: 7, cacheWrite: 8, costUsd: 1.5 } },
+  chatTokens: {
+    project: { in: 5, out: 6, cacheRead: 7, cacheWrite: 8, costUsd: 1.5 },
+    [ALL_CHATS]: { in: 900, out: 1000, cacheRead: 500_000, cacheWrite: 90, costUsd: 4 },
+  },
   epics: [],
   error: null,
 };
 const fold = { open: true, onToggle: () => undefined };
 
 describe('TokenTable', () => {
-  it('main chat: one row, the whole project, all tickets', () => {
+  it('main chat: one row, the whole project: every ticket run and every chat', () => {
     const ref = { project: project.path, thread: PROJECT_THREAD };
     render(<TokenTable project={project} threadRef={ref} ticketId={null} {...fold} />);
-    expect(screen.getByText('This project, all tickets')).toBeTruthy();
-    expect(screen.getByText('2.5M')).toBeTruthy();
+    expect(screen.getByText('This project: all tickets and chats')).toBeTruthy();
+    // 2.5M of ticket runs + 0.5M of chats.
+    expect(screen.getByText('3.0M')).toBeTruthy();
     expect(screen.queryByText('this chat')).toBeNull();
     expect(screen.queryByText('Background runs')).toBeNull();
     expect(screen.queryByText(/Chat cost/)).toBeNull();

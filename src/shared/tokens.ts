@@ -20,3 +20,7 @@ export interface ChatTokens {
   cacheWrite: number;
   costUsd: number;
 }
+
+// The key of the project's all-time total of every chat, in the same token file. No chat can
+// have this name, and Clear never resets it.
+export const ALL_CHATS = '*';

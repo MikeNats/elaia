@@ -1,7 +1,14 @@
 import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { TicketSchema, threadKey, type ChatTokens, type ThreadRef, type Ticket } from '@/shared';
+import {
+  ALL_CHATS,
+  TicketSchema,
+  threadKey,
+  type ChatTokens,
+  type ThreadRef,
+  type Ticket,
+} from '@/shared';
 import { readJson, writeJson } from './files';
 import { projectKey } from './keys';
 
@@ -35,6 +42,15 @@ export function viewsStore(root: string) {
   };
 }
 
+const ZERO: ChatTokens = { in: 0, out: 0, cacheRead: 0, cacheWrite: 0, costUsd: 0 };
+const plus = (a: ChatTokens, b: ChatTokens): ChatTokens => ({
+  in: a.in + b.in,
+  out: a.out + b.out,
+  cacheRead: a.cacheRead + b.cacheRead,
+  cacheWrite: a.cacheWrite + b.cacheWrite,
+  costUsd: a.costUsd + b.costUsd,
+});
+
 export function tokensStore(root: string) {
   const file = (project: string) => path.join(root, 'tokens', `${projectKey(project)}.json`);
   const read = (project: string): Record<string, ChatTokens> =>
@@ -43,14 +59,11 @@ export function tokensStore(root: string) {
     read,
     add(ref: ThreadRef, t: ChatTokens): void {
       const all = read(ref.project);
-      const old = all[ref.thread] ?? { in: 0, out: 0, cacheRead: 0, cacheWrite: 0, costUsd: 0 };
-      all[ref.thread] = {
-        in: old.in + t.in,
-        out: old.out + t.out,
-        cacheRead: old.cacheRead + t.cacheRead,
-        cacheWrite: old.cacheWrite + t.cacheWrite,
-        costUsd: old.costUsd + t.costUsd,
-      };
+      // The project total starts from what the chats hold now, the first time.
+      const chats = Object.entries(all).filter(([k]) => k !== ALL_CHATS);
+      const total = all[ALL_CHATS] ?? chats.map(([, v]) => v).reduce(plus, ZERO);
+      all[ref.thread] = plus(all[ref.thread] ?? ZERO, t);
+      all[ALL_CHATS] = plus(total, t);
       writeJson(file(ref.project), all);
     },
     // Clear: this chat counts again from zero. The usage log keeps every turn.
