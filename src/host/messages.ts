@@ -43,7 +43,12 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
       return ctx.focusThread({ project: msg.project, thread: msg.thread });
     case 'send':
       // Your words may press a card's button, a workflow tool's one among them.
-      await app.send({ project: msg.project, thread: msg.thread }, msg.text, msg.images ?? []);
+      await app.send(
+        { project: msg.project, thread: msg.thread },
+        msg.text,
+        msg.images ?? [],
+        msg.button === true,
+      );
       return ctx.projectsChanged();
     case 'stop':
       return app.stop(msg);
@@ -68,7 +73,7 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
     case 'start-ticket':
       return app.startTicket({ project: msg.project, thread: msg.thread }, msg.ticket);
     case 'approve-epic':
-      return app.approveEpic(msg.project, msg.epic, msg.approval);
+      return app.approveEpic(msg.project, msg.epic, msg.approval, msg.plan);
     case 'drop-files':
       return app.saveInbox(msg.project, msg.files);
     case 'open-diff':

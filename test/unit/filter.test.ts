@@ -68,6 +68,22 @@ describe('filter', () => {
     expect(card?.actions?.[1]).toMatchObject({ kind: 'reply', label: 'No' });
   });
 
+  it('has no Allow button for a rule Claude would read as more rules', () => {
+    const [card] = toEntries(
+      {
+        kind: 'done',
+        sessionId: 's',
+        isError: false,
+        tokens: null,
+        error: null,
+        denied: [{ tool: 'Bash', summary: 'x', wants: 'Run a command', allow: '' }],
+      },
+      at,
+    );
+    expect(card?.text).toContain("Elaia can't allow this from here");
+    expect(card?.actions?.map((a) => a.kind)).toEqual(['reply']);
+  });
+
   it('shows an exact rule with a comma as one rule', () => {
     const rule = 'Bash(sh -c "echo a, b")';
     const [card] = toEntries(

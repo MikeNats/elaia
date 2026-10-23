@@ -35,6 +35,8 @@ export const ToHostSchema = z.discriminatedUnion('type', [
       ...ref,
       text: z.string(),
       images: z.array(ImageSchema).max(MAX_PHOTOS).optional(),
+      // A choice button's words, not typed ones.
+      button: z.literal(true).optional(),
     })
     .refine((m) => m.text.length > 0 || (m.images ?? []).length > 0, 'no words and no photos'),
   z.strictObject({ type: z.literal('stop'), ...ref }),
@@ -97,6 +99,8 @@ export const ToHostSchema = z.discriminatedUnion('type', [
     project: z.string(),
     epic: name,
     approval: z.enum(['epic', 'ticket']),
+    // The plan the card showed. A card from before it was kept has none.
+    plan: z.string().optional(),
   }),
   z.strictObject({
     type: z.literal('drop-files'),

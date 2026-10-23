@@ -20,17 +20,19 @@ function typedStep(app: AppState, ref: ThreadRef, text: string): Promise<void> |
 
 // A message that gets no plain turn now: a step typed alone in a ticket's chat, or a busy chat
 // (then it waits its turn, with its photos). `shown`: your line is in the chat already, and an
-// open card had its chance at it. A message with photos is never a step.
+// open card had its chance at it. A message with photos, or a button's words, is never a step.
 export async function notNow(
   app: AppState,
   ref: ThreadRef,
   text: string,
   shown = false,
   photos: Photo[] = [],
+  typed = true,
 ): Promise<boolean> {
   const ticketChat =
     ref.thread !== PROJECT_THREAD && !epicSlugOf(ref.thread) && !todoOf(ref.thread);
-  const step = ticketChat && !shown && photos.length === 0 ? typedStep(app, ref, text) : null;
+  const step =
+    ticketChat && typed && !shown && photos.length === 0 ? typedStep(app, ref, text) : null;
   if (step) return step.then(() => true);
   return queueIfBusy(app, ref, { text, prompt: null, photos }, !shown);
 }

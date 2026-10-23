@@ -56,8 +56,10 @@ export async function press(app: AppState, ref: ThreadRef, card: ThreadEntry, a:
       return answerTool(app, at, ask, choice);
     }
     case 'approve-epic':
-    case 'approve-tickets':
-      return approveEpic(app, p, a.value, a.kind === 'approve-epic' ? 'epic' : 'ticket');
+    case 'approve-tickets': {
+      const [slug = '', plan] = a.value.split(':');
+      return approveEpic(app, p, slug, a.kind === 'approve-epic' ? 'epic' : 'ticket', plan);
+    }
     case 'advance':
       await advanceByHand(app, p, a.value);
       return refresh(app, p);

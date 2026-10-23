@@ -1,21 +1,33 @@
 import { planHash, readEpic, updateEpic, type Approval } from '@/epics';
 import { epicThread } from '@/shared';
+import { dropCards } from './cards';
+import { cutCard } from './epicCard';
 import { trusted } from './epicTrust';
 import { note, record } from './record';
 import { refresh } from './refresh';
 import type { AppState } from './types';
+
+const PLAN_CHANGED = 'The plan changed after that card was made. Read the new one, then approve.';
 
 export async function approveEpic(
   app: AppState,
   project: string,
   slug: string,
   approval: Approval,
+  // The hash of the plan the card showed. None on a card from before it was kept.
+  plan?: string,
 ): Promise<void> {
   const ref = { project, thread: epicThread(slug) };
   const epic = readEpic(project, slug).epic;
   if (!epic) return note(app, ref, 'error', `Epic "${slug}" was not found or is not valid.`);
   if (trusted(app, project, slug, epic).status !== 'proposed')
     return note(app, ref, 'progress', `Epic "${epic.title}" is already approved.`);
+  // The file changed after the card was made: approve nothing, show the plan as it is now.
+  if (plan !== undefined && plan !== planHash(epic)) {
+    dropCards(app, ref, ['approve-epic']);
+    note(app, ref, 'progress', PLAN_CHANGED);
+    return record(app, ref, [cutCard(app, project, slug, epic)]);
+  }
   // The store holds the approval; the file only shows it to people and the planner.
   app.deps.store.approvals.set(project, slug, {
     approval,

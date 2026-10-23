@@ -1,6 +1,6 @@
 import { describeRequest } from '@/agents';
 import type { ThreadEntry } from '@/shared';
-import { approvalFor } from './filter';
+import { approvalFor } from './approval';
 
 const OLD_CARD = /^Not allowed yet: (\S+) — ([\s\S]*)$/;
 

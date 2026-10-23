@@ -92,7 +92,8 @@ export const setupActions = (app: AppState) => ({
 });
 
 // After a chat turn: pick up what the agent changed. In the project chat, setup goes on if it
-// is under way: the tool's agent step counts as answered, and the tool says what is next.
+// is under way: the tool's agent step counts as answered once its own turn ends (your turn
+// that ends first does not count), and the tool says what is next.
 export async function afterTurn(app: AppState, ref: ThreadRef, turn: TurnStart): Promise<void> {
   await refresh(app, ref.project);
   // A ticket the main chat just made is planned in its own chat, not here.
@@ -100,8 +101,10 @@ export async function afterTurn(app: AppState, ref: ThreadRef, turn: TurnStart):
   const setting = app.setupAnswers.has(ref.project) && !app.setupAnswered.has(ref.project);
   if (ref.thread !== PROJECT_THREAD || !setting) return;
   const agent = app.setupAgent.get(ref.project);
-  if (agent) answersOf(app, ref.project)[agent] = 'ran';
-  app.setupAgent.delete(ref.project);
+  if (agent && turn.setupStep === agent) {
+    answersOf(app, ref.project)[agent] = 'ran';
+    app.setupAgent.delete(ref.project);
+  }
   // The setup chat may have written the repo's settings (an agent command, say).
   if (turn.ran) await keepTrust(app, ref.project);
   await offerSetup(app, ref.project);

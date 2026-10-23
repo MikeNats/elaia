@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { WINDOW_ONLY_TOOLS } from '@/agents';
+import { safeToAllow, WINDOW_ONLY_TOOLS } from '@/agents';
 import type { AgentChoice } from '@/chat';
 import { MEMORY_TOOLS, TELL_TOOL } from '@/memory';
 import { epicSlugOf, PROJECT_THREAD, type ThreadRef, type Ticket } from '@/shared';
@@ -61,10 +61,12 @@ export async function agentFor(
   const readOnly = coderWorking(app, ref);
   if (s.agent === 'command') return commandAgent(app, ref, readOnly);
   // Tools you allowed in this thread could still edit (a Bash rule, say), so they wait too.
-  // An old "Allow AskUserQuestion" from before it was blocked must not come back in.
+  // An old "Allow AskUserQuestion" from before it was blocked must not come back in, nor an old
+  // rule Claude reads as more rules (a bare `Bash` hidden after a `)`).
   const fromThread = app.deps.store.sessions
     .allowed(ref)
-    .filter((rule) => !(WINDOW_ONLY_TOOLS as readonly string[]).includes(rule));
+    .filter((rule) => !(WINDOW_ONLY_TOOLS as readonly string[]).includes(rule))
+    .filter(safeToAllow);
   // The main chat and epic chats may also pass your words to other chats.
   const planner = ref.thread === PROJECT_THREAD || Boolean(epicSlugOf(ref.thread));
   const toolRules = [

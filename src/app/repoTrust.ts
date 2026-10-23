@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { CLAUDE_TRUST_FILES, claudeRunnables } from '@/agents';
 import { readTrustItems } from '@/contract';
 import type { Runnable } from '@/shared';
@@ -13,7 +14,23 @@ export async function repoRunnables(app: AppState, project: string): Promise<Run
   // list nothing, so wait for it.
   await toolReady(app, project);
   const tool = await toolOf(app, project).trustItems(project);
-  return [...readTrustItems(project, CLAUDE_TRUST_FILES, claudeRunnables), ...tool];
+  const claude = readTrustItems(project, CLAUDE_TRUST_FILES, claudeRunnables);
+  return [...claude, ...worktreeRunnables(app, project, claude), ...tool];
+}
+
+const itemKey = (r: Runnable) => JSON.stringify([r.file, r.what, r.run]);
+
+// A ticket chat runs Claude in the ticket's worktree, and Claude reads its files there. What a
+// branch changed in them counts too; the same as the main checkout adds nothing.
+function worktreeRunnables(app: AppState, project: string, main: Runnable[]): Runnable[] {
+  const known = new Set(main.map(itemKey));
+  const tickets = app.projects.get(project)?.tickets ?? [];
+  return tickets.flatMap((t) => {
+    if (!t.worktree || t.worktree === project || !existsSync(t.worktree)) return [];
+    return readTrustItems(t.worktree, CLAUDE_TRUST_FILES, claudeRunnables)
+      .filter((r) => !known.has(itemKey(r)))
+      .map((r) => ({ ...r, file: `${r.file} (ticket ${t.id})` }));
+  });
 }
 
 const cmp = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);

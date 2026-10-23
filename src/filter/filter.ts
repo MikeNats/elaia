@@ -1,5 +1,6 @@
-import { plainRule, splitRules, type AgentEvent, type Denial } from '@/agents';
+import type { AgentEvent } from '@/agents';
 import type { ThreadEntry } from '@/shared';
+import { approvalFor } from './approval';
 import { splitChoices } from './choices';
 
 const YES_NO = /\(\s*y\s*\/\s*n\s*\)/i;
@@ -64,39 +65,4 @@ function textEntry(raw: string, at: string): ThreadEntry {
     };
   }
   return { ...base, kind: text.trim().endsWith('?') ? 'question' : 'agent' };
-}
-
-const SAY_NO = 'No, I did not allow that. Find another way, or tell me what you need it for.';
-
-// A numbered item; its later lines (a code box) are indented so they stay inside the item.
-const listItem = (n: number, text: string) => {
-  const marker = `${n}. `;
-  return marker + text.split('\n').join(`\n${' '.repeat(marker.length)}`);
-};
-
-// Everything one answer was refused, as one card and one decision.
-export function approvalFor(denied: Denial[], at: string): ThreadEntry[] {
-  if (denied.length === 0) return [];
-  const rules = [...new Set(denied.flatMap((d) => splitRules(d.allow)))];
-  const things = denied.length === 1 ? '1 thing' : `${denied.length} things`;
-  const text = [
-    `**Claude needs your OK for ${things}:**`,
-    '',
-    ...denied.map((d, i) => listItem(i + 1, d.wants)),
-    '',
-    `Allows in this chat: ${rules.map(plainRule).join(' · ')}`,
-  ].join('\n');
-  return [
-    {
-      at,
-      kind: 'approval',
-      text,
-      shown: true,
-      source: 'chat',
-      actions: [
-        { kind: 'allow', label: 'Allow and retry', value: rules.join(',') },
-        { kind: 'reply', label: 'No', value: SAY_NO },
-      ],
-    },
-  ];
 }

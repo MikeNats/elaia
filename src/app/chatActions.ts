@@ -37,7 +37,8 @@ function setModel(app: AppState, ref: ThreadRef, model: string): void {
 
 // What you do in a chat: send, allow a refused tool, stop, clear, pick a model, commit now.
 export const chatActions = (app: AppState) => ({
-  send: (ref: ThreadRef, text: string, images: Image[] = []) => send(app, ref, text, images),
+  send: (ref: ThreadRef, text: string, images: Image[] = [], button = false) =>
+    send(app, ref, text, images, button),
   allow: (ref: ThreadRef, rule: string) => allow(app, ref, rule),
   stop: (ref: ThreadRef) => stopChat(app, ref),
   clearChat: (ref: ThreadRef) => clearChat(app, ref),

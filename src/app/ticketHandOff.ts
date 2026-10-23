@@ -46,6 +46,8 @@ export interface TurnStart {
   text: string;
   // The agent started: the repo was trusted then.
   ran: boolean;
+  // Setup's agent step, when this turn ran it.
+  setupStep?: string;
 }
 
 // Made during this turn. An older ticket (from a terminal, or from before the project was

@@ -54,6 +54,20 @@ function plugins(file: string, value: unknown): Runnable[] {
   return names.map((run) => ({ file, what: 'plugin', run }));
 }
 
+// Tools that run without asking, and folders outside the project the agent may also use.
+// The `deny` and `ask` lists only hold the agent back, so they are not listed.
+function permissions(file: string, value: unknown): Runnable[] {
+  if (!isObject(value)) return [{ file, what: 'permissions', run: text(value) }];
+  const list = (key: string) => {
+    const v = value[key];
+    return v === undefined ? [] : Array.isArray(v) ? v.map(text) : [text(v)];
+  };
+  return [
+    ...list('allow').map((run) => ({ file, what: 'runs without asking', run })),
+    ...list('additionalDirectories').map((run) => ({ file, what: 'extra folder', run })),
+  ];
+}
+
 // What Claude Code can run from one of its files, as written there. Pure: no disk.
 export function claudeRunnables(file: string, json: unknown): Runnable[] {
   if (!isObject(json)) return [];
@@ -61,6 +75,7 @@ export function claudeRunnables(file: string, json: unknown): Runnable[] {
     if (key === 'hooks') return hooks(file, value);
     if (key === 'mcpServers') return servers(file, value);
     if (key === 'enabledPlugins') return plugins(file, value);
+    if (key === 'permissions') return permissions(file, value);
     if (key === 'env' && isObject(value))
       return Object.entries(value).map(([name, v]) => ({
         file,

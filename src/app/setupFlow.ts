@@ -65,7 +65,7 @@ export async function setupCall(
   if (step.kind === 'ask') askCard(app, project, step);
   else if (step.kind === 'agent') {
     app.setupAgent.set(project, step.id);
-    void chatTurn(app, ref, '', step.prompt);
+    void chatTurn(app, ref, '', step.prompt, { setupStep: step.id });
   } else {
     const answered = Object.keys(app.setupAnswers.get(project) ?? {}).length > 0;
     const started = answered || app.setupGo.has(project);

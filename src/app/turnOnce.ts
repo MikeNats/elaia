@@ -21,6 +21,8 @@ export interface TurnOptions extends TurnRights {
   photos?: Photo[];
   // Hears this turn's own words from the agent (Inspect keeps them as its note or answer).
   onReply?(text: string): void;
+  // Setup's agent step this turn runs.
+  setupStep?: string;
 }
 
 // One agent turn. `shown` is what appears as your message; `text` is what you meant.

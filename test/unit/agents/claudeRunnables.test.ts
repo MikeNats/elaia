@@ -72,8 +72,17 @@ describe('claudeRunnables', () => {
     ]);
   });
 
-  it('skips settings that run nothing, such as permissions', () => {
-    expect(claudeRunnables(F, { permissions: { allow: ['Bash(*)'] }, model: 'opus' })).toEqual([]);
+  it('skips settings that run nothing, such as the model or what is refused', () => {
+    const refused = { deny: ['Bash(rm:*)'], ask: ['Edit'] };
+    expect(claudeRunnables(F, { permissions: refused, model: 'opus' })).toEqual([]);
     expect(claudeRunnables(F, ['not', 'an', 'object'])).toEqual([]);
+  });
+
+  it('lists what runs without asking, and the extra folders', () => {
+    const permissions = { allow: ['Bash(*)'], additionalDirectories: ['/'] };
+    expect(claudeRunnables(F, { permissions })).toEqual([
+      { file: F, what: 'runs without asking', run: 'Bash(*)' },
+      { file: F, what: 'extra folder', run: '/' },
+    ]);
   });
 });

@@ -56,7 +56,7 @@ describe('Thread', () => {
     expect(screen.queryByRole('button', { name: 'Allow Write and retry' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
     expect(post).toHaveBeenNthCalledWith(1, { type: 'card-done', ...ref, card: cardKey(approval) });
-    expect(post).toHaveBeenNthCalledWith(2, { type: 'send', ...ref, text: 'yes' });
+    expect(post).toHaveBeenNthCalledWith(2, { type: 'send', ...ref, text: 'yes', button: true });
     rerender(view([approval, denied, answeredMark('2026-10-13T10:00:01Z', approval)]));
     fireEvent.click(screen.getByRole('button', { name: 'Allow Write and retry' }));
     expect(post).toHaveBeenCalledWith({ type: 'allow', ...ref, tool: 'Write' });

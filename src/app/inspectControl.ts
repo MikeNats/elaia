@@ -29,9 +29,13 @@ async function goOn(app: AppState, ref: ThreadRef, next: boolean): Promise<void>
   note(app, ref, 'progress', next ? 'Going on, to the next key moment…' : 'Going on…');
   const result = await workflowOf(app, ref.project).resume(ref.project, ref.thread, message);
   if (result.code !== 0) return note(app, ref, 'error', `The coder did not go on: ${why(result)}`);
+  // Only what went in the message: a comment added while resume ran waits for the next one.
+  const sent = new Set(waiting.map((c) => c.at));
   app.deps.store.inspect.update(ref, (now) => ({
     nextPause: next,
-    comments: now.comments.map((c) => (c.mode === 'tell' ? { ...c, sent: true } : c)),
+    comments: now.comments.map((c) =>
+      c.mode === 'tell' && sent.has(c.at) ? { ...c, sent: true } : c,
+    ),
   }));
   await refresh(app, ref.project);
   showInspect(app, ref);

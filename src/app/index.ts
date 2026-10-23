@@ -78,8 +78,8 @@ export function createApp(deps: AppDeps) {
     ...trustActions(app),
     ...toolActions(app),
     ...pluginLineActions(app),
-    approveEpic: (p: string, slug: string, approval: Approval) =>
-      approveEpic(app, p, slug, approval),
+    approveEpic: (p: string, slug: string, approval: Approval, plan?: string) =>
+      approveEpic(app, p, slug, approval, plan),
     saveInbox: (p: string, files: { name: string; data: string }[]) => saveInbox(app, p, files),
     ...cardActions(app),
     ...ticketActions(app),

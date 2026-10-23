@@ -1,9 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { allowRule, splitRules } from '@/agents/allowRule';
+import { allowRule, asClaudeReads, safeToAllow, splitRules } from '@/agents/allowRule';
 
 const bash = (command: string) => allowRule('Bash', { command });
 
 describe('allowRule', () => {
+  // Claude ends a rule at its first `)`, then splits at a space or a comma.
+  it('reads rules the way Claude does', () => {
+    expect(asClaudeReads('Bash(ls $(pwd) Bash .)')).toEqual(['Bash(ls $(pwd)', 'Bash', '.)']);
+    expect(asClaudeReads('Bash(git commit:*),Read')).toEqual(['Bash(git commit:*)', 'Read']);
+  });
+
+  it.each(['ls $(pwd) Bash .', 'node -e "f(1),Bash,(0)"'])(
+    'gives no rule for %s, where Claude would read a bare Bash',
+    (command) => {
+      expect(bash(command)).toBe('');
+      expect(safeToAllow(`Bash(${command})`)).toBe(false);
+    },
+  );
+
+  it('still gives a rule for a command with a closed $(...)', () => {
+    expect(bash('echo $(date)')).toBe('Bash(echo $(date))');
+  });
+
   it('saves program and subcommand', () => {
     expect(bash('git commit -m x')).toBe('Bash(git commit:*)');
   });

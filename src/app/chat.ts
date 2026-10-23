@@ -70,7 +70,7 @@ async function runTurnNow(
   if (app.disposed) return;
   try {
     // The agent may have run the tool's commands; pick up what changed.
-    await afterTurn(app, ref, { since, text, ran });
+    await afterTurn(app, ref, { since, text, ran, setupStep: opts.setupStep });
   } catch (err) {
     // A run file deleted under us, say. The chat says so, and the queue still moves.
     record(app, ref, [chatEntry(app, 'error', messageOf(err))]);
@@ -103,7 +103,7 @@ export function chatTurn(
   ref: ThreadRef,
   shown: string,
   prompt: string,
-  opts: TurnRights & Pick<QueuedTurn, 'onReply'> = {},
+  opts: TurnRights & Pick<QueuedTurn, 'onReply' | 'setupStep'> = {},
 ) {
   if (app.disposed) return Promise.resolve();
   if (queueIfBusy(app, ref, { text: shown, prompt, ...opts })) return Promise.resolve();

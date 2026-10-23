@@ -18,13 +18,48 @@ const commandOf = (input: unknown): string => {
 
 // The rules that let this call through, one per command of the chain, built from the full
 // command. Claude checks each command on its own, and a `cd` outside the project asks too.
+// Empty when Claude would read a rule as more than one (see asClaudeReads): none is safe to give.
 export function allowRule(name: string, input: unknown): string {
   if (name !== 'Bash') return name;
   const command = commandOf(input);
   const rules = [...new Set(splitCommands(command).flatMap(ruleFor))];
   // Nothing left (an empty command): the exact command, never `Bash`, which allows every command.
-  return (rules.length > 0 ? rules : [`Bash(${command})`]).join(',');
+  const all = rules.length > 0 ? rules : [`Bash(${command})`];
+  return all.every(oneClaudeRule) ? all.join(',') : '';
 }
+
+// How Claude itself splits --allowedTools: at a comma or a space outside (...). It keeps no
+// count, so the first `)` ends the rule: `Bash(ls $(pwd) Bash .)` holds a bare `Bash`.
+export function asClaudeReads(joined: string): string[] {
+  const rules: string[] = [];
+  let current = '';
+  let inside = false;
+  const cut = () => {
+    if (current.trim() !== '') rules.push(current.trim());
+    current = '';
+  };
+  for (const c of joined) {
+    if ((c === ',' || c === ' ') && !inside) {
+      cut();
+      continue;
+    }
+    if (c === '(') inside = true;
+    else if (c === ')') inside = false;
+    current += c;
+  }
+  cut();
+  return rules;
+}
+
+// A rule Claude reads as this one rule, and nothing more.
+const oneClaudeRule = (rule: string): boolean => {
+  const read = asClaudeReads(rule);
+  return read.length === 1 && read[0] === rule.trim();
+};
+
+// Saved rules you may allow: Claude reads each one as shown, so none hides a bare `Bash`.
+export const safeToAllow = (joined: string): boolean =>
+  joined !== '' && splitRules(joined).every(oneClaudeRule);
 
 // One command's rule: program and subcommand (`Bash(git commit:*)`, so `git push` stays out),
 // or the exact command (`cd` too: `Bash(cd:*)` would allow a cd anywhere). Past an unknown

@@ -39,6 +39,7 @@ export const waited = (turn: QueuedTurn): TurnOptions => ({
   queued: true,
   photos: turn.photos,
   onReply: turn.onReply,
+  setupStep: turn.setupStep,
 });
 
 // The next waiting turn, taken off the queue.

@@ -16,7 +16,7 @@ import { settingUp } from './setupFlow';
 import { projectRef } from './setupCards';
 import { trustedNow } from './repoTrust';
 import { toolOf, toolReady, waitsForTool } from './tools';
-import { takeTickets } from './close';
+import { takeTickets, withLeftOut } from './close';
 import type { AppState } from './types';
 
 // One refresh per project at a time. A request that lands mid-refresh runs once more after.
@@ -93,7 +93,7 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   if (!(await workflow.isInstalled(projectPath))) return noTickets(app, projectPath, null);
   let tickets: Ticket[];
   try {
-    tickets = await workflow.tickets(projectPath);
+    tickets = await withLeftOut(app, projectPath, await workflow.tickets(projectPath));
   } catch (err) {
     state.error = messageOf(err);
     postSnapshot(app);

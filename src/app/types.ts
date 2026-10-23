@@ -67,6 +67,8 @@ export interface QueuedTurn extends TurnRights {
   photos?: Photo[];
   // A turn Elaia starts for itself (Inspect) hears the agent's words of this turn only.
   onReply?(text: string): void;
+  // Setup's agent step this turn runs: it counts as ran when this turn ends, not another.
+  setupStep?: string;
 }
 
 export interface AppState {

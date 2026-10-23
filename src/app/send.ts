@@ -12,16 +12,20 @@ function sendPhotos(app: AppState, ref: ThreadRef, text: string, images: Image[]
   return toAgent(app, ref, words, false, photos);
 }
 
-// A line you typed in a chat, maybe with photos.
+// A line you typed in a chat, maybe with photos. `button`: a choice button's words.
 export async function send(
   app: AppState,
   ref: ThreadRef,
   text: string,
   images: Image[] = [],
+  button = false,
 ): Promise<void> {
   // VS Code is closing: the message is not taken (it would only wait for ever).
   if (app.disposed) return;
   if (images.length > 0) return sendPhotos(app, ref, text, images);
+  // A choice button answers the agent as it is: its "close" never presses Close ticket, and
+  // its "yes" never presses a button on the next card.
+  if (button) return toAgent(app, ref, text, false, [], false);
   // Your words may answer the open card: Elaia presses the button they mean.
   const said = await wordsOnCard(app, ref, text);
   if (said === 'pressed') return;

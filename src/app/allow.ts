@@ -1,4 +1,4 @@
-import { EDIT_TOOLS } from '@/agents';
+import { asClaudeReads, EDIT_TOOLS, safeToAllow } from '@/agents';
 import type { ThreadEntry, ThreadRef } from '@/shared';
 import { coderWorking } from './agent';
 import { toAgent } from './toAgent';
@@ -13,16 +13,22 @@ const chatEntry = (app: AppState, kind: ThreadEntry['kind'], text: string): Thre
   source: 'chat',
 });
 
-// An edit rule anywhere in the joined rules: `Edit`, or `Edit(...)` for some files. It checks
-// every comma piece, not splitRules' rules: the command `echo x),Edit,y)` saves
-// `Bash(echo x),Edit,y))`, which splitRules reads as two rules but Claude may read with a bare Edit.
+// An edit rule anywhere in the joined rules, read as Claude reads them: `Edit`, or `Edit(...)`
+// for some files.
 const hasEditRule = (rules: string) =>
-  rules
-    .split(',')
-    .some((piece) => (EDIT_TOOLS as readonly string[]).includes(piece.trim().split('(')[0] ?? ''));
+  asClaudeReads(rules).some((piece) =>
+    (EDIT_TOOLS as readonly string[]).includes(piece.split('(')[0] ?? ''),
+  );
 
 // You allowed a tool the agent was refused. Remember it for this thread, and let it carry on.
 export async function allow(app: AppState, ref: ThreadRef, rule: string): Promise<void> {
+  // A rule Claude would read as more than you saw (a bare `Bash` after a `)`) is never kept.
+  if (!safeToAllow(rule)) {
+    record(app, ref, [
+      chatEntry(app, 'error', "Elaia can't allow this: Claude would read it as more rules."),
+    ]);
+    return;
+  }
   if (coderWorking(app, ref) && !hasEditRule(rule)) {
     app.deps.store.sessions.allow(ref, rule);
     record(app, ref, [

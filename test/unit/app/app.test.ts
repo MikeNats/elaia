@@ -352,18 +352,29 @@ describe('app', { timeout: 30_000 }, () => {
     expect(threadTexts(a, ref.thread).at(-1)).toContain('waits until the coder finishes');
   });
 
-  // `Bash(echo x),Edit,y))` comes from the command `echo x),Edit,y)`: Claude may read a bare Edit.
-  it.each(["Bash(echo it's),Edit", 'Bash(echo x),Edit,y))', 'Bash(echo x),Edit(*),y))'])(
-    'sees the edit rule in %s while the coder works',
+  it("sees the edit rule in Bash(echo it's),Edit while the coder works", async () => {
+    fakeClaude('turn');
+    fake.answer('tickets', [makeTicket(building)]);
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    const ref = { project, thread: '2026-10-13-add-csv-export' };
+    await a.allow(ref, "Bash(echo it's),Edit");
+    expect(threadTexts(a, ref.thread).at(-1)).toContain('Edits stay blocked');
+  });
+
+  // `Bash(echo x),Edit,y))` comes from the command `echo x),Edit,y)`: Claude reads a bare Edit.
+  it.each(['Bash(echo x),Edit,y))', 'Bash(echo x),Edit(*),y))', 'Bash(ls $(pwd) Bash .)'])(
+    'never keeps %s, which Claude reads as more rules',
     async (rule) => {
       fakeClaude('turn');
-      fake.answer('tickets', [makeTicket(building)]);
       const a = app();
       await a.addProject(project);
       await a.useTool(project, 'faketool');
       const ref = { project, thread: '2026-10-13-add-csv-export' };
       await a.allow(ref, rule);
-      expect(threadTexts(a, ref.thread).at(-1)).toContain('Edits stay blocked');
+      expect(threadTexts(a, ref.thread).at(-1)).toContain("can't allow");
+      expect(a.store.sessions.allowed(ref)).toEqual([]);
     },
   );
 

@@ -1,6 +1,13 @@
-import { isLink, type EntryAction, type ThreadRef } from '@/shared';
+import { isLink, type EntryAction, type ThreadRef, type ToHost } from '@/shared';
 import type { Post } from './host';
 import { toolMessage } from './toolMessage';
+
+// An Approve button's value is "<epic>:<plan hash>". A card from before the hash has the epic only.
+function approve(action: EntryAction, project: string): ToHost {
+  const [epic = '', plan] = action.value.split(':');
+  const approval = action.kind === 'approve-epic' ? 'epic' : 'ticket';
+  return { type: 'approve-epic', project, epic, approval, ...(plan ? { plan } : {}) };
+}
 
 function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
   const ref = action.thread ? { ...shownIn, thread: action.thread } : shownIn;
@@ -8,7 +15,7 @@ function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
   if (tool) return post(tool);
   switch (action.kind) {
     case 'reply':
-      return post({ type: 'send', ...ref, text: action.value });
+      return post({ type: 'send', ...ref, text: action.value, button: true });
     case 'allow':
       return post({ type: 'allow', ...ref, tool: action.value });
     case 'advance':
@@ -39,10 +46,8 @@ function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
       return post({ type: 'tool-answer', ...ref, ask, choice });
     }
     case 'approve-epic':
-    case 'approve-tickets': {
-      const approval = action.kind === 'approve-epic' ? 'epic' : 'ticket';
-      return post({ type: 'approve-epic', project: ref.project, epic: action.value, approval });
-    }
+    case 'approve-tickets':
+      return post(approve(action, ref.project));
     case 'merge':
       return post({ type: 'merge', project: ref.project, ticket: action.value });
     case 'close':

@@ -1,6 +1,6 @@
 import { syncInspect } from './inspect';
 import { diffTicket } from '@/track';
-import type { ThreadRef, Ticket } from '@/shared';
+import { isEnded, type ThreadRef, type Ticket } from '@/shared';
 import { keepNow } from './keep';
 import { record, workflowOf } from './record';
 import type { AppState } from './types';
@@ -36,4 +36,23 @@ export function takeTickets(app: AppState, project: string, now: Ticket[]): void
   }
   state.tickets = now;
   syncInspect(app, project);
+}
+
+// A ticket the list left out but the tool still reads as open (its state file half written,
+// say) did not end: it stays, as the tool reads it now. Gone, or closed: it ended.
+export async function withLeftOut(app: AppState, projectPath: string, tickets: Ticket[]) {
+  const listed = new Set(tickets.map((t) => t.id));
+  const known = [
+    ...(app.projects.get(projectPath)?.tickets ?? []).map((t) => t.id),
+    ...Object.keys(app.deps.store.views.read(projectPath)),
+  ];
+  const left = [...new Set(known)].filter((id) => !listed.has(id));
+  const fresh = await Promise.all(
+    left.map((id) =>
+      workflowOf(app, projectPath)
+        .ticket(projectPath, id)
+        .catch(() => null),
+    ),
+  );
+  return [...tickets, ...fresh.filter((t): t is Ticket => t !== null && !isEnded(t))];
 }
