@@ -22,6 +22,7 @@ export function newState(deps: AppDeps): AppState {
     attention: new Map(),
     live: new Map(),
     slashCommands: new Map(),
+    learningCommands: new Set(),
     modelNames: new Map(),
     liveTokens: new Map(),
     queued: new Map(),

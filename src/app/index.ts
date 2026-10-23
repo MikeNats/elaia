@@ -1,9 +1,9 @@
-import { PROJECT_THREAD, threadKey, type ThreadRef } from '@/shared';
+import type { ThreadRef } from '@/shared';
 import { chatActions } from './chatActions';
 import { ticketActions } from './ticketChat';
 import { addProject, loadProjects, removeProject, syncProjects } from './projects';
 import { postSnapshot, workflowOf } from './record';
-import { offerSetup, setupActions } from './setup';
+import { setupActions } from './setup';
 import { approveEpic } from './epicApprove';
 import { saveInbox } from './inbox';
 import type { Approval } from '@/epics';
@@ -14,9 +14,8 @@ import { setViewing } from './attention';
 import { refresh } from './refresh';
 import { storeChanged } from './storeWatch';
 import { scanTells } from './tell';
-import { threadPage } from './ticketIntro';
 import { trustActions } from './trustCard';
-import { offerPickIfMissing, toolActions } from './pickTool';
+import { toolActions } from './pickTool';
 import { pluginLineActions } from './addTool';
 import { newState } from './state';
 import { closePlugins, closePluginsBut } from '@/plugins';
@@ -28,8 +27,9 @@ export { AGENT_KINDS, PLATFORMS, PERMISSION_MODES, SettingsSchema } from './type
 export { REPO_SETTINGS, settingsFrom, type ConfigSource } from './settings';
 
 import { refreshLimits } from './limitsRefresh';
+import { openThread } from './openThread';
 import { cardActions } from './press';
-import { inspectActions, inspectOpened, stopAllInspect } from './inspect';
+import { inspectActions, stopAllInspect } from './inspect';
 
 // The core of Elaia, with no VS Code in it: the host feeds it messages and settings.
 export function createApp(deps: AppDeps) {
@@ -59,15 +59,7 @@ export function createApp(deps: AppDeps) {
       await advanceByHand(app, p, id);
       await refresh(app, p);
     },
-    openThread: (ref: ThreadRef) => {
-      app.opened.add(threadKey(ref));
-      if (ref.thread === PROJECT_THREAD) {
-        void offerPickIfMissing(app, ref.project).catch(() => undefined);
-        void offerSetup(app, ref.project).catch(() => undefined);
-      }
-      deps.post({ type: 'thread', ref, entries: threadPage(app, ref) });
-      inspectOpened(app, ref);
-    },
+    openThread: (ref: ThreadRef) => openThread(app, ref),
     // The store's thread files or seen.json changed, in this window or another one.
     storeChanged: (paths: string[]) => storeChanged(app, paths),
     // The webview says which thread is on screen and whether it is scrolled to the bottom.
