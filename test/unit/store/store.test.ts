@@ -126,6 +126,16 @@ describe('views, tokens, published', () => {
     });
   });
 
+  it('clears one chat token total, and keeps the others', () => {
+    const t = { in: 1, out: 2, cacheRead: 3, cacheWrite: 4, costUsd: 0.5 };
+    const other = { ...ref, thread: 'other' };
+    store.tokens.add(ref, t);
+    store.tokens.add(other, t);
+    store.tokens.clear(ref);
+    expect(store.tokens.read(ref.project)[ref.thread]).toBeUndefined();
+    expect(store.tokens.read(ref.project)[other.thread]).toEqual(t);
+  });
+
   it('keeps the effort picked per chat, across restarts', () => {
     expect(store.efforts.get(ref)).toBeNull();
     store.efforts.set(ref, 'high');

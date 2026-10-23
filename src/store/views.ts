@@ -53,6 +53,13 @@ export function tokensStore(root: string) {
       };
       writeJson(file(ref.project), all);
     },
+    // Clear: this chat counts again from zero. The usage log keeps every turn.
+    clear(ref: ThreadRef): void {
+      const all = read(ref.project);
+      if (!(ref.thread in all)) return;
+      delete all[ref.thread];
+      writeJson(file(ref.project), all);
+    },
   };
 }
 

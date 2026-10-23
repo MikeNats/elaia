@@ -19,6 +19,10 @@ export function clearChat(app: AppState, ref: ThreadRef): void {
     return;
   }
   app.deps.store.sessions.forget(ref, folderFor(app, ref));
+  // A fresh agent, and its tokens count from here.
+  app.deps.store.tokens.clear(ref);
+  const state = app.projects.get(ref.project);
+  if (state) state.chatTokens = app.deps.store.tokens.read(ref.project);
   // Saved, never shown: it only marks where the screen starts again.
   app.deps.store.threads.append(ref, [
     { at: app.deps.now(), kind: 'cleared', text: CLEARED, shown: true, source: 'chat' },
@@ -26,6 +30,7 @@ export function clearChat(app: AppState, ref: ThreadRef): void {
   knowWritten(app, ref, 1);
   keepSoon(app, ref);
   app.deps.post({ type: 'thread', ref, entries: threadPage(app, ref) });
+  postSnapshot(app);
 }
 
 // A new model for this chat: the real name of the old one no longer fits, until a turn says it.
