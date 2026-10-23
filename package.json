@@ -84,12 +84,12 @@
         {
           "command": "elaia.openOwnWindow",
           "when": "activeWebviewPanelId == 'elaia.panel' && !elaia.ownWindow",
-          "group": "navigation"
+          "group": "navigation@-1000"
         },
         {
           "command": "elaia.backToMainWindow",
           "when": "activeWebviewPanelId == 'elaia.panel' && elaia.ownWindow",
-          "group": "navigation"
+          "group": "navigation@-1000"
         }
       ],
       "commandPalette": [
