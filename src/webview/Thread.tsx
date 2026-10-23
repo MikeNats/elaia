@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { cardLine, PROJECT_THREAD, todoOf, type ThreadEntry, type ThreadRef } from '@/shared';
 import { useAtBottom } from './atBottom';
 import { useFileDrop } from './dropFiles';
@@ -25,6 +25,14 @@ interface ThreadProps {
   top?: ReactNode;
   words?: (word: string) => boolean;
   post: Post;
+}
+
+// You press on the chat's text to select it: the box lets go of focus. Else a copy (VS Code
+// gives the panel focus back) puts focus in the box, and the selection is lost.
+function letGoOfTheBox(event: MouseEvent) {
+  if ((event.target as HTMLElement).closest('textarea, input, button, a, select')) return;
+  const active = document.activeElement;
+  if (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement) active.blur();
 }
 
 // One card at a time: the open one goes last, so agent text never pushes it away. The cards
@@ -68,7 +76,7 @@ export function Thread(props: ThreadProps) {
       />
       {props.top}
       {mainChat && <p className="drop-hint">Plan an epic, tickets ask questions.</p>}
-      <div className="thread-entries">
+      <div className="thread-entries" onMouseDown={letGoOfTheBox}>
         {visible.map((entry, i) => {
           const key = `${entry.at}-${i}`;
           const speaker = speakerOf(entry);

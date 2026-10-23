@@ -238,3 +238,23 @@ describe('MessageBox', () => {
     expect(post).toHaveBeenCalledWith({ type: 'stop', ...ref });
   });
 });
+
+describe('copying chat text', () => {
+  it('pressing on the chat text takes focus out of the box, so a copy keeps the selection', () => {
+    render(
+      <Thread
+        title="t1"
+        threadRef={{ project: '/p', thread: 't1' }}
+        entries={[e('agent', 'Some words to copy.')]}
+        agentName="Claude"
+        busy={false}
+        post={vi.fn()}
+      />,
+    );
+    const box = screen.getByRole('textbox');
+    box.focus();
+    expect(document.activeElement).toBe(box);
+    fireEvent.mouseDown(screen.getByText('Some words to copy.'));
+    expect(document.activeElement).not.toBe(box);
+  });
+});
