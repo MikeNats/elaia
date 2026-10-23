@@ -18,7 +18,10 @@ export function epicChatContext(app: AppState, project: string, slug: string): s
     `Goal: ${epic.goal}`,
     ...(lines.length > 0
       ? ['Its tickets — key — title — ticket id — where it is:', ...lines]
-      : [`No tickets yet: your job is to work them out (brief: ${epic.brief || epic.goal}).`]),
+      : [
+          `No tickets yet. Brainstorm the epic with me (brief: ${epic.brief || epic.goal}). Cut tickets`,
+          'only after I press Cut the tickets.',
+        ]),
     '',
     'Answer my questions about this epic and its tickets, and help me coordinate them.',
     'The list above is the live state of each ticket.',

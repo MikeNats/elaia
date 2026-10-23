@@ -82,10 +82,10 @@ async function byAgent(app: AppState, card: ThreadEntry, buttons: EntryAction[],
 const stillOpen = (app: AppState, ref: ThreadRef, card: ThreadEntry) =>
   cardsInLine(app, ref).some((e) => cardKey(e) === cardKey(card));
 
-// No guess: a Trust card (only you decide what runs), and a project waiting for its tool (your
-// line may be its plugin command, and no agent sees it).
+// No guess: Trust and Cut the tickets (only you decide those), and a project waiting for its
+// tool (your line may be its plugin command, and no agent sees it).
 const nameOnly = (app: AppState, ref: ThreadRef, buttons: EntryAction[]) =>
-  buttons.some((b) => b.kind === 'trust') ||
+  buttons.some((b) => b.kind === 'trust' || b.kind === 'cut-epic') ||
   (ref.thread === PROJECT_THREAD && waitsForTool(app, ref.project));
 
 // Your line, while a card with buttons is open in this chat. A button's own name presses it.

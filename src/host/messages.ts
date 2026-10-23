@@ -4,6 +4,7 @@ import { chatChoice } from './chatChoices';
 import { openReview } from './diff';
 import { inspectAction } from './inspectMessages';
 import { setupAction } from './setupActions';
+import { epicAction } from './epicActions';
 import { vscodeAction } from './vscodeActions';
 
 export interface MessageContext {
@@ -23,6 +24,7 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
   const { app } = ctx;
   if (await vscodeAction(msg, ctx)) return;
   if (await setupAction(msg, ctx)) return;
+  if (await epicAction(msg, app)) return;
   if (await inspectAction(msg, app)) return;
   if (await chatChoice(msg, app)) return;
   switch (msg.type) {
@@ -72,8 +74,6 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
       return app.cancelTicket({ project: msg.project, thread: msg.ticket });
     case 'start-ticket':
       return app.startTicket({ project: msg.project, thread: msg.thread }, msg.ticket);
-    case 'approve-epic':
-      return app.approveEpic(msg.project, msg.epic, msg.approval, msg.plan);
     case 'drop-files':
       return app.saveInbox(msg.project, msg.files);
     case 'open-diff':

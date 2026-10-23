@@ -37,6 +37,8 @@ export const ACTION_KINDS = [
   'setup-step',
   'approve-epic',
   'approve-tickets',
+  // A new epic's chat: brainstorm done, cut the tickets now. `value` is the epic's slug.
+  'cut-epic',
   'open',
   'merge',
   'close',
@@ -132,13 +134,4 @@ export function isThreadName(thread: string): boolean {
   );
 }
 
-export interface ThreadRef {
-  project: string;
-  thread: string;
-}
-
-export const threadKey = (ref: ThreadRef): string => `${ref.project}::${ref.thread}`;
-
-export function sameRef(a: ThreadRef | null, b: ThreadRef | null): boolean {
-  return a !== null && b !== null && a.project === b.project && a.thread === b.thread;
-}
+export { sameRef, threadKey, type ThreadRef } from './threadRef';

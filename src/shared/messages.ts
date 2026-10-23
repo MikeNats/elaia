@@ -94,6 +94,7 @@ export const ToHostSchema = z.discriminatedUnion('type', [
     step: z.string().min(1),
     choice: z.string().min(1),
   }),
+  z.strictObject({ type: z.literal('cut-epic'), project: z.string(), slug: name }),
   z.strictObject({
     type: z.literal('approve-epic'),
     project: z.string(),

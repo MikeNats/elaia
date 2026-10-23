@@ -48,6 +48,8 @@ function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
     case 'approve-epic':
     case 'approve-tickets':
       return post(approve(action, ref.project));
+    case 'cut-epic':
+      return post({ type: 'cut-epic', project: ref.project, slug: action.value });
     case 'merge':
       return post({ type: 'merge', project: ref.project, ticket: action.value });
     case 'close':

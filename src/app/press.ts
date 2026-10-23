@@ -4,6 +4,7 @@ import { notRunPlugin, runPlugin } from './addTool';
 import { bringCardUp, cardDone, closeCards } from './cards';
 import { useDefault } from './defaultWorkflow';
 import { approveEpic } from './epicApprove';
+import { cutTickets } from './epicPlan';
 import { offerPick, useTool } from './pickTool';
 import { refresh } from './refresh';
 import { setupStep, skipSetup, startSetup } from './setup';
@@ -60,6 +61,8 @@ export async function press(app: AppState, ref: ThreadRef, card: ThreadEntry, a:
       const [slug = '', plan] = a.value.split(':');
       return approveEpic(app, p, slug, a.kind === 'approve-epic' ? 'epic' : 'ticket', plan);
     }
+    case 'cut-epic':
+      return cutTickets(app, p, a.value);
     case 'advance':
       await advanceByHand(app, p, a.value);
       return refresh(app, p);
@@ -83,4 +86,5 @@ export const cardActions = (app: AppState) => ({
   bringCardUp: (ref: ThreadRef) => bringCardUp(app, ref),
   answerTool: (ref: ThreadRef, ask: string, choice: string) => answerTool(app, ref, ask, choice),
   press: (ref: ThreadRef, card: ThreadEntry, action: EntryAction) => press(app, ref, card, action),
+  cutTickets: (project: string, slug: string) => cutTickets(app, project, slug),
 });
