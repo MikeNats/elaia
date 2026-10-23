@@ -12,7 +12,10 @@ export function noteFirstLine(app: AppState, ref: ThreadRef, e: AgentEvent): voi
   const old = app.slashCommands.get(ref.project) ?? [];
   const sameList = e.slashCommands.length === 0 || old.join('\n') === e.slashCommands.join('\n');
   if (name) app.modelNames.set(key, name);
-  if (!sameList) app.slashCommands.set(ref.project, e.slashCommands);
+  if (!sameList) {
+    app.slashCommands.set(ref.project, e.slashCommands);
+    app.deps.store.commands.write(ref.project, e.slashCommands);
+  }
   if (!sameName || !sameList) postSnapshot(app);
 }
 

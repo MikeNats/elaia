@@ -4,8 +4,13 @@ import { useCloseMenu } from './closeMenu';
 const NO_LIST = 'Send a first message to load the commands.';
 
 // / : the agent's slash commands in this project. Type to filter; a click starts your message
-// with the command.
-export function SlashMenu(p: { commands: string[] | null; onPick(name: string): void }) {
+// with the command. A / typed at the start of the box opens the same list.
+export function SlashMenu(p: {
+  commands: string[] | null;
+  // What you typed after a / at the start of the box; null when the box is not a command.
+  typed: string | null;
+  onPick(name: string): void;
+}) {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState('');
   const anchor = useRef<HTMLDivElement>(null);
@@ -17,6 +22,9 @@ export function SlashMenu(p: { commands: string[] | null; onPick(name: string): 
   const all = (p.commands ?? []).map((c) => c.replace(/^\//, ''));
   const ready = all.length > 0;
   const shown = all.filter((name) => name.toLowerCase().includes(filter.toLowerCase()));
+  const typed = p.typed;
+  const matches =
+    typed === null ? [] : all.filter((name) => name.toLowerCase().includes(typed.toLowerCase()));
   return (
     <div className="bar-menu-anchor" ref={anchor}>
       <button
@@ -28,6 +36,11 @@ export function SlashMenu(p: { commands: string[] | null; onPick(name: string): 
       >
         /
       </button>
+      {!open && matches.length > 0 && (
+        <div className="bar-menu slash-menu slash-typed">
+          <CommandList names={matches} onPick={p.onPick} />
+        </div>
+      )}
       {open && (
         <div className="bar-menu slash-menu">
           <input
@@ -36,20 +49,23 @@ export function SlashMenu(p: { commands: string[] | null; onPick(name: string): 
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
-          {shown.map((name) => (
-            <button
-              key={name}
-              className="menu-item"
-              onClick={() => {
-                p.onPick(name);
-                close();
-              }}
-            >
-              /{name}
-            </button>
-          ))}
+          <CommandList
+            names={shown}
+            onPick={(name) => {
+              p.onPick(name);
+              close();
+            }}
+          />
         </div>
       )}
     </div>
   );
+}
+
+function CommandList({ names, onPick }: { names: string[]; onPick(name: string): void }) {
+  return names.map((name) => (
+    <button key={name} className="menu-item" onClick={() => onPick(name)}>
+      /{name}
+    </button>
+  ));
 }

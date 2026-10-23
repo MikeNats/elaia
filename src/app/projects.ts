@@ -33,6 +33,9 @@ export function loadProjects(app: AppState): void {
   for (const p of app.deps.store.projects.list()) {
     app.projects.set(p.path, stateFor(app, p.path));
     void addGitHook(app, p.path);
+    // The / menu works at once, with the list the last turn saw.
+    const commands = app.deps.store.commands.read(p.path);
+    if (commands) app.slashCommands.set(p.path, commands);
   }
   loadAttention(app);
   postSnapshot(app);

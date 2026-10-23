@@ -314,3 +314,28 @@ describe('the bar info', () => {
     expect(barOf(picked, { project: '/p', thread: 't1' }).commit).toBe('commit');
   });
 });
+
+describe('typing / in the box', () => {
+  const typed = () => document.querySelector('.slash-typed') as HTMLElement | null;
+
+  it('shows the commands as you type; a click picks one', () => {
+    box();
+    fireEvent.change(textbox(), { target: { value: '/re' } });
+    expect(
+      within(typed()!)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['/review']);
+    fireEvent.click(within(typed()!).getByText('/review'));
+    expect(textbox().value).toBe('/review ');
+    expect(typed()).toBeNull();
+  });
+
+  it('no list for words, or once the command has a space after it', () => {
+    box();
+    fireEvent.change(textbox(), { target: { value: 'review this' } });
+    expect(typed()).toBeNull();
+    fireEvent.change(textbox(), { target: { value: '/review now' } });
+    expect(typed()).toBeNull();
+  });
+});

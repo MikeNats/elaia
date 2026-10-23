@@ -26,6 +26,8 @@ export function MessageBox(p: {
   const { threadRef, busy, queued = 0, canClear = false, bar = NO_BAR, post } = p;
   const m = useMessage(threadRef, post, p.words);
   const waiting = queued === 1 ? '1 message waits' : `${queued} messages wait`;
+  // A / at the start, no space yet: you are picking a command.
+  const typed = /^\/\S*$/.test(m.text) ? m.text.slice(1) : null;
   return (
     <div className="message-box">
       <div className="composer">
@@ -39,7 +41,7 @@ export function MessageBox(p: {
           rows={2}
         />
         <PhotoChips photos={m.photos.photos} onRemove={m.photos.remove} />
-        <ChatBar {...{ threadRef, bar, post }} onFiles={m.photos.add} onCommand={m.command}>
+        <ChatBar {...{ threadRef, bar, post, typed }} onFiles={m.photos.add} onCommand={m.command}>
           {canClear && <ClearLink threadRef={threadRef} busy={busy} post={post} />}
           {busy && (
             <button className="secondary" onClick={() => post({ type: 'stop', ...threadRef })}>

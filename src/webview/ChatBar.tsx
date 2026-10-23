@@ -17,13 +17,15 @@ export function ChatBar(p: {
   post: Post;
   onFiles(files: File[]): void;
   onCommand(name: string): void;
+  // What you typed after a / at the start of the box, or null.
+  typed: string | null;
   children: ReactNode;
 }) {
   const claude = p.bar.models.length > 0;
   return (
     <div className="chat-bar">
       <PlusButton onFiles={p.onFiles} />
-      {claude && <SlashMenu commands={p.bar.commands} onPick={p.onCommand} />}
+      {claude && <SlashMenu commands={p.bar.commands} typed={p.typed} onPick={p.onCommand} />}
       <AgentsPill agents={p.bar.agents} />
       {claude && <ModelPill threadRef={p.threadRef} bar={p.bar} post={p.post} />}
       <PermissionsPill mode={p.bar.permissions} post={p.post} />

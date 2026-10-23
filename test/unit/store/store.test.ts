@@ -165,6 +165,12 @@ describe('views, tokens, published', () => {
     expect(store.tokens.read(ref.project)[ALL_CHATS]?.in).toBe(2);
   });
 
+  it("keeps each project's slash commands, across restarts", () => {
+    expect(store.commands.read(ref.project)).toBeNull();
+    store.commands.write(ref.project, ['/review', '/tool:push']);
+    expect(createStore(store.root).commands.read(ref.project)).toEqual(['/review', '/tool:push']);
+  });
+
   it('keeps the effort picked per chat, across restarts', () => {
     expect(store.efforts.get(ref)).toBeNull();
     store.efforts.set(ref, 'high');

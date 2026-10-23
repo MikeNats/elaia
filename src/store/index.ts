@@ -14,6 +14,7 @@ import { locksStore } from './locks';
 import { trustedStore } from './trusted';
 import { pluginsStore } from './plugins';
 import { inspectStore } from './inspect';
+import { commandsStore } from './commands';
 import { publishedStore, tokensStore, viewsStore } from './views';
 
 export type { ProjectEntry } from './projects';
@@ -32,6 +33,7 @@ export function createStore(root: string) {
     published: publishedStore(root),
     seen: seenStore(root),
     models: modelsStore(root),
+    commands: commandsStore(root),
     efforts: effortsStore(root),
     commits: commitsStore(root),
     uploads: uploadsStore(root),
