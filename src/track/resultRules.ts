@@ -55,17 +55,11 @@ export const asksRule: Rule = (old, now, at) => {
   return [toolEntry(at, 'approval', ask.text, actions)];
 };
 
-// The tool stopped with no question: say why, once per reason, with what only a person may do
-// (a step at a terminal). Its question, when it has one, says it instead.
+// The tool stopped with no question: noted once per reason, never shown (his rule, 2026-10-26:
+// no 🔔). The ticket's chat says why instead, with the steps only a person may do.
 export const waitsRule: Rule = (old, now, at) => {
   if (now.asks || !now.waitsForYou || now.waitsForYou === old.waitsForYou) return [];
-  const steps = now.personSteps.map((s) => ({
-    kind: 'terminal' as const,
-    label: s.label,
-    value: s.command,
-    thread: now.id,
-  }));
-  return [toolEntry(at, 'needs-you', `Needs you: ${now.waitsForYou}`, steps)];
+  return [hidden(at, 'needs-you', `Needs you: ${now.waitsForYou}`)];
 };
 
 export const prRule: Rule = (old, now, at) =>

@@ -38,10 +38,11 @@ export function showKept(app: AppState, ref: ThreadRef, entries: ThreadEntry[]):
   if (noteAttention(app, ref, entries)) postSnapshot(app);
 }
 
-// Tool entries that mean "your move" also become a VS Code notification.
+// Tool cards that mean "your move" also become a VS Code notification. A stop does not: the chat
+// explains it.
 export function notifyIfNeeded(app: AppState, ref: ThreadRef, entries: ThreadEntry[]): void {
   for (const e of entries) {
-    if (e.source === 'tool' && (e.kind === 'needs-you' || e.kind === 'approval')) {
+    if (e.source === 'tool' && e.kind === 'approval') {
       app.deps.notify(`${ref.thread}: ${e.text}`, ref);
     }
   }

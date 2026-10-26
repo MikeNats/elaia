@@ -87,7 +87,10 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     expect(inLine(a)).toEqual([]);
   });
 
-  it('Needs you comes with the steps only you can do, and no Next step', async () => {
+  // No 🔔 (his rule, 2026-10-26): a stop puts no card in line. Its steps go to the chat's
+  // explanation instead (app.test), so no hidden card can hold up the next one.
+  it('a stop puts no card in line, and no Next step', async () => {
+    const claude = fakeClaude('turn');
     fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded' })]);
     const a = app();
     await a.addProject(project);
@@ -95,12 +98,13 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     const steps = [{ label: 'Skip the e2e check', command: 'tool skip e2e' }];
     fake.answer('tickets', [makeTicket({ waitsForYou: 'e2e could not run', personSteps: steps })]);
     await a.refresh(project);
-    expect(inLine(a)[0]?.text).toBe('Needs you: e2e could not run');
-    expect(labels(a)).toEqual([['Skip the e2e check']]);
-    // It no longer waits for you: the card goes.
-    fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded' })]);
-    await a.refresh(project);
     expect(inLine(a)).toEqual([]);
+    // The chat explains the stop instead. Its turn ends here, not in the next test.
+    await vi.waitFor(() => expect(claude.calls()).toHaveLength(1), { timeout: 10_000 });
+    await vi.waitFor(
+      () => expect(a.store.threads.read(chat()).some((e) => e.kind === 'agent')).toBe(true),
+      { timeout: 10_000 },
+    );
   });
 
   it('a push you stopped: the Done card comes back, so you can press it again', async () => {

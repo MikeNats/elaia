@@ -8,7 +8,9 @@ const ASKS = new Set<ThreadEntry['kind']>(['question', 'approval', 'needs-you'])
 // Older epic chats hold copies of their tickets' cards: answered in the ticket, never here.
 const isCopy = (e: ThreadEntry) =>
   (e.actions ?? []).length > 0 && (e.actions ?? []).every((a) => a.thread || a.kind === 'open');
-const asks = (e: ThreadEntry) => e.shown && ASKS.has(e.kind) && !isCopy(e);
+// A stop is never shown (no 🔔), but the ticket still waits for you: its dot says so.
+const asks = (e: ThreadEntry) =>
+  (e.shown || e.kind === 'needs-you') && ASKS.has(e.kind) && !isCopy(e);
 
 export interface ThreadAttention {
   // The time of a question or approval with no answer from you after it; null when none.

@@ -63,7 +63,7 @@ export async function track(
     // The first look at a project would ring for every old ticket. The tree shows those.
     if (seen) notifyIfNeeded(app, ref, entries);
     const stop = seen && entries.find((e) => e.kind === 'needs-you');
-    if (stop) explainStop(app, ref, stop.text);
+    if (stop) explainStop(app, ref, stop.text, ticket.personSteps);
   }
   const open = new Set(tickets.map((t) => t.id));
   for (const [id, view] of Object.entries(old)) {

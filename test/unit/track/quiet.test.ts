@@ -65,11 +65,11 @@ describe("the tool's question", () => {
     expect(diffTicket(undefined, asking, at).some((e) => e.text === ASK.text)).toBe(true);
   });
 
-  it('waiting with no question: the reason, and no Next step button', () => {
+  it('waiting with no question: the reason is noted but not shown, with no buttons', () => {
     const steps = [{ label: 'Check it by hand', command: 'tool check' }];
     const stuck = makeTicket({ waitsForYou: 'no QA agent', personSteps: steps });
-    const [entry] = diffTicket(makeTicket(), stuck, at).filter((e) => e.shown);
-    expect(entry).toMatchObject({ kind: 'needs-you', text: 'Needs you: no QA agent' });
-    expect(entry?.actions?.map((a) => a.kind)).toEqual(['terminal']);
+    const entry = diffTicket(makeTicket(), stuck, at).find((e) => e.kind === 'needs-you');
+    expect(entry).toMatchObject({ text: 'Needs you: no QA agent', shown: false });
+    expect(entry?.actions).toBeUndefined();
   });
 });
