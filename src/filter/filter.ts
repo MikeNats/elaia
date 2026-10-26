@@ -4,6 +4,15 @@ import { approvalFor } from './approval';
 import { splitChoices } from './choices';
 
 const YES_NO = /\(\s*y\s*\/\s*n\s*\)/i;
+// How a yes/no question starts. An open one ("Which table?") is answered by typing instead.
+const YES_NO_START =
+  /^(do|does|did|is|are|was|were|shall|should|can|could|will|would|may|have|has|ok|okay|ready|sound|sounds|look|looks|good|fine|agree|want)\b/i;
+
+// The message ends by asking yes or no. Without buttons it is no card, and the chat looks done.
+function endsYesNo(text: string): boolean {
+  const last = (text.trimEnd().split('\n').at(-1) ?? '').replace(/\*\*/g, '').trim();
+  return last.endsWith('?') && YES_NO_START.test(last);
+}
 
 // The one rule for what you see: words for you are shown, the agent's tool work is hidden.
 export function toEntries(event: AgentEvent, at: string): ThreadEntry[] {
@@ -63,6 +72,13 @@ function textEntry(raw: string, at: string): ThreadEntry {
         { kind: 'reply', label: 'No', value: 'no' },
       ],
     };
+  }
+  if (endsYesNo(text)) {
+    const actions = [
+      { kind: 'reply' as const, label: 'Yes', value: 'yes' },
+      { kind: 'reply' as const, label: 'No', value: 'no' },
+    ];
+    return { ...base, kind: 'question', actions };
   }
   return { ...base, kind: text.trim().endsWith('?') ? 'question' : 'agent' };
 }

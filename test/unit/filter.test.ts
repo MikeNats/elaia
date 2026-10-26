@@ -25,6 +25,34 @@ describe('filter', () => {
     ]);
   });
 
+  // 2026-10-26: a design that ended "Does this look right?" had no buttons, so it was no card,
+  // and the chat sat silent for 2 minutes. A yes/no question at the end gets Yes and No.
+  it('a message ending in a yes/no question gets Yes and No buttons', () => {
+    const text =
+      '**The design**\n- farewell(name) returns "Goodbye, name!"\n\nDoes this look right?';
+    const [entry] = toEntries({ kind: 'text', text }, at);
+    expect(entry).toMatchObject({ kind: 'question', shown: true });
+    expect(entry?.actions).toEqual([
+      { kind: 'reply', label: 'Yes', value: 'yes' },
+      { kind: 'reply', label: 'No', value: 'no' },
+    ]);
+    for (const q of [
+      'Shall I go on?',
+      'Is this OK?',
+      '**Should I start the coder?**',
+      'Sound good?',
+    ])
+      expect(toEntries({ kind: 'text', text: q }, at)[0]?.actions?.length, q).toBe(2);
+  });
+
+  it('an open question stays a question you answer by typing', () => {
+    for (const q of ['Which table should it use?', 'What name do you want for it?']) {
+      const [entry] = toEntries({ kind: 'text', text: q }, at);
+      expect(entry?.kind).toBe('question');
+      expect(entry?.actions, q).toBeUndefined();
+    }
+  });
+
   it('hides tool calls and their results behind details', () => {
     const tool = toEntries({ kind: 'tool', name: 'Read', summary: 'a.ts' }, at);
     const result = toEntries({ kind: 'tool-result', isError: false, text: 'ok' }, at);
