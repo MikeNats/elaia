@@ -193,6 +193,57 @@ describe('app', { timeout: 30_000 }, () => {
     );
   });
 
+  // A run ends and the tool's view already says "needs you" for what its next step will do by
+  // itself (a blocking review: the next step starts the fixing coder). 2026-10-23 this showed a
+  // stop card and started a chat turn 5 seconds before the coder started.
+  it('holds a stop seen as a run ends until the next step has run, and drops it if the step moved on', async () => {
+    const claude = fakeClaude('turn');
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    const T = '2026-10-13-add-csv-export';
+    const log = path.join(project, 'reviewer.log');
+    writeFileSync(log, '{"type":"result","result":"blocking"}\n');
+    fake.answer('runs', { [T]: [run('review', log, 0, null)] });
+    fake.answer('tickets', [makeTicket({ waitsForYou: 'verdict: blocking — a.ts:1 no test' })]);
+    fake.slow('next', 1500);
+    fake.answer('next', [{ kind: 'started', what: 'fix' }]);
+    await a.refresh(project);
+    // While the next step runs, the tool starts the coder: the ticket no longer waits.
+    fake.answer('runs', {});
+    fake.answer('tickets', [makeTicket({ ...building })]);
+    await vi.waitFor(
+      () =>
+        expect(a.store.threads.read({ project, thread: T })).toContainEqual(
+          expect.objectContaining({ text: 'Review found issues: the coder is fixing them.' }),
+        ),
+      { timeout: 10_000 },
+    );
+    await a.refresh(project);
+    expect(threadTexts(a, T).filter((t) => t.startsWith('Needs you'))).toEqual([]);
+    expect(notified).toEqual([]);
+    expect(claude.calls().filter((c) => c.stdin.includes('stopped this ticket'))).toEqual([]);
+  });
+
+  it('still shows a stop the next step could not move', async () => {
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    const T = '2026-10-13-add-csv-export';
+    const log = path.join(project, 'reviewer.log');
+    writeFileSync(log, '{"type":"result","result":"blocking"}\n');
+    fake.answer('runs', { [T]: [run('review', log, 0, null)] });
+    fake.answer('tickets', [makeTicket({ waitsForYou: 'max review rounds (3) reached' })]);
+    fake.answer('next', [{ kind: 'waits', reason: 'max review rounds (3) reached — needs you' }]);
+    await a.refresh(project);
+    fake.answer('runs', {});
+    await vi.waitFor(
+      () => expect(threadTexts(a, T)).toContain('Needs you: max review rounds (3) reached'),
+      { timeout: 10_000 },
+    );
+    expect(notified).toEqual([`${T}: Needs you: max review rounds (3) reached`]);
+  });
+
   it('shows the same run line once when two runs end alike', async () => {
     settings.autoAdvance = false;
     const a = app();

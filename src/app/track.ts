@@ -21,6 +21,8 @@ export async function track(
   app: AppState,
   projectPath: string,
   tickets: Ticket[],
+  // True when the next step runs by itself right after this look (trusted, auto next step on).
+  stepsFollow = false,
 ): Promise<{ id: string; roles: string[] }[]> {
   const { store, now } = app.deps;
   const old = store.views.read(projectPath);
@@ -41,6 +43,7 @@ export async function track(
     return [];
   }
   const ended: { id: string; roles: string[] }[] = [];
+  const held = new Set<string>();
   for (const ticket of tickets) {
     const ref = refOf(ticket.id);
     const seen = old[ticket.id] !== undefined;
@@ -50,7 +53,12 @@ export async function track(
       ended.push({ id: ticket.id, roles });
       stopMoved(app, ref);
     }
-    const entries = diffTicket(old[ticket.id], ticket, now());
+    // A run just ended and the next step follows: it may move the ticket on (a blocking review
+    // starts the fixing coder), so its stop waits for the look after that step.
+    const hold = stepsFollow && roles.length > 0;
+    const all = diffTicket(old[ticket.id], ticket, now());
+    const entries = hold ? all.filter((e) => e.kind !== 'needs-you') : all;
+    if (entries.length < all.length) held.add(ticket.id);
     record(app, ref, entries);
     // The first look at a project would ring for every old ticket. The tree shows those.
     if (seen) notifyIfNeeded(app, ref, entries);
@@ -62,6 +70,9 @@ export async function track(
     if (!open.has(id)) await closeTicket(app, projectPath, view);
   }
   offerGoneWorktrees(app, projectPath, tickets);
-  store.views.write(projectPath, Object.fromEntries(tickets.map((t) => [t.id, t])));
+  // A held stop is kept out of the saved view, so the next look still sees it as new.
+  const saved = (t: Ticket) =>
+    held.has(t.id) ? { ...t, waitsForYou: old[t.id]?.waitsForYou ?? null } : t;
+  store.views.write(projectPath, Object.fromEntries(tickets.map((t) => [t.id, saved(t)])));
   return ended;
 }

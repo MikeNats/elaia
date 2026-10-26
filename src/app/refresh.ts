@@ -101,10 +101,11 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   }
   // Only one VS Code window keeps the threads and runs epics; the others just show the state.
   const leader = app.deps.isLeader();
-  const ended = leader ? await track(app, projectPath, tickets) : [];
   // Not trusted: an epic's tickets or the next step would only fail again on every refresh, and
   // after Not now the card must not come back without your own action.
   const trusted = await trustedNow(app, projectPath);
+  const stepsFollow = trusted && app.deps.settings().autoAdvance;
+  const ended = leader ? await track(app, projectPath, tickets, stepsFollow) : [];
   if (leader) {
     offerCuts(app, projectPath);
     if (trusted) await runEpics(app, projectPath, new Set(tickets.map((t) => t.id)));
