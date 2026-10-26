@@ -45,6 +45,8 @@ export type AgentEvent =
 export interface AgentAdapter {
   command: string;
   args: string[];
+  // Added to the turn's environment. Lets one turn differ without changing its arguments.
+  env?: Record<string, string>;
   // Sent on stdin. Never an argument: some flags take a list and would swallow it.
   input: string;
   parseLine(line: string): AgentEvent[];

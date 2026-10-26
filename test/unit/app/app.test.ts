@@ -307,9 +307,12 @@ describe('app', { timeout: 30_000 }, () => {
     const [call] = claude.calls();
     expect(call?.cwd).toBe(worktree);
     expect(call?.stdin).toContain('continuing ticket 2026-10-13-add-csv-export');
-    expect(call?.args.join(' ')).toContain(
-      '--disallowedTools AskUserQuestion,Edit,Write,NotebookEdit',
-    );
+    // A coder is building: edits are blocked by the read-only hook, and the tool list stays the same.
+    expect(call?.env.ELAIA_READ_ONLY).toBe('1');
+    const denied = call?.args[call.args.indexOf('--disallowedTools') + 1]?.split(',') ?? [];
+    expect(denied).not.toEqual(expect.arrayContaining(['Edit']));
+    expect(denied).not.toEqual(expect.arrayContaining(['Write']));
+    expect(call?.args[call.args.indexOf('--append-system-prompt') + 1]).toMatch(/coder is working/);
   });
 
   it('starts a fresh session with the thread when the saved one is gone', async () => {

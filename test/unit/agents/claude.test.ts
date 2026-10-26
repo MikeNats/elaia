@@ -77,9 +77,9 @@ describe('claude adapter', () => {
       expect.arrayContaining(['-p', '--resume', 'abc', '--output-format', 'stream-json']),
     );
     expect(adapter.args.join(' ')).toContain('--allowedTools Bash(mytool:*)');
-    expect(adapter.args.join(' ')).toContain(
-      '--disallowedTools AskUserQuestion,Edit,Write,NotebookEdit',
-    );
+    // Read-only blocks edits with a hook, so the tool list stays the same (claudeSameTools.test).
+    expect(adapter.args.join(' ')).toContain('--disallowedTools AskUserQuestion');
+    expect(adapter.env).toEqual({ ELAIA_READ_ONLY: '1' });
     expect(adapter.args).not.toContain('hi');
     expect(adapter.input).toBe('hi');
   });
@@ -123,7 +123,7 @@ describe('claude adapter', () => {
       const args = claudeAdapter(turn).args;
       const at = args.indexOf('--settings');
       expect(at).toBeGreaterThan(-1);
-      expect(args[at + 1]).toBe('{"includeCoAuthoredBy":false}');
+      expect(JSON.parse(args[at + 1]!)).toMatchObject({ includeCoAuthoredBy: false });
     }
   });
 });
