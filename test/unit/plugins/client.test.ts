@@ -134,8 +134,8 @@ describe('the handshake', () => {
 });
 
 describe('long calls', () => {
-  it('gives start-build the long time: the tool may wait for a dev server first', () => {
-    expect(LONG_CALLS.has('start-build')).toBe(true);
+  it('gives start-work the long time: the tool may set up a database and a dev server first', () => {
+    expect(LONG_CALLS.has('start-work')).toBe(true);
   });
 });
 

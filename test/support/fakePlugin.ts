@@ -21,6 +21,8 @@ export const FAKE_INFO = {
     creating: ['Bash(faketool create *)'],
     shared: ['Bash(faketool sweep *)'],
     pushing: ['Bash(faketool push *)'],
+    building: ['Bash(faketool build *)'],
+    closing: ['Bash(faketool close *)', 'Bash(faketool cancel *)'],
     otherTicket: ['Bash(faketool * {id})'],
   },
   chatRules: 'Run faketool as `faketool …`.',

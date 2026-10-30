@@ -6,6 +6,8 @@ export type AgentChoice =
       permissionMode: string;
       allowedTools: string[];
       readOnly: boolean;
+      // Only a Build turn: Inspect's Pause holds its tool calls while this file exists.
+      pauseFile?: string;
       denyRules?: string[];
       extraSystemPrompt?: string;
       addDirs?: string[];

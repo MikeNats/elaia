@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { z } from 'zod';
 import { threadKey, type ThreadRef } from '@/shared';
-import { readJson, writeJson } from './files';
+import { dropKey, readJson, writeJson } from './files';
 
 const FileSchema = z.record(z.string(), z.string());
 
@@ -11,6 +11,7 @@ export function modelsStore(root: string) {
   const all = () => readJson(file, FileSchema, {});
   return {
     all,
+    remove: (ref: ThreadRef) => dropKey(file, FileSchema, threadKey(ref)),
     get: (ref: ThreadRef): string | null => all()[threadKey(ref)] ?? null,
     set: (ref: ThreadRef, model: string) => writeJson(file, { ...all(), [threadKey(ref)]: model }),
   };

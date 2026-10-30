@@ -2,7 +2,7 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
 import { threadKey, type ThreadRef } from '@/shared';
-import { readJson, writeJson } from './files';
+import { dropKey, readJson, writeJson } from './files';
 
 const SeenSchema = z.record(z.string(), z.string());
 
@@ -15,6 +15,7 @@ export function seenStore(root: string) {
     exists: () => existsSync(file),
     get: (ref: ThreadRef): string | null => all()[threadKey(ref)] ?? null,
     all,
+    remove: (ref: ThreadRef) => dropKey(file, SeenSchema, threadKey(ref)),
     mark: (refs: ThreadRef[], at: string) =>
       writeJson(file, { ...all(), ...Object.fromEntries(refs.map((r) => [threadKey(r), at])) }),
   };

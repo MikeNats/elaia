@@ -79,7 +79,11 @@ describe('claude adapter', () => {
     expect(adapter.args.join(' ')).toContain('--allowedTools Bash(mytool:*)');
     // Read-only blocks edits with a hook, so the tool list stays the same (claudeSameTools.test).
     expect(adapter.args.join(' ')).toContain('--disallowedTools AskUserQuestion');
-    expect(adapter.env).toEqual({ ELAIA_READ_ONLY: '1' });
+    expect(adapter.env).toEqual({
+      ELAIA_READ_ONLY: '1',
+      BASH_MAX_TIMEOUT_MS: '1800000',
+      ELAIA_PAUSE_FILE: '',
+    });
     expect(adapter.args).not.toContain('hi');
     expect(adapter.input).toBe('hi');
   });
@@ -223,5 +227,19 @@ describe('claude lines from subagents and errors', () => {
     expect(done).toMatchObject({
       denied: [{ tool: 'Bash', allow: expect.stringContaining('Bash(make lint:*)') }],
     });
+  });
+});
+
+describe('what Inspect needs from a Claude turn', () => {
+  it("asks for the coder's own words: Inspect reads them, the chat skips them", () => {
+    expect(claudeAdapter(base).args).toContain('--forward-subagent-text');
+  });
+
+  it('a copy of a session: --fork-session right after the resume, and only with one', () => {
+    const args = claudeAdapter({ ...base, sessionId: 'abc', fork: true }).args;
+    const at = args.indexOf('--resume');
+    expect(args.slice(at, at + 3)).toEqual(['--resume', 'abc', '--fork-session']);
+    expect(claudeAdapter({ ...base, fork: true }).args).not.toContain('--fork-session');
+    expect(claudeAdapter({ ...base, sessionId: 'abc' }).args).not.toContain('--fork-session');
   });
 });

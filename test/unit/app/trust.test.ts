@@ -3,7 +3,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/app';
+import { newState } from '@/app/state';
+import { waited } from '@/app/queue';
 import {
+  holdForTrust,
   NOT_NOW,
   NOT_TRUSTED_SETUP,
   NOT_TRUSTED_TURN,
@@ -77,7 +80,6 @@ beforeEach(() => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: false,
   };
 });
 
@@ -184,7 +186,6 @@ describe('the trust card', { timeout: 15_000 }, () => {
   });
 
   it('Not now: a run that ends on refresh does not bring the card back', async () => {
-    settings.autoAdvance = true;
     toolAgent('agents.coder', 'claude -p');
     const a = app();
     await a.addProject(project);
@@ -208,7 +209,6 @@ describe('the trust card', { timeout: 15_000 }, () => {
     await a.refresh(project);
     await new Promise((r) => setTimeout(r, 200));
     expect(trustCards(a)).toHaveLength(1);
-    expect(ran('next')).toBe(false);
     expect(texts(a, { project, thread: TICKET }, 'progress')).toContain('Build done: 0 commits.');
   });
 });
@@ -300,7 +300,7 @@ describe('the workflow tool on a repo you have not trusted', { timeout: 15_000 }
     expect(errors(a, mainRef())).toContain(NOT_TRUSTED_SETUP);
   });
 
-  it('still lists tickets, but Start, Close and the next step run nothing and say why', async () => {
+  it('still lists tickets, but Start and Close run nothing and say why', async () => {
     toolAgent('agents.coder', 'claude -p');
     const ticket = makeTicket({ started: false, stage: 'planning' });
     fake.answer('tickets', [ticket]);
@@ -310,17 +310,15 @@ describe('the workflow tool on a repo you have not trusted', { timeout: 15_000 }
     await a.useTool(project, 'faketool');
     const ref = { project, thread: TICKET };
     expect(a.ticket(ref)?.id).toBe(TICKET);
-    await a.advance(project, TICKET);
     await a.closeTicket(ref);
     await a.startTicket(ref, TICKET);
-    for (const tool of ['next', 'close', 'start-work', 'start-build'])
-      expect(ran(tool)).toBe(false);
-    expect(errors(a, ref).filter((t) => t.includes(NOT_TRUSTED_TOOL))).toHaveLength(3);
-    // A refused next step is not handed to the agent to explain.
+    for (const tool of ['close', 'start-work']) expect(ran(tool)).toBe(false);
+    expect(errors(a, ref).filter((t) => t.includes(NOT_TRUSTED_TOOL))).toHaveLength(2);
+    // A refused Build starts no agent turn.
     expect(errors(a, ref)).not.toContain(NOT_TRUSTED_TURN);
   });
 
-  it('after Not now, Start, Close and the next step say why and show the card again', async () => {
+  it('after Not now, Start and Close say why and show the card again', async () => {
     toolAgent('agents.coder', 'claude -p');
     const ticket = makeTicket({ started: false, stage: 'planning' });
     fake.answer('tickets', [ticket]);
@@ -336,9 +334,6 @@ describe('the workflow tool on a repo you have not trusted', { timeout: 15_000 }
     a.notNowTrust(project);
     await a.closeTicket(ref);
     expect(trustCards(a)).toHaveLength(3);
-    a.notNowTrust(project);
-    await a.advance(project, TICKET);
-    expect(trustCards(a)).toHaveLength(4);
   });
 });
 
@@ -365,5 +360,25 @@ describe("Elaia's own setup", { timeout: 15_000 }, () => {
     await a.send(mainRef(), 'hi');
     expect(trustCards(a)).toHaveLength(0);
     expect(errors(a, mainRef())).not.toContain(NOT_TRUSTED_TURN);
+  });
+});
+
+describe('a Build held for Trust', () => {
+  it('keeps the build right until it runs after Trust', () => {
+    const state = newState({
+      store: withPlugin(
+        createStore(mkdtempSync(path.join(tmpdir(), 'elaia-trust-store-'))),
+        fake.plugin,
+      ),
+      settings: () => settings,
+      post: () => undefined,
+      notify: () => undefined,
+      isLeader: () => true,
+      now: () => '2026-10-17T10:00:00Z',
+    });
+    const ref = { project, thread: TICKET };
+    holdForTrust(state, ref, '', { prompt: 'go', build: true });
+    const [turn] = state.heldForTrust.get(project) ?? [];
+    expect(waited(turn!).build).toBe(true);
   });
 });

@@ -18,7 +18,7 @@ export const STAGES = [
 ] as const;
 export type Stage = (typeof STAGES)[number];
 
-// paused: you pressed Pause in Inspect; the coder waits for Continue.
+// paused: the tool paused its own coder; it waits.
 export const BUILDER_STATES = ['idle', 'running', 'stalled', 'done', 'failed', 'paused'] as const;
 
 const QaResultSchema = z.object({
@@ -28,11 +28,6 @@ const QaResultSchema = z.object({
 });
 
 const httpUrl = z.string().regex(/^https?:\/\/\S+$/);
-
-// Typed into a terminal: a new line (or any control character) would run it without your Enter.
-const typedText = z
-  .string()
-  .refine((s) => !/[\u0000-\u001f\u007f]/.test(s), 'no new lines or other control characters');
 
 // Ticket ids go into paths, block rules and tool commands: only safe names, and none that
 // Elaia keeps for its own chats.
@@ -66,9 +61,9 @@ export const TicketSchema = z.object({
     results: z.array(QaResultSchema),
     // What the newest QA run says you should know (an odd result, test data left behind).
     notes: z.array(z.string()).optional(),
+    // The criteria a passed QA left for you to test yourself, by id. An older plugin sends none.
+    unchecked: z.array(z.string()).optional(),
   }),
-  // Steps only a person may do, at a terminal. Elaia types the command; you press Enter.
-  personSteps: z.array(z.object({ label: typedText, command: typedText })).default([]),
   // Work began: the worktree is made and the plan is registered.
   started: z.boolean(),
   specPath: z.string().nullable(),
@@ -86,19 +81,6 @@ export const TicketSchema = z.object({
 export type Ticket = z.infer<typeof TicketSchema>;
 
 export const isEnded = (t: Ticket) => t.stage === 'closed' || t.stage === 'cancelled';
-
-// What the tool did when asked for a ticket's next step.
-export const NextEventSchema = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('started'),
-    what: z.enum(['review', 'qa', 'fix']),
-    reason: z.string().optional(),
-  }),
-  z.object({ kind: z.literal('waits'), reason: z.string() }),
-  z.object({ kind: z.literal('error'), reason: z.string() }),
-  z.object({ kind: z.literal('other'), text: z.string() }),
-]);
-export type NextEvent = z.infer<typeof NextEventSchema>;
 
 // A background run that ended. `role` is build, review or qa; `key` names this one run.
 export const FinishedRunSchema = z.object({

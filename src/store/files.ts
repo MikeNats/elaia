@@ -49,3 +49,11 @@ export function readLines<T>(file: string, schema: z.ZodType<T>): T[] {
       }
     });
 }
+
+// One entry of a JSON file kept by key goes. A file without it, or a broken one, is not written.
+export function dropKey<T>(file: string, schema: z.ZodType<Record<string, T>>, key: string): void {
+  const all = readJson<Record<string, T>>(file, schema, {});
+  if (!(key in all)) return;
+  delete all[key];
+  writeJson(file, all);
+}

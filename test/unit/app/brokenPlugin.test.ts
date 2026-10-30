@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/app';
 import { pluginList } from '@/plugins';
 import { PROJECT_THREAD, type ToWebview } from '@/shared';
-import { createStore } from '@/store';
+import { createStore, projectKey } from '@/store';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
@@ -51,7 +51,6 @@ beforeEach(() => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: false,
   };
 });
 
@@ -85,7 +84,10 @@ describe('a plugin that will not start never stops Elaia', { timeout: 20_000 }, 
       JSON.stringify([{ path: project, name: 'p', tool: 'mytool', docsDir: 'docs', ask: false }]),
     );
     const a = app();
-    a.store.views.write(project, { [T]: makeTicket() });
+    a.store.notebooks.write(
+      { project, thread: T },
+      { stage: 'planned', ticket: makeTicket({ id: T }), history: [] },
+    );
     expect(() => a.load()).not.toThrow();
     await a.refresh(project);
     expect(lastProject()?.error).toContain(
@@ -93,6 +95,27 @@ describe('a plugin that will not start never stops Elaia', { timeout: 20_000 }, 
     );
     expect(lastProject()?.tickets.map((t) => t.id)).toEqual([T]);
     expect(texts(a, T)).toEqual([]);
+  });
+
+  it("just updated, its tool gone: the old file's open tickets show, and nothing is written (H12)", async () => {
+    writeFileSync(
+      path.join(root, 'projects.json'),
+      JSON.stringify([{ path: project, name: 'p', tool: 'mytool', docsDir: 'docs', ask: false }]),
+    );
+    const old = path.join(root, 'tickets', `${projectKey(project)}.json`);
+    mkdirSync(path.dirname(old), { recursive: true });
+    const closed = makeTicket({ id: '2026-10-12-closed', stage: 'closed' });
+    writeFileSync(old, JSON.stringify({ [T]: makeTicket({ id: T }), [closed.id]: closed }));
+    const a = app();
+    a.load();
+    await a.refresh(project);
+    expect(lastProject()?.error).toContain(
+      'The workflow tool "mytool" is not known on this machine',
+    );
+    expect(lastProject()?.tickets.map((t) => t.id)).toEqual([T]);
+    expect(texts(a, T)).toEqual([]);
+    expect(existsSync(old)).toBe(true);
+    expect(a.store.notebooks.read({ project, thread: T })).toBeNull();
   });
 
   it('a tool that breaks after it worked keeps its tickets: no "Ticket closed"', async () => {

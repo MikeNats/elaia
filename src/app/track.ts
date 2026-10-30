@@ -1,31 +1,33 @@
-import { diffTicket } from '@/track';
-import type { FinishedRun, ThreadRef, Ticket } from '@/shared';
+import { isEnded, type FinishedRun, type ThreadRef, type Ticket } from '@/shared';
 import { closeTicket, publishThread } from './close';
+import { onTool, updateNotebook } from './notebook';
 import { copyRuns } from './runs';
-import { note, notifyIfNeeded, record, workflowOf } from './record';
-import { explainStop, stopMoved } from './nextStep';
+import { note, workflowOf } from './record';
 import { offerGoneWorktrees } from './worktreeGone';
 import type { AppState } from './types';
 
-// Writes what changed into each ticket's thread. Returns the tickets whose background run just ended.
-// A ticket that closed while Elaia was being updated: say so, and write its chat into the repo.
-async function closedDuringUpdate(app: AppState, ref: ThreadRef): Promise<void> {
+// A ticket that closed while Elaia was being updated: say so, and keep its chat. Returns it if
+// the tool still reads it open.
+async function closedDuringUpdate(app: AppState, ref: ThreadRef): Promise<Ticket | null> {
   const now = await workflowOf(app, ref.project)
     .ticket(ref.project, ref.thread)
     .catch(() => null);
+  // The tool still reads it open: nothing ended. The next refresh decides (the tool wins).
+  if (now && !isEnded(now)) return now;
   note(app, ref, 'progress', now?.stage === 'cancelled' ? 'Ticket cancelled' : 'Ticket closed');
   publishThread(app, ref);
+  return null;
 }
 
+// Writes each listed ticket into its notebook and its run ends into its chat, and closes the
+// tickets the list left. Returns the tickets seen for the first time (no notebook yet), and
+// the open ones: the listed, and any it left out that the tool still reads open.
 export async function track(
   app: AppState,
   projectPath: string,
   tickets: Ticket[],
-  // True when the next step runs by itself right after this look (trusted, auto next step on).
-  stepsFollow = false,
-): Promise<{ id: string; roles: string[] }[]> {
+): Promise<{ firstLook: Set<string>; open: Ticket[] }> {
   const { store, now } = app.deps;
-  const old = store.views.read(projectPath);
   const refOf = (id: string) => ({ project: projectPath, thread: id });
   // One ask for every ticket's ended runs. Not now (a close running, say): the next look again.
   const ids = tickets.map((t) => t.id);
@@ -33,46 +35,28 @@ export async function track(
   const runs = await workflowOf(app, projectPath)
     .finishedRuns(projectPath, ids, copied)
     .catch(() => ({}) as Record<string, FinishedRun[]>);
-  // Just updated: the last look was kept in an older shape. Copy what is there quietly.
-  if (store.views.upgrading(projectPath)) {
-    for (const t of tickets) copyRuns(app, refOf(t.id), runs[t.id] ?? [], false);
-    const open = new Set(ids);
-    for (const id of store.views.oldIds(projectPath).filter((x) => !open.has(x)))
-      await closedDuringUpdate(app, refOf(id));
-    store.views.write(projectPath, Object.fromEntries(tickets.map((t) => [t.id, t])));
-    return [];
-  }
-  const ended: { id: string; roles: string[] }[] = [];
-  const held = new Set<string>();
+  const firstLook = new Set<string>();
   for (const ticket of tickets) {
     const ref = refOf(ticket.id);
-    const seen = old[ticket.id] !== undefined;
-    // A run's end first, then what changed: "QA done: …" comes before the Ready card.
-    const roles = copyRuns(app, ref, runs[ticket.id] ?? [], seen, ticket);
-    if (roles.length > 0) {
-      ended.push({ id: ticket.id, roles });
-      stopMoved(app, ref);
-    }
-    // A run just ended and the next step follows: it may move the ticket on (a blocking review
-    // starts the fixing coder), so its stop waits for the look after that step.
-    const hold = stepsFollow && roles.length > 0;
-    const all = diffTicket(old[ticket.id], ticket, now());
-    const entries = hold ? all.filter((e) => e.kind !== 'needs-you') : all;
-    if (entries.length < all.length) held.add(ticket.id);
-    record(app, ref, entries);
-    // The first look at a project would ring for every old ticket. The tree shows those.
-    if (seen) notifyIfNeeded(app, ref, entries);
-    const stop = seen && entries.find((e) => e.kind === 'needs-you');
-    if (stop) explainStop(app, ref, stop.text, ticket.personSteps);
+    const seen = store.notebooks.read(ref) !== null;
+    if (!seen) firstLook.add(ticket.id);
+    // The first look copies old runs quietly: they are history, not news.
+    copyRuns(app, ref, runs[ticket.id] ?? [], seen, ticket);
+    updateNotebook(app, ref, (book) => onTool(book, ticket, now()));
   }
-  const open = new Set(tickets.map((t) => t.id));
-  for (const [id, view] of Object.entries(old)) {
-    if (!open.has(id)) await closeTicket(app, projectPath, view);
-  }
+  const listed = new Set(ids);
+  const open = [...tickets];
+  // One the list left out that the tool still reads open stays in the list.
+  const stays = (t: Ticket | null) => {
+    if (t) open.push(t);
+  };
+  for (const old of store.notebooks.openTickets(projectPath))
+    if (!listed.has(old.id)) stays(await closeTicket(app, projectPath, old));
+  // Just updated: one the old picture file knew, not listed and with no notebook, ended meanwhile.
+  for (const id of store.notebooks.oldIds(projectPath))
+    if (!listed.has(id) && !store.notebooks.read(refOf(id)))
+      stays(await closedDuringUpdate(app, refOf(id)));
+  store.notebooks.dropOld(projectPath);
   offerGoneWorktrees(app, projectPath, tickets);
-  // A held stop is kept out of the saved view, so the next look still sees it as new.
-  const saved = (t: Ticket) =>
-    held.has(t.id) ? { ...t, waitsForYou: old[t.id]?.waitsForYou ?? null } : t;
-  store.views.write(projectPath, Object.fromEntries(tickets.map((t) => [t.id, saved(t)])));
-  return ended;
+  return { firstLook, open };
 }

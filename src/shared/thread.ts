@@ -29,7 +29,6 @@ export type EntryKind = (typeof ENTRY_KINDS)[number];
 export const ACTION_KINDS = [
   'reply',
   'allow',
-  'advance',
   'push',
   'setup',
   'skip-setup',
@@ -43,7 +42,9 @@ export const ACTION_KINDS = [
   'merge',
   'close',
   'cancel',
-  // Start the coder on a planned ticket: its worktree, its coder, its own chat.
+  // The rules card at Close: `value` is "<the list's key>:<your answers with this press>".
+  'keep-rules',
+  // Build a planned ticket: its worktree, then its own chat builds it and waits.
   'start',
   // The trust card in a project's main chat. trust: `value` is the hash of what it listed.
   'trust',
@@ -62,8 +63,6 @@ export const ACTION_KINDS = [
   'not-run-plugin',
   // The tool's own question: `value` is "<ask>:<choice>", `thread` its ticket.
   'tool-answer',
-  // A step only a person may do: `value` is its command, `thread` its ticket.
-  'terminal',
   // Inspect could not explain a moment: write the note again. `value` is the ticket.
   'inspect-retry',
 ] as const;
@@ -72,6 +71,11 @@ export type ActionKind = (typeof ACTION_KINDS)[number];
 export const SOURCES = ['chat', 'tool'] as const;
 // Older chat files call the workflow tool's lines by the tool's name.
 const sourceOf = (raw: unknown) => (raw === 'chat' ? 'chat' : 'tool');
+
+// Older chat files may hold a button Elaia no longer has (Next step): it goes, the line stays.
+const knownKind = (a: unknown) =>
+  (ACTION_KINDS as readonly unknown[]).includes((a as { kind?: unknown } | null)?.kind);
+const knownActions = (raw: unknown) => (Array.isArray(raw) ? raw.filter(knownKind) : raw);
 
 export const EntryActionSchema = z.object({
   kind: z.enum(ACTION_KINDS),
@@ -89,11 +93,13 @@ export const ThreadEntrySchema = z.object({
   // Hidden entries sit behind "show details".
   shown: z.boolean(),
   source: z.preprocess(sourceOf, z.enum(SOURCES)),
-  actions: z.array(EntryActionSchema).optional(),
+  actions: z.preprocess(knownActions, z.array(EntryActionSchema)).optional(),
   // A long part of a card (the trust card's command list), folded until you open it.
   more: z.string().optional(),
   // Your line's photos: paths inside Elaia's store ("uploads/…").
   images: z.array(z.string()).optional(),
+  // The card Elaia made from the ticket's notebook: the same name is the same card.
+  card: z.string().optional(),
 });
 export type ThreadEntry = z.infer<typeof ThreadEntrySchema>;
 

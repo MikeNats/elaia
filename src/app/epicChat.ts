@@ -28,7 +28,7 @@ export function epicChatContext(app: AppState, project: string, slug: string): s
     'While the status is "proposed" you may edit epic.json (tickets, briefs, dependsOn) when I ask.',
     'Never edit status, approval, ticketId or state. Elaia makes the tickets, and each ticket is',
     'planned in its own chat, with its own questions. Never write a spec or plan, never create a',
-    "ticket, and never start a worktree or a coder: a ticket gets them from Elaia's Start button",
+    "ticket, and never start a worktree or a coder: a ticket gets them from Elaia's Build button",
     'in its own chat.',
     'If I say "approve", tell me to press an Approve button on the epic card above.',
     ...TELL_RULES,

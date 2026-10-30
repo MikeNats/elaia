@@ -16,7 +16,6 @@ const settings: Settings = {
   agentCommand: '',
   permissionMode: 'acceptEdits',
   allowedTools: [],
-  autoAdvance: false,
 };
 
 describe('slash commands', { timeout: 20_000 }, () => {

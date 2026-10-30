@@ -1,7 +1,7 @@
 import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp, type App, type Settings } from '@/app';
 import { cardLine, PROJECT_THREAD, type ThreadRef } from '@/shared';
 import { createStore } from '@/store';
@@ -47,7 +47,7 @@ beforeEach(() => {
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-tw-project-')));
   fake = fakePlugin();
   fake.answer('detect', { installed: true });
-  fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded' })]);
+  fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded', working: true })]);
   fakeClaude('turn');
   settings = {
     plugins: [],
@@ -57,7 +57,6 @@ beforeEach(() => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: true,
   };
 });
 
@@ -72,32 +71,5 @@ describe('Trust where you are', { timeout: 20_000 }, () => {
     await a.trust(project, trustHash(a, chat()), T);
     expect(openCard(a, chat())).toEqual([]);
     expect(openCard(a, main())).toEqual([]);
-  });
-
-  it('a run that ends while not trusted: its next step waits, then runs after Trust', async () => {
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    untrusted();
-    const log = path.join(project, 'qa.log');
-    writeFileSync(log, '{"type":"result","result":"QA done."}\n');
-    const ended = {
-      role: 'qa',
-      key: 'qa-1',
-      startedAt: '1700000000000',
-      log,
-      exitCode: 0,
-      lastWords: 'QA done.',
-    };
-    fake.answer('runs', { [T]: [ended] });
-    fake.answer('next', [{ kind: 'started', what: 'review' }]);
-    await a.refresh(project);
-    expect(fake.calls().some((c) => c.tool === 'next')).toBe(false);
-    expect(openCard(a, chat())).toEqual(['trust', 'not-trust']);
-    fake.answer('runs', {});
-    await a.trust(project, trustHash(a, chat()), T);
-    await vi.waitFor(() => expect(fake.calls().some((c) => c.tool === 'next')).toBe(true), {
-      timeout: 5_000,
-    });
   });
 });

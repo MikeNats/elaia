@@ -19,8 +19,6 @@ export interface TurnOptions extends TurnRights {
   tellToken?: string;
   // Photos you sent with your message.
   photos?: Photo[];
-  // Hears this turn's own words from the agent (Inspect keeps them as its note or answer).
-  onReply?(text: string): void;
   // Setup's agent step this turn runs.
   setupStep?: string;
 }
@@ -36,7 +34,11 @@ export async function turnOnce(
   const folder = folderFor(app, ref);
   // An epic you typed in the main chat: the turn may only write the epic file.
   const typed = opts.prompt === null ? text : '';
-  const chosen = await turnAgent(app, ref, typed, { push: opts.push, commitNow: opts.commitNow });
+  const chosen = await turnAgent(app, ref, typed, {
+    push: opts.push,
+    commitNow: opts.commitNow,
+    build: opts.build,
+  });
   // Stop pressed while the agent was made ready: it never starts.
   if (stoppedNow(app, ref)) return { resumeFailed: false, context: null, folder };
   const { prompt, agent } = promptAndAgent(app, ref, folder, chosen, opts.prompt ?? text);
@@ -44,11 +46,7 @@ export async function turnOnce(
     {
       store: app.deps.store,
       now: app.deps.now,
-      emit: (r, entries) => {
-        showKept(app, r, entries);
-        for (const e of entries)
-          if (e.kind === 'agent' || e.kind === 'question') opts.onReply?.(e.text);
-      },
+      emit: (r, entries) => showKept(app, r, entries),
       agents: (r, e) => (e.kind === 'init' ? noteFirstLine(app, r, e) : noteAgent(app, r, e)),
     },
     { ref, folder, text: shown, prompt, agent, tellToken: opts.tellToken, photos: opts.photos },

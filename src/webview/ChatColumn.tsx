@@ -64,12 +64,7 @@ export function ChatColumn(p: {
       queued={state.snapshot.queued?.[key]}
       bar={barOf(state.snapshot, ref)}
       tools={toggle}
-      top={
-        view?.on &&
-        ticket && (
-          <InspectCode {...{ view, nav, control, post }} builder={ticket.builder} threadRef={ref} />
-        )
-      }
+      top={view?.on && ticket && <InspectCode {...{ view, nav, control, post }} threadRef={ref} />}
       words={inspectWords(view, nav, control)}
       post={post}
     />

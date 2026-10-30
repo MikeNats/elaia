@@ -89,7 +89,7 @@ describe('Thread', () => {
     const post = vi.fn();
     const plan = e('approval', 'Plan ready', true, {
       actions: [
-        { kind: 'start', label: 'Start the coder', value: 'T' },
+        { kind: 'start', label: 'Build', value: 'T' },
         { kind: 'open-file', label: 'Open the plan', value: 'docs/plan.md' },
       ],
     });
@@ -198,6 +198,29 @@ describe('Thread', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(post).toHaveBeenCalledWith({ type: 'run-plugin', project: '/p', id: 'c1' });
     expect(post).toHaveBeenCalledWith({ type: 'not-run-plugin', project: '/p', id: 'c1' });
+  });
+
+  it('a Keep button on the rules card closes it, then sends its value', () => {
+    const post = vi.fn();
+    const rules = e('approval', '**Rules to keep**', true, {
+      actions: [
+        { kind: 'keep-rules', label: 'Keep', value: '0123abcd:k' },
+        { kind: 'keep-rules', label: 'Drop', value: '0123abcd:d' },
+      ],
+    });
+    render(
+      <Thread
+        title="t1"
+        threadRef={ref}
+        entries={[rules]}
+        agentName="Claude"
+        busy={false}
+        post={post}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
+    expect(post).toHaveBeenNthCalledWith(1, { type: 'card-done', ...ref, card: cardKey(rules) });
+    expect(post).toHaveBeenNthCalledWith(2, { type: 'keep-rules', ...ref, value: '0123abcd:k' });
   });
 });
 

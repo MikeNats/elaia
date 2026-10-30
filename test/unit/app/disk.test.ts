@@ -67,7 +67,6 @@ beforeEach(() => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: true,
   };
 });
 

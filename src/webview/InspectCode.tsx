@@ -1,4 +1,4 @@
-import type { InspectView, ThreadRef, Ticket } from '@/shared';
+import type { InspectView, ThreadRef } from '@/shared';
 import type { Post } from './host';
 import { InspectBar } from './InspectBar';
 import { InspectDiff } from './InspectDiff';
@@ -10,7 +10,6 @@ import type { InspectAction, InspectNav } from './useInspect';
 export function InspectCode(p: {
   view: InspectView;
   nav: InspectNav;
-  builder: Ticket['builder'];
   threadRef: ThreadRef;
   control(action: InspectAction): void;
   post: Post;
@@ -22,7 +21,7 @@ export function InspectCode(p: {
   const latest = moment ? null : view.latest;
   const file =
     files.find((f) => f.path === nav.file) ?? files.find((f) => f.path === latest) ?? files[0];
-  const send = (line: number, text: string, mode: 'ask' | 'tell') =>
+  const send = (line: number, text: string) =>
     file &&
     p.post({
       type: 'inspect-comment',
@@ -31,11 +30,10 @@ export function InspectCode(p: {
       file: file.path,
       line,
       text,
-      mode,
     });
   return (
     <section className="inspect" style={{ height: height.px }}>
-      <InspectBar view={view} nav={nav} builder={p.builder} control={p.control} />
+      <InspectBar view={view} nav={nav} control={p.control} />
       {moment && (
         <div className="inspect-moment">
           <b>{moment.label}</b>
@@ -45,7 +43,7 @@ export function InspectCode(p: {
       <Tabs files={files} shown={file?.path} latest={latest} pick={nav.setFile} />
       <div className="inspect-code">
         {file ? (
-          <InspectDiff file={file} comments={view.comments} canTell={view.can.pause} send={send} />
+          <InspectDiff file={file} comments={view.comments} send={send} />
         ) : (
           <p className="muted">No changes yet. The code shows here as the coder writes it.</p>
         )}

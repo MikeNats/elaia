@@ -47,7 +47,6 @@ beforeEach(() => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: false,
     defaultWorkflow: { plugin: '/nowhere/default-plugin', install: '' },
   };
 });

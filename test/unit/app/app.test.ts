@@ -79,12 +79,12 @@ beforeEach(() => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: true,
   };
 });
 
 describe('app', { timeout: 30_000 }, () => {
   it('adds a project, lists its tickets and opens each ticket thread', async () => {
+    fake.answer('tickets', [makeTicket(building)]);
     const a = app();
     await a.addProject(project);
     await a.useTool(project, 'faketool');
@@ -97,6 +97,7 @@ describe('app', { timeout: 30_000 }, () => {
   });
 
   it('after an update, takes the tickets in quietly: no "Ticket found" in every chat', async () => {
+    fake.answer('tickets', [makeTicket(building)]);
     const a = app();
     const old = path.join(a.store.root, 'views', `${projectKey(project)}.json`);
     mkdirSync(path.dirname(old), { recursive: true });
@@ -111,13 +112,26 @@ describe('app', { timeout: 30_000 }, () => {
     expect(threadTexts(a, '2026-10-12-gone')).toEqual(['Ticket closed']);
     expect(existsSync(old)).toBe(false);
     // From now on it tracks as usual.
-    fake.answer('tickets', [makeTicket({ commits: ['task 1'] })]);
+    fake.answer('tickets', [makeTicket({ ...building, commits: ['task 1'] })]);
     await a.refresh(project);
-    // A commit is a status line: saved, but not shown in the chat.
-    expect(threadTexts(a, '2026-10-13-add-csv-export')).toEqual([]);
-    expect(a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' })).toContainEqual(
-      expect.objectContaining({ text: 'Commit: task 1', shown: false }),
-    );
+    // The chat keeps no status lines now: the right panel reads the ticket itself.
+    expect(a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' })).toEqual([]);
+  });
+
+  it('after this update: the old picture file becomes notebooks; one gone meanwhile is closed (H9)', async () => {
+    fake.answer('tickets', [makeTicket(building)]);
+    const a = app();
+    const old = path.join(a.store.root, 'tickets', `${projectKey(project)}.json`);
+    mkdirSync(path.dirname(old), { recursive: true });
+    const gone = makeTicket({ id: '2026-10-12-gone' });
+    writeFileSync(old, JSON.stringify({ [gone.id]: gone, [makeTicket().id]: makeTicket() }));
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    expect(threadTexts(a, gone.id)).toEqual(['Ticket closed']);
+    expect(existsSync(old)).toBe(false);
+    const ref = { project, thread: makeTicket().id };
+    expect(a.store.notebooks.read(ref)?.stage).toBe('building');
+    expect(a.store.notebooks.openTickets(project).map((t) => t.id)).toEqual([makeTicket().id]);
   });
 
   it("shows the tool's setup question as one card, and sends your answer back", async () => {
@@ -159,34 +173,7 @@ describe('app', { timeout: 30_000 }, () => {
     expect(said.at(-1)).toBe('Setup is complete. Tell me the next feature or epic.');
   });
 
-  // His rule (2026-10-26): no 🔔 line and no popup. The ticket's chat says why it stopped, in
-  // its own words, with the exact steps only you can do.
-  it('a stop shows no 🔔 line and no popup: the chat explains it, with your terminal steps', async () => {
-    const claude = fakeClaude('turn');
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    const steps = [{ label: 'Skip AC-5', command: 'faketool skip 2026-10-13-add-csv-export AC-5' }];
-    fake.answer('tickets', [makeTicket({ waitsForYou: 'checks failed', personSteps: steps })]);
-    await a.refresh(project);
-    expect(
-      threadTexts(a, '2026-10-13-add-csv-export').filter((t) => t.startsWith('Needs you')),
-    ).toEqual([]);
-    expect(notified).toEqual([]);
-    await vi.waitFor(
-      () => {
-        const asked = claude
-          .calls()
-          .map((c) => c.stdin)
-          .join('\n');
-        expect(asked).toMatch(/stopped this ticket/);
-        expect(asked).toContain('faketool skip 2026-10-13-add-csv-export AC-5');
-      },
-      { timeout: 10_000 },
-    );
-  });
-
-  it('notices a finished run by its exit code, shows its summary, and lets the tool go on', async () => {
+  it('notices a finished run by its exit code and shows its summary', async () => {
     const a = app();
     await a.addProject(project);
     await a.useTool(project, 'faketool');
@@ -195,7 +182,6 @@ describe('app', { timeout: 30_000 }, () => {
     fake.answer('runs', {
       '2026-10-13-add-csv-export': [run('build', log, 0, 'All tasks done.')],
     });
-    fake.answer('next', [{ kind: 'started', what: 'review' }]);
     await a.refresh(project);
     const entries = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
     expect(entries).toContainEqual(
@@ -204,74 +190,9 @@ describe('app', { timeout: 30_000 }, () => {
     expect(entries).toContainEqual(
       expect.objectContaining({ kind: 'report', text: 'All tasks done.', shown: false }),
     );
-    await vi.waitFor(() =>
-      expect(a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' })).toContainEqual(
-        expect.objectContaining({ text: 'Review started.', shown: false }),
-      ),
-    );
-  });
-
-  // A run ends and the tool's view already says "needs you" for what its next step will do by
-  // itself (a blocking review: the next step starts the fixing coder). 2026-10-23 this showed a
-  // stop card and started a chat turn 5 seconds before the coder started.
-  it('holds a stop seen as a run ends until the next step has run, and drops it if the step moved on', async () => {
-    const claude = fakeClaude('turn');
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    const T = '2026-10-13-add-csv-export';
-    const log = path.join(project, 'reviewer.log');
-    writeFileSync(log, '{"type":"result","result":"blocking"}\n');
-    fake.answer('runs', { [T]: [run('review', log, 0, null)] });
-    fake.answer('tickets', [makeTicket({ waitsForYou: 'verdict: blocking — a.ts:1 no test' })]);
-    fake.slow('next', 1500);
-    fake.answer('next', [{ kind: 'started', what: 'fix' }]);
-    await a.refresh(project);
-    // While the next step runs, the tool starts the coder: the ticket no longer waits.
-    fake.answer('runs', {});
-    fake.answer('tickets', [makeTicket({ ...building })]);
-    await vi.waitFor(
-      () =>
-        expect(a.store.threads.read({ project, thread: T })).toContainEqual(
-          expect.objectContaining({ text: 'Review found issues: the coder is fixing them.' }),
-        ),
-      { timeout: 10_000 },
-    );
-    await a.refresh(project);
-    expect(threadTexts(a, T).filter((t) => t.startsWith('Needs you'))).toEqual([]);
-    expect(notified).toEqual([]);
-    expect(claude.calls().filter((c) => c.stdin.includes('stopped this ticket'))).toEqual([]);
-  });
-
-  it('still explains a stop the next step could not move, with no 🔔 and no popup', async () => {
-    const claude = fakeClaude('turn');
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    const T = '2026-10-13-add-csv-export';
-    const log = path.join(project, 'reviewer.log');
-    writeFileSync(log, '{"type":"result","result":"blocking"}\n');
-    fake.answer('runs', { [T]: [run('review', log, 0, null)] });
-    fake.answer('tickets', [makeTicket({ waitsForYou: 'max review rounds (3) reached' })]);
-    fake.answer('next', [{ kind: 'waits', reason: 'max review rounds (3) reached — needs you' }]);
-    await a.refresh(project);
-    fake.answer('runs', {});
-    await vi.waitFor(
-      () =>
-        expect(
-          claude
-            .calls()
-            .map((c) => c.stdin)
-            .join('\n'),
-        ).toMatch(/stopped this ticket[\s\S]*max review rounds/),
-      { timeout: 10_000 },
-    );
-    expect(threadTexts(a, T).filter((t) => t.startsWith('Needs you'))).toEqual([]);
-    expect(notified).toEqual([]);
   });
 
   it('shows the same run line once when two runs end alike', async () => {
-    settings.autoAdvance = false;
     const a = app();
     await a.addProject(project);
     await a.useTool(project, 'faketool');
@@ -306,7 +227,6 @@ describe('app', { timeout: 30_000 }, () => {
   });
 
   it('still shows a finished run when another run cannot be read', async () => {
-    settings.autoAdvance = false;
     const a = app();
     await a.addProject(project);
     await a.useTool(project, 'faketool');
@@ -331,16 +251,16 @@ describe('app', { timeout: 30_000 }, () => {
     expect(entries.filter((e) => e.kind === 'error')).toEqual([]);
   });
 
-  it('does not ring for old tickets on the first look, and shows no 🔔 for them', async () => {
+  it('does not ring for old tickets on the first look, and writes no needs-you line', async () => {
     fake.answer('tickets', [makeTicket({ waitsForYou: 'checks failed' })]);
     const a = app();
     await a.addProject(project);
     await a.useTool(project, 'faketool');
     expect(notified).toEqual([]);
-    expect(threadTexts(a, '2026-10-13-add-csv-export')).not.toContain('Needs you: checks failed');
-    expect(a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' })).toContainEqual(
-      expect.objectContaining({ kind: 'needs-you', shown: false }),
-    );
+    const entries = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
+    expect(entries.some((e) => e.kind === 'needs-you')).toBe(false);
+    const card = entries.find((e) => e.card?.startsWith('build-again'));
+    expect(card?.text).toContain('Why it stopped: checks failed');
   });
 
   it('only shows state in a second window, and writes nothing', async () => {
@@ -351,6 +271,7 @@ describe('app', { timeout: 30_000 }, () => {
     const snap = lastSnapshot();
     expect(snap?.type === 'snapshot' && snap.snapshot.projects[0]?.tickets).toHaveLength(1);
     expect(a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' })).toEqual([]);
+    expect(a.store.notebooks.openTickets(project)).toEqual([]);
   });
 
   it("writes the shown thread into the repo's .elaia/ (ignored by git) when the ticket closes", async () => {

@@ -9,7 +9,7 @@ interface Lease {
   at: number;
 }
 
-// Many VS Code windows share one store. One window keeps the threads, notifies and runs next steps;
+// Many VS Code windows share one store. One window keeps the threads, notifies and runs epics;
 // it holds a lease file and renews it every tick. The others only show state.
 export function createLeader(root: string) {
   const file = path.join(root, 'leader.json');

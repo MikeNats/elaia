@@ -48,7 +48,6 @@ const TICKET = {
   review: { state: 'none', findings: [] },
   criteria: [],
   qa: { state: 'none', results: [] },
-  personSteps: [],
   started: true,
   specPath: `docs/faketool/${ID}/spec.md`,
   planPath: `docs/faketool/${ID}/plan.md`,

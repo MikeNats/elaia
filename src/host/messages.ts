@@ -60,10 +60,10 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
       return app.allow(msg, msg.tool);
     case 'tool-answer':
       return app.answerTool({ project: msg.project, thread: msg.thread }, msg.ask, msg.choice);
+    case 'keep-rules':
+      return app.keepRules({ project: msg.project, thread: msg.thread }, msg.value);
     case 'card-done':
       return app.cardDone({ project: msg.project, thread: msg.thread }, msg.card);
-    case 'advance':
-      return app.advance(msg.project, msg.ticket);
     case 'push':
       return app.push({ project: msg.project, thread: msg.ticket });
     case 'merge':

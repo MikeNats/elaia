@@ -17,7 +17,6 @@ export const InspectToHostSchemas = [
     file: z.string().min(1).max(500),
     line: z.number().int().min(0),
     text: z.string().trim().min(1).max(4000),
-    mode: z.enum(['ask', 'tell']),
   }),
   // Try again: a note for the last moment, after one failed.
   z.strictObject({ type: z.literal('inspect-retry'), ...ticket }),

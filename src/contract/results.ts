@@ -2,7 +2,7 @@ import { z } from 'zod';
 import {
   CommandResultSchema,
   FinishedRunSchema,
-  NextEventSchema,
+  RuleToKeepSchema,
   RunnableSchema,
   SetupReplySchema,
   TicketIdSchema,
@@ -26,10 +26,10 @@ export const RESULTS = {
   runs: z.record(z.string(), z.array(FinishedRunSchema)),
   // The new ticket's id: the same rule as every ticket id.
   create: z.object({ id: TicketIdSchema }),
-  next: z.array(NextEventSchema),
   'start-work': CommandResultSchema,
-  'start-build': CommandResultSchema,
   close: CommandResultSchema,
+  // The rules waiting for your Keep or Drop: their card comes at Close. Empty: no card.
+  'rules-to-keep': z.array(RuleToKeepSchema),
   cancel: CommandResultSchema,
   'base-branch': text,
   'agent-command': textOrNull,
@@ -39,29 +39,22 @@ export const RESULTS = {
   'plan-prompt': text,
   'ticket-rules': text,
   'push-prompt': text,
+  // The words Elaia sends the ticket's chat for one Build: the chat runs them and waits.
+  'build-prompt': text,
   'trust-items': z.array(RunnableSchema),
   // Your pick on the tool's question: lines to show, and a prompt for one agent turn (or null).
   answer: z.object({ said: z.array(z.string()), prompt: z.string().nullable() }),
-  pause: CommandResultSchema,
-  resume: CommandResultSchema,
-  // What the running coder said since `since` (a place in its log), and where to read on.
-  'live-log': z.object({ text: z.string(), next: z.number().int().min(0) }),
 } satisfies Record<CallName, z.ZodType>;
 
 export type ResultOf<C extends CallName> = z.infer<(typeof RESULTS)[C]>;
 
 // Calls that may run for many minutes (checks, e2e, an install): the plugin's tool times them.
-// start-build may wait for a dev server before the coder starts.
+// start-work may set up a database and a dev server before the worktree is ready.
 export const LONG_CALLS: ReadonlySet<CallName> = new Set([
-  'next',
   'start-work',
-  'start-build',
   'setup-next',
   'setup-answer',
   'close',
   'cancel',
   'answer',
-  // pause waits for the coder's step to end; resume starts the coder again.
-  'pause',
-  'resume',
 ]);

@@ -1,10 +1,17 @@
-import { notePrompt, stepOf } from '@/inspect';
+import { agentLog, notePrompt, stepOf } from '@/inspect';
 import { threadKey, type InspectFile, type InspectMoment, type ThreadRef } from '@/shared';
 import { dropCards } from './cards';
-import { inspectTurn } from './inspectTurn';
+import { inspectMayRun, inspectTurn } from './inspectTurn';
 import { showInspect } from './inspectView';
-import { record, workflowOf } from './record';
+import { record } from './record';
+import { showCard } from './showCard';
 import type { AppState } from './types';
+
+// A note's Try again card no longer fits: it goes, and the card waiting behind it shows now.
+export function dropRetry(app: AppState, ref: ThreadRef): void {
+  dropCards(app, ref, ['inspect-retry']);
+  if (app.deps.isLeader()) showCard(app, ref);
+}
 
 // A note for the newest moments, one at a time per chat. Moments that come while a note is
 // written get one note after it, for all of them.
@@ -31,25 +38,20 @@ function filesOf(moments: InspectMoment[]): InspectFile[] {
   return [...byPath.values()];
 }
 
-// What the coder said since the last note, when the tool shares it.
-async function coderWords(app: AppState, ref: ThreadRef, since: number): Promise<string> {
-  const tool = workflowOf(app, ref.project);
-  if (!tool.inspectCan.liveLog) return '';
-  try {
-    const { text, next } = await tool.liveLog(ref.project, ref.thread, since);
-    app.deps.store.inspect.update(ref, () => ({ logAt: next }));
-    return text;
-  } catch {
-    return '';
-  }
+// What the chat's own agents (its coder) did since the last note, from the chat's stream.
+function coderWords(app: AppState, ref: ThreadRef, since: number): string {
+  const { text, next } = agentLog(app.deps.store.runs.chatLog(ref), since);
+  app.deps.store.inspect.update(ref, () => ({ logAt: next }));
+  return text;
 }
 
 async function writeNote(app: AppState, ref: ThreadRef): Promise<void> {
   const saved = app.deps.store.inspect.get(ref);
   const moments = saved.moments.filter((m) => !m.note);
-  if (!saved.on || moments.length === 0) return;
+  // Nothing to note (Inspect off, or each moment has its note): a Try again card goes.
+  if (!saved.on || moments.length === 0) return dropRetry(app, ref);
   const label = moments.map((m) => m.label).join('; ');
-  const coderSaid = await coderWords(app, ref, saved.logAt);
+  const coderSaid = coderWords(app, ref, saved.logAt);
   const files = filesOf(moments);
   const note = await inspectTurn(
     app,
@@ -57,9 +59,10 @@ async function writeNote(app: AppState, ref: ThreadRef): Promise<void> {
     '',
     notePrompt({ label, files, map: saved.map, coderSaid }),
   );
-  if (!note) return failed(app, ref);
+  // Stopped by you (Inspect off, the ticket or VS Code closing): no Try again card.
+  if (!note) return inspectMayRun(app, ref) ? failed(app, ref) : undefined;
   // A Try again card from an earlier failed note no longer fits.
-  dropCards(app, ref, ['inspect-retry']);
+  dropRetry(app, ref);
   const done = new Set(moments.map((m) => m.n));
   app.deps.store.inspect.update(ref, (now) => ({
     moments: now.moments.map((m) => (done.has(m.n) ? { ...m, note } : m)),

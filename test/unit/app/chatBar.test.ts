@@ -64,7 +64,6 @@ beforeEach(() => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: false,
   };
 });
 
@@ -183,7 +182,7 @@ describe('chat bar: photos', { timeout: 30_000 }, () => {
   it('a step word with photos in a ticket chat goes to the agent too', async () => {
     const a = await ready();
     const ticket = '2026-10-13-add-csv-export';
-    await a.send({ project, thread: ticket }, 'next', [png]);
+    await a.send({ project, thread: ticket }, 'push', [png]);
     expect(claude.calls()).toHaveLength(1);
     expect(yours(a, ticket).at(-1)?.images).toHaveLength(1);
   });

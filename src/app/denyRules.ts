@@ -24,8 +24,9 @@ const NO_COMMIT = [
   'Bash(*&& git commit*)',
   'Bash(*; git commit*)',
 ];
+// The Build turn's coder commits each step: the tool's review reads the commits.
 const noCommit = (app: AppState, ref: ThreadRef, turn: TurnRights) =>
-  !turn.commitNow && app.deps.store.commits.get(ref) === 'no-commit';
+  !turn.commitNow && !turn.build && app.deps.store.commits.get(ref) === 'no-commit';
 
 // The store's last two path parts (globalStorage/<publisher>.<name>): they have no space, so a
 // command finds them however it spells the home folder (~, $HOME, `Application\ Support`).
@@ -52,7 +53,7 @@ function otherTickets(app: AppState, ref: ThreadRef): string[] {
   ];
 }
 
-// A ticket still being planned in its own chat: the Start button makes its worktree and coder.
+// A ticket still being planned in its own chat: only the Build press makes its worktree and coder.
 function stillPlanning(app: AppState, ref: ThreadRef): string[] {
   const ticket = app.projects.get(ref.project)?.tickets.find((t) => t.id === ref.thread);
   return ticket && !ticket.started ? workflowOf(app, ref.project).plannerDenied : [];
@@ -61,12 +62,14 @@ function stillPlanning(app: AppState, ref: ThreadRef): string[] {
 // What a chat may never do, as Claude deny rules. `push` is set only for the Push button's turn.
 export function denyRulesFor(app: AppState, ref: ThreadRef, turn: TurnRights): string[] {
   const workflow = workflowOf(app, ref.project);
-  // Every chat: the tool's own files and Elaia's store stay as they are, only the Push button
-  // pushes, and no worktree is removed by hand.
+  // Every chat: the tool's files and Elaia's store stay, only the Push button pushes, only the
+  // Build turn moves a ticket on, only Close and Cancel end one, and no worktree goes by hand.
   const rules = [
     ...lockRules(ref.project, workflow.lockedFiles),
     ...storeRules(app.deps.store.root),
     ...(turn.push ? [] : workflow.pushOnly),
+    ...(turn.build ? [] : workflow.buildOnly),
+    ...workflow.closeDenied,
     ...WORKTREE_REMOVE,
     ...(noCommit(app, ref, turn) ? NO_COMMIT : []),
   ];

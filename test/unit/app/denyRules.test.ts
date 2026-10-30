@@ -38,8 +38,10 @@ const state = {
 // The rules come from the plugin's handshake: done before the first chat.
 beforeAll(() => handshake(plugin));
 
-const rulesIn = (thread: string, turn: { push?: boolean; commitNow?: boolean } = {}) =>
-  denyRulesFor(state, { project, thread }, turn);
+const rulesIn = (
+  thread: string,
+  turn: { push?: boolean; commitNow?: boolean; build?: boolean } = {},
+) => denyRulesFor(state, { project, thread }, turn);
 
 describe('a ticket chat keeps to its own ticket', () => {
   it.each([
@@ -193,5 +195,53 @@ describe('No commit', () => {
       commitChoice = choice;
       for (const rule of NO_COMMIT) expect(rulesIn(T2)).not.toContain(rule);
     }
+  });
+});
+
+describe('only the Build turn moves a ticket on', () => {
+  afterEach(() => {
+    commitChoice = null;
+  });
+
+  it('a started ticket chat may not run a build step on its own', () => {
+    expect(blockedBy(rulesIn(T2), `faketool build ${T2}`)).toBe(true);
+  });
+
+  it('nor may the main chat or an epic chat', () => {
+    for (const thread of [PROJECT_THREAD, EPIC]) {
+      expect(rulesIn(thread)).toContain('Bash(faketool build *)');
+      expect(blockedBy(rulesIn(thread), `faketool build ${T2}`)).toBe(true);
+    }
+  });
+
+  it('the Build turn may run its build step', () => {
+    expect(blockedBy(rulesIn(T2, { build: true }), `faketool build ${T2}`)).toBe(false);
+  });
+
+  it('the Build turn commits, even in a chat set to No commit', () => {
+    commitChoice = 'no-commit';
+    expect(blockedBy(rulesIn(T2), 'git commit -m "step 1"')).toBe(true);
+    expect(blockedBy(rulesIn(T2, { build: true }), 'git commit -m "step 1"')).toBe(false);
+  });
+
+  it('the Build turn still may not push', () => {
+    expect(blockedBy(rulesIn(T2, { build: true }), `faketool push ${T2}`)).toBe(true);
+  });
+});
+
+describe('only the Close and Cancel buttons end a ticket', () => {
+  it.each([PROJECT_THREAD, EPIC])('the %s chat may not close or cancel a ticket', (thread) => {
+    expect(blockedBy(rulesIn(thread), `faketool close ${T2}`)).toBe(true);
+    expect(blockedBy(rulesIn(thread), `faketool cancel ${T2}`)).toBe(true);
+  });
+
+  it.each([T1, T2])('the %s chat may not close or cancel its own ticket', (thread) => {
+    expect(blockedBy(rulesIn(thread), `faketool close ${thread}`)).toBe(true);
+    expect(blockedBy(rulesIn(thread), `faketool cancel ${thread}`)).toBe(true);
+  });
+
+  it('nor the Build turn or the Push turn', () => {
+    expect(blockedBy(rulesIn(T2, { build: true }), `faketool close ${T2}`)).toBe(true);
+    expect(blockedBy(rulesIn(T2, { push: true }), `faketool cancel ${T2}`)).toBe(true);
   });
 });

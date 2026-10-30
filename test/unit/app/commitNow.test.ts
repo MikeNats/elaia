@@ -46,7 +46,6 @@ async function ready(): Promise<App> {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: false,
   };
   const a = createApp({
     store: withPlugin(createStore(mkdtempSync(path.join(tmpdir(), 'elaia-commit-'))), fake.plugin),

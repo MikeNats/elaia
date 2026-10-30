@@ -44,14 +44,13 @@ const lastDots = (posts: ToWebview[]) => {
   return snap?.type === 'snapshot' ? (snap.snapshot.attention ?? {}) : null;
 };
 
-// The leader sees a new commit on T and writes one line about it.
-// A commit (a status line, hidden) and the Done card (shown): the shown one makes the dot.
+// The leader sees T ready and writes its Done card: a shown line, so it makes the dot.
 async function leaderWritesALine(a: Window) {
   fake.answer('tickets', [makeTicket({ commits: ['add the button'], stage: 'ready' })]);
   await a.app.refresh(project);
 }
 
-// A tracks the project first ("Ticket found — planned" in T); then B starts on the same store.
+// A tracks the project first (T gets its notebook and its card); then B starts on the same store.
 async function twoWindows() {
   const a = windowOn(true);
   await a.app.addProject(project);
@@ -75,7 +74,6 @@ beforeEach(() => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: true,
   };
 });
 
@@ -87,9 +85,8 @@ describe('two windows on one store', { timeout: 30_000 }, () => {
     b.posts.length = 0;
     b.app.storeChanged([storePath(b)]);
     const [post] = threadPosts(b.posts);
-    expect(post?.type === 'thread' && post.entries.map((e) => e.text)).toContain(
-      'Commit: add the button',
-    );
+    const texts = post?.type === 'thread' ? post.entries.map((e) => e.text) : [];
+    expect(texts.some((t) => t.startsWith('**Ready for you to test**'))).toBe(true);
   });
 
   it('puts a dot on that thread in the other window (AC-2)', async () => {

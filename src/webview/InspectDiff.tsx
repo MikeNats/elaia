@@ -8,8 +8,7 @@ const MARK = { add: '+', del: '-', same: ' ', gap: '' } as const;
 export function InspectDiff(p: {
   file: InspectFile;
   comments: InspectComment[];
-  canTell: boolean;
-  send(line: number, text: string, mode: 'ask' | 'tell'): void;
+  send(line: number, text: string): void;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   const mine = p.comments.filter((c) => c.file === p.file.path);
@@ -38,8 +37,7 @@ export function InspectDiff(p: {
                     <LineComments
                       comments={here}
                       open={boxed}
-                      canTell={p.canTell}
-                      send={(text, mode) => p.send(l.n ?? 0, text, mode)}
+                      send={(text) => p.send(l.n ?? 0, text)}
                       close={() => setOpen(null)}
                     />
                   </td>

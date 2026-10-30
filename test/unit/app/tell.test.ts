@@ -66,7 +66,6 @@ beforeEach(async () => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: false,
   };
 });
 
@@ -198,6 +197,7 @@ describe('a tell note cannot be forged', { timeout: 20_000 }, () => {
   });
 
   it('gives each main chat turn a new token, kept only as a hash; a ticket chat gets none', async () => {
+    fake.answer('tickets', [makeTicket({ stage: 'building', working: true })]);
     const a = app();
     await a.addProject(project);
     await a.useTool(project, 'faketool');

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Image, Photo, ThreadRef } from '@/shared';
 import { projectKey, safeName } from './keys';
@@ -21,6 +21,11 @@ export function uploadsStore(root: string) {
   return {
     abs,
     base64: (file: string) => readFileSync(abs(file)).toString('base64'),
+    // Every photo of one chat: its folder.
+    remove(ref: ThreadRef): void {
+      const dir = path.join(top, projectKey(ref.project), safeName(ref.thread));
+      rmSync(dir, { recursive: true, force: true });
+    },
     // Paths are inside the store and use "/", so the webview can make a link from them.
     save(ref: ThreadRef, images: Image[]): Photo[] {
       const dir = path.posix.join('uploads', projectKey(ref.project), safeName(ref.thread));

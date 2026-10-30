@@ -21,7 +21,7 @@ function qaLine(t: Ticket): string {
 // One short line for a run that ended, from the ticket's own data: no tool words in it.
 export function runLine(run: FinishedRun, t: Ticket | undefined): string {
   const name = runName(run.role);
-  if (t?.builder === 'paused') return `${name} paused. It goes on when you press Continue or Next.`;
+  if (t?.builder === 'paused') return `${name} paused.`;
   if (run.exitCode !== 0)
     return `${name} stopped with an error (exit ${run.exitCode ?? '?'}). Details on the right.`;
   if (!t) return `${name} finished.`;

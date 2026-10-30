@@ -15,10 +15,14 @@ import { trustedStore } from './trusted';
 import { pluginsStore } from './plugins';
 import { inspectStore } from './inspect';
 import { commandsStore } from './commands';
-import { publishedStore, tokensStore, viewsStore } from './views';
+import { notebooksStore } from './notebooks';
+import { publishedStore } from './published';
+import { tokensStore } from './tokens';
 
 export type { ProjectEntry } from './projects';
+export type { Notebook, NotebookLine, PressStep } from './notebooks';
 export { projectKey } from './keys';
+export { forgetChat } from './forget';
 
 // Elaia's local files, all under one root (VS Code's global storage for this extension).
 export function createStore(root: string) {
@@ -28,7 +32,7 @@ export function createStore(root: string) {
     threads: threadsStore(root),
     sessions: sessionsStore(root),
     runs: runsStore(root),
-    views: viewsStore(root),
+    notebooks: notebooksStore(root),
     tokens: tokensStore(root),
     published: publishedStore(root),
     seen: seenStore(root),

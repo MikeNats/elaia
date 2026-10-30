@@ -46,7 +46,6 @@ export function MapBlock({ view }: { view: InspectView }) {
           </ol>
         </>
       )}
-      {!view.can.log && <p className="muted">Reasons come from the code and the plan only.</p>}
     </section>
   );
 }

@@ -7,7 +7,6 @@ import { setupActions } from './setup';
 import { approveEpic } from './epicApprove';
 import { saveInbox } from './inbox';
 import type { Approval } from '@/epics';
-import { advanceByHand } from './advance';
 import { keepAllNow } from './keep';
 import { dropQueued } from './queue';
 import { setViewing } from './attention';
@@ -55,10 +54,6 @@ export function createApp(deps: AppDeps) {
     refreshLimits: () => refreshLimits(app),
     // The refresh button: ask now, however fresh the numbers are.
     refreshUsage: () => refreshLimits(app, { force: true }),
-    advance: async (p: string, id: string) => {
-      await advanceByHand(app, p, id);
-      await refresh(app, p);
-    },
     openThread: (ref: ThreadRef) => openThread(app, ref),
     // The store's thread files or seen.json changed, in this window or another one.
     storeChanged: (paths: string[]) => storeChanged(app, paths),

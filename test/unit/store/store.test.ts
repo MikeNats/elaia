@@ -14,7 +14,6 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStore, type Store } from '@/store';
 import { ALL_CHATS, type ThreadEntry } from '@/shared';
-import { makeTicket } from '../../support/ticket';
 
 let root: string;
 let store: Store;
@@ -111,10 +110,8 @@ describe('runs', () => {
   });
 });
 
-describe('views, tokens, published', () => {
-  it('round-trips the last seen views and sums chat tokens', () => {
-    store.views.write(ref.project, { a: makeTicket({ id: 'a' }) });
-    expect(Object.keys(store.views.read(ref.project))).toEqual(['a']);
+describe('tokens, published', () => {
+  it('sums chat tokens', () => {
     const t = { in: 1, out: 2, cacheRead: 3, cacheWrite: 4, costUsd: 0.5 };
     store.tokens.add(ref, t);
     store.tokens.add(ref, t);

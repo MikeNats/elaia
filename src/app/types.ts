@@ -26,7 +26,6 @@ export const SettingsSchema = z.object({
   agentCommand: z.string(),
   permissionMode: z.enum(PERMISSION_MODES),
   allowedTools: z.array(z.string()),
-  autoAdvance: z.boolean(),
   // When a chat's agent is this % full, a fresh agent takes over with a handoff note. 0 = never.
   handoffAt: z.number().min(0).max(95).optional(),
   // ask: a card for commands outside your allow list. auto: run them, risky ones blocked.
@@ -55,6 +54,10 @@ export interface AppDeps {
 export interface TurnRights {
   push?: boolean;
   commitNow?: boolean;
+  // Only the turn your Build press starts: it may run the tool's build steps, and commit.
+  build?: boolean;
+  // Inspect's own turns: they only read, whatever this chat may do.
+  readOnly?: boolean;
 }
 
 // A turn waiting for a busy chat. `text` is your line (empty for a turn Elaia starts itself);
@@ -65,8 +68,6 @@ export interface QueuedTurn extends TurnRights {
   prompt: string | null;
   // Photos you sent with it: they wait with it.
   photos?: Photo[];
-  // A turn Elaia starts for itself (Inspect) hears the agent's words of this turn only.
-  onReply?(text: string): void;
   // Setup's agent step this turn runs: it counts as ran when this turn ends, not another.
   setupStep?: string;
 }
@@ -78,10 +79,6 @@ export interface AppState {
   // One refresh per project at a time; a request during a refresh runs once more after it.
   refreshing: Map<string, Promise<void>>;
   again: Set<string>;
-  // Tickets with a next step running, so a ticket never gets two at once.
-  advancing: Set<string>;
-  // Ticket chats whose current stop the agent already explained, by thread key.
-  explainedStops: Set<string>;
   // Projects whose setup ended this run (done, or you skipped): not asked again until a restart.
   setupAnswered: Set<string>;
   // Projects where you already said yes to setting up (you took the default workflow).
@@ -93,6 +90,16 @@ export interface AppState {
   // Epic tickets being created or tickets being started right now, so a second refresh or
   // click does not start them twice.
   starting: Set<string>;
+  // Chats whose Build turn is running now, by thread key: Close waits, no Build card comes.
+  building: Set<string>;
+  // Ticket chats whose pressed step still runs (Create the PR, Merge it, Close, Cancel, an
+  // answer to the tool), by thread key: no card comes for them until it ends.
+  pressing: Set<string>;
+  // Ticket chats whose Close or Cancel runs now, by thread key: no agent starts there.
+  ending: Map<string, 'close' | 'cancel'>;
+  // Ticket chats seen for the first time whose cards from before notebooks have not gone yet,
+  // by thread key: they go once nothing runs there.
+  oldCardsLeft: Set<string>;
   // Plans Elaia started on its own (an epic approved as a whole), by ticket and plan time,
   // so a start that failed is not tried again on every refresh.
   autoStarted: Set<string>;
@@ -108,8 +115,6 @@ export interface AppState {
   stopPressed: Set<string>;
   // Turns that waited for your Trust, by project. They run once you press it; a reload drops them.
   heldForTrust: Map<string, QueuedTurn[]>;
-  // Next steps that came while the repo was not trusted, by project: they run after Trust.
-  heldSteps: Map<string, { id: string; roles: string[] }[]>;
   // A main-chat turn whose new tickets could not be read yet, by project: handed off later.
   pendingHandOffs: Map<string, TurnStart>;
   // Chats with a Trust card, by project, besides the main chat: Trust closes them all.
@@ -157,5 +162,8 @@ export interface AppState {
     noteAgain: Set<string>;
     // Inspect's own turns (notes, answers) go one after another, never mixed.
     turns: Map<string, Promise<unknown>>;
+    // Inspect's own turns running now, by thread key. Inspect off, Close and VS Code closing
+    // stop them.
+    running: Map<string, Set<() => void>>;
   };
 }

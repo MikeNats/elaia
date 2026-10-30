@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { z } from 'zod';
 import { threadKey, type ThreadRef } from '@/shared';
-import { readJson, writeJson } from './files';
+import { dropKey, readJson, writeJson } from './files';
 
 // Per thread: one agent session per folder, plus the tools you allowed.
 const ThreadSessionsSchema = z.object({
@@ -42,5 +42,7 @@ export function sessionsStore(root: string) {
       if (!current.allowed.includes(rule))
         save(ref, { ...current, allowed: [...current.allowed, rule] });
     },
+    // Every session and allowed tool of one chat.
+    remove: (ref: ThreadRef) => dropKey(file, FileSchema, threadKey(ref)),
   };
 }

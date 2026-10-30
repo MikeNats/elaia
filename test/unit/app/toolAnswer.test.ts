@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp, type App, type Settings } from '@/app';
-import { cardLine, ToHostSchema } from '@/shared';
+import { cardLine, ToHostSchema, type Ticket } from '@/shared';
 import { createStore } from '@/store';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
@@ -22,6 +22,17 @@ const ASK = {
     { id: 'show', label: 'Show me the problems' },
   ],
 };
+
+// A question with Yes and No, and a second ticket that asks it too.
+const YES_NO = {
+  id: 'go-on',
+  text: 'Go on with the next round?',
+  choices: [
+    { id: 'yes', label: 'Yes' },
+    { id: 'no', label: 'No' },
+  ],
+};
+const OTHER = '2026-10-13-add-pdf-export';
 
 const app = () =>
   createApp({
@@ -43,12 +54,17 @@ const shown = (a: App) =>
     .map((e) => `${e.kind}: ${e.text}`);
 const answers = () => fake.calls().filter((c) => c.tool === 'answer');
 
-async function asking(): Promise<App> {
-  fake.answer('tickets', [makeTicket({ waitsForYou: 'max rounds', asks: ASK })]);
+// Tickets that each stop on this question: their chats show its card.
+async function asking(asks: Ticket['asks'] = ASK, ids: string[] = [T]): Promise<App> {
+  fake.answer(
+    'tickets',
+    ids.map((id) => makeTicket({ id, waitsForYou: 'max rounds', asks })),
+  );
   const a = app();
   await a.addProject(project);
   await a.useTool(project, 'faketool');
-  expect(cardLine(a.store.threads.read(chat())).open).toBeGreaterThanOrEqual(0);
+  for (const thread of ids)
+    expect(cardLine(a.store.threads.read({ project, thread })).open).toBeGreaterThanOrEqual(0);
   return a;
 }
 
@@ -65,7 +81,6 @@ beforeEach(() => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: false,
   };
 });
 
@@ -73,7 +88,7 @@ describe("answering the tool's question", { timeout: 20_000 }, () => {
   it('your pick goes to the tool; your label and its words show; the card closes', async () => {
     const a = await asking();
     fake.answer('answer', { said: ['3 more review rounds allowed.'], prompt: null });
-    fake.answer('tickets', [makeTicket({ stage: 'building' })]);
+    fake.answer('tickets', [makeTicket({ stage: 'building', working: true })]);
     await a.answerTool(chat(), 'rounds', 'more');
     expect(answers()[0]?.args).toEqual({ id: T, ask: 'rounds', choice: 'more' });
     expect(shown(a).slice(-2)).toEqual([
@@ -96,7 +111,10 @@ describe("answering the tool's question", { timeout: 20_000 }, () => {
     const a = await asking();
     fake.fail('answer', 'the next step failed');
     await a.answerTool(chat(), 'rounds', 'more');
-    expect(shown(a).at(-1)).toMatch(/^error: .*the next step failed/);
+    const lines = shown(a);
+    expect(lines.at(-2)).toMatch(/^error: .*the next step failed/);
+    // A failed answer is no answer: its question is asked again, under the reason.
+    expect(lines.at(-1)).toBe(`approval: ${ASK.text}`);
   });
 
   it('the panel message for a press is valid', () => {
@@ -104,11 +122,39 @@ describe("answering the tool's question", { timeout: 20_000 }, () => {
     expect(ToHostSchema.safeParse(msg).success).toBe(true);
   });
 
-  it('typed words pick the answer too', async () => {
-    settings = { ...settings, agent: 'command', agentCommand: 'cat > /dev/null; echo 2' };
+  it("typed words: a choice's own label picks it; other words go to the chat", async () => {
     const a = await asking();
     fake.answer('answer', { said: [], prompt: null });
     await a.send(chat(), 'what are they?');
+    expect(answers()).toHaveLength(0);
+    expect(claude.calls()).toHaveLength(1);
+    await a.send(chat(), 'Show me the problems');
     expect(answers()[0]?.args).toMatchObject({ ask: 'rounds', choice: 'show' });
+  });
+
+  it('a Yes / No question also takes y or n, in any case; "ok" picks nothing', async () => {
+    const a = await asking(YES_NO, [T, OTHER]);
+    fake.answer('answer', { said: [], prompt: null });
+    await a.send(chat(), 'ok');
+    expect(answers()).toHaveLength(0);
+    expect(claude.calls()).toHaveLength(1);
+    await a.send(chat(), 'Y');
+    await a.send({ project, thread: OTHER }, 'n');
+    expect(answers().map((c) => c.args)).toEqual([
+      { id: T, ask: 'go-on', choice: 'yes' },
+      { id: OTHER, ask: 'go-on', choice: 'no' },
+    ]);
+  });
+
+  it('a Yes / No question: the whole words, in any case, pick them too', async () => {
+    const a = await asking(YES_NO, [T, OTHER]);
+    fake.answer('answer', { said: [], prompt: null });
+    await a.send(chat(), 'yes');
+    await a.send({ project, thread: OTHER }, 'NO');
+    expect(answers().map((c) => c.args)).toEqual([
+      { id: T, ask: 'go-on', choice: 'yes' },
+      { id: OTHER, ask: 'go-on', choice: 'no' },
+    ]);
+    expect(claude.calls()).toHaveLength(0);
   });
 });

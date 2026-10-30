@@ -55,26 +55,7 @@ export async function vscodeAction(msg: ToHost, ctx: MessageContext): Promise<bo
       });
       return true;
     }
-    case 'terminal':
-      openStep(ctx, msg.project, msg.ticket, msg.command);
-      return true;
     default:
       return false;
   }
-}
-
-// A terminal in the project with the step's command typed, not run: you read it, then press Enter.
-// Only a command that is still one of the ticket's steps now.
-function openStep(ctx: MessageContext, project: string, ticket: string, command: string): void {
-  const found = ctx.app.ticket({ project, thread: ticket });
-  if (!found?.personSteps.some((s) => s.command === command)) {
-    ctx.post({ type: 'error', text: 'That step is gone. The ticket moved on.' });
-    return;
-  }
-  const terminal = vscode.window.createTerminal({
-    name: `Elaia: ${found.title ?? ticket}`,
-    cwd: project,
-  });
-  terminal.show();
-  terminal.sendText(command, false);
 }

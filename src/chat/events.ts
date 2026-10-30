@@ -12,8 +12,14 @@ export function eventHandler(opts: {
   now(): string;
   record(entries: ThreadEntry[]): void;
   agents(event: AgentEvent): void;
+  // Where the turn's session id is kept. Left out: the chat's own session for this folder.
+  session?: { set(id: string): void; forget(): void };
 }) {
   const { store, ref, folder } = opts;
+  const session = opts.session ?? {
+    set: (id: string) => store.sessions.set(ref, folder, id),
+    forget: () => store.sessions.forget(ref, folder),
+  };
   let sawSession = false;
   let resumeFailed = false;
   let context: { used: number; window: number } | null = null;
@@ -24,12 +30,12 @@ export function eventHandler(opts: {
       for (const event of events) {
         if (event.kind === 'session') {
           sawSession = true;
-          store.sessions.set(ref, folder, event.sessionId);
+          session.set(event.sessionId);
         }
         // A resume that never started a session: the saved one is gone. Stay quiet; the caller retries.
         if (event.kind === 'done' && event.isError && opts.resumed && !sawSession) {
           resumeFailed = true;
-          store.sessions.forget(ref, folder);
+          session.forget();
           continue;
         }
         if (event.kind === 'done' && event.tokens) {

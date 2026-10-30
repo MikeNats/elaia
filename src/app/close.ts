@@ -1,18 +1,30 @@
 import { syncInspect } from './inspect';
-import { diffTicket } from '@/track';
 import { isEnded, type ThreadRef, type Ticket } from '@/shared';
 import { keepNow } from './keep';
-import { record, workflowOf } from './record';
+import { onTool, updateNotebook } from './notebook';
+import { note, workflowOf } from './record';
+import { showCard } from './showCard';
 import type { AppState } from './types';
 
-// A ticket left the open list: it was closed or cancelled. Say so, then publish its thread.
-export async function closeTicket(app: AppState, projectPath: string, old: Ticket): Promise<void> {
+// A ticket left the open list: it was closed or cancelled. Its notebook and chat say so once,
+// its card goes, and its chat is written into the repo. Returns it if the tool still reads it open.
+export async function closeTicket(
+  app: AppState,
+  projectPath: string,
+  old: Ticket,
+): Promise<Ticket | null> {
   const ref = { project: projectPath, thread: old.id };
   const now = await workflowOf(app, projectPath)
     .ticket(projectPath, old.id)
     .catch(() => null);
-  record(app, ref, diffTicket(old, now ?? { ...old, stage: 'closed' }, app.deps.now()));
+  // The tool still reads it open: nothing ended. The next refresh decides (the tool wins).
+  if (now && !isEnded(now)) return now;
+  const last = now ?? { ...old, stage: 'closed' as const };
+  updateNotebook(app, ref, (book) => onTool(book, last, app.deps.now()));
+  note(app, ref, 'progress', last.stage === 'cancelled' ? 'Ticket cancelled' : 'Ticket closed');
+  showCard(app, ref);
   publishThread(app, ref);
+  return null;
 }
 
 // The last write of a closed ticket's chat into the repo's .elaia/chats/. Never a worktree.
@@ -42,9 +54,11 @@ export function takeTickets(app: AppState, project: string, now: Ticket[]): void
 // say) did not end: it stays, as the tool reads it now. Gone, or closed: it ended.
 export async function withLeftOut(app: AppState, projectPath: string, tickets: Ticket[]) {
   const listed = new Set(tickets.map((t) => t.id));
+  const { notebooks } = app.deps.store;
   const known = [
     ...(app.projects.get(projectPath)?.tickets ?? []).map((t) => t.id),
-    ...Object.keys(app.deps.store.views.read(projectPath)),
+    ...notebooks.openTickets(projectPath).map((t) => t.id),
+    ...notebooks.oldIds(projectPath),
   ];
   const left = [...new Set(known)].filter((id) => !listed.has(id));
   const fresh = await Promise.all(

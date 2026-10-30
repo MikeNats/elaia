@@ -11,11 +11,8 @@ export async function inspectAction(msg: ToHost, app: App): Promise<boolean> {
       await app.inspectControl({ project: msg.project, thread: msg.ticket }, msg.action);
       return true;
     case 'inspect-comment': {
-      const { file, line, text, mode } = msg;
-      await app.inspectComment(
-        { project: msg.project, thread: msg.ticket },
-        { file, line, text, mode },
-      );
+      const { file, line, text } = msg;
+      await app.inspectComment({ project: msg.project, thread: msg.ticket }, { file, line, text });
       return true;
     }
     case 'inspect-retry':

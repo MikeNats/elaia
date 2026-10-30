@@ -1,6 +1,5 @@
 import { threadKey, type InspectView, type ThreadRef } from '@/shared';
 import { ticketOf } from './agent';
-import { workflowOf } from './record';
 import type { AppState } from './types';
 
 // Why Inspect cannot run in this chat, or null.
@@ -12,11 +11,17 @@ export function inspectProblem(app: AppState, ref: ThreadRef): string | null {
   return null;
 }
 
+// The Build's coder runs now as the chat's own helper (an agent it started): Pause can hold it.
+// A coder the tool runs inside one command is none: the chat then runs no agent of its own.
+export function helperRuns(app: AppState, ref: ThreadRef): boolean {
+  const agents = [...(app.live.get(threadKey(ref))?.keys() ?? [])];
+  return agents.some((id) => !id.startsWith('tool-'));
+}
+
 // What the page shows for one ticket chat: what Elaia keeps, and the live code of this window.
 export function inspectView(app: AppState, ref: ThreadRef): InspectView {
   const saved = app.deps.store.inspect.get(ref);
   const live = app.inspect.live.get(threadKey(ref));
-  const can = workflowOf(app, ref.project).inspectCan;
   return {
     on: saved.on,
     files: live?.files ?? [],
@@ -25,8 +30,9 @@ export function inspectView(app: AppState, ref: ThreadRef): InspectView {
     comments: saved.comments,
     map: saved.map,
     now: saved.now,
-    can: { pause: can.pause, log: can.liveLog },
-    paused: ticketOf(app, ref)?.builder === 'paused',
+    working: app.building.has(threadKey(ref)),
+    canPause: app.building.has(threadKey(ref)) && helperRuns(app, ref),
+    paused: app.deps.store.inspect.paused(ref),
     nextPause: saved.nextPause,
     problem: inspectProblem(app, ref),
   };

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { ThreadEntrySchema, type ThreadEntry, type ThreadRef } from '@/shared';
 import { appendLines, readLines } from './files';
@@ -31,6 +31,10 @@ export function threadsStore(root: string) {
         file(ref),
         entries.map((e) => JSON.stringify(e)),
       );
+    },
+    // A closed ticket's chat, once its copy is in the repo.
+    remove(ref: ThreadRef): void {
+      rmSync(file(ref), { force: true });
     },
     // The last shown entries: what a new session needs to pick up the thread.
     tail(ref: ThreadRef, count: number): ThreadEntry[] {

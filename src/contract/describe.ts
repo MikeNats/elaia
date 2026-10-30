@@ -26,6 +26,10 @@ export const DescribeSchema = z.object({
     creating: z.array(z.string()),
     shared: z.array(z.string()),
     pushing: z.array(z.string()),
+    // Commands that move a ticket on: only the turn the Build button starts may run them.
+    building: z.array(z.string()).default([]),
+    // Commands that end a ticket: no chat runs them; Elaia's Close and Cancel do, through the plugin.
+    closing: z.array(z.string()).default([]),
     otherTicket: z.array(z.string()),
   }),
   // Told to every chat, and to the main chat about one ticket or many.

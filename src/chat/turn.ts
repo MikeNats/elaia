@@ -6,6 +6,7 @@ import type { Store } from '@/store';
 import type { AgentChoice } from './choice';
 import { eventHandler } from './events';
 import { startProcess } from './process';
+import { chatLine, turnEnded } from './turnEnd';
 
 export interface ChatDeps {
   store: Store;
@@ -59,19 +60,9 @@ function adapterFor(deps: ChatDeps, req: TurnRequest) {
 const missingFolder = (folder: string) =>
   `The folder ${folder} does not exist. Was the project moved? Remove it from Elaia and add it again.`;
 
-const missingCommand = (command: string, agent: AgentChoice) =>
-  `The agent command "${command}" was not found. Install it, or set ` +
-  `${agent.kind === 'claude' ? 'elaia.claudePath' : 'elaia.agentCommand'}.`;
-
 // One chat turn, start to finish: run the agent, filter its output, keep everything.
 export function startTurn(deps: ChatDeps, req: TurnRequest): Turn {
-  const say = (kind: ThreadEntry['kind'], text: string): ThreadEntry => ({
-    at: deps.now(),
-    kind,
-    text,
-    shown: true,
-    source: 'chat',
-  });
+  const say = (kind: ThreadEntry['kind'], text: string) => chatLine(deps.now, kind, text);
   const record = (entries: ThreadEntry[]) => {
     if (entries.length === 0) return;
     deps.store.threads.append(req.ref, entries);
@@ -106,9 +97,7 @@ export function startTurn(deps: ChatDeps, req: TurnRequest): Turn {
     },
   });
   const done = proc.done.then((ended): TurnResult => {
-    if (ended.stopped) record([say('progress', 'Stopped.')]);
-    else if (ended.missing) record([say('error', missingCommand(adapter.command, req.agent))]);
-    else events.handle(adapter.finish(ended.code, ended.stderr));
+    turnEnded(ended, adapter, req.agent, { now: deps.now, record, handle: events.handle });
     return { resumeFailed: events.resumeFailed(), context: events.context() };
   });
   return { done, stop: proc.stop };

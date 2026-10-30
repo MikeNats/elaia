@@ -1,18 +1,17 @@
 import { useState } from 'react';
 import type { InspectComment } from '@/shared';
 
-// Your comments on one code line, and the box for a new one.
+// Your questions on one code line, and the box for a new one.
 export function LineComments(p: {
   comments: InspectComment[];
   open: boolean;
-  canTell: boolean;
-  send(text: string, mode: 'ask' | 'tell'): void;
+  send(text: string): void;
   close(): void;
 }) {
   const [text, setText] = useState('');
-  const go = (mode: 'ask' | 'tell') => {
+  const go = () => {
     if (!text.trim()) return;
-    p.send(text.trim(), mode);
+    p.send(text.trim());
     setText('');
     p.close();
   };
@@ -24,11 +23,11 @@ export function LineComments(p: {
             <b>you</b> {c.text}
           </div>
           {c.mode === 'tell' ? (
-            <div className="muted">
-              {c.sent ? 'Sent to the coder.' : 'Waits for Continue or Next.'}
-            </div>
+            <div className="muted">{c.sent ? 'Sent to the coder.' : 'Not sent to the coder.'}</div>
           ) : (
-            <div className="line-answer">{c.answer ?? 'Inspect is answering…'}</div>
+            <div className="line-answer">
+              {c.answer ?? (c.noAnswer ? 'No answer. Ask again.' : 'Inspect is answering…')}
+            </div>
           )}
         </div>
       ))}
@@ -38,18 +37,13 @@ export function LineComments(p: {
             autoFocus
             rows={2}
             value={text}
-            placeholder="Ask about this line, or tell the coder something."
+            placeholder="Ask about this line."
             onChange={(e) => setText(e.target.value)}
           />
           <div className="line-box-buttons">
-            <button className="inspect-btn" onClick={() => go('ask')}>
+            <button className="inspect-btn" onClick={go}>
               Ask
             </button>
-            {p.canTell && (
-              <button className="inspect-btn" onClick={() => go('tell')}>
-                Tell coder
-              </button>
-            )}
             <button className="inspect-btn" onClick={p.close}>
               Cancel
             </button>

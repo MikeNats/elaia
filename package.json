@@ -228,12 +228,6 @@
           ],
           "description": "Tools Claude may use in chat turns without asking."
         },
-        "elaia.autoAdvance": {
-          "type": "boolean",
-          "scope": "machine",
-          "default": true,
-          "description": "Take the next step on its own when a background run ends."
-        },
         "elaia.permissions": {
           "type": "string",
           "scope": "machine",

@@ -55,7 +55,6 @@ beforeEach(() => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: false,
   };
 });
 
@@ -98,6 +97,7 @@ describe('Stop while a turn is still starting', { timeout: 20_000 }, () => {
   });
 
   it('also while the agent is made ready: a ticket chat asking the tool for its rules', async () => {
+    fake.answer('tickets', [makeTicket({ stage: 'building', working: true })]);
     const ticket = { project, thread: '2026-10-13-add-csv-export' };
     const a = app();
     await a.addProject(project);

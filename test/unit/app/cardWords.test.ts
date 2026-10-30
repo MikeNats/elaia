@@ -1,13 +1,14 @@
-import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/app';
 import { TRUSTED } from '@/app/trustCard';
-import { cardLine, PROJECT_THREAD } from '@/shared';
+import { cardLine, PROJECT_THREAD, type ThreadEntry, type ThreadRef, type Ticket } from '@/shared';
 import { createStore } from '@/store';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
+import { makeTicket } from '../../support/ticket';
 
 let project: string;
 let settings: Settings;
@@ -26,24 +27,63 @@ const app = () =>
     isLeader: () => true,
     now: () => '2026-10-20T10:00:00Z',
   });
-const main = () => ({ project, thread: PROJECT_THREAD });
-// Your lines after "Use Fake tool".
-const yours = (a: App) =>
-  a.store.threads
-    .read(main())
+const main = (): ThreadRef => ({ project, thread: PROJECT_THREAD });
+const ticketChat = (): ThreadRef => ({ project, thread: makeTicket().id });
+// Your lines in a chat. In the main chat the first one is "Use Fake tool".
+const yours = (a: App, ref: ThreadRef = main()) => {
+  const all = a.store.threads
+    .read(ref)
     .filter((e) => e.kind === 'you')
-    .map((e) => e.text)
-    .slice(1);
+    .map((e) => e.text);
+  return ref.thread === PROJECT_THREAD ? all.slice(1) : all;
+};
+const openCard = (a: App, ref: ThreadRef): ThreadEntry | null => {
+  const all = a.store.threads.read(ref);
+  return all[cardLine(all).open] ?? null;
+};
+const tools = () => fake.calls().map((c) => c.tool);
 const answered = () =>
   fake
     .calls()
     .filter((c) => c.tool === 'setup-answer')
     .map((c) => c.args.choice);
-const cardOpen = (a: App) => cardLine(a.store.threads.read(main())).open >= 0;
-// An agent command that reads the prompt and answers with this button number.
-const answers = (n: number) => `cat > /dev/null; echo ${n}`;
+// No small model runs: every Claude call is a chat turn, never Haiku with no tools.
+const noPicker = () =>
+  expect(claude.calls().map((c) => c.args)).not.toContainEqual(expect.arrayContaining(['haiku']));
 
-// A setup card with two buttons: Keep (1) and Change (2).
+async function ready(tickets: Ticket[] = []): Promise<App> {
+  fake.answer('tickets', tickets);
+  const a = app();
+  await a.addProject(project);
+  await a.useTool(project, 'faketool');
+  return a;
+}
+
+// A started ticket with nothing running: its chat has the Build again card open.
+async function buildAgainCard(): Promise<App> {
+  const a = await ready([makeTicket({ stage: 'building' })]);
+  expect(openCard(a, ticketChat())?.actions?.[0]?.label).toBe('Build again');
+  return a;
+}
+
+// A planned ticket with its plan written: cardFor gives its chat the plan card (Build first).
+async function planCard(): Promise<App> {
+  const file = path.join(project, 'docs', 'faketool', makeTicket().id, 'plan.md');
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, '**Goal:** csv export\n## Task 1\n');
+  const a = await ready([makeTicket({ started: false, stage: 'planned' })]);
+  expect(openCard(a, ticketChat())?.card).toMatch(/^plan:/);
+  return a;
+}
+
+// A ready ticket: cardFor gives its chat the Done card, with Create the PR.
+async function readyCard(): Promise<App> {
+  const a = await ready([makeTicket({ stage: 'ready' })]);
+  expect(openCard(a, ticketChat())?.card).toBe('done');
+  return a;
+}
+
+// A setup card with two buttons: Keep and Change it.
 async function setupCard(): Promise<App> {
   const choices = [
     { id: 'keep', label: 'Keep' },
@@ -54,10 +94,8 @@ async function setupCard(): Promise<App> {
     step: { kind: 'ask', id: 'guardrails', text: 'Guardrails?', choices },
   });
   fake.answer('setup-answer', { said: [], step: { kind: 'done' } });
-  const a = app();
-  await a.addProject(project);
-  await a.useTool(project, 'faketool');
-  expect(cardOpen(a)).toBe(true);
+  const a = await ready();
+  expect(openCard(a, main())).not.toBeNull();
   return a;
 }
 
@@ -74,11 +112,10 @@ beforeEach(() => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: false,
   };
 });
 
-describe('your words answer the open card', { timeout: 20_000 }, () => {
+describe('your words on an open card', { timeout: 20_000 }, () => {
   it("a button's own name presses it, with no agent asked", async () => {
     const a = await setupCard();
     await a.send(main(), 'keep!');
@@ -87,40 +124,94 @@ describe('your words answer the open card', { timeout: 20_000 }, () => {
     expect(yours(a)).toEqual(['Keep']);
   });
 
-  it('other words: they show, and the agent says which button they mean', async () => {
-    settings = { ...settings, agent: 'command', agentCommand: answers(2) };
+  it("a setup choice's own id presses it too", async () => {
+    const a = await setupCard();
+    await a.send(main(), 'change');
+    expect(answered()).toEqual(['change']);
+    expect(claude.calls()).toHaveLength(0);
+  });
+
+  it('other words are a message for the chat: shown once, one turn, the card stays', async () => {
     const a = await setupCard();
     await a.send(main(), 'zero guardrails please');
-    expect(answered()).toEqual(['change']);
-    expect(yours(a)).toEqual(['zero guardrails please', 'Change it']);
-  });
-
-  it('the agent asked is Claude: a small model, no tools, the card and buttons in the prompt', async () => {
-    claude = fakeClaude('pick');
-    const a = await setupCard();
-    await a.send(main(), 'change them');
-    expect(answered()).toEqual(['change']);
-    const [ask] = claude.calls();
-    expect(ask?.args).toEqual(expect.arrayContaining(['--model', 'haiku', '--tools', '']));
-    expect(ask?.stdin).toContain('Guardrails?');
-    expect(ask?.stdin).toContain('2. Change it');
-  });
-
-  it('no button fits: a plain message, shown once, and the card stays', async () => {
-    settings = { ...settings, agent: 'command', agentCommand: answers(0) };
-    const a = await setupCard();
-    await a.send(main(), 'what are guardrails?');
     expect(answered()).toEqual([]);
-    expect(yours(a)).toEqual(['what are guardrails?']);
-    // The plain turn ran: the command agent's answer is in the chat.
-    expect(a.store.threads.read(main()).some((e) => e.kind === 'agent')).toBe(true);
-    expect(cardOpen(a)).toBe(true);
+    expect(yours(a)).toEqual(['zero guardrails please']);
+    expect(claude.calls()).toHaveLength(1);
+    expect(claude.calls()[0]?.stdin).toContain('zero guardrails please');
+    noPicker();
+    expect(openCard(a, main())).not.toBeNull();
   });
 
-  it('a card your message answers itself (reply buttons): no agent is asked about it', async () => {
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
+  it.each(['yes', 'ok', 'go', 'ναι', 'Yes!', 'OK.'])(
+    '"%s" with the Build again card open: no Build, the words go to the chat',
+    async (word) => {
+      const a = await buildAgainCard();
+      await a.send(ticketChat(), word);
+      expect(tools()).not.toContain('build-prompt');
+      expect(claude.calls()).toHaveLength(1);
+      expect(claude.calls()[0]?.stdin).toContain(word);
+      noPicker();
+      expect(openCard(a, ticketChat())?.actions?.[0]?.label).toBe('Build again');
+    },
+  );
+
+  it('"y" with the Build again card open (no Yes button): no Build, the line goes to the chat', async () => {
+    const a = await buildAgainCard();
+    await a.send(ticketChat(), 'y');
+    expect(tools()).not.toContain('build-prompt');
+    expect(yours(a, ticketChat())).toEqual(['y']);
+    expect(claude.calls()).toHaveLength(1);
+    noPicker();
+    expect(openCard(a, ticketChat())?.actions?.[0]?.label).toBe('Build again');
+  });
+
+  it.each(['?', '👍', '...'])(
+    '"%s" alone has no name: it presses nothing, even a one-button card',
+    async (signs) => {
+      const a = await buildAgainCard();
+      await a.send(ticketChat(), signs);
+      expect(tools()).not.toContain('build-prompt');
+      expect(claude.calls()).toHaveLength(1);
+    },
+  );
+
+  it('"yes" with the plan card open builds nothing; "Build" does', async () => {
+    const a = await planCard();
+    await a.send(ticketChat(), 'yes');
+    expect(tools()).not.toContain('start-work');
+    expect(tools()).not.toContain('build-prompt');
+    expect(claude.calls()).toHaveLength(1);
+    expect(openCard(a, ticketChat())?.actions?.[0]?.label).toBe('Build');
+    await a.send(ticketChat(), 'Build');
+    expect(tools()).toContain('start-work');
+  });
+
+  it('"ok" with the Ready card open opens no PR; its name does', async () => {
+    const a = await readyCard();
+    await a.send(ticketChat(), 'ok');
+    expect(tools()).not.toContain('push-prompt');
+    expect(claude.calls()).toHaveLength(1);
+    noPicker();
+    await a.send(ticketChat(), 'create the PR');
+    expect(tools()).toContain('push-prompt');
+  });
+
+  it('a line typed while the chat is busy waits, shows once, and presses nothing', async () => {
+    const a = await buildAgainCard();
+    const release = claude.hold();
+    const first = a.send(ticketChat(), 'why did it stop?');
+    await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
+    await a.send(ticketChat(), 'ok');
+    expect(yours(a, ticketChat())).toEqual(['why did it stop?', 'ok']);
+    release();
+    await first;
+    await vi.waitFor(() => expect(claude.calls()).toHaveLength(2));
+    expect(claude.calls()[1]?.stdin).toContain('ok');
+    expect(tools()).not.toContain('build-prompt');
+  });
+
+  it('a card your message answers itself (reply buttons): your words go to the agent', async () => {
+    const a = await ready();
     a.store.threads.append(main(), [
       {
         at: '2026-10-20T09:00:00Z',
@@ -132,19 +223,26 @@ describe('your words answer the open card', { timeout: 20_000 }, () => {
       },
     ]);
     await a.send(main(), 'sure');
-    expect(claude.calls().map((c) => c.args)).not.toContainEqual(expect.arrayContaining(['haiku']));
+    expect(claude.calls()).toHaveLength(1);
+    noPicker();
   });
 
-  it('a Trust card: no agent guesses, only the word Trust presses it', async () => {
+  it('a Trust card: only the word Trust presses it', async () => {
     writeFileSync(path.join(project, '.mcp.json'), '{"mcpServers":{"db":{"command":"npx db"}}}');
-    settings = { ...settings, agent: 'command', agentCommand: answers(1) };
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
+    const a = await ready();
     const said = () => a.store.threads.read(main()).map((e) => e.text);
     await a.send(main(), 'yes go on');
     expect(said()).not.toContain(TRUSTED);
     await a.send(main(), 'Trust');
     expect(said()).toContain(TRUSTED);
+  });
+
+  it.each([
+    ['close', 'close'],
+    ['push', 'push-prompt'],
+  ])('%s typed alone with the Build again card open: that step runs', async (word, tool) => {
+    const a = await buildAgainCard();
+    await a.send(ticketChat(), word);
+    expect(tools()).toContain(tool);
   });
 });

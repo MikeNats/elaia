@@ -14,7 +14,7 @@ import { usageView } from './usage';
 import type { AppState } from './types';
 
 // The project's tool. Commands that can run the repo's own commands wait for your Trust; a
-// refused one (Start, Close, next step, even after Not now) shows the trust card again.
+// refused one (Start, Close, even after Not now) shows the trust card again.
 export const workflowOf = (app: AppState, project: string) =>
   guarded(
     toolOf(app, project),

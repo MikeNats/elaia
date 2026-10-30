@@ -1,6 +1,7 @@
 import { tellTokenFor } from '@/memory';
 import { threadKey, type ThreadRef } from '@/shared';
-import { queueIfBusy, takeQueued, waited } from './queue';
+import { endingWhy, queueIfBusy, takeQueued, waited } from './queue';
+import { buildTurnEnds, buildTurnStarts } from './inspectPause';
 import { clearAgents } from './liveAgents';
 import { chatEntry, messageOf, note, postSnapshot, record, youEntry } from './record';
 import { afterTurn } from './setup';
@@ -21,10 +22,12 @@ export async function runTurn(
 ): Promise<void> {
   const key = threadKey(ref);
   app.startingTurns.add(key);
+  if (opts.build) app.building.add(key);
   try {
     await runTurnNow(app, ref, text, opts);
   } finally {
     app.startingTurns.delete(key);
+    app.building.delete(key);
   }
 }
 
@@ -36,6 +39,13 @@ async function runTurnNow(
 ): Promise<void> {
   // VS Code is closing: no agent may start now.
   if (app.disposed) return;
+  // Its ticket is being closed or cancelled here: no agent starts in it, and nothing waits.
+  const ending = endingWhy(app, ref);
+  if (ending) {
+    if (text && !opts.queued) record(app, ref, [youEntry(app, text, opts.photos)]);
+    note(app, ref, 'error', ending);
+    return runNext(app, ref);
+  }
   const key = threadKey(ref);
   const tellToken = tellTokenFor(ref.thread);
   // One agent per chat in every VS Code window, not only in this one.
@@ -44,6 +54,8 @@ async function runTurnNow(
     // The messages after this one still get their turn.
     return runNext(app, ref);
   }
+  // Only the window that holds the chat touches its pause file (all windows share it).
+  if (opts.build) buildTurnStarts(app, ref);
   // Tickets made from now on are this turn's: only those go to their own chat.
   const since = app.deps.now();
   let ran = false;
@@ -64,6 +76,9 @@ async function runTurnNow(
   } finally {
     clearAgents(app, ref);
     app.deps.store.locks.release(key);
+    // The Build's agent ended: its card may show from the refresh below.
+    app.building.delete(key);
+    if (opts.build) buildTurnEnds(app, ref);
   }
   postSnapshot(app);
   // Stopped because VS Code is closing: afterTurn could start the tool's next agent.
@@ -79,22 +94,12 @@ async function runTurnNow(
 }
 
 // The next waiting turn, if any. Its line is already in the thread. A Stop pressed during the
-// turn that ended was for that turn only.
+// turn that ended, and its Build mark (a refused Build has one still), were for that turn only.
 async function runNext(app: AppState, ref: ThreadRef): Promise<void> {
   app.stopPressed.delete(threadKey(ref));
+  app.building.delete(threadKey(ref));
   const next = takeQueued(app, ref);
   if (next) await runTurn(app, ref, next.text, waited(next));
-}
-
-// After Trust: the turns that waited for it, one after another. Their lines are shown already.
-export async function runHeld(app: AppState, project: string): Promise<void> {
-  const held = app.heldForTrust.get(project) ?? [];
-  app.heldForTrust.delete(project);
-  for (const turn of held) {
-    if (app.disposed) return;
-    if (queueIfBusy(app, turn.ref, turn, false)) continue;
-    await runTurn(app, turn.ref, turn.text, waited(turn));
-  }
 }
 
 // A turn Elaia starts for you: `shown` is your line in the thread, `prompt` what the agent gets.
@@ -103,7 +108,7 @@ export function chatTurn(
   ref: ThreadRef,
   shown: string,
   prompt: string,
-  opts: TurnRights & Pick<QueuedTurn, 'onReply' | 'setupStep'> = {},
+  opts: TurnRights & Pick<QueuedTurn, 'setupStep'> = {},
 ) {
   if (app.disposed) return Promise.resolve();
   if (queueIfBusy(app, ref, { text: shown, prompt, ...opts })) return Promise.resolve();

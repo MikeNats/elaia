@@ -28,17 +28,20 @@ export const InspectMomentSchema = z.object({
 });
 export type InspectMoment = z.infer<typeof InspectMomentSchema>;
 
-// Your comment on a code line. ask: Inspect answers. tell: the coder gets it when it goes on.
+// Your question on a code line, kept with Inspect's answer.
 export const InspectCommentSchema = z.object({
   at: z.string(),
   file: z.string(),
   line: z.number().int(),
   text: z.string(),
+  // ask: Inspect answers. tell: an older Tell-coder comment (that button is gone).
   mode: z.enum(['ask', 'tell']),
   // ask: the line it put in the chat, and the agent's answer once it came.
   said: z.string().optional(),
   answer: z.string().optional(),
-  // tell: true once the coder got it.
+  // ask: its turn ended with no answer (it failed, or was stopped). You may ask again.
+  noAnswer: z.boolean().optional(),
+  // tell: true if the coder got it.
   sent: z.boolean().optional(),
 });
 export type InspectComment = z.infer<typeof InspectCommentSchema>;
@@ -64,10 +67,12 @@ export const InspectSavedSchema = z.object({
   // What the last moment saw: a fingerprint of each file's diff, and the last commit.
   seen: z.record(z.string(), z.string()).default({}),
   head: z.string().default(''),
-  // How far the coder's live log was read.
+  // How far the chat's own log was read (the coder's words).
   logAt: z.number().int().default(0),
   // Next was pressed: pause again at the next key moment.
   nextPause: z.boolean().default(false),
+  // Inspect's own session: a copy of the ticket chat's, made at its first turn, in this folder.
+  session: z.object({ id: z.string(), folder: z.string() }).nullable().default(null),
 });
 export type InspectSaved = z.infer<typeof InspectSavedSchema>;
 
@@ -81,8 +86,11 @@ export interface InspectView {
   comments: InspectComment[];
   map: InspectMap | null;
   now: number | null;
-  // What the workflow tool offers: pause and resume, and the coder's live log.
-  can: { pause: boolean; log: boolean };
+  // The chat's Build turn runs (in this window).
+  working: boolean;
+  // Its coder runs now as the chat's own helper, so Pause can hold it.
+  canPause: boolean;
+  // You pressed Pause: the Build's next tool call waits.
   paused: boolean;
   nextPause: boolean;
   // Why Inspect cannot run in this chat, or null.

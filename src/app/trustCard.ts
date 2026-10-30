@@ -1,9 +1,9 @@
 import { PROJECT_THREAD, type ThreadEntry, type ThreadRef } from '@/shared';
 import { cardOpen, cardsInLine, closeCards, dropCards } from './cards';
-import { runHeld } from './chat';
 import { chatEntry, note, record, youEntry } from './record';
 import { refresh } from './refresh';
 import { keepTrust, repoRunnables, trustedNow, trustHash } from './repoTrust';
+import { runHeld } from './runHeld';
 import { offerSetup } from './setup';
 import { projectRef } from './setupCards';
 import { trustCardText } from './trustText';
@@ -87,7 +87,7 @@ export async function trustRepo(app: AppState, project: string, hash: string, th
   note(app, ref, 'progress', TRUSTED);
   try {
     await offerSetup(app, project);
-    // What waited for Trust goes on now: an epic's tickets, the next steps, your held messages.
+    // What waited for Trust goes on now: an epic's tickets, then the held Builds and messages.
     await refresh(app, project);
   } finally {
     await runHeld(app, project);
@@ -106,8 +106,8 @@ export function notNowTrust(app: AppState, project: string, thread?: string): vo
 export function holdForTrust(app: AppState, ref: ThreadRef, text: string, opts: TurnOptions) {
   if (text && !opts.queued) record(app, ref, [youEntry(app, text, opts.photos)]);
   const held = app.heldForTrust.get(ref.project) ?? [];
-  const { prompt, push, commitNow, photos, setupStep } = opts;
-  const turn = { ref, text, prompt, push, commitNow, photos, setupStep };
+  const { prompt, push, commitNow, build, photos, setupStep } = opts;
+  const turn = { ref, text, prompt, push, commitNow, build, photos, setupStep };
   app.heldForTrust.set(ref.project, [...held, turn]);
 }
 

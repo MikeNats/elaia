@@ -21,9 +21,7 @@ describe('guarded', () => {
       g.setupNext('/p', ASK),
       g.setupAnswer('/p', { ...ASK, id: 'start', choice: 'yes' }),
       g.create('/p', 'idea'),
-      g.advance('/p', 'T'),
       g.startWork('/p', 'T'),
-      g.startCoder('/p', 'T'),
       g.close('/p', 'T'),
       g.cancel('/p', 'T'),
     ];

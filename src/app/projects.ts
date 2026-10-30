@@ -14,7 +14,12 @@ import type { AppState } from './types';
 
 function stateFor(app: AppState, projectPath: string): ProjectState {
   const { store } = app.deps;
-  const tickets = Object.values(store.views.read(projectPath));
+  // The tickets as their notebooks last saw them, shown at once; a refresh brings them up to date.
+  // Just updated: the ones with no notebook yet, as the old file saw them.
+  const tickets = [
+    ...store.notebooks.openTickets(projectPath),
+    ...store.notebooks.oldTickets(projectPath),
+  ];
   return {
     path: projectPath,
     name: path.basename(projectPath),

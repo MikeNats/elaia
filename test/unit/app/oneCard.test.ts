@@ -56,7 +56,6 @@ beforeEach(() => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: false,
   };
 });
 
@@ -129,7 +128,9 @@ describe('one card at a time', { timeout: 20_000 }, () => {
     expect(inLine(a).map((e) => e.text)).toEqual(['Set up?']);
   });
 
-  it("Start closes its plan card, even when the bar's Start was pressed", async () => {
+  it("a Build that starts closes its plan card, even when the bar's Build was pressed", async () => {
+    fakeClaude('turn');
+    fake.answer('tickets', [makeTicket({ started: false })]);
     const a = app();
     await a.addProject(project);
     await a.useTool(project, 'faketool');
@@ -138,22 +139,26 @@ describe('one card at a time', { timeout: 20_000 }, () => {
     a.store.threads.append(chat, [
       {
         ...card('Plan ready', 'setup'),
-        actions: [{ kind: 'start', label: 'Start the coder', value: T }],
+        actions: [{ kind: 'start', label: 'Build', value: T }],
       },
     ]);
+    // Once its worktree is made, the tool lists it as started.
+    fake.answer('tickets', [makeTicket({ started: true })]);
     await a.startTicket(chat, T);
-    const { open } = cardLine(a.store.threads.read(chat));
-    expect(open).toBe(-1);
+    const all = a.store.threads.read(chat);
+    const { open, waiting } = cardLine(all);
+    expect([open, ...waiting].map((i) => all[i]?.text)).not.toContain('Plan ready');
   });
 
   it('the agent answers past an open card: the card comes again under the answer', async () => {
     fakeClaude('turn');
+    fake.answer('tickets', [makeTicket({ started: false })]);
     const a = app();
     await a.addProject(project);
     await a.useTool(project, 'faketool');
     const T = makeTicket().id;
     const chat = { project, thread: T };
-    const start = { kind: 'start' as const, label: 'Start the coder', value: T };
+    const start = { kind: 'start' as const, label: 'Build', value: T };
     a.store.threads.append(chat, [{ ...card('Plan ready', 'setup'), actions: [start] }]);
     await a.send(chat, 'one more change to the plan');
     const all = a.store.threads.read(chat);

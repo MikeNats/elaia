@@ -17,9 +17,9 @@ const dir = process.env.FAKE_PLUGIN_DIR ?? (at > 0 ? process.argv[at + 1] : '');
 const file = (name) => path.join(dir, name);
 const read = (name) => JSON.parse(readFileSync(file(name), 'utf8'));
 const ALL = [
-  'describe', 'detect', 'tickets', 'ticket', 'tokens', 'runs', 'create', 'next', 'start-work',
-  'start-build', 'close', 'cancel', 'base-branch', 'agent-command', 'cannot-run-alone',
-  'setup-next', 'setup-answer', 'plan-prompt', 'ticket-rules', 'push-prompt', 'trust-items',
+  'describe', 'detect', 'tickets', 'ticket', 'tokens', 'runs', 'create', 'start-work',
+  'close', 'rules-to-keep', 'cancel', 'base-branch', 'agent-command', 'cannot-run-alone',
+  'setup-next', 'setup-answer', 'plan-prompt', 'ticket-rules', 'push-prompt', 'build-prompt', 'trust-items',
   'answer',
 ];
 appendFileSync(file('starts.log'), `${JSON.stringify({ pid: process.pid, cwd: process.cwd() })}\n`);
@@ -33,11 +33,11 @@ const offers = existsSync(file('offers.json')) ? read('offers.json') : ALL;
 // What a quiet tool answers when a test set nothing: no tickets, nothing to run, all fine.
 const ok = { code: 0, stdout: '', stderr: '' };
 const DEFAULTS = {
-  detect: { installed: false }, tickets: [], ticket: null, tokens: [], runs: {}, next: [],
-  create: { id: 'new-ticket' }, 'start-work': ok, 'start-build': ok, close: ok, cancel: ok,
+  detect: { installed: false }, tickets: [], ticket: null, tokens: [], runs: {},
+  create: { id: 'new-ticket' }, 'start-work': ok, close: ok, 'rules-to-keep': [], cancel: ok,
   'base-branch': 'main', 'agent-command': null, 'cannot-run-alone': null,
   'setup-next': { said: [], step: { kind: 'done' } }, 'setup-answer': { said: [], step: { kind: 'done' } },
-  'plan-prompt': 'Plan it.', 'ticket-rules': '', 'push-prompt': 'Push it.', 'trust-items': [],
+  'plan-prompt': 'Plan it.', 'ticket-rules': '', 'push-prompt': 'Push it.', 'build-prompt': 'Build it.', 'trust-items': [],
 };
 const server = new McpServer({ name: 'fake', version: '1.0.0' });
 const input = { project: z.string(), args: z.record(z.string(), z.unknown()).optional() };

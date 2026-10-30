@@ -1,45 +1,80 @@
 import { threadKey, type ThreadRef } from '@/shared';
-import { chatTurn } from './chat';
+import { folderFor } from './agent';
+import { inspectTry, type ClaudeAgent } from './inspectRun';
+import { inspectProblem } from './inspectView';
+import { turnAgent } from './permissions';
+import { chatEntry, messageOf, record, youEntry } from './record';
 import type { AppState } from './types';
 
-// An Inspect turn waits while the chat is busy (your own turns first), five minutes at most.
-const WAIT_MS = 2_000;
-const WAIT_TIMES = 150;
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const busy = (app: AppState, ref: ThreadRef) => {
-  const key = threadKey(ref);
-  return (
-    app.turns.isBusy(ref) ||
-    app.startingTurns.has(key) ||
-    app.handingOver.has(key) ||
-    app.queued.has(key)
-  );
-};
-
-// One Inspect turn: after Inspect's turns before it, once the chat is free (your own turns go
-// first). Returns the agent's words of this turn only.
+// One Inspect turn, after Inspect's turns before it, never mixed. It never waits for the chat:
+// it runs in Inspect's own session. Returns the words of this turn only.
 export function inspectTurn(app: AppState, ref: ThreadRef, shown: string, prompt: string) {
   const key = threadKey(ref);
   const before = app.inspect.turns.get(key) ?? Promise.resolve();
-  const turn = before
-    .catch(() => undefined)
-    .then(async () => {
-      const said: string[] = [];
-      const wait = async () => {
-        for (let i = 0; busy(app, ref) && i < WAIT_TIMES && !app.disposed; i++)
-          await sleep(WAIT_MS);
-      };
-      await wait();
-      await chatTurn(app, ref, shown, prompt, { onReply: (text) => said.push(text) });
-      // It waited in the queue after all: its words come once the chat is free.
-      if (said.length === 0) await wait();
-      return said.join('\n').trim();
-    });
+  const turn = before.catch(() => undefined).then(() => ownTurn(app, ref, shown, prompt));
   app.inspect.turns.set(key, turn);
   void turn.finally(() => {
     if (app.inspect.turns.get(key) === turn) app.inspect.turns.delete(key);
   });
   return turn;
+}
+
+// A Build runs in this chat with Inspect on: the chat is busy for the whole Build, so your words
+// go to Inspect, which answers now. Decided by the chat's state, never by your words.
+export function inspectHears(app: AppState, ref: ThreadRef): boolean {
+  return (
+    app.building.has(threadKey(ref)) &&
+    app.deps.store.inspect.get(ref).on &&
+    inspectProblem(app, ref) === null
+  );
+}
+
+// Your words, as you wrote them, to Inspect. Your line is in the chat already.
+export async function inspectSay(app: AppState, ref: ThreadRef, text: string) {
+  await inspectTurn(app, ref, '', text);
+}
+
+// Inspect's turns may run in this chat now: Inspect is on, and neither VS Code nor the ticket
+// is closing.
+export function inspectMayRun(app: AppState, ref: ThreadRef): boolean {
+  return !app.disposed && !app.ending.has(threadKey(ref)) && app.deps.store.inspect.get(ref).on;
+}
+
+// Inspect's agent: read-only, whatever this chat may do. Null when none may start now (see
+// `inspectMayRun`) or it is no Claude; an error making it shows in the chat.
+async function agentNow(app: AppState, ref: ThreadRef): Promise<ClaudeAgent | null> {
+  try {
+    const agent = await turnAgent(app, ref, '', { readOnly: true });
+    return agent.kind === 'claude' && inspectMayRun(app, ref) ? agent : null;
+  } catch (err) {
+    record(app, ref, [chatEntry(app, 'error', messageOf(err))]);
+    return null;
+  }
+}
+
+// Inspect's own session is a copy of the ticket chat's (made at its first turn), so it knows the
+// plan talk. It only reads, has no Build or Push right, and names no pause file.
+async function ownTurn(app: AppState, ref: ThreadRef, shown: string, prompt: string) {
+  if (!inspectMayRun(app, ref)) return '';
+  if (shown) record(app, ref, [youEntry(app, shown)]);
+  const agent = await agentNow(app, ref);
+  if (!agent) return '';
+  const folder = folderFor(app, ref);
+  const own = app.deps.store.inspect.get(ref).session;
+  const copy = own?.folder === folder ? own.id : null;
+  const chat = app.deps.store.sessions.get(ref, folder);
+  const base = { agent, folder, prompt };
+  const sessionId = copy ?? chat;
+  const first = await inspectTry(app, ref, {
+    ...base,
+    sessionId,
+    fork: copy === null,
+    quietIfGone: true,
+  });
+  if (!first.gone) return first.said;
+  // Its session was gone (Claude cleans old ones): once more now, a new copy of the chat (fresh
+  // when the chat's was the one gone). A second failure shows its error line.
+  const next = copy !== null ? chat : null;
+  const again = { ...base, sessionId: next, fork: true, quietIfGone: false };
+  return (await inspectTry(app, ref, again)).said;
 }

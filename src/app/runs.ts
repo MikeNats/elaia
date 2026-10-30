@@ -8,7 +8,7 @@ const REPORT_MAX = 6000;
 
 // The chat gets one short line; the run's own report waits on the right, one click away.
 function endEntries(run: FinishedRun, t: Ticket | undefined, at: string): ThreadEntry[] {
-  // A run you paused (Inspect) ended on purpose: no error.
+  // A run the tool paused ended on purpose: no error.
   const ok = run.exitCode === 0 || t?.builder === 'paused';
   const line: ThreadEntry = {
     at,

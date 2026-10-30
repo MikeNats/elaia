@@ -47,7 +47,6 @@ beforeEach(() => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: false,
   };
 });
 
@@ -107,7 +106,10 @@ describe('a project added before tools were picked', { timeout: 20_000 }, () => 
     fake.answer('detect', { installed: true });
     writeFileSync(path.join(root, 'projects.json'), JSON.stringify([{ ...entry, path: project }]));
     const a = app();
-    a.store.views.write(project, { [T]: makeTicket({ id: T }) });
+    a.store.notebooks.write(
+      { project, thread: T },
+      { stage: 'planned', ticket: makeTicket({ id: T }), history: [] },
+    );
     a.load();
     await a.refresh(project);
     expect(cards(a).at(-1)?.text).toContain('This repo uses Fake tool.');

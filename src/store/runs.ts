@@ -4,6 +4,7 @@ import {
   lstatSync,
   mkdirSync,
   readdirSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
@@ -15,11 +16,18 @@ import { projectKey, safeName } from './keys';
 export function runsStore(root: string) {
   const dir = (ref: ThreadRef) =>
     path.join(root, 'raw', projectKey(ref.project), safeName(ref.thread));
+  // The file every line of this chat's turns goes to.
+  const chatLog = (ref: ThreadRef) => path.join(dir(ref), 'chat.log');
   return {
     dir,
+    chatLog,
+    // A closed ticket's run copies and chat log, all of them.
+    remove(ref: ThreadRef): void {
+      rmSync(dir(ref), { recursive: true, force: true });
+    },
     // Every line a chat turn printed, unfiltered.
     appendChat(ref: ThreadRef, lines: string[]): void {
-      appendLines(path.join(dir(ref), 'chat.log'), lines);
+      appendLines(chatLog(ref), lines);
     },
     // The keys of the runs copied for this chat so far.
     keys(ref: ThreadRef): string[] {

@@ -74,6 +74,10 @@ export function locksStore(root: string) {
       return true;
     },
     running,
+    // A turn of this chat runs in another live VS Code window now.
+    elsewhere: (key: string): boolean => !free(readLock(file(key))),
+    // A closed ticket's lock file goes, unless a turn still holds it.
+    drop: (key: string) => (running(key) ? undefined : remove(file(key))),
     // A note with this token, written at `writtenAt` (ms), came from a turn of this chat: one
     // running now, or one that ended after the note was written, a short while ago.
     cameFromTurn(key: string, token: string, writtenAt: number): boolean {

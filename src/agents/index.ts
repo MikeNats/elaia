@@ -1,11 +1,6 @@
 export type { AgentAdapter, AgentEvent, Denial } from './types';
-export {
-  claudeAdapter,
-  claudeArgs,
-  EDIT_TOOLS,
-  WINDOW_ONLY_TOOLS,
-  type ClaudeTurn,
-} from './claude';
+export { claudeAdapter, claudeArgs, WINDOW_ONLY_TOOLS, type ClaudeTurn } from './claude';
+export { EDIT_TOOLS } from './claudeSettings';
 export { commandAdapter } from './command';
 export { CLAUDE_EFFORTS, CLAUDE_MODELS, effortsFor, modelName, modelsFor } from './models';
 export { parseClaudeLine } from './claudeLine';

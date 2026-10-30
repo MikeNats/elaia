@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { z } from 'zod';
 import { COMMIT_CHOICES, threadKey, type CommitChoice, type ThreadRef } from '@/shared';
-import { readJson, writeJson } from './files';
+import { dropKey, readJson, writeJson } from './files';
 
 const FileSchema = z.record(z.string(), z.enum(COMMIT_CHOICES));
 
@@ -11,6 +11,7 @@ export function commitsStore(root: string) {
   const all = () => readJson(file, FileSchema, {});
   return {
     all,
+    remove: (ref: ThreadRef) => dropKey(file, FileSchema, threadKey(ref)),
     get: (ref: ThreadRef): CommitChoice | null => all()[threadKey(ref)] ?? null,
     set: (ref: ThreadRef, choice: CommitChoice) =>
       writeJson(file, { ...all(), [threadKey(ref)]: choice }),

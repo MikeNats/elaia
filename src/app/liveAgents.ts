@@ -1,5 +1,6 @@
 import type { AgentEvent } from '@/agents';
 import { threadKey, type LiveAgent, type ProjectState, type ThreadRef } from '@/shared';
+import { showInspect } from './inspectView';
 import { postSnapshot } from './record';
 import type { AppState } from './types';
 
@@ -25,6 +26,8 @@ export function noteAgent(app: AppState, ref: ThreadRef, e: AgentEvent): void {
   } else if (e.kind === 'agent-end') now.delete(e.id);
   else return;
   app.live.set(key, now);
+  // An agent started or ended during a Build: Inspect's Pause turns on or off with it.
+  if (e.kind !== 'agent-step' && app.building.has(key)) showInspect(app, ref);
   snapshotSoon(app);
 }
 

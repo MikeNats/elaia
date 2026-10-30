@@ -12,30 +12,6 @@ import { makeTicket } from '../../support/ticket';
 
 // Bugs the 2026-10-22 audit found, each one kept fixed.
 
-const ALL = [
-  'describe',
-  'detect',
-  'tickets',
-  'ticket',
-  'tokens',
-  'runs',
-  'create',
-  'next',
-  'start-work',
-  'start-build',
-  'close',
-  'cancel',
-  'base-branch',
-  'agent-command',
-  'cannot-run-alone',
-  'setup-next',
-  'setup-answer',
-  'plan-prompt',
-  'ticket-rules',
-  'push-prompt',
-  'trust-items',
-  'answer',
-];
 const ok = { code: 0, stdout: '', stderr: '' };
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const TICKET = '2026-10-13-add-csv-export';
@@ -81,7 +57,6 @@ beforeEach(() => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: false,
   };
 });
 
@@ -98,6 +73,7 @@ describe('audit fixes', () => {
 
   it('still presses Close ticket for "close" typed alone', async () => {
     fakeClaude('turn');
+    fake.answer('tickets', [makeTicket({ stage: 'building', working: true })]);
     fake.answer('close', ok);
     const a = await ready();
     await a.send({ project, thread: TICKET }, 'close');
@@ -127,28 +103,6 @@ describe('audit fixes', () => {
     expect(a.store.approvals.get(project, slug)?.plan).toBe(newPlan);
   });
 
-  it('marks as sent only the Tell comments that went to the coder', async () => {
-    fakeClaude('turn');
-    fake.offer([...ALL, 'pause', 'resume']);
-    fake.answer('pause', ok);
-    fake.answer('resume', ok);
-    fake.slow('resume', 1500);
-    fake.answer('tickets', [makeTicket({ builder: 'paused', stage: 'building' })]);
-    const a = await ready();
-    const ref = { project, thread: TICKET };
-    a.store.inspect.update(ref, () => ({
-      moments: [{ n: 1, at: 'x', label: 'm', files: [{ path: 'a.ts', lines: [] }] }],
-    }));
-    await a.inspectComment(ref, { file: 'a.ts', line: 1, text: 'FIRST', mode: 'tell' });
-    const going = a.inspectControl(ref, 'continue');
-    await sleep(500);
-    await a.inspectComment(ref, { file: 'a.ts', line: 2, text: 'SECOND', mode: 'tell' });
-    await going;
-    const sent = new Map(a.store.inspect.get(ref).comments.map((c) => [c.text, c.sent]));
-    expect(sent.get('FIRST')).toBe(true);
-    expect(sent.get('SECOND')).not.toBe(true);
-  });
-
   it("marks setup's agent step as ran only when its own turn ends", async () => {
     const claude = fakeClaude('turn');
     claude.slow(2500);
@@ -173,7 +127,11 @@ describe('audit fixes', () => {
     await a.send(main, 'hello there');
     await step;
     for (let i = 0; i < 40 && !fake.calls().some((c) => ranX(c.args)); i++) await sleep(250);
-    const prompts = claude.calls().map((c) => c.stdin.includes('SETUP-X'));
+    // Only this test's own chat: a turn the test before started may still log here.
+    const prompts = claude
+      .calls()
+      .filter((c) => c.cwd === project)
+      .map((c) => c.stdin.includes('SETUP-X'));
     expect(prompts).toEqual([false, true]);
     const texts = a.store.threads
       .read(main)

@@ -19,7 +19,6 @@ const settings: Settings = {
   agentCommand: '',
   permissionMode: 'acceptEdits',
   allowedTools: [],
-  autoAdvance: false,
 };
 const app = () =>
   createApp({

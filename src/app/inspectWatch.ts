@@ -2,8 +2,9 @@ import { commitsBetween, fingerprints, liveCode, momentNow, type LiveCode } from
 import { threadKey, type ThreadRef } from '@/shared';
 import { watchFolder } from '@/track';
 import { ticketOf } from './agent';
-import { pauseNow } from './inspectControl';
+import { pauseNow } from './inspectPause';
 import { noteSoon } from './inspectNote';
+import { stopInspectTurns } from './inspectRun';
 import { showInspect } from './inspectView';
 import { workflowOf } from './record';
 import type { AppState } from './types';
@@ -30,8 +31,10 @@ export function watchInspect(app: AppState, ref: ThreadRef): void {
   again();
 }
 
+// Inspect off, or its ticket gone: no watch, no live code, and its own turns stop.
 export function stopInspect(app: AppState, ref: ThreadRef): void {
   const key = threadKey(ref);
+  stopInspectTurns(app, ref);
   app.inspect.watching.get(key)?.();
   app.inspect.watching.delete(key);
   app.inspect.live.delete(key);
@@ -93,7 +96,7 @@ async function keepMoment(app: AppState, ref: ThreadRef, worktree: string, live:
     nextPause: false,
   }));
   // You pressed Next: the coder stops again here.
-  if (saved.nextPause) void pauseNow(app, ref).catch(() => undefined);
+  if (saved.nextPause) pauseNow(app, ref);
   noteSoon(app, ref);
   return true;
 }

@@ -49,21 +49,38 @@ owl (γλαύξ) stands beside an olive sprig.
   stay in the ticket's own chat.
 - **Tell the tickets you name.** Ask the main chat or an epic chat to pass something on, and
   it sends it to just those tickets or epics (`elaia tell`). Their own chats answer.
-- **Start the coder.** A written plan gets a card with **Start the coder**. Elaia then makes
-  the ticket's worktree, starts the coder in it, and the ticket gets its own chat. An epic
-  you approved as a whole starts its tickets without the card, in parallel where it can.
-- **One chat per ticket.** It keeps to its own ticket and worktree. Type `push`, `close`
-  or `next` alone and that button is pressed for this ticket.
+- **Build.** A written plan gets a card with **Build**. Elaia makes the ticket's
+  worktree; then the ticket's own chat runs the build and waits for it: the coder, the review
+  and the test. An epic you approved as a whole builds its tickets without the card.
+- **One chat per ticket.** It keeps to its own ticket and worktree. Type `push` or `close`
+  alone and that button is pressed for this ticket.
+- **Close cleans up.** **Close ticket** is the OK, with no extra question. Once the tool has
+  closed the ticket, Elaia writes its chat into the repo's `.elaia/chats/`. Only if that worked,
+  it removes its own copies for that ticket on this machine: the notebook, run logs, photos,
+  the session, your picks, the Inspect record. It keeps the repo copy, the handoff notes and the
+  usage record, and never touches the tool's own files. Close waits while the chat answers, in
+  any VS Code window. Cancel, a close done outside Elaia, and a Close pressed in a window that
+  does not keep the chats remove nothing.
+  When the tool learned rules in the ticket, one card lists them first: **Keep** or **Drop**
+  each one, or all at once. Only your press keeps a rule; typed words press it only when they
+  are the button's name.
 - **A quiet chat:** the agent, each run's own report, and the buttons. Nothing else.
-  Status (stage, commits, checks, QA per criterion, review findings) goes to the right
-  panel's **Activity**, under the tool's own **Steps** ("Plan ✓ ─ Build ✓ ─ Review ●").
+  The ticket's state (stage, checks, review findings, QA per criterion) is in the right
+  panel, under the tool's own **Steps** ("Plan ✓ ─ Build ✓ ─ Review ●"); its **Activity**
+  keeps each run's report.
 - **A card when the ticket needs you.** When only you can go on, the ticket's chat shows a
   card: **Done** after the review and QA (**Open the app**, **Create the PR**), then **Merge it**
-  and **Close ticket**, or a step only a person may do. When the tool stops and must ask
-  (say, its review rounds ran out), the card is **the tool's own question, with its own
-  answers**. Every button is in the chat, under the newest message; the right panel has none.
-- **No commands to type.** Steps only a person may do (skip a check QA could not do, say)
-  are buttons too: Elaia opens a terminal with the command typed, and you press Enter.
+  and **Close ticket**, or **Build again** (with the tool's reason) when a build ended before
+  ready. A ticket with a pull request open never offers **Create the PR**. When the tool stops
+  and must ask (say, which plan to use), the card is **the tool's own question, with its
+  own answers**. Once you answer it, it is not asked again until the tool moves on. If your
+  answer fails, the question comes back. If you answer and nothing new happens, the card is
+  **Build again**. Every button is in the chat, under the newest message; the right panel has none.
+- **One notebook per ticket.** Elaia keeps each ticket's story in one file in its own storage:
+  where the tool has the ticket, your presses, and the cards it showed. The ticket's one card
+  comes from it, so it is right again after a VS Code restart.
+- **When the tool stops for you.** The Build turn waits for the tool's result, so the chat's
+  answer says what you must do, in plain words. The **Build again** card shows the tool's reason.
 - **Plain answers.** Ask `?` and the agent knows the ticket's real state. What you can do next
   is a button under its answer, never a button name in its text.
 - **Few permission cards.** If the agent was refused a tool but found another way, you
@@ -161,9 +178,9 @@ install it. Change it in your User settings to make another tool the default.
 
 - Elaia **never handles your login.** It runs the agent CLI you already have.
 - Elaia's core knows no tool by name. It asks the project's plugin, in plain words:
-  the tickets, the next step, push, close.
+  the tickets, the Build words, push, close.
 - The main chat and epic chats may not start a worktree or a coder: only
-  **Start the coder** does. Epic and ticket chats may not make tickets, and a ticket chat
+  **Build** does. Epic and ticket chats may not make tickets, and a ticket chat
   may not run a step of any other ticket. The plugin says which commands those are.
 - While a coder works, its ticket's chat only reads: no Auto mode, so a command outside
   your allow list (a `cat > file`, say) is refused.
@@ -183,11 +200,14 @@ chat ──► card on screen (always last, under the agent's text)
 
 - Each chat shows **one card**. Any other card waits, unseen, until you press a button.
 - You can **answer in words** instead of a button:
-  - A button's own name ("keep") presses it.
-  - Other words ("zero guardrails"): a small model (Haiku) says which button they mean. No
-    button fits (a question, say): it is a normal message, and the card stays.
-  - Trust is pressed only by its button or the word "Trust". While a project waits for its
-    workflow tool, your line is the plugin command: no model reads it.
+  - A button's own name ("keep", "build again", "create the PR") presses it. Case and signs do
+    not matter.
+  - A **Yes** or **No** button also takes `y` or `n`, in any case.
+  - `push` or `close` typed alone runs that step.
+  - Any other words go to the chat as a normal message, and the card stays. "yes" or "ok"
+    press nothing: a bare "ok" never starts a build or a push.
+  - While a project waits for its workflow tool, your line is the plugin command: no agent
+    reads it.
 - The agent's own question: your message answers it.
 - A card that no longer fits closes, never shown. Example: Trust and Set up wait until the
   project has its workflow tool.
@@ -209,9 +229,9 @@ workflow tool  ◄──  its plugin  ◄── MCP ──  Elaia
   it does not offer turns that feature off, with no error and no message (no `answer` tool:
   no answers to a question).
 - **The tools:** `describe` (first: the tool's name, folders, rules and chat texts), `detect`,
-  `tickets`, `ticket`, `tokens`, `runs`, `create`, `next`, `start-work`, `start-build`, `close`,
-  `cancel`, `base-branch`, `agent-command`, `cannot-run-alone`, `setup-next`, `setup-answer`,
-  `plan-prompt`, `ticket-rules`, `push-prompt`, `trust-items`, `answer`.
+  `tickets`, `ticket`, `tokens`, `runs`, `create`, `start-work`, `close`, `rules-to-keep`, `cancel`,
+  `base-branch`, `agent-command`, `cannot-run-alone`, `setup-next`, `setup-answer`,
+  `plan-prompt`, `ticket-rules`, `push-prompt`, `build-prompt`, `trust-items`, `answer`.
 - **Setup is led by the plugin:** Elaia asks `setup-next`, shows the plugin's card (or runs its
   agent prompt in the main chat), and sends the button you pressed to `setup-answer`.
 - **Build one:** [docs/build-a-plugin.md](docs/build-a-plugin.md) says every tool, shape and rule.
@@ -241,7 +261,6 @@ the agent. A repo can never add a plugin. Your User settings can also list plugi
 | `elaia.agentCommand`    | empty                           | for `command`: a CLI that reads the prompt on stdin. Empty = the workflow tool's default agent                                     |
 | `elaia.permissionMode`  | `acceptEdits`                   | Claude permission mode for chat                                                                                                    |
 | `elaia.allowedTools`    | skills, git read, ls/tree/mkdir | tools the chat may use without asking (the tool's own commands come from its plugin)                                               |
-| `elaia.autoAdvance`     | `true`                          | take the next step on its own when a background run ends                                                                           |
 | `elaia.permissions`     | `auto`                          | `ask`: a card for each command outside your allow list. `auto`: agents run commands without asking; Elaia's block rules still hold |
 | `elaia.handoffAt`       | `70`                            | % full at which a chat's agent hands over to a fresh one. `0` = never                                                              |
 
@@ -272,7 +291,7 @@ tiny repo ─► default workflow ─► setup ─► a feature ─► ticket �
 ```
 
 - Real workflow tool, real plugin, real agent. It **costs tokens** and takes 30–60 minutes.
-- It presses cards like a person, and answers one card in words.
+- It presses cards like a person, types one button's name, and types a bare "ok" that must start nothing.
 - It fails on: 2 minutes of silence, a panel error, a card it cannot press, no Done card.
 - It never creates the PR. The log is `run.log` in its folder.
 - `ELAIA_E2E_DIR=<folder> ./run test:e2e` keeps the files there; a second run goes on.

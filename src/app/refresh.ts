@@ -3,9 +3,7 @@ import type { Ticket } from '@/shared';
 import { epicViews, offerCuts } from './epicCard';
 import { runEpics } from './epicRunner';
 import { messageOf, postSnapshot, workflowOf } from './record';
-import { nextSteps } from './nextSteps';
-import { offerPlans } from './planCard';
-import { dropOldTicketCards } from './ticketCards';
+import { showCards } from './showCard';
 import { offerTrust } from './trustCard';
 import { track } from './track';
 import { offerPickIfMissing } from './pickTool';
@@ -101,27 +99,29 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   }
   // Only one VS Code window keeps the threads and runs epics; the others just show the state.
   const leader = app.deps.isLeader();
-  // Not trusted: an epic's tickets or the next step would only fail again on every refresh, and
-  // after Not now the card must not come back without your own action.
+  // Not trusted: an epic's tickets would only fail again on every refresh, and after Not now
+  // the card must not come back without your own action.
   const trusted = await trustedNow(app, projectPath);
-  const stepsFollow = trusted && app.deps.settings().autoAdvance;
-  const ended = leader ? await track(app, projectPath, tickets, stepsFollow) : [];
+  const tracked = leader ? await track(app, projectPath, tickets) : null;
+  // A ticket the list left out but the tool still reads open stays in the list.
+  if (tracked) tickets = tracked.open;
+  // Tickets seen for the first time: their cards from before notebooks go once.
+  const firstLook = tracked?.firstLook ?? new Set<string>();
   if (leader) {
     offerCuts(app, projectPath);
     if (trusted) await runEpics(app, projectPath, new Set(tickets.map((t) => t.id)));
   }
-  // Before the plan cards: a Start pressed now must see the tickets as they are.
+  // Before the cards: a Build pressed now must see the tickets as they are.
   takeTickets(app, projectPath, tickets);
   state.stages = workflow.stages;
   state.error = null;
   // A ticket the main chat made while the tickets could not be read: its chat starts now.
   const missed = app.pendingHandOffs.get(projectPath);
   if (leader && missed) handOffNewTickets(app, projectPath, missed);
-  if (leader) offerPlans(app, projectPath, tickets);
-  if (leader) dropOldTicketCards(app, projectPath, tickets);
+  // One card per ticket chat, from its notebook.
+  if (leader) showCards(app, projectPath, tickets, firstLook);
   state.epics = epicViews(app, projectPath);
   state.tokens = await workflow.tokens(projectPath).catch(() => state.tokens);
   state.chatTokens = app.deps.store.tokens.read(projectPath);
   postSnapshot(app);
-  await nextSteps(app, projectPath, ended, trusted);
 }

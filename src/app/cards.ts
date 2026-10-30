@@ -4,12 +4,14 @@ import {
   answeredMark,
   cardKey,
   cardLine,
+  threadKey,
   type ActionKind,
   type EntryAction,
   type ThreadEntry,
   type ThreadRef,
 } from '@/shared';
 import { upgradeOldCard } from '@/filter';
+import { isBuildCard } from './cardNames';
 import { record } from './record';
 import type { AppState } from './types';
 
@@ -89,7 +91,11 @@ export function markWhere(
 // You pressed a button on a card: it closes. The button's own work brings what comes next.
 export function cardDone(app: AppState, ref: ThreadRef, key: string): void {
   const card = cardsInLine(app, ref).find((e) => cardKey(e) === key);
-  if (card) record(app, ref, [answeredMark(app.deps.now(), card)]);
+  if (!card) return;
+  record(app, ref, [answeredMark(app.deps.now(), card)]);
+  // A ticket card's step (push, merge, close, an answer) comes next, in its own message: no
+  // card comes here until that step ends. A Build card's Build holds its own.
+  if (card.card && !isBuildCard(card.card)) app.pressing.add(threadKey(ref));
 }
 
 // The agent answered past the open card: cards older than its answer come again under it, same

@@ -67,7 +67,8 @@ beforeEach(() => {
   posted = [];
   fake = fakePlugin();
   fake.answer('detect', { installed: true });
-  fake.answer('tickets', [makeTicket()]);
+  // A run is on: no Build again card in the ticket's chat, so a message is a plain turn.
+  fake.answer('tickets', [makeTicket({ stage: 'building', working: true })]);
   claude = fakeClaude('turn');
   claude.slow(400);
   vi.mocked(afterTurn).mockReset();
@@ -79,7 +80,6 @@ beforeEach(() => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: false,
   };
 });
 
@@ -182,23 +182,6 @@ describe('turns Elaia starts itself', { timeout: 15_000 }, () => {
     expect(lastSnapshot()?.queued?.[threadKey(main)]).toBe(1);
     expect(texts(a, main, 'you')).toEqual(['Use Fake tool', 'hello', 'explain']);
     await done;
-  });
-
-  it('a stop explained while the ticket chat is busy keeps the waiting dot', async () => {
-    // Busy for longer than a refresh takes: each refresh asks the plugin several times.
-    claude.slow(3000);
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    const ref = { project, thread: TICKET };
-    const { done } = await startBusy(a, ref);
-    fake.answer('tickets', [makeTicket({ waitsForYou: 'checks failed' })]);
-    await a.refresh(project);
-    // The stop is explained after a refresh, in case the tool asks its own question.
-    await vi.waitFor(() => expect(lastSnapshot()?.queued?.[threadKey(ref)]).toBe(1));
-    expect(lastSnapshot()?.attention?.[threadKey(ref)]).toBe('waiting');
-    await done;
-    expect(texts(a, ref, 'you')).toEqual(['hello']);
   });
 });
 

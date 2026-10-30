@@ -2,7 +2,8 @@ import type { ThreadRef } from '@/shared';
 import { closeCards } from './cards';
 import { chatTurn } from './chat';
 import { chatEntry, messageOf, note, record, workflowOf } from './record';
-import { refresh } from './refresh';
+import { notePress } from './notebook';
+import { holdCards } from './runStep';
 import type { AppState } from './types';
 
 // A button on the tool's own question: your pick goes back to the tool. Its words show, and a
@@ -17,13 +18,16 @@ export async function answerTool(app: AppState, ref: ThreadRef, ask: string, cho
   const said = pressed?.label ?? choice;
   closeCards(app, ref, ['tool-answer']);
   record(app, ref, [chatEntry(app, 'you', said)]);
-  try {
-    const pick = { id: ref.thread, ask, choice };
-    const reply = await workflowOf(app, ref.project).answer(ref.project, pick);
-    for (const line of reply.said) note(app, ref, 'progress', line);
-    if (reply.prompt) await chatTurn(app, ref, '', reply.prompt);
-  } catch (err) {
-    note(app, ref, 'error', messageOf(err));
-  }
-  await refresh(app, ref.project);
+  await holdCards(app, ref, async () => {
+    try {
+      const pick = { id: ref.thread, ask, choice };
+      const reply = await workflowOf(app, ref.project).answer(ref.project, pick);
+      // Only an answer the tool took counts: a failed one leaves its question open.
+      notePress(app, ref, 'answer');
+      for (const line of reply.said) note(app, ref, 'progress', line);
+      if (reply.prompt) await chatTurn(app, ref, '', reply.prompt);
+    } catch (err) {
+      note(app, ref, 'error', messageOf(err));
+    }
+  });
 }

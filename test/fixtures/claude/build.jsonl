@@ -1,0 +1,8 @@
+{"type":"system","subtype":"init","cwd":"/tmp/repo","session_id":"b0b0b0b0-0000-4000-8000-000000000b0b","tools":["Agent","Bash","Edit"],"model":"claude-opus-4-6","slash_commands":[],"permissionMode":"bypassPermissions"}
+{"type":"assistant","message":{"id":"msg_b1","content":[{"type":"tool_use","id":"toolu_CODER","name":"Agent","input":{"description":"Build the ticket","subagent_type":"coder","prompt":"Build it."}}]},"parent_tool_use_id":null,"session_id":"b0b0b0b0-0000-4000-8000-000000000b0b"}
+{"type":"assistant","message":{"id":"msg_b2","content":[{"type":"text","text":"I add the export first."},{"type":"tool_use","id":"toolu_EDIT","name":"Edit","input":{"file_path":"src/a.ts"}}]},"parent_tool_use_id":"toolu_CODER","session_id":"b0b0b0b0-0000-4000-8000-000000000b0b"}
+{"type":"fake_hold_here"}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_EDIT","content":"ok"}]},"parent_tool_use_id":"toolu_CODER","session_id":"b0b0b0b0-0000-4000-8000-000000000b0b"}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_CODER","content":"Built."}]},"parent_tool_use_id":null,"session_id":"b0b0b0b0-0000-4000-8000-000000000b0b"}
+{"type":"assistant","message":{"id":"msg_b3","content":[{"type":"text","text":"The build is done."}]},"parent_tool_use_id":null,"session_id":"b0b0b0b0-0000-4000-8000-000000000b0b"}
+{"type":"result","subtype":"success","is_error":false,"session_id":"b0b0b0b0-0000-4000-8000-000000000b0b","total_cost_usd":0.01,"usage":{"input_tokens":1,"output_tokens":1,"cache_read_input_tokens":0,"cache_creation_input_tokens":0},"permission_denials":[]}

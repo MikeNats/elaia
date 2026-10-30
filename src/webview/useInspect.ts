@@ -36,10 +36,10 @@ export function inspectWords(
     if (!view?.on) return false;
     if (word === 'back' && nav.count > 0) return (nav.back(), true);
     if (word === 'live') return (nav.live(), true);
-    if (view.can.pause && (word === 'pause' || word === 'continue' || word === 'next')) {
-      control(word);
-      return true;
-    }
+    // During a Build, even with no Pause: Elaia then says why in one line.
+    if (word === 'pause' && view.working && !view.paused) return (control(word), true);
+    if ((word === 'continue' || word === 'next') && view.working && view.paused)
+      return (control(word), true);
     return false;
   };
 }

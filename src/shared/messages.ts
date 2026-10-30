@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ImageSchema, MAX_PHOTOS } from './photos';
 import { InspectToHostSchemas } from './inspectMessages';
+import { RULE_VALUE } from './rulesToKeep';
 import { COMMIT_CHOICES } from './snapshot';
 import { isSafeName, isThreadName } from './thread';
 
@@ -44,12 +45,11 @@ export const ToHostSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('allow'), ...ref, tool: z.string().min(1) }),
   // You pressed a button on a card: it closes, and the next card can show.
   z.strictObject({ type: z.literal('card-done'), ...ref, card: z.string().min(1).max(80) }),
-  z.strictObject({ type: z.literal('advance'), project: z.string(), ticket: name }),
   z.strictObject({ type: z.literal('push'), project: z.string(), ticket: name }),
   z.strictObject({ type: z.literal('merge'), project: z.string(), ticket: name }),
   z.strictObject({ type: z.literal('close-ticket'), project: z.string(), ticket: name }),
   z.strictObject({ type: z.literal('cancel-ticket'), project: z.string(), ticket: name }),
-  // `thread` is the chat the Start card is in: Elaia answers there.
+  // `thread` is the chat the Build card is in: Elaia answers there.
   z.strictObject({ type: z.literal('start-ticket'), ...ref, ticket: name }),
   z.strictObject({ type: z.literal('setup'), project: z.string() }),
   z.strictObject({ type: z.literal('skip-setup'), project: z.string() }),
@@ -79,15 +79,10 @@ export const ToHostSchema = z.discriminatedUnion('type', [
     project: z.string(),
     id: z.string().max(100),
   }),
-  // A step only a person may do: the host types it only while it is one of the ticket's steps.
-  z.strictObject({
-    type: z.literal('terminal'),
-    project: z.string(),
-    ticket: name,
-    command: z.string().min(1).max(4000),
-  }),
   // A button on the tool's own question in a ticket chat.
   z.strictObject({ type: z.literal('tool-answer'), ...ref, ask: name, choice: name }),
+  // A button on the rules card at Close.
+  z.strictObject({ type: z.literal('keep-rules'), ...ref, value: z.string().regex(RULE_VALUE) }),
   z.strictObject({
     type: z.literal('setup-step'),
     project: z.string(),

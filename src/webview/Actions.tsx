@@ -18,8 +18,6 @@ function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
       return post({ type: 'send', ...ref, text: action.value, button: true });
     case 'allow':
       return post({ type: 'allow', ...ref, tool: action.value });
-    case 'advance':
-      return post({ type: 'advance', project: ref.project, ticket: action.value });
     case 'push':
       return post({ type: 'push', project: ref.project, ticket: action.value });
     case 'setup':
@@ -30,13 +28,6 @@ function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
       return post({ type: 'trust', project: ref.project, hash: action.value, thread: ref.thread });
     case 'not-trust':
       return post({ type: 'not-trust', project: ref.project, thread: ref.thread });
-    case 'terminal':
-      return post({
-        type: 'terminal',
-        project: ref.project,
-        ticket: ref.thread,
-        command: action.value,
-      });
     case 'setup-step': {
       const [step = '', choice = ''] = action.value.split(':');
       return post({ type: 'setup-step', project: ref.project, step, choice });
@@ -45,6 +36,8 @@ function act(action: EntryAction, shownIn: ThreadRef, post: Post): void {
       const [ask = '', choice = ''] = action.value.split(':');
       return post({ type: 'tool-answer', ...ref, ask, choice });
     }
+    case 'keep-rules':
+      return post({ type: 'keep-rules', ...ref, value: action.value });
     case 'approve-epic':
     case 'approve-tickets':
       return post(approve(action, ref.project));

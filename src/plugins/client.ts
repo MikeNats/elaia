@@ -13,7 +13,7 @@ export interface PluginCommand {
   env: Record<string, string>;
 }
 
-// Reads are quick; a next step or an install can run for many minutes (the tool times those).
+// Reads are quick; a new worktree or an install can run for many minutes (the tool times those).
 const READ_MS = 150_000;
 const LONG_MS = 6 * 3_600_000;
 export const keyOf = (plugin: PluginCommand) =>

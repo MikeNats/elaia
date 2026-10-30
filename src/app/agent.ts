@@ -12,7 +12,7 @@ import { commandAgent } from './commandAgent';
 import { liveTicket } from './liveTicket';
 import type { AppState, TurnRights } from './types';
 
-// paused: the coder waits for Continue, and its files are still its own.
+// paused: the tool's coder waits, and its files are still its own.
 const ACTIVE = new Set(['running', 'stalled', 'paused']);
 
 export function ticketOf(app: AppState, ref: ThreadRef): Ticket | null {
@@ -58,7 +58,8 @@ export async function agentFor(
   turn: TurnRights = {},
 ): Promise<AgentChoice> {
   const s = app.deps.settings();
-  const readOnly = coderWorking(app, ref);
+  // A Build turn's own coder writes the files: it is never read-only. Inspect's own turn is.
+  const readOnly = turn.readOnly === true || (!turn.build && coderWorking(app, ref));
   if (s.agent === 'command') return commandAgent(app, ref, readOnly);
   // Tools you allowed in this thread could still edit (a Bash rule, say), so they wait too.
   // An old "Allow AskUserQuestion" from before it was blocked must not come back in, nor an old
@@ -84,6 +85,7 @@ export async function agentFor(
     allowedTools: allowed,
     readOnly,
     denyRules: denyRulesFor(app, ref, turn),
+    ...(turn.build ? { pauseFile: app.deps.store.inspect.pauseFile(ref) } : {}),
   };
   const workflow = workflowOf(app, ref.project);
   const slug = epicSlugOf(ref.thread);

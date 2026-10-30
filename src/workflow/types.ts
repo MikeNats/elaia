@@ -1,7 +1,8 @@
 import type {
   CommandResult,
   FinishedRun,
-  NextEvent,
+  RuleToKeep,
+  RulesChoice,
   Runnable,
   SetupReply,
   Ticket,
@@ -43,7 +44,7 @@ export interface Workflow {
   // Commands its skills run, so a chat may run them without asking.
   allowedTools: string[];
   // Commands the main chat and epic chats may never run: a worktree and a coder start only
-  // from Elaia's Start button.
+  // from Elaia's Build button.
   plannerDenied: string[];
   // Commands that make a ticket. Epic chats and ticket chats may not: Elaia makes an epic's
   // tickets, and a ticket chat keeps to its own ticket.
@@ -54,6 +55,11 @@ export interface Workflow {
   otherTicketsDenied(ids: string[]): string[];
   // Commands only the Push button may run: they push and open a PR.
   pushOnly: string[];
+  // Commands only the Build turn may run: they move a ticket on.
+  buildOnly: string[];
+  // Commands no chat may run: they close or cancel a ticket. The Close and Cancel buttons do,
+  // through the plugin.
+  closeDenied: string[];
   // Files no chat may edit, relative to the project: changing them could make the tool run anything.
   lockedFiles: string[];
   // Also locked in ticket and epic chats. The main chat keeps them: setup there writes them.
@@ -76,22 +82,17 @@ export interface Workflow {
   ticket(project: string, id: string): Promise<Ticket | null>;
   tokens(project: string): Promise<TokenRow[]>;
   create(project: string, idea: string): Promise<string>;
-  advance(project: string, id: string): Promise<NextEvent[]>;
   // Where the planning chat writes a ticket's plan, relative to the project.
   planFile(id: string): string;
-  // A planned ticket gets its worktree, then its coder, running in the background.
+  // A planned ticket gets its worktree; then its chat builds it.
   startWork(project: string, id: string): Promise<CommandResult>;
-  startCoder(project: string, id: string): Promise<CommandResult>;
-  // Close a ticket: its worktree goes; the tool may refuse and say why.
-  close(project: string, id: string): Promise<CommandResult>;
+  // The rules the tool learned in this ticket that wait for your Keep or Drop.
+  rulesToKeep(project: string, id: string): Promise<RuleToKeep[]>;
+  // Close a ticket: its worktree goes; the tool may refuse and say why. `rules`: your Keep or
+  // Drop for each rule the rules card showed.
+  close(project: string, id: string, rules?: RulesChoice): Promise<CommandResult>;
   // Drop a ticket without its work.
   cancel(project: string, id: string): Promise<CommandResult>;
-  // Inspect: what the tool offers (Elaia hides the rest), and the calls themselves.
-  inspectCan: { pause: boolean; liveLog: boolean };
-  pause(project: string, id: string): Promise<CommandResult>;
-  // `message`: your Tell-coder comments, or empty.
-  resume(project: string, id: string, message: string): Promise<CommandResult>;
-  liveLog(project: string, id: string, since: number): Promise<{ text: string; next: number }>;
   // Background runs that ended, for several tickets in one ask, by ticket id.
   // `copied`: the keys of runs Elaia already has, so their logs are not read again.
   finishedRuns(
@@ -105,9 +106,11 @@ export interface Workflow {
   chatRules: string;
   // The main chat: how to tell one ticket from an epic. It plans neither itself.
   newTicketRules: string;
-  // A ticket's own chat plans it with you: questions, spec, plan. Then a Start button.
+  // A ticket's own chat plans it with you: questions, spec, plan. Then a Build button.
   planPrompt(project: string, ticket: TicketBrief): Promise<string>;
   // A ticket chat: which ticket and worktree it belongs to, and that it keeps to them.
   ticketRules(project: string, ticket: TicketPlace): Promise<string>;
   pushPrompt(project: string, id: string): Promise<string>;
+  // The Build turn's words: the chat runs the tool's build step and waits for its end.
+  buildPrompt(project: string, id: string): Promise<string>;
 }

@@ -30,7 +30,7 @@ describe('ToHostSchema names', () => {
   const project = '/p';
   const ok = (msg: unknown) => ToHostSchema.safeParse(msg).success;
 
-  it.each(['advance', 'push', 'merge', 'close-ticket', 'cancel-ticket', 'open-diff'] as const)(
+  it.each(['push', 'merge', 'close-ticket', 'cancel-ticket', 'open-diff'] as const)(
     '%s refuses ticket --force',
     (type) => expect(ok({ type, project, ticket: '--force' })).toBe(false),
   );
@@ -43,7 +43,7 @@ describe('ToHostSchema names', () => {
 
   it('accepts the names Elaia makes', () => {
     const id = '2026-10-17-safety-checks-where-data-comes-in';
-    expect(ok({ type: 'advance', project, ticket: id })).toBe(true);
+    expect(ok({ type: 'push', project, ticket: id })).toBe(true);
     expect(ok({ type: 'approve-epic', project, epic: 'publish-polish', approval: 'epic' })).toBe(
       true,
     );
@@ -66,17 +66,13 @@ describe('a ticket from a plugin', () => {
     expect(ok({ id: '2026-10-17-epic-project-todo-list' })).toBe(true);
   });
 
-  it.each(['tool skip AC-4\n', 'a\rb', 'a\u0000b', 'a\u001bb', 'a\u007fb'])(
-    'refuses a person step with a control character: %j',
-    (text) => {
-      expect(ok({ personSteps: [{ label: 'Skip', command: text }] })).toBe(false);
-      expect(ok({ personSteps: [{ label: text, command: 'tool skip' }] })).toBe(false);
-    },
-  );
-
-  it('accepts a plain person step', () => {
-    expect(
-      ok({ personSteps: [{ label: 'Skip AC-4', command: 'tool skip AC-4 --reason "x"' }] }),
-    ).toBe(true);
+  it("drops an older plugin's person steps: the ticket still loads", () => {
+    const older = {
+      ...makeTicket(),
+      personSteps: [{ label: 'Skip AC-4', command: 'tool skip AC-4\n' }],
+    };
+    const parsed = TicketSchema.safeParse(older);
+    expect(parsed.success).toBe(true);
+    expect(parsed.data && 'personSteps' in parsed.data).toBe(false);
   });
 });

@@ -1,72 +1,50 @@
-import { threadKey, type ThreadRef } from '@/shared';
-import { doneCard } from '@/track';
-import { cardOpen } from './cards';
+import type { ThreadRef } from '@/shared';
 import { chatTurn } from './chat';
-import { chatEntry, messageOf, note, record, workflowOf } from './record';
-import { refresh } from './refresh';
+import { pressRule } from './keepPress';
+import { endingWhy } from './queue';
+import { chatEntry, note, record, workflowOf } from './record';
+import { runStep } from './runStep';
+import { endTicket } from './ticketEnd';
 import { startTicket } from './ticketStart';
 import type { AppState } from './types';
 
-// "Create the PR" on a ready ticket: the chat runs the tool's own push step.
-// `said` is your line: the button's label, or the word you typed.
-export async function push(app: AppState, ref: ThreadRef, said = 'Create the PR'): Promise<void> {
-  const prompt = await workflowOf(app, ref.project).pushPrompt(ref.project, ref.thread);
-  await chatTurn(app, ref, said, prompt, { push: true });
-  await offerPushAgain(app, ref);
+// Its ticket is being closed or cancelled here: your line and why, and the step never starts
+// (no press noted, no card let go).
+function ending(app: AppState, ref: ThreadRef, said: string): boolean {
+  const why = endingWhy(app, ref);
+  if (!why) return false;
+  record(app, ref, [chatEntry(app, 'you', said)]);
+  note(app, ref, 'error', why);
+  return true;
 }
 
-// The push turn ended and the ticket is still ready (you pressed Stop, or it failed): the Done
-// card comes back, so the button is there again. Not while that turn still waits its turn.
-async function offerPushAgain(app: AppState, ref: ThreadRef): Promise<void> {
-  const key = threadKey(ref);
-  if (app.turns.isBusy(ref) || app.startingTurns.has(key) || app.queued.has(key)) return;
-  await refresh(app, ref.project);
-  const ticket = app.projects.get(ref.project)?.tickets.find((t) => t.id === ref.thread);
-  if (ticket?.stage !== 'ready' || cardOpen(app, ref)) return;
-  record(app, ref, [doneCard(ticket, app.deps.now())]);
-}
+// "Create the PR": the chat runs the tool's push step. Still ready after it (Stop, a failure):
+// the Done card comes back. `said` is your line: the button's label, or the word you typed.
+export const push = async (app: AppState, ref: ThreadRef, said = 'Create the PR') => {
+  if (ending(app, ref, said)) return;
+  await runStep(app, ref, 'push', async () => {
+    const prompt = await workflowOf(app, ref.project).pushPrompt(ref.project, ref.thread);
+    await chatTurn(app, ref, said, prompt, { push: true });
+  });
+};
 
 // "Merge it" after a push with no pull request: the chat merges the branch into the base branch
 // in the main checkout and runs the checks there. Closing stays with the Close button.
-export async function merge(app: AppState, ref: ThreadRef): Promise<void> {
-  const ticket = app.projects.get(ref.project)?.tickets.find((t) => t.id === ref.thread);
-  const base = await workflowOf(app, ref.project).baseRef(ref.project);
-  const branch = ticket?.branch ?? `the branch of ticket ${ref.thread}`;
-  const prompt = [
-    `Merge ${branch} into ${base} in the main checkout at ${ref.project}:`,
-    `git -C ${ref.project} merge --ff-only ${branch}, or a normal merge if fast-forward is not possible.`,
-    'Then run the check command in the main checkout. Do not delete the worktree or the branch:',
-    'the Close ticket button does that. End with one line: merged or not, and the check result.',
-  ].join('\n');
-  return chatTurn(app, ref, 'Merge it', prompt);
-}
-
-// "Close ticket" or "Cancel ticket". If the tool refuses, its reason shows here.
-async function endTicket(
-  app: AppState,
-  ref: ThreadRef,
-  said: string,
-  how: 'close' | 'cancel',
-): Promise<void> {
-  record(app, ref, [chatEntry(app, 'you', said)]);
-  const workflow = workflowOf(app, ref.project);
-  // The tool refused, or could not run at all: both show their reason here.
-  const result = await workflow[how](ref.project, ref.thread).catch((err: unknown) => ({
-    code: 1,
-    stdout: '',
-    stderr: messageOf(err),
-  }));
-  if (result.code !== 0) {
-    const why = (result.stderr || result.stdout).trim().split('\n').slice(0, 8).join('\n');
-    note(
-      app,
-      ref,
-      'error',
-      `The ticket was not ${how === 'close' ? 'closed' : 'cancelled'}:\n${why}`,
-    );
-  }
-  await refresh(app, ref.project);
-}
+export const merge = async (app: AppState, ref: ThreadRef) => {
+  if (ending(app, ref, 'Merge it')) return;
+  await runStep(app, ref, 'merge', async () => {
+    const ticket = app.projects.get(ref.project)?.tickets.find((t) => t.id === ref.thread);
+    const base = await workflowOf(app, ref.project).baseRef(ref.project);
+    const branch = ticket?.branch ?? `the branch of ticket ${ref.thread}`;
+    const prompt = [
+      `Merge ${branch} into ${base} in the main checkout at ${ref.project}:`,
+      `git -C ${ref.project} merge --ff-only ${branch}, or a normal merge if fast-forward is not possible.`,
+      'Then run the check command in the main checkout. Do not delete the worktree or the branch:',
+      'the Close ticket button does that. End with one line: merged or not, and the check result.',
+    ].join('\n');
+    await chatTurn(app, ref, 'Merge it', prompt);
+  });
+};
 
 export const closeTicket = (app: AppState, ref: ThreadRef, said = 'Close ticket') =>
   endTicket(app, ref, said, 'close');
@@ -74,11 +52,13 @@ export const closeTicket = (app: AppState, ref: ThreadRef, said = 'Close ticket'
 export const cancelTicket = (app: AppState, ref: ThreadRef) =>
   endTicket(app, ref, 'Cancel ticket', 'cancel');
 
-// The buttons that act on a ticket: start (pressed in the chat `from`), push, merge, close, cancel.
+// The buttons that act on a ticket: start (pressed in the chat `from`), push, merge, close,
+// cancel, and a press on the rules card.
 export const ticketActions = (app: AppState) => ({
   startTicket: (from: ThreadRef, id: string) => startTicket(app, from.project, id, from, true),
   push: (ref: ThreadRef) => push(app, ref),
   merge: (ref: ThreadRef) => merge(app, ref),
   closeTicket: (ref: ThreadRef) => closeTicket(app, ref),
   cancelTicket: (ref: ThreadRef) => cancelTicket(app, ref),
+  keepRules: (ref: ThreadRef, value: string) => pressRule(app, ref, value),
 });

@@ -47,13 +47,12 @@ beforeEach(() => {
     agentCommand: '',
     permissionMode: 'acceptEdits',
     allowedTools: [],
-    autoAdvance: false,
   };
 });
 
 describe("a ticket's own cards", { timeout: 20_000 }, () => {
   it('pushed another way: the old Ready card goes, and the Pushed card comes', async () => {
-    fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded' })]);
+    fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded', working: true })]);
     const a = app();
     await a.addProject(project);
     await a.useTool(project, 'faketool');
@@ -69,7 +68,7 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
   });
 
   it("the tool's question shows alone, and goes once the tool stops asking", async () => {
-    fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded' })]);
+    fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded', working: true })]);
     const a = app();
     await a.addProject(project);
     await a.useTool(project, 'faketool');
@@ -82,29 +81,26 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     await a.refresh(project);
     expect(inLine(a).map((e) => e.text)).toEqual(['3 rounds, 2 left.']);
     expect(labels(a)).toEqual([['More']]);
-    fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded' })]);
+    fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded', working: true })]);
     await a.refresh(project);
     expect(inLine(a)).toEqual([]);
   });
 
-  // No 🔔 (his rule, 2026-10-26): a stop puts no card in line. Its steps go to the chat's
-  // explanation instead (app.test), so no hidden card can hold up the next one.
-  it('a stop puts no card in line, and no Next step', async () => {
+  // A stop puts one card in line: Build again, with the tool's reason. No agent is woken to
+  // explain it (the explainer is gone), and there is no Next step.
+  it('a stop puts one Build again card in line, and no Next step', async () => {
     const claude = fakeClaude('turn');
-    fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded' })]);
+    fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded', working: true })]);
     const a = app();
     await a.addProject(project);
     await a.useTool(project, 'faketool');
-    const steps = [{ label: 'Skip the e2e check', command: 'tool skip e2e' }];
-    fake.answer('tickets', [makeTicket({ waitsForYou: 'e2e could not run', personSteps: steps })]);
+    fake.answer('tickets', [makeTicket({ waitsForYou: 'e2e could not run' })]);
     await a.refresh(project);
-    expect(inLine(a)).toEqual([]);
-    // The chat explains the stop instead. Its turn ends here, not in the next test.
-    await vi.waitFor(() => expect(claude.calls()).toHaveLength(1), { timeout: 10_000 });
-    await vi.waitFor(
-      () => expect(a.store.threads.read(chat()).some((e) => e.kind === 'agent')).toBe(true),
-      { timeout: 10_000 },
-    );
+    const cards = inLine(a);
+    expect(cards.map((c) => c.actions?.map((x) => x.label))).toEqual([['Build again']]);
+    expect(cards[0]?.text).toContain('e2e could not run');
+    await new Promise((r) => setTimeout(r, 300));
+    expect(claude.calls()).toHaveLength(0);
   });
 
   it('a push you stopped: the Done card comes back, so you can press it again', async () => {

@@ -15,7 +15,6 @@ const settings: Settings = {
   agentCommand: '',
   permissionMode: 'acceptEdits',
   allowedTools: [],
-  autoAdvance: false,
 };
 const FILE = '/repo/.git/hooks/commit-msg';
 const NOTE = `Elaia could not add its git hook that removes AI co-author lines: this repo already has its own commit-msg hook (${FILE}).`;

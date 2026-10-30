@@ -42,7 +42,6 @@ const settings: Settings = {
   agentCommand: '',
   permissionMode: 'acceptEdits',
   allowedTools: [],
-  autoAdvance: false,
 };
 
 const newDir = (prefix: string) => realpathSync(mkdtempSync(path.join(tmpdir(), prefix)));
@@ -189,6 +188,16 @@ describe('handleMessage: the commit choice', () => {
   });
 });
 
+describe('handleMessage: the rules card', () => {
+  it('a rules card button goes to its press', async () => {
+    const keepRules = vi.spyOn(app, 'keepRules').mockResolvedValue();
+    const thread = '2026-10-13-add-csv-export';
+    await handleMessage({ type: 'keep-rules', project, thread, value: '0123abcd:k' }, ctx);
+    expect(errors()).toEqual([]);
+    expect(keepRules).toHaveBeenCalledWith({ project, thread }, '0123abcd:k');
+  });
+});
+
 describe('handleMessage: names', () => {
   it('refuses epic ../../y and writes no file', async () => {
     const approve = vi.spyOn(app, 'approveEpic');
@@ -197,14 +206,6 @@ describe('handleMessage: names', () => {
     expect(errors()[0]).toContain('Elaia got a message it does not understand');
     expect(approve).not.toHaveBeenCalled();
     expect(readdirSync(project)).toEqual([]);
-  });
-
-  it('refuses ticket --force and runs nothing', async () => {
-    const advance = vi.spyOn(app, 'advance');
-    await handleMessage({ type: 'advance', project, ticket: '--force' }, ctx);
-    expect(errors()).toHaveLength(1);
-    expect(errors()[0]).toContain('does not understand');
-    expect(advance).not.toHaveBeenCalled();
   });
 
   it('refuses thread epic-../../y and starts no agent', async () => {
@@ -262,40 +263,21 @@ describe('handleMessage: open-file', () => {
   });
 });
 
-describe('handleMessage: a step only a person may do', () => {
+describe('handleMessage: the old terminal step is gone', () => {
   const ticket = '2026-10-13-add-csv-export';
-  const step = { label: 'Skip AC-4', command: 'tool skip AC-4 --reason "x"' };
 
-  it("types the ticket's own command into a terminal in the project, and does not run it", async () => {
-    vi.spyOn(app, 'ticket').mockReturnValue(makeTicket({ id: ticket, personSteps: [step] }));
-    await handleMessage({ type: 'terminal', project, ticket, command: step.command }, ctx);
-    expect(createTerminal).toHaveBeenCalledWith(expect.objectContaining({ cwd: project }));
-    expect(terminal.sendText).toHaveBeenCalledWith(step.command, false);
-    expect(errors()).toEqual([]);
-  });
-
-  it('says so when the step is gone, and opens nothing', async () => {
-    vi.spyOn(app, 'ticket').mockReturnValue(makeTicket({ id: ticket, personSteps: [] }));
-    await handleMessage({ type: 'terminal', project, ticket, command: step.command }, ctx);
-    expect(createTerminal).not.toHaveBeenCalled();
-    expect(errors()).toEqual(['That step is gone. The ticket moved on.']);
-  });
-
-  it('types nothing that is not one of the ticket steps now, whatever its place', async () => {
-    const other = { label: 'Close it', command: 'tool close --force' };
-    vi.spyOn(app, 'ticket').mockReturnValue(makeTicket({ id: ticket, personSteps: [other] }));
-    await handleMessage({ type: 'terminal', project, ticket, command: step.command }, ctx);
-    expect(createTerminal).not.toHaveBeenCalled();
-    expect(errors()).toEqual(['That step is gone. The ticket moved on.']);
-  });
-
-  it('refuses a step sent by its place, and the tool buttons of an unknown project', async () => {
-    await handleMessage({ type: 'terminal', project, ticket, step: 0 }, ctx);
-    await handleMessage({ type: 'use-tool', project: stranger, tool: 'faketool' }, ctx);
-    await handleMessage({ type: 'run-plugin', project: stranger, id: 'c1' }, ctx);
+  it('refuses it in plain words, and opens no terminal', async () => {
+    await handleMessage({ type: 'terminal', project, ticket, command: 'tool skip AC-4' }, ctx);
     expect(createTerminal).not.toHaveBeenCalled();
     expect(errors()[0]).toMatch(/does not understand/);
-    expect(errors()[1]).toBe(`Elaia does not know the project ${stranger}.`);
-    expect(errors()[2]).toBe(`Elaia does not know the project ${stranger}.`);
+  });
+
+  it('refuses the tool buttons of an unknown project', async () => {
+    await handleMessage({ type: 'use-tool', project: stranger, tool: 'faketool' }, ctx);
+    await handleMessage({ type: 'run-plugin', project: stranger, id: 'c1' }, ctx);
+    expect(errors()).toEqual([
+      `Elaia does not know the project ${stranger}.`,
+      `Elaia does not know the project ${stranger}.`,
+    ]);
   });
 });

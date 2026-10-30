@@ -22,7 +22,6 @@ const settings: Settings = {
   agentCommand: '',
   permissionMode: 'acceptEdits',
   allowedTools: [],
-  autoAdvance: false,
 };
 
 // Two apps on the same store folder are Elaia before and after a restart.
@@ -146,7 +145,7 @@ describe('the epic chat and its tickets', { timeout: 30_000 }, () => {
     fake.answer('tickets', [{ ...ticket, waitsForYou: 'checks failed' }]);
     await a.refresh(project);
     const own = a.store.threads.read({ project, thread: id }).map((e) => e.text);
-    expect(own).toContain('Needs you: checks failed');
+    expect(own.some((t) => t.includes('Why it stopped: checks failed'))).toBe(true);
     expect(epicLines(a)).toEqual(before);
   });
 });

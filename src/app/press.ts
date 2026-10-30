@@ -1,12 +1,11 @@
 import { cardKey, type EntryAction, type ThreadEntry, type ThreadRef } from '@/shared';
-import { advanceByHand } from './advance';
 import { notRunPlugin, runPlugin } from './addTool';
 import { bringCardUp, cardDone, closeCards } from './cards';
 import { useDefault } from './defaultWorkflow';
 import { approveEpic } from './epicApprove';
 import { cutTickets } from './epicPlan';
+import { pressRule } from './keepPress';
 import { offerPick, useTool } from './pickTool';
-import { refresh } from './refresh';
 import { setupStep, skipSetup, startSetup } from './setup';
 import { cancelTicket, closeTicket, merge, push } from './ticketChat';
 import { startTicket } from './ticketStart';
@@ -14,10 +13,10 @@ import { notNowTrust, trustRepo } from './trustCard';
 import { answerTool } from './toolAnswer';
 import type { AppState } from './types';
 
-// A button Elaia can press for you. Not: links and terminal steps (VS Code does those), and
-// reply or allow cards (your message itself answers them).
+// A button Elaia can press for you. Not: links (VS Code opens those), and reply or allow cards
+// (your message itself answers them).
 export function pressable(action: EntryAction): boolean {
-  return !['open', 'open-app', 'open-file', 'terminal', 'reply', 'allow', 'inspect-retry'].includes(
+  return !['open', 'open-app', 'open-file', 'reply', 'allow', 'inspect-retry'].includes(
     action.kind,
   );
 }
@@ -63,9 +62,6 @@ export async function press(app: AppState, ref: ThreadRef, card: ThreadEntry, a:
     }
     case 'cut-epic':
       return cutTickets(app, p, a.value);
-    case 'advance':
-      await advanceByHand(app, p, a.value);
-      return refresh(app, p);
     case 'push':
       return push(app, ticket);
     case 'merge':
@@ -74,6 +70,8 @@ export async function press(app: AppState, ref: ThreadRef, card: ThreadEntry, a:
       return closeTicket(app, ticket);
     case 'cancel':
       return cancelTicket(app, ticket);
+    case 'keep-rules':
+      return pressRule(app, at, a.value);
     case 'start':
       return startTicket(app, p, a.value, at, true);
   }

@@ -5,6 +5,7 @@ import { contextUsed, contextWindow, tokensSoFar } from './context';
 import { blockedOnPurpose } from './deny';
 import { agentsOf } from './subagents';
 import { imageInput, type ClaudeImage } from './claudeInput';
+import { EDIT_TOOLS, SETTINGS } from './claudeSettings';
 
 export interface ClaudeTurn {
   bin: string;
@@ -12,8 +13,14 @@ export interface ClaudeTurn {
   sessionId: string | null;
   permissionMode: string;
   allowedTools: string[];
-  // True while a background coder owns the files.
+  // Edits are blocked: a background coder owns the files, or it is Inspect's own turn.
   readOnly: boolean;
+  // Tell the agent a coder works in these files (the read-only note). Left out: when read-only.
+  coderNote?: boolean;
+  // A Build turn's pause file (Inspect's Pause): while it exists, each tool call waits.
+  pauseFile?: string;
+  // Resume as a copy: a new session that knows the old one; the old one stays as it was.
+  fork?: boolean;
   // More tools to deny, as Claude permission rules (e.g. `Edit(.worktrees/**)`).
   denyRules?: string[];
   // Added to Claude's system prompt for this turn only. Fresh every turn, so it can be current.
@@ -31,41 +38,26 @@ export interface ClaudeTurn {
   images?: ClaudeImage[];
 }
 
-// The tools that change files. Blocked while a background coder owns the worktree.
-export const EDIT_TOOLS = ['Edit', 'Write', 'NotebookEdit'] as const;
-
 // Tools that need Claude Code's own window. In a chat panel they can only fail, again and again.
 export const WINDOW_ONLY_TOOLS = ['AskUserQuestion'] as const;
-
-// Blocks the edit tools when this turn's ELAIA_READ_ONLY is 1. A hook, not a removed tool: a
-// changed tool list makes Claude load the whole chat again at full price.
-const READ_ONLY_HOOK =
-  '[ "$ELAIA_READ_ONLY" = 1 ] && { echo "A coder is working in these files, so they cannot be ' +
-  'changed now. Try again once it finishes." >&2; exit 2; }; exit 0';
-
-// Elaia's own turns never add a co-author line to a commit. The same every turn, like the tools.
-const SETTINGS = JSON.stringify({
-  includeCoAuthoredBy: false,
-  hooks: {
-    PreToolUse: [
-      { matcher: EDIT_TOOLS.join('|'), hooks: [{ type: 'command', command: READ_ONLY_HOOK }] },
-    ],
-  },
-});
 
 const READ_ONLY_NOTE =
   'Elaia: a coder is working in these files right now. Do not change any file in this turn; ' +
   'the edit tools are blocked until it finishes.';
 
 export function claudeArgs(turn: ClaudeTurn): string[] {
-  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--settings', SETTINGS];
+  // The coder's own words come too, on lines with its parent id: Inspect reads them.
+  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--forward-subagent-text'];
+  args.push('--settings', SETTINGS);
   if (turn.images && turn.images.length > 0) args.push('--input-format', 'stream-json');
   args.push('--permission-mode', turn.permissionMode);
   if (turn.sessionId) args.push('--resume', turn.sessionId);
+  if (turn.sessionId && turn.fork) args.push('--fork-session');
   if (turn.allowedTools.length > 0) args.push('--allowedTools', turn.allowedTools.join(','));
   const denied = [...WINDOW_ONLY_TOOLS, ...(turn.denyRules ?? [])];
   if (denied.length > 0) args.push('--disallowedTools', denied.join(','));
-  const system = [turn.extraSystemPrompt, turn.readOnly ? READ_ONLY_NOTE : null].filter(Boolean);
+  const coderNote = turn.coderNote ?? turn.readOnly;
+  const system = [turn.extraSystemPrompt, coderNote ? READ_ONLY_NOTE : null].filter(Boolean);
   if (system.length > 0) args.push('--append-system-prompt', system.join('\n\n'));
   if (turn.addDirs && turn.addDirs.length > 0) args.push('--add-dir', ...turn.addDirs);
   if (turn.tools) args.push('--tools', turn.tools.join(','));
@@ -76,6 +68,8 @@ export function claudeArgs(turn: ClaudeTurn): string[] {
 
 // Claude's usual context size, when a result line does not say.
 const DEFAULT_WINDOW = 200_000;
+// A Build's coder waits for the tool's review in one long command. Claude's own cap is 10 min.
+const BASH_MAX_MS = String(30 * 60_000);
 
 // A tool result that is a permission refusal, not a real error.
 const REFUSED = /requires approval|requested permissions|haven't granted/;
@@ -94,7 +88,11 @@ export function claudeAdapter(turn: ClaudeTurn): AgentAdapter {
   return {
     command: turn.bin,
     args: claudeArgs(turn),
-    env: { ELAIA_READ_ONLY: turn.readOnly ? '1' : '0' },
+    env: {
+      ELAIA_READ_ONLY: turn.readOnly ? '1' : '0',
+      BASH_MAX_TIMEOUT_MS: BASH_MAX_MS,
+      ELAIA_PAUSE_FILE: turn.pauseFile ?? '',
+    },
     input:
       turn.images && turn.images.length > 0 ? imageInput(turn.prompt, turn.images) : turn.prompt,
     parseLine(raw: string): AgentEvent[] {
