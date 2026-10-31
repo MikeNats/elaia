@@ -173,7 +173,7 @@ describe("Pause, on the chat's own Build turn", { timeout: 20_000 }, () => {
     expect(views.at(-1)?.working).toBe(false);
   });
 
-  it('Stop while paused: the pause goes with the turn, and Continue shows', async () => {
+  it('Stop while paused: the pause goes with the turn, and no card shows', async () => {
     const a = app();
     await ready(a);
     claude.buildWithCoder();
@@ -189,7 +189,7 @@ describe("Pause, on the chat's own Build turn", { timeout: 20_000 }, () => {
     expect(a.store.inspect.paused(ref())).toBe(false);
     expect(a.store.inspect.get(ref()).nextPause).toBe(false);
     expect(views.at(-1)).toMatchObject({ working: false, canPause: false, paused: false });
-    expect(inLine(a).map((e) => e.actions?.map((x) => x.label))).toEqual([['Continue']]);
+    expect(inLine(a)).toEqual([]);
   });
 
   it('the coder runs inside one command (the chat started no helper): Pause is off and says why', async () => {

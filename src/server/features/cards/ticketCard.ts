@@ -1,8 +1,6 @@
 import { isEnded, type LineAction, type ChatLine, type Ticket } from '@/shared';
 import type { Notebook } from '@/server/store/saved';
-import { CAN_CONTINUE } from '../tickets/build';
 import { askName } from './names';
-import { continueCard } from './continueCard';
 import { keepCard } from '../tickets/rulesToKeep/card';
 import { answeredSince, prLink } from '../tickets/notebook';
 import { planCard, type Plan } from '../tickets/plan/card';
@@ -90,9 +88,8 @@ export function cardFor(book: Notebook, plan: Plan | null): Card | null {
   const keep = keepCard(book);
   if (keep) return keep;
   if (t.asks && !answeredSince(book)) return askCard(t, t.asks);
-  // You answered it, and the tool said nothing new since: it is not asked again. Continue
-  // goes on from there, so you are never left with no button.
-  if (t.asks) return t.started && CAN_CONTINUE.has(book.stage) ? continueCard(t) : null;
+  // You answered it, and the tool said nothing new since: it is not asked again.
+  if (t.asks) return null;
   // A ticket with a pull request never offers Create the PR, even if the tool forgot the link.
   if (prLink(book) !== null && (book.stage === 'ready' || book.stage === 'pushed'))
     return toolCard('pr-open', PR_OPEN, [closeButton(t.id)]);
@@ -102,7 +99,8 @@ export function cardFor(book: Notebook, plan: Plan | null): Card | null {
       closeButton(t.id),
     ]);
   if (book.stage === 'ready') return doneCard(t);
-  if (t.started && CAN_CONTINUE.has(book.stage)) return continueCard(t);
+  // Started and stopped before Ready: no card. You say "continue" in words (his call, 2026-10-31:
+  // fewer cards, less noise).
   if (!t.started && t.specPath && plan) return planCard(t, plan);
   return null;
 }

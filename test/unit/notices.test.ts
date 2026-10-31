@@ -82,6 +82,23 @@ describe('bundledPackages', () => {
       bundledPackages([meta('node_modules/zod/index.js', 'node_modules/react/index.js')], root),
     ).toThrow(/zod/);
   });
+
+  // fastdom (in mermaid) ships no LICENSE file: its README's License section holds the MIT text.
+  it("a README's License section with a copyright line counts; one with none does not", () => {
+    const root = tempRoot();
+    const pkg = { name: 'fastdom', version: '1.0.12', license: 'MIT' };
+    fakePackage(root, 'node_modules/fastdom', pkg, null);
+    const readme =
+      '# fastdom\n\nUse it.\n\n## License\n\n(The MIT License)\n\nCopyright (c) 2016 W\n';
+    writeFileSync(path.join(root, 'node_modules/fastdom/README.md'), readme);
+    const [found] = bundledPackages([meta('node_modules/fastdom/fastdom.js')], root);
+    expect(found?.licenseText).toBe('(The MIT License)\n\nCopyright (c) 2016 W');
+
+    const bare = tempRoot();
+    fakePackage(bare, 'node_modules/x', { name: 'x', version: '1.0.0', license: 'MIT' }, null);
+    writeFileSync(path.join(bare, 'node_modules/x/README.md'), '# x\n\n## License\n\nMIT\n');
+    expect(() => bundledPackages([meta('node_modules/x/x.js')], bare)).toThrow(/x/);
+  });
 });
 
 describe('noticesText', () => {

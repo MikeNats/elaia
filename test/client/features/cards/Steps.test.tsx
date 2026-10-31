@@ -77,4 +77,19 @@ describe('Activity: what happened, from the status lines', () => {
     render(<Activity entries={[]} open onToggle={() => undefined} />);
     expect(screen.getByText('Nothing yet.')).toBeTruthy();
   });
+
+  // 2026-10-31: a coder made 6 commits and Activity stayed empty. It reads them from the ticket,
+  // newest first; while the coder works, a live dot says so.
+  it("lists the ticket's commits, newest first; a live line while the coder works", () => {
+    const { rerender } = render(
+      <Activity entries={[]} commits={['first', 'second']} open onToggle={() => undefined} />,
+    );
+    expect(screen.getByText('Commits')).toBeTruthy();
+    expect(screen.getByText('2')).toBeTruthy();
+    const items = screen.getAllByRole('listitem').map((li) => li.textContent);
+    expect(items).toEqual(['second', 'first']);
+    expect(screen.queryByText('Nothing yet.')).toBeNull();
+    rerender(<Activity entries={[]} commits={['first']} working open onToggle={() => undefined} />);
+    expect(screen.getByText('Coder working')).toBeTruthy();
+  });
 });

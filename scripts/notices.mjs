@@ -16,15 +16,26 @@ export function packageDir(input) {
   return parts.slice(0, at + take).join('/');
 }
 
+// No LICENSE file, but the README's License section holds the text with its copyright line
+// (fastdom, which mermaid uses, ships it that way). Anything less is no license text.
+function readmeLicense(full) {
+  const readme = readdirSync(full).find((name) => /^readme(\.md)?$/i.test(name));
+  if (!readme) return null;
+  const text = readFileSync(path.join(full, readme), 'utf8');
+  const section = /^#+\s*licen[cs]e\b[^\n]*\n([\s\S]*?)(?=^#+\s|$(?![\s\S]))/im.exec(text)?.[1];
+  return section && /copyright/i.test(section) ? section.trim() : null;
+}
+
 function readPackage(full) {
   const pkg = JSON.parse(readFileSync(path.join(full, 'package.json'), 'utf8'));
   const file = readdirSync(full).find((name) => LICENSE_FILE.test(name));
-  if (!file) return { name: pkg.name, missing: true };
+  const text = file ? readFileSync(path.join(full, file), 'utf8').trim() : readmeLicense(full);
+  if (!text) return { name: pkg.name, missing: true };
   return {
     name: pkg.name,
     version: pkg.version,
     license: pkg.license ?? 'UNKNOWN',
-    licenseText: readFileSync(path.join(full, file), 'utf8').trim(),
+    licenseText: text,
   };
 }
 

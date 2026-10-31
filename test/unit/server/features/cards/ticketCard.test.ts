@@ -7,8 +7,6 @@ import { makeTicket } from '../../../../support/ticket';
 
 const AT = '2026-10-29T10:00:00Z';
 const T = makeTicket().id;
-// What a started ticket with no commits and an idle coder has left.
-const NOT_STARTED = 'The coder has not started yet. Next: it builds the plan.';
 const PR = 'https://github.com/x/shop/pull/47';
 // A notebook that saw these tickets, in order.
 const seen = (...tickets: Ticket[]): Notebook =>
@@ -93,43 +91,18 @@ describe('the one card a ticket chat shows, from its notebook', () => {
     ]);
   });
 
-  it('you answered the question and the tool said nothing new: not asked again, Continue instead (H5)', () => {
+  it('you answered the question and the tool said nothing new: not asked again, no card (H5)', () => {
     const t = makeTicket({
       stage: 'testing',
       waitsForYou: 'max rounds',
       asks: askOf('QA passed.'),
     });
-    const card = cardFor(onPress(seen(t), 'answer', AT), null);
-    expect(card?.name).toBe(`build-again:${NOT_STARTED} · max rounds`);
-    expect(card?.actions?.map((a) => a.label)).toEqual(['Continue']);
-    // Not started, or not at a build stage: still no card.
-    const fresh = seen(makeTicket({ started: false, asks: askOf('QA passed.') }));
-    expect(cardFor(onPress(fresh, 'answer', AT), null)).toBeNull();
+    expect(cardFor(onPress(seen(t), 'answer', AT), null)).toBeNull();
   });
 
-  it('started, not ready, nothing running: Continue with the reason; a new reason is a new card (H16)', () => {
-    const stopped = cardFor(
-      seen(makeTicket({ stage: 'building', waitsForYou: 'checks failed' })),
-      null,
-    );
-    expect(stopped).toMatchObject({
-      name: `build-again:${NOT_STARTED} · checks failed`,
-      source: 'chat',
-      rings: false,
-    });
-    expect(stopped?.text).toBe(
-      [
-        '**Not ready yet: add csv export**',
-        '',
-        NOT_STARTED,
-        '',
-        'Why it stopped: checks failed',
-      ].join('\n'),
-    );
-    expect(stopped?.actions).toEqual([{ kind: 'start', label: 'Continue', value: T }]);
-    expect(cardFor(seen(makeTicket({ stage: 'reviewing' })), null)?.name).toBe(
-      `build-again:${NOT_STARTED}`,
-    );
+  it('started, not ready, nothing running: no card, whatever the reason (H16)', () => {
+    const stopped = seen(makeTicket({ stage: 'building', waitsForYou: 'checks failed' }));
+    expect(cardFor(stopped, null)).toBeNull();
   });
 
   it('not started, a written plan: the plan card, named by its time (H14)', () => {
@@ -152,11 +125,9 @@ describe('the one card a ticket chat shows, from its notebook', () => {
   });
 
   it.each<Stage>(['planned', 'building', 'checking', 'reviewing', 'testing'])(
-    'started at %s, nothing running: Continue (H19)',
+    'started at %s, nothing running: no card (H19)',
     (stage) => {
-      const card = cardFor(seen(makeTicket({ stage })), null);
-      expect(card?.name).toBe(`build-again:${NOT_STARTED}`);
-      expect(card?.actions?.map((a) => a.label)).toEqual(['Continue']);
+      expect(cardFor(seen(makeTicket({ stage })), null)).toBeNull();
     },
   );
 
@@ -164,7 +135,7 @@ describe('the one card a ticket chat shows, from its notebook', () => {
     expect(cardFor(seen(makeTicket({ stage })), PLAN)).toBeNull();
   });
 
-  it('the tool asks and says why it stopped: its question, not Continue', () => {
+  it('the tool asks and says why it stopped: its question', () => {
     const t = makeTicket({ stage: 'reviewing', waitsForYou: 'max rounds', asks: askOf('3 left.') });
     expect(cardFor(seen(t), null)?.name).toBe('ask:qa-again');
   });

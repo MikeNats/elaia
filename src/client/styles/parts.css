@@ -563,3 +563,108 @@ button.terminal-bar {
 button.terminal-bar:hover {
   background: var(--vscode-list-hoverBackground);
 }
+
+/* A Mermaid diagram, drawn as an image at its own size, so its words stay readable. A wide one
+   scrolls sideways inside its box; the page never does. */
+.markdown .mermaid-box {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 6px 0;
+}
+.markdown .mermaid-picture {
+  display: block;
+  max-width: none;
+}
+
+/* Show me under a message or a card: small, and only while the mouse is over it (or it has the
+   keyboard's focus), so the chat stays quiet. Its room is kept, so nothing moves. */
+.show-me {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.85em;
+  opacity: 0;
+}
+.message:hover .show-me,
+.entry:hover .show-me,
+.show-me:focus-visible {
+  opacity: 1;
+}
+
+/* Activity's commits: small rows on a thin line, the newest one brighter. While the coder works a
+   green dot pulses, and a new commit slides in, so the list feels live. */
+.commits {
+  font-size: 0.85em;
+  margin: 2px 0 8px;
+}
+.commits-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  color: var(--vscode-descriptionForeground);
+}
+.commits-count {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+  background: var(--vscode-badge-background);
+  color: var(--vscode-badge-foreground);
+}
+.commits-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 2px solid var(--vscode-panel-border);
+}
+.commit {
+  position: relative;
+  padding: 3px 0 3px 10px;
+  line-height: 1.35;
+  color: var(--vscode-descriptionForeground);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  animation: commit-in 0.4s ease-out;
+}
+.commit::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--vscode-panel-border);
+}
+.commit-latest {
+  color: var(--vscode-foreground);
+}
+.commit-latest::before {
+  background: var(--vscode-charts-green, #3fb950);
+}
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--vscode-charts-green, #3fb950);
+  animation: live-pulse 1.4s ease-in-out infinite;
+}
+@keyframes live-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+@keyframes commit-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot,
+  .commit {
+    animation: none;
+  }
+}

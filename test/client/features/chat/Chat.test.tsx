@@ -281,3 +281,41 @@ describe('copying chat text', () => {
     expect(document.activeElement).not.toBe(box);
   });
 });
+
+// Show me (2026-10-31): under the agent's words and under a card, never under yours.
+describe('Show me', () => {
+  it("posts the message's text to draw it; your own lines have none", () => {
+    const post = vi.fn();
+    const entries = [e('you', 'go'), e('agent', 'The plan:\n1. a')];
+    render(
+      <Chat
+        title="t1"
+        threadRef={ref}
+        entries={entries}
+        agentName="Claude"
+        busy={false}
+        post={post}
+      />,
+    );
+    const links = screen.getAllByRole('button', { name: 'Show me' });
+    expect(links).toHaveLength(1);
+    fireEvent.click(links[0]!);
+    expect(post).toHaveBeenCalledWith({ type: 'show-me', ...ref, text: 'The plan:\n1. a' });
+  });
+
+  it('H2: a diagram that does not parse shows its text and one plain line', async () => {
+    const broken = e('agent', '```mermaid\nflowchart LR\n  A --> ((((\n```');
+    render(
+      <Chat
+        title="t1"
+        threadRef={ref}
+        entries={[broken]}
+        agentName="Claude"
+        busy={false}
+        post={vi.fn()}
+      />,
+    );
+    expect(await screen.findByText(/could not be drawn, so its text shows/)).toBeTruthy();
+    expect(screen.getByText(/A --> \(\(\(\(/)).toBeTruthy();
+  });
+});

@@ -86,9 +86,8 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     expect(inLine(a)).toEqual([]);
   });
 
-  // A stop puts one card in line: Continue, with the tool's reason. No agent is woken to
-  // explain it (the explainer is gone), and there is no Next step.
-  it('a stop puts one Continue card in line, and no Next step', async () => {
+  // A stop puts no card in line, and no agent is woken to explain it.
+  it('a stop puts no card in line, and no Next step', async () => {
     const claude = fakeClaude('turn');
     fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded', working: true })]);
     const a = app();
@@ -96,9 +95,7 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     await a.useTool(project, 'faketool');
     fake.answer('tickets', [makeTicket({ waitsForYou: 'e2e could not run' })]);
     await a.refresh(project);
-    const cards = inLine(a);
-    expect(cards.map((c) => c.actions?.map((x) => x.label))).toEqual([['Continue']]);
-    expect(cards[0]?.text).toContain('e2e could not run');
+    expect(inLine(a)).toEqual([]);
     await new Promise((r) => setTimeout(r, 300));
     expect(claude.calls()).toHaveLength(0);
   });

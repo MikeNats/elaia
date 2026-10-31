@@ -1,8 +1,8 @@
 import type { App } from '@/server/app';
 import type { ToHost } from '@/shared';
 
-// A chat's own picks in the bar: model, effort, commits, and Commit all now. False: not one
-// of those.
+// A chat's own picks in the bar: model, effort, commits, Commit all now, and Show me under a
+// message. False: not one of those.
 export async function chatChoice(msg: ToHost, app: App): Promise<boolean> {
   switch (msg.type) {
     case 'set-model':
@@ -16,6 +16,9 @@ export async function chatChoice(msg: ToHost, app: App): Promise<boolean> {
       break;
     case 'commit-now':
       await app.commitNow({ project: msg.project, thread: msg.thread });
+      return true;
+    case 'show-me':
+      await app.showMe({ project: msg.project, thread: msg.thread }, msg.text);
       return true;
     default:
       return false;

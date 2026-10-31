@@ -16,33 +16,21 @@ describe('filter', () => {
     );
   });
 
-  it('turns a y/n prompt into an approval with buttons', () => {
+  it('a (y/n) prompt stays plain text: no approval, no buttons', () => {
     const [entry] = toLines({ kind: 'text', text: 'Start the coder on this plan? (y/n)' }, at);
-    expect(entry).toMatchObject({ kind: 'approval', shown: true });
-    expect(entry?.actions).toEqual([
-      { kind: 'reply', label: 'Yes', value: 'yes' },
-      { kind: 'reply', label: 'No', value: 'no' },
-    ]);
+    expect(entry?.kind).toBe('agent');
+    expect(entry?.actions).toBeUndefined();
   });
 
-  // 2026-10-26: a design that ended "Does this look right?" had no buttons, so it was no card,
-  // and the chat sat silent for 2 minutes. A yes/no question at the end gets Yes and No.
-  it('a message ending in a yes/no question gets Yes and No buttons', () => {
+  // A message ending in a yes/no question is a plain question: you answer by typing.
+  it('a message ending in a yes/no question stays plain text, no buttons', () => {
     const text =
       '**The design**\n- farewell(name) returns "Goodbye, name!"\n\nDoes this look right?';
     const [entry] = toLines({ kind: 'text', text }, at);
     expect(entry).toMatchObject({ kind: 'question', shown: true });
-    expect(entry?.actions).toEqual([
-      { kind: 'reply', label: 'Yes', value: 'yes' },
-      { kind: 'reply', label: 'No', value: 'no' },
-    ]);
-    for (const q of [
-      'Shall I go on?',
-      'Is this OK?',
-      '**Should I start the coder?**',
-      'Sound good?',
-    ])
-      expect(toLines({ kind: 'text', text: q }, at)[0]?.actions?.length, q).toBe(2);
+    expect(entry?.actions).toBeUndefined();
+    for (const q of ['Shall I go on?', 'Is this OK?', '**Should I start the coder?**'])
+      expect(toLines({ kind: 'text', text: q }, at)[0]?.actions, q).toBeUndefined();
   });
 
   it('an open question stays a question you answer by typing', () => {

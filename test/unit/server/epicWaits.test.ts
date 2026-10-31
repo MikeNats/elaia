@@ -129,7 +129,7 @@ describe('an epic ticket that waits on a cancelled one', { timeout: 30_000 }, ()
 });
 
 describe('the epic chat and its tickets', { timeout: 30_000 }, () => {
-  it("gets nothing from a ticket: the ticket's stop shows only in the ticket's own chat", async () => {
+  it("gets nothing from a ticket: the ticket's stop shows no card, in the epic or its own chat", async () => {
     const id = '2026-10-13-fix-a';
     approvedEpic({
       title: 'Polish',
@@ -144,8 +144,8 @@ describe('the epic chat and its tickets', { timeout: 30_000 }, () => {
     const before = epicLines(a);
     fake.answer('tickets', [{ ...ticket, waitsForYou: 'checks failed' }]);
     await a.refresh(project);
-    const own = a.store.threads.read({ project, thread: id }).map((e) => e.text);
-    expect(own.some((t) => t.includes('Why it stopped: checks failed'))).toBe(true);
+    const own = a.store.threads.read({ project, thread: id });
+    expect(own.filter((e) => e.actions?.length)).toEqual([]);
     expect(epicLines(a)).toEqual(before);
   });
 });

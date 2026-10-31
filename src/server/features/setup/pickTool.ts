@@ -1,6 +1,6 @@
 import { startHandshake } from '@/server/services/tools/plugin';
 import type { Workflow } from '@/server/services/tools';
-import { cardOpen, closeCards } from '../cards/line';
+import { cardOpen, closeCards, dropCards } from '../cards/line';
 import { useDefault } from './defaultTool';
 import { NO_TOOL, noTool } from './noTool';
 import { pickCard } from './pickCard';
@@ -57,7 +57,10 @@ export async function offerPick(app: AppState, project: string, all = false): Pr
 // Still waiting for your pick and no card on screen (Clear hid it, say): show it again.
 export function offerPickIfMissing(app: AppState, project: string): Promise<void> {
   return oneAtATime(app, `pick:${project}`, async () => {
-    if (waitsForTool(app, project)) await offerPick(app, project);
+    if (waitsForTool(app, project)) return offerPick(app, project);
+    // It has its tool: an old Which workflow card no longer fits, and held every later card of
+    // the main chat behind it (one from Oct 18 hid the Trust card, 2026-10-30).
+    dropCards(app, projectRef(project), ['use-default', 'pick-tool']);
   });
 }
 

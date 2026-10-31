@@ -7,6 +7,7 @@ import { keepSoon } from './saveToRepo';
 import { knowWritten } from './ownLines';
 import { note, postScreenState } from './addLines';
 import { stopChat } from './stop';
+import { showMe } from './showMe';
 import { chatPage } from '../tickets/intro';
 import type { AppState } from '../../store/types';
 
@@ -40,7 +41,8 @@ function setModel(app: AppState, ref: ChatRef, model: string): void {
   postScreenState(app);
 }
 
-// What you do in a chat: send, allow a refused tool, stop, clear, pick a model, commit now.
+// What you do in a chat: send, allow a refused tool, stop, clear, pick a model, commit now, and
+// Show me.
 export const chatActions = (app: AppState) => ({
   send: (ref: ChatRef, text: string, images: Image[] = [], button = false) =>
     send(app, ref, text, images, button),
@@ -49,4 +51,5 @@ export const chatActions = (app: AppState) => ({
   clearChat: (ref: ChatRef) => clearChat(app, ref),
   setModel: (ref: ChatRef, model: string) => setModel(app, ref, model),
   commitNow: (ref: ChatRef) => commitNow(app, ref),
+  showMe: (ref: ChatRef, text: string) => showMe(app, ref, text),
 });

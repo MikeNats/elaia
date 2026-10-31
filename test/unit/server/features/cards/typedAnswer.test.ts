@@ -59,13 +59,6 @@ async function ready(tickets: Ticket[] = []): Promise<App> {
   return a;
 }
 
-// A started ticket with nothing running: its chat has the Continue card open.
-async function buildAgainCard(): Promise<App> {
-  const a = await ready([makeTicket({ stage: 'building' })]);
-  expect(openCard(a, ticketChat())?.actions?.[0]?.label).toBe('Continue');
-  return a;
-}
-
 // A planned ticket with its plan written: cardFor gives its chat the plan card (Build first).
 async function planCard(): Promise<App> {
   const file = path.join(project, 'docs', 'faketool', makeTicket().id, 'plan.md');
@@ -80,6 +73,15 @@ async function planCard(): Promise<App> {
 async function readyCard(): Promise<App> {
   const a = await ready([makeTicket({ stage: 'ready' })]);
   expect(openCard(a, ticketChat())?.card).toBe('done');
+  return a;
+}
+
+// A ticket with its PR open: its chat has the Close ticket card.
+async function prOpenCard(): Promise<App> {
+  const a = await ready([
+    makeTicket({ stage: 'ready', prUrl: 'https://github.com/x/shop/pull/47' }),
+  ]);
+  expect(openCard(a, ticketChat())?.card).toBe('pr-open');
   return a;
 }
 
@@ -143,34 +145,34 @@ describe('your words on an open card', { timeout: 20_000 }, () => {
   });
 
   it.each(['yes', 'ok', 'go', 'ναι', 'Yes!', 'OK.'])(
-    '"%s" with the Continue card open: no Build, the words go to the chat',
+    '"%s" with the Ready card open: no PR, the words go to the chat',
     async (word) => {
-      const a = await buildAgainCard();
+      const a = await readyCard();
       await a.send(ticketChat(), word);
-      expect(tools()).not.toContain('build-prompt');
+      expect(tools()).not.toContain('push-prompt');
       expect(claude.calls()).toHaveLength(1);
       expect(claude.calls()[0]?.stdin).toContain(word);
       noPicker();
-      expect(openCard(a, ticketChat())?.actions?.[0]?.label).toBe('Continue');
+      expect(openCard(a, ticketChat())?.card).toBe('done');
     },
   );
 
-  it('"y" with the Continue card open (no Yes button): no Build, the line goes to the chat', async () => {
-    const a = await buildAgainCard();
+  it('"y" with the Ready card open (no Yes button): no PR, the line goes to the chat', async () => {
+    const a = await readyCard();
     await a.send(ticketChat(), 'y');
-    expect(tools()).not.toContain('build-prompt');
+    expect(tools()).not.toContain('push-prompt');
     expect(yours(a, ticketChat())).toEqual(['y']);
     expect(claude.calls()).toHaveLength(1);
     noPicker();
-    expect(openCard(a, ticketChat())?.actions?.[0]?.label).toBe('Continue');
+    expect(openCard(a, ticketChat())?.card).toBe('done');
   });
 
   it.each(['?', '👍', '...'])(
     '"%s" alone has no name: it presses nothing, even a one-button card',
     async (signs) => {
-      const a = await buildAgainCard();
+      const a = await readyCard();
       await a.send(ticketChat(), signs);
-      expect(tools()).not.toContain('build-prompt');
+      expect(tools()).not.toContain('push-prompt');
       expect(claude.calls()).toHaveLength(1);
     },
   );
@@ -197,7 +199,7 @@ describe('your words on an open card', { timeout: 20_000 }, () => {
   });
 
   it('a line typed while the chat is busy waits, shows once, and presses nothing', async () => {
-    const a = await buildAgainCard();
+    const a = await readyCard();
     const release = claude.hold();
     const first = a.send(ticketChat(), 'why did it stop?');
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
@@ -207,7 +209,7 @@ describe('your words on an open card', { timeout: 20_000 }, () => {
     await first;
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(2));
     expect(claude.calls()[1]?.stdin).toContain('ok');
-    expect(tools()).not.toContain('build-prompt');
+    expect(tools()).not.toContain('push-prompt');
   });
 
   it('a card your message answers itself (reply buttons): your words go to the agent', async () => {
@@ -237,12 +239,15 @@ describe('your words on an open card', { timeout: 20_000 }, () => {
     expect(said()).toContain(TRUSTED);
   });
 
-  it.each([
-    ['close', 'close'],
-    ['push', 'push-prompt'],
-  ])('%s typed alone with the Continue card open: that step runs', async (word, tool) => {
-    const a = await buildAgainCard();
-    await a.send(ticketChat(), word);
-    expect(tools()).toContain(tool);
+  it('push typed alone with the Ready card open: that step runs', async () => {
+    const a = await readyCard();
+    await a.send(ticketChat(), 'push');
+    expect(tools()).toContain('push-prompt');
+  });
+
+  it('close typed alone with the PR-open card open: that step runs', async () => {
+    const a = await prOpenCard();
+    await a.send(ticketChat(), 'close');
+    expect(tools()).toContain('close');
   });
 });

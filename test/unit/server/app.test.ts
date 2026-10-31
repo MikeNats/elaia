@@ -259,8 +259,7 @@ describe('app', { timeout: 30_000 }, () => {
     expect(notified).toEqual([]);
     const entries = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
     expect(entries.some((e) => e.kind === 'needs-you')).toBe(false);
-    const card = entries.find((e) => e.card?.startsWith('build-again'));
-    expect(card?.text).toContain('Why it stopped: checks failed');
+    expect(entries.some((e) => e.card?.startsWith('build-again'))).toBe(false);
   });
 
   it('only shows state in a second window, and writes nothing', async () => {

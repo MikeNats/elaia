@@ -1,16 +1,13 @@
-import { CHOICES_PREFIX } from '@/server/services/agents/read';
-
 // Told to Claude on every Elaia turn. There is no pop-up here, so questions come as text,
 // and a fixed set of answers comes as one line that Elaia turns into buttons.
 export const CHAT_RULES = [
   'You are running inside Elaia, a chat panel with no pop-ups. Never use AskUserQuestion.',
-  'Ask questions as plain text, one question per message.',
-  'When the answer is a pick from a short list, end the message with one line exactly like:',
-  `${CHOICES_PREFIX} first option | second option | third option`,
-  'Use 2 to 5 short options. Then stop and wait for the reply.',
+  'Ask questions as plain text, one question per message. I answer in my own words.',
   'Elaia hides tool output from me. Before you ask me to decide about something a command',
   'printed (a list, findings, a diff), show it in your message, in plain words.',
-  'Talk to me in plain software words: plan, build, review, QA, push, merge, close.',
+  'Talk to me in plain software words: plan, build, check, review, push, merge, close.',
+  'Never name the workflow tool, its commands or its files to me: say what happens, not which',
+  'tool or command does it. Name them only when I ask.',
   "Never tell me to type a command: when I ask for something, do it yourself with the tool's steps.",
   '',
   'Memory: past epics, tickets, specs, plans, decisions and chats are searchable.',

@@ -46,6 +46,8 @@ export function trustHash(items: Runnable[]): string {
 // You pressed Trust for exactly what this repo can make run now. A repo with nothing to run is
 // trusted on its own: there is nothing to ask about, and a later change still asks.
 export async function trustedNow(app: AppState, project: string): Promise<boolean> {
+  // Trust off (the default, his call 2026-10-30: "remove the trust"): every repo counts as trusted.
+  if (app.deps.settings().trust === false) return true;
   const items = await repoRunnables(app, project);
   const hash = trustHash(items);
   if (app.deps.store.trusted.get(project) === hash) return true;

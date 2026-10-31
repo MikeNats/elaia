@@ -94,7 +94,7 @@ describe('two windows on one store', { timeout: 30_000 }, () => {
     b.app.openThread(ref());
     await leaderWritesALine(a);
     b.app.storeChanged([storePath(b)]);
-    expect(lastDots(b.posts)?.[chatKey(ref())]).toBe('new');
+    expect(lastDots(b.posts)?.[chatKey(ref())]).toBe('waiting');
   });
 
   it('writes nothing to the thread files when it shows them (AC-3)', async () => {
@@ -152,7 +152,7 @@ describe('two windows on one store', { timeout: 30_000 }, () => {
     const { a, b } = await twoWindows();
     await leaderWritesALine(a);
     b.app.storeChanged([storePath(b)]);
-    expect(lastDots(b.posts)?.[chatKey(ref())]).toBe('new');
+    expect(lastDots(b.posts)?.[chatKey(ref())]).toBe('waiting');
     a.app.viewing(ref(), true);
     const seen = path.join(root, 'seen.json');
     const before = readFileSync(seen, 'utf8');

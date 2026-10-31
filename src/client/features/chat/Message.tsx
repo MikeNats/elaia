@@ -5,6 +5,7 @@ import { time } from '../../utils/format';
 import type { Post } from '../../services/toServer';
 import { Markdown } from '../../components/Markdown';
 import { photoUrl } from '../write/photos';
+import { ShowMe } from './ShowMe';
 
 export type Speaker = 'you' | 'agent';
 
@@ -52,6 +53,7 @@ export function Message({ entry, speaker, agentName, continued, threadRef, post 
         </div>
       )}
       <Actions actions={entry.actions} card={keyOf(entry)} threadRef={threadRef} post={post} />
+      {speaker === 'agent' && <ShowMe entry={entry} threadRef={threadRef} post={post} />}
     </div>
   );
 }

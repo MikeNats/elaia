@@ -5,6 +5,7 @@ import { Actions } from '../cards/Buttons';
 import { ENTRY_ICONS, time } from '../../utils/format';
 import type { Post } from '../../services/toServer';
 import { Markdown } from '../../components/Markdown';
+import { ShowMe } from './ShowMe';
 
 // Cards that ask you something (permissions, setup) and run reports are Markdown;
 // one-line events are plain text.
@@ -59,6 +60,9 @@ export function Line({
         )}
         {entry.more && <More text={entry.more} />}
         <Actions actions={entry.actions} card={keyOf(entry)} threadRef={threadRef} post={post} />
+        {entry.shown && (entry.actions?.length ?? 0) > 0 && (
+          <ShowMe entry={entry} threadRef={threadRef} post={post} />
+        )}
       </div>
     </div>
   );

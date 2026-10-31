@@ -86,7 +86,12 @@ export function TicketFacts({ project, ticket, threadRef, post, ...live }: Facts
       {ticket && (
         <>
           <Steps stages={project.stages ?? []} step={ticket.step} />
-          <Activity entries={live.entries ?? []} {...fold('activity', false)} />
+          <Activity
+            entries={live.entries ?? []}
+            commits={ticket.commits}
+            working={ticket.builder === 'running'}
+            {...fold('activity', false)}
+          />
           <Qa ticket={ticket} {...fold('qa', true)} />
           <QaNotes ticket={ticket} />
           <PullRequest ticket={ticket} />

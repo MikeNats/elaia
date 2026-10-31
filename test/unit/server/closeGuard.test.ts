@@ -55,8 +55,6 @@ function otherWindow(): void {
   mkdirSync(path.join(store.root, 'locks'), { recursive: true });
   writeFileSync(lockFile(), JSON.stringify({ pid: process.ppid, at: Date.now() }));
 }
-const buildCards = (a: App) =>
-  a.store.threads.read(ref()).filter((e) => e.actions?.some((x) => x.kind === 'start'));
 async function ready(a: App) {
   await a.addProject(project);
   await a.useTool(project, 'faketool');
@@ -183,18 +181,6 @@ describe('a Build shows in every window from the press on', { timeout: 20_000 },
     expect(refused?.actions?.map((x) => x.label)).toEqual(['Try again']);
     const you = a.store.threads.read(ref()).filter((e) => e.kind === 'you');
     expect(you.at(-1)?.text).toBe('Build: add csv export');
-  });
-
-  it('no Continue card while another window runs this chat; it comes once that ends (passes before too)', async () => {
-    fakeClaude('turn');
-    fake.answer('tickets', [started({ stage: 'building' })]);
-    const a = app();
-    otherWindow();
-    await ready(a);
-    expect(buildCards(a)).toHaveLength(0);
-    rmSync(lockFile());
-    await a.refresh(project);
-    expect(buildCards(a)).toHaveLength(1);
   });
 
   it('your press cannot be written into the notebook: it says why, and the chat is not stuck', async () => {

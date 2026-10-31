@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { cardLine, MAIN_CHAT, todoOf, type ChatLine, type ChatRef } from '@/shared';
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { chatKey, MAIN_CHAT, todoOf, type ChatLine, type ChatRef } from '@/shared';
 import { useAtBottom } from './atBottom';
 import { useFileDrop } from '../write/dropFiles';
 import type { ChatBarInfo } from '../chatBar/barInfo';
@@ -9,6 +9,8 @@ import type { Post } from '../../services/toServer';
 import { MessageBox } from '../write/MessageBox';
 import { ChatHeader } from './ChatHeader';
 import { latestStep } from './latestStep';
+import { onScreen } from './onScreen';
+import { useStickToBottom } from './stickToBottom';
 
 interface ThreadProps {
   title: string;
@@ -38,37 +40,20 @@ function letGoOfTheBox(event: MouseEvent) {
   if (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement) active.blur();
 }
 
-// One card at a time: the open one goes last, so agent text never pushes it away. The cards
-// behind it wait unseen; a card that no longer fits, and every mark, never show.
-function onScreen(entries: ChatLine[], details: boolean) {
-  const { open, waiting, dropped } = cardLine(entries);
-  const unseen = new Set([open, ...waiting, ...dropped]);
-  const listed = entries.filter(
-    (e, i) => e.kind !== 'answered' && e.kind !== 'dropped' && !unseen.has(i),
-  );
-  const shown = listed.filter((e) => e.shown);
-  const card = open < 0 ? [] : [entries[open]!];
-  return {
-    hidden: listed.length - shown.length,
-    visible: [...(details ? listed : shown), ...card],
-  };
-}
-
 // One conversation. Only what matters shows; tool work waits behind "show details".
 export function Chat(props: ThreadProps) {
   const { title, threadRef, entries, agentName, busy, queued, post } = props;
   const [details, setDetails] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  const { hidden, visible } = onScreen(entries, details);
+  const box = useRef<HTMLDivElement>(null);
+  const { hidden, visible } = onScreen(entries, details, busy);
   const step = busy ? latestStep(entries, details) : null;
 
   // The main chat takes spec files: drop them here (VS Code wants Shift held while dropping).
   const mainChat = threadRef.thread === MAIN_CHAT;
   const drop = useFileDrop(threadRef, mainChat, post);
 
-  useEffect(() => {
-    end.current?.scrollIntoView?.({ block: 'end' });
-  }, [visible.length]);
+  useStickToBottom(box, chatKey(threadRef));
   useAtBottom(end, threadRef, post);
 
   return (
@@ -80,7 +65,7 @@ export function Chat(props: ThreadProps) {
       />
       {props.top}
       {mainChat && <p className="drop-hint">Plan an epic, tickets ask questions.</p>}
-      <div className="thread-entries" onMouseDown={letGoOfTheBox}>
+      <div className="thread-entries" ref={box} onMouseDown={letGoOfTheBox}>
         {visible.map((entry, i) => {
           const key = `${entry.at}-${i}`;
           const speaker = speakerOf(entry);

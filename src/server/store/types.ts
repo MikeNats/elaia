@@ -30,6 +30,9 @@ export const SettingsSchema = z.object({
   handoffAt: z.number().min(0).max(95).optional(),
   // ask: a card for commands outside your allow list. auto: run them, risky ones blocked.
   permissions: z.enum(['ask', 'auto']).optional(),
+  // The Trust card before a repo's own commands run. Off by default (package.json); only an
+  // explicit false skips it, so settings built by hand in a test keep it on.
+  trust: z.boolean().optional(),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 

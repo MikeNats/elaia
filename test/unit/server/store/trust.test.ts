@@ -285,6 +285,23 @@ describe('agent turns before Trust', { timeout: 15_000 }, () => {
       timeout: 3_000,
     });
   });
+
+  // His call, 2026-10-30: "remove the trust". Off (the default in package.json): no card, and
+  // the repo's own agent runs at once.
+  it('Trust off: no Trust card, and the repo runs at once', async () => {
+    settings.agent = 'command';
+    settings.trust = false;
+    toolAgent('agents.default', 'touch ran.marker');
+    fake.answer('agent-command', 'touch ran.marker');
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    await a.send(mainRef(), 'hi');
+    await vi.waitFor(() => expect(existsSync(path.join(project, 'ran.marker'))).toBe(true), {
+      timeout: 3_000,
+    });
+    expect(trustCards(a)).toHaveLength(0);
+  });
 });
 
 describe('the workflow tool on a repo you have not trusted', { timeout: 15_000 }, () => {

@@ -133,7 +133,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     expect(lines(a, 'you')).toEqual(['Build: add csv export']);
   });
 
-  it('ends not ready: one Continue card, with the tool reason', async () => {
+  it('ends not ready: no card', async () => {
     const a = app();
     await ready(a);
     fake.answer('tickets', [
@@ -141,13 +141,10 @@ describe('one Build press', { timeout: 20_000 }, () => {
     ]);
     await a.startTicket(ref(), T);
     expect(builds()).toBe(1);
-    const card = openCard(a);
-    expect(card?.actions?.map((x) => x.label)).toEqual(['Continue']);
-    expect(card?.text).toContain('the review found 2 problems');
-    expect(inLine(a)).toHaveLength(1);
+    expect(inLine(a)).toEqual([]);
   });
 
-  it('Stop during the Build: one Continue card', async () => {
+  it('Stop during the Build: no card', async () => {
     fake.answer('tickets', [started({ stage: 'building' })]);
     const a = app();
     await ready(a);
@@ -156,19 +153,19 @@ describe('one Build press', { timeout: 20_000 }, () => {
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
     a.stop(ref());
     await build;
-    expect(inLine(a).map((e) => e.actions?.map((x) => x.label))).toEqual([['Continue']]);
+    expect(inLine(a)).toEqual([]);
   });
 
-  it('a ticket started before, with nothing running, gets the Continue card at once', async () => {
+  it('a ticket started before, with nothing running, gets no card', async () => {
     fake.answer('tickets', [started({ stage: 'building' })]);
     const a = app();
     await ready(a);
-    expect(openCard(a)?.actions?.map((x) => x.label)).toEqual(['Continue']);
+    expect(inLine(a)).toEqual([]);
     expect(claude.calls()).toHaveLength(0);
   });
 
   it.each<Stage>(['new', 'planning'])(
-    'a started ticket the tool shows as %s gets no Continue card',
+    'a started ticket the tool shows as %s gets no card',
     async (stage) => {
       fake.answer('tickets', [started({ stage })]);
       const a = app();
@@ -177,18 +174,19 @@ describe('one Build press', { timeout: 20_000 }, () => {
     },
   );
 
-  it('a Continue card that no longer fits goes: the tool says ready', async () => {
+  it('a started ticket the tool then shows as ready gets the Ready card', async () => {
     fake.answer('tickets', [started({ stage: 'building' })]);
     const a = app();
     await ready(a);
-    expect(openCard(a)?.actions?.map((x) => x.label)).toEqual(['Continue']);
+    expect(inLine(a)).toEqual([]);
     fake.answer('tickets', [started({ stage: 'ready' })]);
     await a.refresh(project);
     const kinds = inLine(a).flatMap((e) => e.actions?.map((x) => x.kind) ?? []);
     expect(kinds).not.toContain('start');
+    expect(openCard(a)?.actions?.map((x) => x.label)).toContain('Create the PR');
   });
 
-  it('a Ready card that no longer fits goes, and Continue shows, in one refresh', async () => {
+  it('a Ready card that no longer fits goes, and no card shows, in one refresh', async () => {
     fake.answer('tickets', [started({ stage: 'building' })]);
     const a = app();
     await ready(a);
@@ -198,7 +196,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     // New commits came after the check: the tool says it is not ready any more.
     fake.answer('tickets', [started({ stage: 'reviewing' })]);
     await a.refresh(project);
-    expect(inLine(a).map((e) => e.actions?.map((x) => x.label))).toEqual([['Continue']]);
+    expect(inLine(a)).toEqual([]);
   });
 
   it('a built ticket: Build says so, and nothing runs', async () => {

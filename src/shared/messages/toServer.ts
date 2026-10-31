@@ -42,6 +42,8 @@ export const ToHostSchema = z.discriminatedUnion('type', [
     .refine((m) => m.text.length > 0 || (m.images ?? []).length > 0, 'no words and no photos'),
   z.strictObject({ type: z.literal('stop'), ...ref }),
   z.strictObject({ type: z.literal('clear-chat'), ...ref }),
+  // Show me on a message or a card: the chat draws its text as a picture.
+  z.strictObject({ type: z.literal('show-me'), ...ref, text: z.string().min(1).max(20_000) }),
   z.strictObject({ type: z.literal('allow'), ...ref, tool: z.string().min(1) }),
   // You pressed a button on a card: it closes, and the next card can show.
   z.strictObject({ type: z.literal('card-done'), ...ref, card: z.string().min(1).max(80) }),

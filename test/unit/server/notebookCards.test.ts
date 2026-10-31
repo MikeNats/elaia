@@ -27,7 +27,6 @@ import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
 
 // What a started ticket with no commits and an idle coder has left.
-const NOT_STARTED = 'The coder has not started yet. Next: it builds the plan.';
 
 const T = makeTicket().id;
 const PR = 'https://github.com/x/shop/pull/47';
@@ -163,7 +162,7 @@ describe('the card comes from the notebook', { timeout: 20_000 }, () => {
     expect(rang).toHaveLength(1);
   });
 
-  it('you answered the question, and the tool says nothing new: not asked again, Continue instead (H5)', async () => {
+  it('you answered the question, and the tool says nothing new: not asked again, no card (H5)', async () => {
     says(makeTicket({ stage: 'reviewing', asks: rounds }));
     fake.answer('answer', { said: ['Stopped. The ticket waits for you.'], prompt: null });
     const a = app();
@@ -171,10 +170,9 @@ describe('the card comes from the notebook', { timeout: 20_000 }, () => {
     const card = inLine(a)[0]!;
     await a.press(chat(), card, card.actions![0]!);
     expect(shown(a)).toContain('Stopped. The ticket waits for you.');
-    // Never left with no button: Continue goes on from where it stopped.
-    expect(names(a)).toEqual([`build-again:${NOT_STARTED}`]);
+    expect(names(a)).toEqual([]);
     await a.refresh(project);
-    expect(names(a)).toEqual([`build-again:${NOT_STARTED}`]);
+    expect(names(a)).toEqual([]);
     expect(made(a, 'ask:rounds')).toHaveLength(1);
     const presses = a.store.notebooks.read(chat())?.history.filter((l) => l.kind === 'press');
     expect(presses?.map((l) => l.kind === 'press' && l.step)).toEqual(['answer']);
@@ -221,7 +219,7 @@ describe('the card comes from the notebook', { timeout: 20_000 }, () => {
     await ready(a);
     const card = inLine(a)[0]!;
     await a.press(chat(), card, card.actions![0]!);
-    expect(names(a)).toEqual([`build-again:${NOT_STARTED}`]);
+    expect(names(a)).toEqual([]);
     says(makeTicket({ stage: 'ready' }));
     await a.refresh(project);
     expect(names(a)).toEqual(['done']);
@@ -261,12 +259,14 @@ describe('the card comes from the notebook', { timeout: 20_000 }, () => {
   });
 
   it('the panel closes a Build card: nothing is held, the Build itself takes over', async () => {
-    says(makeTicket({ stage: 'building' }));
+    writePlan('**Goal:** csv export\n## Task 1\n', '2026-10-29T09:00:00Z');
+    says(makeTicket({ started: false }));
     const a = app();
     await ready(a);
+    const card = names(a)[0];
     a.cardDone(chat(), cardKey(inLine(a)[0]!));
     await a.refresh(project);
-    expect(names(a)).toEqual([`build-again:${NOT_STARTED}`]);
+    expect(names(a)).toEqual([card]);
   });
 
   it('while the chat answers you: nothing goes or comes; after, the card for the new state (H7)', async () => {
