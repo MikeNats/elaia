@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSafeName, isThreadName, TicketSchema, ToHostSchema } from '@/shared';
+import { isSafeName, isChatName, TicketSchema, ToHostSchema } from '@/shared';
 import { makeTicket } from '../../support/ticket';
 
 describe('safe names', () => {
@@ -19,10 +19,10 @@ describe('thread names', () => {
     'epic-publish-polish',
     '2026-10-17-safety-checks-where-data-comes-in',
     'todo-publish-polish~chat-queue',
-  ])('accepts %s', (thread) => expect(isThreadName(thread)).toBe(true));
+  ])('accepts %s', (thread) => expect(isChatName(thread)).toBe(true));
   it.each(['epic-../../y', '--force', 'todo-a~b~c', 'todo-a~../x', 'todo-~b', 'a/b'])(
     'refuses %j',
-    (thread) => expect(isThreadName(thread)).toBe(false),
+    (thread) => expect(isChatName(thread)).toBe(false),
   );
 });
 

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isSafeName } from './thread';
+import { isSafeName } from './chatLine';
 
 // The tool stopped and asks you something, with its own answers. Ids go into a button value as
 // "<ask>:<choice>", so they are safe names (no colon).

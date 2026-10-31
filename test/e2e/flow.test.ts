@@ -12,19 +12,19 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { createApp, settingsFrom } from '@/app';
-import { addCoAuthorHook } from '@/host/coAuthorHook';
-import { installCli } from '@/memory';
+import { createApp, settingsFrom } from '@/server/app';
+import { addCoAuthorHook } from '@/server/vscode/git/coAuthorHook';
+import { installCli } from '@/server/services/memory';
 import {
   cardKey,
   cardLine,
-  PROJECT_THREAD,
-  threadKey,
-  type Snapshot,
-  type ThreadEntry,
-  type ThreadRef,
+  MAIN_CHAT,
+  chatKey,
+  type ScreenState,
+  type ChatLine,
+  type ChatRef,
 } from '@/shared';
-import { createStore } from '@/store';
+import { createStore } from '@/server/store/saved';
 import { tinyShop } from './tinyShop';
 
 // The whole flow a person goes through, with no VS Code: add a project, the default workflow,
@@ -106,7 +106,7 @@ function defaultSettings() {
 }
 
 // What a person would press. Null: a card the run does not press.
-function choose(card: ThreadEntry): string | null {
+function choose(card: ChatLine): string | null {
   const labels = (card.actions ?? []).map((x) => x.label);
   const want = ['Use the default workflow', 'Trust', 'Set up', 'dyslexic', 'Keep', 'Keep all'];
   return (
@@ -145,7 +145,7 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
         problems.push(line);
         log(`!!! ${line}`);
       };
-      let snap: Snapshot | null = null;
+      let snap: ScreenState | null = null;
       const settings = defaultSettings();
       // ELAIA_E2E_WORKFLOW = {"plugin":…,"install":…}: a local build of the tool, not the default
       // install from GitHub (it would replace your own global copy).
@@ -167,13 +167,13 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
       installCli(root, path.join(ROOT, 'dist/elaia-cli.cjs'), process.execPath);
       log(`repo ${repo}, log ${logFile}`);
 
-      const main: ThreadRef = { project: repo, thread: PROJECT_THREAD };
+      const main: ChatRef = { project: repo, thread: MAIN_CHAT };
       const seen = new Map<string, number>();
       const threads = () => [
-        PROJECT_THREAD,
-        ...a.store.threads.list(repo).filter((t) => t !== PROJECT_THREAD),
+        MAIN_CHAT,
+        ...a.store.threads.list(repo).filter((t) => t !== MAIN_CHAT),
       ];
-      const onScreen = (ref: ThreadRef) => {
+      const onScreen = (ref: ChatRef) => {
         const all = a.store.threads.read(ref);
         return all.slice(all.findLastIndex((e) => e.kind === 'cleared') + 1);
       };
@@ -203,7 +203,7 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
 
       // Two cards are answered in words, as a person may: the guardrails card by its button's
       // name, and the first Build card first by a bare "ok", which must start nothing.
-      async function act(ref: ThreadRef, card: ThreadEntry, label: string) {
+      async function act(ref: ChatRef, card: ChatLine, label: string) {
         if (card.text.includes('Guardrails')) {
           log(`  >>> TYPE "No guardrails" in ${short(ref.thread)}`);
           await a.send(ref, 'No guardrails');
@@ -236,7 +236,7 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
       // Close, as a person would: Keep on each rules card, then the chat is in the repo and the
       // store holds nothing more of the ticket.
       async function closeIt() {
-        const id = (snap as Snapshot | null)?.projects[0]?.tickets[0]?.id;
+        const id = (snap as ScreenState | null)?.projects[0]?.tickets[0]?.id;
         if (!id) return problem('close: no ticket to close');
         const ref = { project: repo, thread: id };
         const rule = process.env.ELAIA_E2E_RULE;
@@ -270,7 +270,7 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
 
       // Inspect: on once the ticket shows; one Pause during the Build, with a question.
       const watch = {
-        ref: null as ThreadRef | null,
+        ref: null as ChatRef | null,
         pausedAt: 0,
         logAt: 0,
         asked: false,
@@ -278,19 +278,19 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
         notedWhileBuilding: 0,
         helperSeen: false,
       };
-      async function inspectTick(ref: ThreadRef) {
+      async function inspectTick(ref: ChatRef) {
         if (!watch.ref) {
           watch.ref = ref;
           log(`  >>> Inspect ON in ${short(ref.thread)}`);
           return a.inspect(ref, true);
         }
         const saved = a.store.inspect.get(ref);
-        const building = (snap as Snapshot | null)?.busy.includes(threadKey(ref)) ?? false;
+        const building = (snap as ScreenState | null)?.busy.includes(chatKey(ref)) ?? false;
         const noted = saved.moments.filter((m) => m.note).length;
         if (building) watch.notedWhileBuilding = Math.max(watch.notedWhileBuilding, noted);
         const file = a.store.runs.chatLog(ref);
         // The chat's own agent (its coder) runs now: the only time Pause can hold it.
-        const helper = ((snap as Snapshot | null)?.agents?.[threadKey(ref)] ?? []).length > 0;
+        const helper = ((snap as ScreenState | null)?.agents?.[chatKey(ref)] ?? []).length > 0;
         if (building && helper) watch.helperSeen = true;
         // Pause once the coder writes code: a key moment came while the chat's coder runs.
         if (!watch.pausedAt && building && helper && saved.moments.length > 0) {
@@ -388,7 +388,7 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
           await a.send(main, FEATURE);
           report();
         }
-        const s = snap as Snapshot | null;
+        const s = snap as ScreenState | null;
         const tickets = s?.projects[0]?.tickets ?? [];
         const agents = (s?.busy.length ?? 0) + Object.values(s?.agents ?? {}).flat().length;
         const busy = agents > 0 || tickets.some((t) => t.working);
@@ -418,7 +418,7 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
       const inspectTimer = !INSPECT
         ? null
         : setInterval(() => {
-            const shown = (snap as Snapshot | null)?.projects[0]?.tickets[0];
+            const shown = (snap as ScreenState | null)?.projects[0]?.tickets[0];
             if (watching || !shown) return;
             watching = inspectTick({ project: repo, thread: shown.id })
               .catch((err: unknown) =>
@@ -437,13 +437,13 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
       // The ticket chats stay quiet: status lines are for the right panel only.
       const STATUS =
         /^(Ticket found|Stage: |Coder started|Commit: |Checks passed|QA AC-|Review: |Review clean|Review started|QA started)/;
-      for (const thread of threads().filter((t) => t !== PROJECT_THREAD))
+      for (const thread of threads().filter((t) => t !== MAIN_CHAT))
         for (const e of onScreen({ project: repo, thread }))
           if (e.shown && e.source === 'tool' && STATUS.test(e.text))
             problem(`a status line shows in ${short(thread)}: ${e.text}`);
       // A run report never shows in a ticket chat, and the Done card says how to test it.
       const toolName = new RegExp(a.workflowFor(repo).id, 'i');
-      for (const thread of threads().filter((t) => t !== PROJECT_THREAD))
+      for (const thread of threads().filter((t) => t !== MAIN_CHAT))
         for (const e of onScreen({ project: repo, thread })) {
           const tool = e.shown && e.source === 'tool';
           // A card (the Done card lists its test steps) may be long; a plain line may not.

@@ -25,15 +25,15 @@ A plugin sits between Elaia and one tool, and turns Elaia's questions into the t
 
 The contract lives in this repo:
 
-| File                        | What it holds                                               |
-| --------------------------- | ----------------------------------------------------------- |
-| `src/contract/protocol.ts`  | `CONTRACT = 4`, the 22 tool names, the input shape          |
-| `src/contract/describe.ts`  | what `describe` must answer                                 |
-| `src/contract/results.ts`   | the answer shape of every tool, and which tools are long    |
-| `src/shared/ticket.ts`      | the ticket shape, stages, finished runs                     |
-| `src/shared/tool.ts`        | setup steps and replies, command results, trust items       |
-| `src/shared/thread.ts`      | `isSafeName` and the reserved names that `ticket.ts` checks |
-| `src/contract/spellings.ts` | a helper for block rules (section 5)                        |
+| File                                           | What it holds                                               |
+| ---------------------------------------------- | ----------------------------------------------------------- |
+| `src/server/services/tools/calls/calls.ts`     | `CONTRACT = 4`, the 22 tool names, the input shape          |
+| `src/server/services/tools/calls/describe.ts`  | what `describe` must answer                                 |
+| `src/server/services/tools/calls/answers.ts`   | the answer shape of every tool, and which tools are long    |
+| `src/shared/ticket.ts`                         | the ticket shape, stages, finished runs                     |
+| `src/shared/tool.ts`                           | setup steps and replies, command results, trust items       |
+| `src/shared/chatLine.ts`                       | `isSafeName` and the reserved names that `ticket.ts` checks |
+| `src/server/services/tools/calls/spellings.ts` | a helper for block rules (section 5)                        |
 
 A TypeScript plugin can copy these 7 files into its own folder. They need only `zod`
 (Elaia uses zod 4). Fix their imports after you copy them:
@@ -316,7 +316,7 @@ command that could write. Your tool should not trust those files blindly either.
 **Block rules** are Claude permission rules, matched as **text**. An agent can write one command
 in many ways: `mytool push`, `/usr/local/bin/mytool push`, `env X=1 mytool push`,
 `timeout 60 mytool push`, `sh -c "mytool push"`. Block every way you can.
-`src/contract/spellings.ts` helps:
+`src/server/services/tools/calls/spellings.ts` helps:
 
 ```ts
 spellings(headsOf('mytool'), 'push *');
@@ -645,7 +645,7 @@ Point to a button, or say in your `waitsForYou` words what the person must do.
    after that. That is fine: press Ctrl-C. The exit code does not matter.
 
 2. **Shapes.** Check your answers against Elaia's schemas in your tests: parse each answer with
-   `RESULTS[tool]` from `src/contract/results.ts`.
+   `RESULTS[tool]` from `src/server/services/tools/calls/answers.ts`.
 3. **A real repo.** Call `detect` and `tickets` with a real project path. Check the stages look
    right.
 4. **In Elaia.** Add a project, type your plugin command in its main chat, press **Run it**, and

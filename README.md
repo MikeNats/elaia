@@ -235,7 +235,7 @@ workflow tool  ◄──  its plugin  ◄── MCP ──  Elaia
 - **Setup is led by the plugin:** Elaia asks `setup-next`, shows the plugin's card (or runs its
   agent prompt in the main chat), and sends the button you pressed to `setup-answer`.
 - **Build one:** [docs/build-a-plugin.md](docs/build-a-plugin.md) says every tool, shape and rule.
-- The shape of every answer: `src/contract/` (zod schemas). A ticket's `stage` is one of: new,
+- The shape of every answer: `src/server/services/tools/calls/` (zod schemas). A ticket's `stage` is one of: new,
   planning, planned, building, checking, reviewing, testing, ready, pushed, closed, cancelled.
   **ready** means review clean and QA done.
 - One connection per plugin stays open while Elaia runs.

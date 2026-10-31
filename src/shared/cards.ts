@@ -1,19 +1,19 @@
-import type { EntryAction, ThreadEntry } from './thread';
+import type { LineAction, ChatLine } from './chatLine';
 
 // Buttons that only open something (another chat, the app, a file): they answer nothing.
-export const isLink = (a: EntryAction) =>
+export const isLink = (a: LineAction) =>
   a.kind === 'open' || a.kind === 'open-app' || a.kind === 'open-file';
 
 // A card asks you something: it has a button that is more than a link.
-export const isCard = (e: ThreadEntry): boolean =>
+export const isCard = (e: ChatLine): boolean =>
   e.kind !== 'intro' && (e.actions ?? []).some((a) => !isLink(a));
 
 // The agent's own question or refused tool: your next message answers it too.
-const answeredByMessage = (e: ThreadEntry) =>
+const answeredByMessage = (e: ChatLine) =>
   (e.actions ?? []).every((a) => a.kind === 'reply' || a.kind === 'allow');
 
 // Names a card in its chat: when it was made, and a short hash of its text and buttons.
-export function cardKey(e: ThreadEntry): string {
+export function cardKey(e: ChatLine): string {
   const all = e.text + JSON.stringify(e.actions ?? []);
   let hash = 5381;
   for (let i = 0; i < all.length; i++) hash = ((hash * 33) ^ all.charCodeAt(i)) >>> 0;
@@ -21,18 +21,18 @@ export function cardKey(e: ThreadEntry): string {
 }
 
 // The mark that closes a card: you answered it (it stays), or it no longer fits (it goes).
-export const answeredMark = (at: string, card: ThreadEntry, dropped = false): ThreadEntry => ({
+export const answeredMark = (at: string, card: ChatLine, dropped = false): ChatLine => ({
   at,
   kind: dropped ? 'dropped' : 'answered',
   text: cardKey(card),
   shown: false,
   source: 'chat',
 });
-const isMark = (e: ThreadEntry) => e.kind === 'answered' || e.kind === 'dropped';
+const isMark = (e: ChatLine) => e.kind === 'answered' || e.kind === 'dropped';
 
 // One card at a time. The first card not answered is open; the later ones wait, unseen.
 // A mark closes one card made before it. `entries` are the chat since its last Clear.
-export function cardLine(entries: ThreadEntry[]) {
+export function cardLine(entries: ChatLine[]) {
   let line: number[] = [];
   const dropped: number[] = [];
   entries.forEach((e, i) => {

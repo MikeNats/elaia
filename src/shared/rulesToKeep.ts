@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isSafeName } from './thread';
+import { isSafeName } from './chatLine';
 
 // A rule the tool learned in a ticket, waiting for your Keep or Drop when you close it.
 // `from`: you said it, or an agent proposed it (a guess, so it needs a real look).

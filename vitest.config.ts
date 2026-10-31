@@ -5,7 +5,15 @@ const alias = { '@': fileURLToPath(new URL('./src', import.meta.url)) };
 
 export default defineConfig({
   test: {
-    coverage: { include: ['src/**'], exclude: ['src/host/**', 'src/webview/main.tsx'] },
+    coverage: {
+      include: ['src/**'],
+      exclude: [
+        'src/server/main.ts',
+        'src/server/routes/**',
+        'src/server/vscode/**',
+        'src/client/main.tsx',
+      ],
+    },
     projects: [
       {
         resolve: { alias },
@@ -21,8 +29,8 @@ export default defineConfig({
       {
         resolve: { alias },
         test: {
-          name: 'webview',
-          include: ['test/webview/**/*.test.tsx'],
+          name: 'client',
+          include: ['test/client/**/*.test.tsx'],
           environment: 'jsdom',
           testTimeout: 5_000,
         },

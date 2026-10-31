@@ -8,7 +8,7 @@ const common = { bundle: true, sourcemap: true, metafile: true, logLevel: 'info'
 
 const host = await build({
   ...common,
-  entryPoints: ['src/host/index.ts'],
+  entryPoints: ['src/server/main.ts'],
   outfile: 'dist/extension.cjs',
   platform: 'node',
   format: 'cjs',
@@ -20,7 +20,7 @@ const host = await build({
 // The `elaia` command agents run to search what Elaia remembers. Plain Node, no VS Code.
 const cli = await build({
   ...common,
-  entryPoints: ['src/memory/cli.ts'],
+  entryPoints: ['src/server/services/memory/command.ts'],
   outfile: 'dist/elaia-cli.cjs',
   platform: 'node',
   format: 'cjs',
@@ -29,7 +29,7 @@ const cli = await build({
 
 const webview = await build({
   ...common,
-  entryPoints: { main: 'src/webview/main.tsx' },
+  entryPoints: { main: 'src/client/main.tsx' },
   outdir: 'dist/webview',
   platform: 'browser',
   format: 'iife',

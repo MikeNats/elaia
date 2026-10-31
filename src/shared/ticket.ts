@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isReservedThread, isSafeName } from './thread';
+import { isReservedChat, isSafeName } from './chatLine';
 import { TicketAskSchema } from './ticketAsk';
 
 // Where a ticket is, in plain software words. Every workflow tool's plugin maps to these.
@@ -34,7 +34,7 @@ const httpUrl = z.string().regex(/^https?:\/\/\S+$/);
 export const TicketIdSchema = z
   .string()
   .refine(isSafeName, 'not a safe ticket id')
-  .refine((id) => !isReservedThread(id), 'project, epic-… and todo-… are kept for Elaia chats');
+  .refine((id) => !isReservedChat(id), 'project, epic-… and todo-… are kept for Elaia chats');
 
 // One ticket, the same shape for every tool. "ready" means review clean and QA done.
 export const TicketSchema = z.object({

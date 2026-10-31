@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { answeredMark, cardKey, cardLine, ThreadEntrySchema, type ThreadEntry } from '@/shared';
+import { answeredMark, cardKey, cardLine, ChatLineSchema, type ChatLine } from '@/shared';
 
 const AT = '2026-10-18T10:00:00Z';
-const entry = (kind: ThreadEntry['kind'], text: string, extra = {}): ThreadEntry => ({
+const entry = (kind: ChatLine['kind'], text: string, extra = {}): ChatLine => ({
   at: AT,
   kind,
   text,
@@ -90,7 +90,7 @@ describe('an old chat line with a button Elaia no longer has', () => {
       source: 'tool',
       actions: [{ kind: 'advance', label: 'Next step', value: 'T' }],
     };
-    const parsed = ThreadEntrySchema.safeParse(line);
+    const parsed = ChatLineSchema.safeParse(line);
     expect(parsed.success).toBe(true);
     expect(parsed.data?.text).toBe(line.text);
     expect(parsed.data?.actions).toEqual([]);
@@ -112,7 +112,7 @@ describe('an old chat line with a button Elaia no longer has', () => {
         },
       ],
     };
-    const parsed = ThreadEntrySchema.safeParse(line);
+    const parsed = ChatLineSchema.safeParse(line);
     expect(parsed.success).toBe(true);
     expect(parsed.data?.text).toBe(line.text);
     expect(parsed.data?.actions).toEqual([]);
