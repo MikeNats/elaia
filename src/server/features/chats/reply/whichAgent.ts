@@ -5,7 +5,7 @@ import { MEMORY_TOOLS, TELL_TOOL } from '@/server/services/memory';
 import { epicSlugOf, MAIN_CHAT, type ChatRef, type Ticket } from '@/shared';
 import { workflowOf } from '../addLines';
 import { CHAT_RULES, EPIC_RULES, TICKET_RULES } from './agentRules';
-import { epicChatContext } from '../../epics/chatContext';
+import { epicChatRules, epicLive } from '../../epics/chatContext';
 import { chatRulesFor } from '../permissions/blockRules';
 import { ticketList } from '../../tickets/list';
 import { commandAgent } from './otherAgent';
@@ -44,10 +44,11 @@ async function ticketChat(app: AppState, ref: ChatRef) {
     branch: ticket?.branch ?? null,
   };
   const own = await workflow.ticketRules(ref.project, place);
-  const rules = [CHAT_RULES, workflow.chatRules, own, TICKET_RULES, liveTicket(app, ref)];
+  const rules = [CHAT_RULES, workflow.chatRules, own, TICKET_RULES];
   return {
     addDirs: inWorktree ? [workflow.docsDir(ref.project)] : [],
     extraSystemPrompt: rules.join('\n\n'),
+    liveText: liveTicket(app, ref),
   };
 }
 
@@ -91,23 +92,20 @@ export async function agentFor(
   const slug = epicSlugOf(ref.thread);
   // An epic's chat: the repo, worktrees read-only, and the epic with each ticket's place.
   if (slug) {
-    const context = epicChatContext(app, ref.project, slug);
+    const rules = [CHAT_RULES, workflow.chatRules, epicChatRules(app, ref.project, slug)];
     return {
       ...claude,
-      extraSystemPrompt: [CHAT_RULES, workflow.chatRules, context].join('\n\n'),
+      extraSystemPrompt: rules.filter(Boolean).join('\n\n'),
+      liveText: epicLive(app, ref.project, slug),
     };
   }
   if (ref.thread !== MAIN_CHAT) return { ...claude, ...(await ticketChat(app, ref)) };
   // The main chat: the whole repo, worktrees read-only, and today's ticket list. It plans one
   // ticket itself, or writes an epic for more.
+  const rules = [CHAT_RULES, workflow.chatRules, workflow.newTicketRules, EPIC_RULES];
   return {
     ...claude,
-    extraSystemPrompt: [
-      CHAT_RULES,
-      workflow.chatRules,
-      workflow.newTicketRules,
-      EPIC_RULES,
-      ticketList(app, ref.project),
-    ].join('\n\n'),
+    extraSystemPrompt: rules.join('\n\n'),
+    liveText: ticketList(app, ref.project),
   };
 }

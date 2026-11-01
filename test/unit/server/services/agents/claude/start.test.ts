@@ -83,6 +83,7 @@ describe('claude adapter', () => {
       ELAIA_READ_ONLY: '1',
       BASH_MAX_TIMEOUT_MS: '1800000',
       ELAIA_PAUSE_FILE: '',
+      ELAIA_LIVE_FILE: '',
     });
     expect(adapter.args).not.toContain('hi');
     expect(adapter.input).toBe('hi');

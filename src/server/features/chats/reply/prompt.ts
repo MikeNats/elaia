@@ -5,14 +5,20 @@ import { latestHandoff, sinceClear } from '../handover/note';
 import type { AppState } from '../../../store/types';
 
 const TAIL = 20;
+// Claude reads a hook's text in full only up to 10,000 characters; past that, a 2,000 preview.
+const HOOK_MAX = 9_000;
+// One old message in a cut-down thread, as the hand-over note's own fallback cuts it.
+const ENTRY_MAX = 400;
 
 // A resumed session already knows the thread. A new one (new folder, or no sessions) gets it handed over.
+// `max`: keep it that short, dropping the oldest messages first.
 export function promptFor(
   app: AppState,
   ref: ChatRef,
   folder: string,
   agent: AgentChoice,
   text: string,
+  max = Infinity,
 ): string {
   const { tail: shown, clearedAt } = sinceClear(app, ref, TAIL);
   // The thread up to this message: not the message itself (it is sent below), and not the ones
@@ -23,7 +29,7 @@ export function promptFor(
   const ticket = ticketOf(app, ref);
   // A ticket chat always gets its ticket, even before any line shows in it.
   if (resumed || (agent.kind === 'claude' && tail.length === 0 && !ticket)) return text;
-  return contextPrompt({
+  const base = {
     ticketId: ticket?.id ?? null,
     title: ticket?.title ?? null,
     specPath: ticket?.specPath ?? null,
@@ -31,13 +37,19 @@ export function promptFor(
     folder,
     thread: ref.thread,
     handoff: latestHandoff(ref, clearedAt),
-    tail,
     text,
-  });
+  };
+  if (max === Infinity) return contextPrompt({ ...base, tail });
+  const short = tail.map((e) => ({ ...e, text: e.text.slice(0, ENTRY_MAX) }));
+  for (let keep = short.length; keep > 0; keep--) {
+    const prompt = contextPrompt({ ...base, tail: short.slice(short.length - keep) });
+    if (prompt.length <= max) return prompt;
+  }
+  return contextPrompt({ ...base, tail: [] }).slice(0, max);
 }
 
 // What the agent gets, and the agent itself. A skill command (`/push 12`, say) works only
-// as the first word of the prompt, so a fresh agent gets the thread in its system prompt instead.
+// as the first word of the prompt, so a fresh agent gets the thread with its live lines instead.
 export function promptAndAgent(
   app: AppState,
   ref: ChatRef,
@@ -47,8 +59,11 @@ export function promptAndAgent(
 ): { prompt: string; agent: AgentChoice } {
   if (agent.kind !== 'claude' || !text.startsWith('/'))
     return { prompt: promptFor(app, ref, folder, agent, text), agent };
-  const context = promptFor(app, ref, folder, agent, '');
+  const live = agent.liveText ?? '';
+  const context = promptFor(app, ref, folder, agent, '', HOOK_MAX - live.length);
   if (!context) return { prompt: text, agent };
-  const extraSystemPrompt = [agent.extraSystemPrompt, context].filter(Boolean).join('\n\n');
-  return { prompt: text, agent: { ...agent, extraSystemPrompt } };
+  // Not the system prompt: that is rendered fresh each turn, so the thread would be gone next turn.
+  // The live lines first, so a cut never takes them.
+  const liveText = [live, context].filter(Boolean).join('\n\n');
+  return { prompt: text, agent: { ...agent, liveText } };
 }

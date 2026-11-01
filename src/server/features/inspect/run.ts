@@ -1,4 +1,9 @@
-import { claudeRunner, type AgentRunner, type AgentEvent } from '@/server/services/agents';
+import {
+  claudeRunner,
+  liveTextOf,
+  type AgentRunner,
+  type AgentEvent,
+} from '@/server/services/agents';
 import {
   eventHandler,
   startProcess,
@@ -49,7 +54,8 @@ export async function inspectTry(app: AppState, ref: ChatRef, t: InspectTry) {
   // As in the chat: the agent hears a coder works here only while one does.
   const coderNote = app.building.has(chatKey(ref)) || coderWorking(app, ref);
   const turn = { ...t.agent, sessionId: t.sessionId, fork: t.fork, prompt: t.prompt, coderNote };
-  const adapter = claudeRunner(turn);
+  const liveFile = store.live.writeInspect(ref, liveTextOf(turn));
+  const adapter = claudeRunner({ ...turn, liveFile });
   const show = (entries: ChatLine[]) => {
     for (const e of entries) if (HEARD.has(e.kind)) said.push(e.text);
     addLines(app, ref, entries);

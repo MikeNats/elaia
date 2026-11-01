@@ -12,6 +12,7 @@ import { locksStore } from './locks';
 import { trustedStore } from './projects/trusted';
 import { pluginsStore } from './projects/plugins';
 import { inspectStore } from './tickets/inspect';
+import { liveStore } from './chats/live';
 import { commandsStore } from './chats/slashCommands';
 import { notebooksStore } from './tickets/notebooks';
 import { publishedStore } from './projects/savedToRepo';
@@ -46,6 +47,7 @@ export function createStore(root: string) {
     trusted: trustedStore(root),
     plugins: pluginsStore(root),
     inspect: inspectStore(root),
+    live: liveStore(root),
   };
 }
 

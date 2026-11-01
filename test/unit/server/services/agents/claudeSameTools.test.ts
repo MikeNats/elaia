@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { claudeRunner } from '@/server/services/agents';
+import { claudeRunner, liveTextOf } from '@/server/services/agents';
 
 // A coder starting or ending must not change Claude's tool list: a changed list makes Claude load
 // the whole chat again at full price (the API says "tools_changed"; 2026-10-23).
@@ -59,11 +59,13 @@ describe('a coder working in the files', () => {
       ELAIA_READ_ONLY: '1',
       BASH_MAX_TIMEOUT_MS: '1800000',
       ELAIA_PAUSE_FILE: '',
+      ELAIA_LIVE_FILE: '',
     });
     expect(free.env).toEqual({
       ELAIA_READ_ONLY: '0',
       BASH_MAX_TIMEOUT_MS: '1800000',
       ELAIA_PAUSE_FILE: '',
+      ELAIA_LIVE_FILE: '',
     });
     const command = editHook(busy.args);
     expect(hookExit(command, busy.env!)).toBe(2);
@@ -71,14 +73,13 @@ describe('a coder working in the files', () => {
   });
 
   it('tells Claude not to change files, so it does not try', () => {
-    expect(flag(busy.args, '--append-system-prompt')).toMatch(/coder is working/);
-    expect(flag(free.args, '--append-system-prompt') ?? '').not.toMatch(/coder is working/);
+    expect(liveTextOf({ readOnly: true })).toMatch(/coder is working/);
+    expect(liveTextOf({ readOnly: false })).not.toMatch(/coder is working/);
   });
 
-  it('keeps the turn own words, after the note', () => {
-    const turn = claudeRunner({ ...base, readOnly: true, extraSystemPrompt: 'Ticket rules.' });
-    expect(flag(turn.args, '--append-system-prompt')).toMatch(
-      /^Ticket rules\.\n\n.*coder is working/s,
+  it('keeps the turn own live words, before the note', () => {
+    expect(liveTextOf({ readOnly: true, liveText: 'Ticket live.' })).toMatch(
+      /^Ticket live\.\n\n.*coder is working/s,
     );
   });
 

@@ -10,6 +10,8 @@ export type AgentChoice =
       pauseFile?: string;
       denyRules?: string[];
       extraSystemPrompt?: string;
+      // Changes from turn to turn (stage, card on screen): sent with each message.
+      liveText?: string;
       addDirs?: string[];
       tools?: string[];
       model?: string;

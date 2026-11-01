@@ -312,7 +312,7 @@ describe('app', { timeout: 30_000 }, () => {
     const denied = call?.args[call.args.indexOf('--disallowedTools') + 1]?.split(',') ?? [];
     expect(denied).not.toEqual(expect.arrayContaining(['Edit']));
     expect(denied).not.toEqual(expect.arrayContaining(['Write']));
-    expect(call?.args[call.args.indexOf('--append-system-prompt') + 1]).toMatch(/coder is working/);
+    expect(readFileSync(call?.env.ELAIA_LIVE_FILE ?? '', 'utf8')).toMatch(/coder is working/);
   });
 
   it('starts a fresh session with the thread when the saved one is gone', async () => {

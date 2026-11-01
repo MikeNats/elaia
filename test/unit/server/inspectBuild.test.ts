@@ -484,14 +484,18 @@ describe("Inspect's own session", { timeout: 20_000 }, () => {
     const build = a.startTicket(ref(), T);
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
     await a.inspectComment(ref(), { file: 'a.ts', line: 1, text: 'why here?' });
+    const first = readFileSync(a.store.live.inspectFile(ref()), 'utf8');
     release();
     await build;
     await a.inspectComment(ref(), { file: 'a.ts', line: 2, text: 'and now?' });
     const own = claude.calls().filter((c) => c.env.ELAIA_READ_ONLY === '1');
     expect(own).toHaveLength(2);
-    const system = (c: FakeCall) => c.args[c.args.indexOf('--append-system-prompt') + 1] ?? '';
-    expect(system(own[0]!)).toMatch(/coder is working/);
-    expect(system(own[1]!)).not.toMatch(/coder is working/);
+    expect(own.every((c) => c.env.ELAIA_LIVE_FILE === a.store.live.inspectFile(ref()))).toBe(true);
+    expect(first).toMatch(/coder is working/);
+    // The file now holds the ticket's live lines, but no longer the coder note.
+    const last = readFileSync(a.store.live.inspectFile(ref()), 'utf8');
+    expect(last).toMatch(/Elaia, live:/);
+    expect(last).not.toMatch(/coder is working/);
   });
 
   it("Inspect's agent cannot be made: the error shows, and a note offers Try again", async () => {

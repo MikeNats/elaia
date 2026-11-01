@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -116,6 +116,49 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     await pushing;
     release();
     expect(labels(a)).toEqual([['Create the PR']]);
+  });
+
+  it('a fresh chat whose first message is a skill command gets the thread with the message', async () => {
+    const claude = fakeClaude('turn');
+    fake.answer('tickets', [makeTicket({ stage: 'ready' })]);
+    fake.answer('push-prompt', '/tool:push T');
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    await a.press(chat(), inLine(a)[0]!, inLine(a)[0]!.actions![0]!);
+    const args = claude.calls()[0]!.args;
+    // The system prompt is rendered fresh each turn: a thread there would be gone next turn.
+    expect(args[args.indexOf('--append-system-prompt') + 1]).not.toMatch(/You are continuing/);
+    expect(readFileSync(a.store.live.file(chat()), 'utf8')).toMatch(/You are continuing ticket/);
+  });
+
+  it('a long thread still fits in what Claude reads in full from a hook (10,000 characters)', async () => {
+    const claude = fakeClaude('turn');
+    fake.answer('tickets', [makeTicket({ stage: 'ready' })]);
+    fake.answer('push-prompt', '/tool:push T');
+    const a = app();
+    await a.addProject(project);
+    await a.useTool(project, 'faketool');
+    const long = (n: number) => `${n} ${'word '.repeat(300)}`;
+    a.store.threads.append(
+      chat(),
+      Array.from({ length: 20 }, (_, n) => ({
+        at: 'x',
+        kind: 'agent' as const,
+        text: long(n),
+        shown: true,
+        source: 'chat' as const,
+      })),
+    );
+    await a.press(chat(), inLine(a)[0]!, inLine(a)[0]!.actions![0]!);
+    expect(claude.calls()).toHaveLength(1);
+    const live = readFileSync(a.store.live.file(chat()), 'utf8');
+    expect(live.length).toBeLessThan(10_000);
+    expect(live.startsWith('Elaia, live:')).toBe(true);
+    expect(live).toMatch(/You are continuing ticket/);
+    // The newest messages are kept, the oldest go first.
+    expect(live).toMatch(/\[Agent\] 19 word/);
+    expect(live).not.toMatch(/\[Agent\] 0 word/);
   });
 
   it('a push that worked: no Done card again', async () => {

@@ -1,5 +1,11 @@
 export type { AgentRunner, AgentEvent, Denial } from './types';
-export { claudeRunner, claudeArgs, WINDOW_ONLY_TOOLS, type ClaudeReply } from './claude/start';
+export {
+  claudeRunner,
+  claudeArgs,
+  liveTextOf,
+  WINDOW_ONLY_TOOLS,
+  type ClaudeReply,
+} from './claude/start';
 export { EDIT_TOOLS } from './claude/settings';
 export { commandRunner } from './command/start';
 export { CLAUDE_EFFORTS, CLAUDE_MODELS, effortsFor, modelName, modelsFor } from './claude/models';

@@ -90,6 +90,15 @@ describe('forgetChat', () => {
     expect(left(T)).toEqual(NONE);
   });
 
+  it('removes the live files', () => {
+    fill(T);
+    store.live.write(T, 'x');
+    store.live.writeInspect(T, 'y');
+    forgetChat(store, T);
+    expect(existsSync(store.live.file(T))).toBe(false);
+    expect(existsSync(store.live.inspectFile(T))).toBe(false);
+  });
+
   it('leaves every other chat as it was', () => {
     fill(T);
     fill(OTHER);

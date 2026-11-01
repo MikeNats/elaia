@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import {
   claudeRunner,
+  liveTextOf,
   commandRunner,
   type AgentRunner,
   type AgentEvent,
@@ -58,7 +59,8 @@ function adapterFor(deps: ChatDeps, req: ReplyRequest) {
   const sessionId = deps.store.sessions.get(req.ref, req.folder);
   const images = photos.map((p) => ({ mediaType: p.mediaType, data: uploads.base64(p.file) }));
   const turn = { ...req.agent, sessionId, prompt: req.prompt, images };
-  const adapter: AgentRunner = claudeRunner(turn);
+  const liveFile = deps.store.live.write(req.ref, liveTextOf(turn));
+  const adapter: AgentRunner = claudeRunner({ ...turn, liveFile });
   return { adapter, resumed: sessionId !== null };
 }
 

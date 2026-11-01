@@ -6,6 +6,7 @@ import { blockedOnPurpose } from './rules/blocked';
 import { agentsOf } from './helpers';
 import { imageInput, type ClaudeImage } from './photos';
 import { EDIT_TOOLS, SETTINGS } from './settings';
+export { liveTextOf } from './liveText';
 
 export interface ClaudeReply {
   bin: string;
@@ -23,8 +24,13 @@ export interface ClaudeReply {
   fork?: boolean;
   // More tools to deny, as Claude permission rules (e.g. `Edit(.worktrees/**)`).
   denyRules?: string[];
-  // Added to Claude's system prompt for this turn only. Fresh every turn, so it can be current.
+  // Added to Claude's system prompt. Only text that rarely changes: a changed system prompt makes
+  // Claude read the whole chat again, so changing text goes in liveText.
   extraSystemPrompt?: string;
+  // What changes from turn to turn. Sent with the message, so the system prompt stays the same.
+  liveText?: string;
+  // The file the live hook prints. Written by the caller before the turn starts.
+  liveFile?: string;
   // More folders Claude may use, outside the one it runs in (the spec and plan, say).
   addDirs?: string[];
   // The only built-in tools this turn has. Left out: all of them.
@@ -41,10 +47,6 @@ export interface ClaudeReply {
 // Tools that need Claude Code's own window. In a chat panel they can only fail, again and again.
 export const WINDOW_ONLY_TOOLS = ['AskUserQuestion'] as const;
 
-const READ_ONLY_NOTE =
-  'Elaia: a coder is working in these files right now. Do not change any file in this turn; ' +
-  'the edit tools are blocked until it finishes.';
-
 export function claudeArgs(turn: ClaudeReply): string[] {
   // The coder's own words come too, on lines with its parent id: Inspect reads them.
   const args = ['-p', '--output-format', 'stream-json', '--verbose', '--forward-subagent-text'];
@@ -56,9 +58,9 @@ export function claudeArgs(turn: ClaudeReply): string[] {
   if (turn.allowedTools.length > 0) args.push('--allowedTools', turn.allowedTools.join(','));
   const denied = [...WINDOW_ONLY_TOOLS, ...(turn.denyRules ?? [])];
   if (denied.length > 0) args.push('--disallowedTools', denied.join(','));
-  const coderNote = turn.coderNote ?? turn.readOnly;
-  const system = [turn.extraSystemPrompt, coderNote ? READ_ONLY_NOTE : null].filter(Boolean);
-  if (system.length > 0) args.push('--append-system-prompt', system.join('\n\n'));
+  if (turn.extraSystemPrompt) args.push('--append-system-prompt', turn.extraSystemPrompt);
+  // Rendered fresh each turn, so new rules reach old chats too (cache kept; tested 2026-10-31).
+  args.push('--system-prompt-snapshot', 'off');
   if (turn.addDirs && turn.addDirs.length > 0) args.push('--add-dir', ...turn.addDirs);
   if (turn.tools) args.push('--tools', turn.tools.join(','));
   if (turn.model && turn.model !== 'default') args.push('--model', turn.model);
@@ -74,6 +76,14 @@ const BASH_MAX_MS = String(30 * 60_000);
 // A tool result that is a permission refusal, not a real error.
 const REFUSED = /requires approval|requested permissions|haven't granted/;
 
+// What this turn tells the hooks (read-only, pause, live lines).
+const turnEnv = (turn: ClaudeReply) => ({
+  ELAIA_READ_ONLY: turn.readOnly ? '1' : '0',
+  BASH_MAX_TIMEOUT_MS: BASH_MAX_MS,
+  ELAIA_PAUSE_FILE: turn.pauseFile ?? '',
+  ELAIA_LIVE_FILE: turn.liveFile ?? '',
+});
+
 export function claudeRunner(turn: ClaudeReply): AgentRunner {
   let sawResult = false;
   let used = 0;
@@ -88,11 +98,7 @@ export function claudeRunner(turn: ClaudeReply): AgentRunner {
   return {
     command: turn.bin,
     args: claudeArgs(turn),
-    env: {
-      ELAIA_READ_ONLY: turn.readOnly ? '1' : '0',
-      BASH_MAX_TIMEOUT_MS: BASH_MAX_MS,
-      ELAIA_PAUSE_FILE: turn.pauseFile ?? '',
-    },
+    env: turnEnv(turn),
     input:
       turn.images && turn.images.length > 0 ? imageInput(turn.prompt, turn.images) : turn.prompt,
     parseLine(raw: string): AgentEvent[] {

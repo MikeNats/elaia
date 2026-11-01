@@ -15,10 +15,13 @@ export const CHAT_RULES = [
   'Look there before you ask me something that may already be decided.',
 ].join('\n');
 
-// Told to every ticket chat: Elaia watches background runs, so the chat never has to.
+// Told to every ticket chat: Elaia watches background runs, so the chat never has to, and its
+// live lines say where the ticket is, so a status question needs no command.
 export const TICKET_RULES = [
   'Once a background coder, tester or reviewer is running, stop and end your turn.',
   'Elaia watches it and posts its progress in this chat. Never wait for it, sleep, or poll its status.',
+  "Each of my messages comes with Elaia's live lines: where this ticket is now and what my screen",
+  'shows. Answer a status question from them, and run no command for it.',
 ].join('\n');
 
 // Told to the main chat and epic chats: how to pass my words to the tickets or epics I name.

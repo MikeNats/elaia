@@ -2,8 +2,8 @@ import { TELL_RULES } from '../chats/reply/agentRules';
 import { trustedEpic } from './approved';
 import type { AppState } from '../../store/types';
 
-// What an epic's own chat is told each turn: the epic, its tickets and how far each is.
-export function epicChatContext(app: AppState, project: string, slug: string): string {
+// What changes each turn in an epic's chat: its status and how far each ticket is.
+export function epicLive(app: AppState, project: string, slug: string): string {
   const epic = trustedEpic(app, project, slug);
   if (!epic)
     return `Elaia: this chat belongs to the epic in docs/elaia/epics/${slug}/, which cannot be read right now.`;
@@ -22,9 +22,15 @@ export function epicChatContext(app: AppState, project: string, slug: string): s
           `No tickets yet. Brainstorm the epic with me (brief: ${epic.brief || epic.goal}). Cut tickets`,
           'only after I press Cut the tickets.',
         ]),
-    '',
+  ].join('\n');
+}
+
+// What an epic's chat is told once and keeps: how to work. Empty when the epic cannot be read.
+export function epicChatRules(app: AppState, project: string, slug: string): string {
+  if (!trustedEpic(app, project, slug)) return '';
+  return [
     'Answer my questions about this epic and its tickets, and help me coordinate them.',
-    'The list above is the live state of each ticket.',
+    'The live lines that come with my messages give the state of each ticket.',
     'While the status is "proposed" you may edit epic.json (tickets, briefs, dependsOn) when I ask.',
     'Never edit status, approval, ticketId or state. Elaia makes the tickets, and each ticket is',
     'planned in its own chat, with its own questions. Never write a spec or plan, never create a',

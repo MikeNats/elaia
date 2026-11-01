@@ -17,10 +17,14 @@ const PAUSE_HOOK =
 // Claude stops a hook after 60 s unless it is told more. A pause may last hours.
 const PAUSE_HOOK_SECONDS = 24 * 60 * 60;
 
+// The chat's live lines go in with each message, so they are never old. No file, no lines.
+const LIVE_HOOK = 'f="$ELAIA_LIVE_FILE"; [ -n "$f" ] && [ -s "$f" ] && cat "$f"; exit 0';
+
 // Elaia's own turns never add a co-author line to a commit.
 export const SETTINGS = JSON.stringify({
   includeCoAuthoredBy: false,
   hooks: {
+    UserPromptSubmit: [{ hooks: [{ type: 'command', command: LIVE_HOOK }] }],
     PreToolUse: [
       { matcher: EDIT_TOOLS.join('|'), hooks: [{ type: 'command', command: READ_ONLY_HOOK }] },
       {
