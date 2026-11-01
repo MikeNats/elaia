@@ -2,7 +2,15 @@ import { z } from 'zod';
 import type { ReplyStart } from '../features/tickets/plan/start';
 import type { Replies } from '@/server/services/agents/run';
 import type { ChatAttention } from '../features/projects/newDots';
-import type { ChatTokens, LiveAgent, Photo, ProjectState, ChatRef, ToWebview } from '@/shared';
+import type {
+  ChatButtons,
+  ChatTokens,
+  LiveAgent,
+  Photo,
+  ProjectState,
+  ChatRef,
+  ToWebview,
+} from '@/shared';
 import type { Store } from '@/server/store/saved';
 import { PluginEntrySchema } from '@/server/services/tools/plugin';
 
@@ -58,17 +66,16 @@ export interface AppState {
   // One refresh per project at a time; a request during a refresh runs once more after it.
   refreshing: Map<string, Promise<void>>;
   again: Set<string>;
-  // Epic tickets being created or tickets being started right now, so a second refresh or
-  // click does not start them twice.
+  // Epic tickets being created, and pressed steps (Build, Create the PR) until their turn runs or
+  // waits in line, so a second refresh or click does not start them twice.
   starting: Set<string>;
-  // Ticket chats whose pressed step still runs (Create the PR, Merge it, Close, Cancel), by thread
-  // key: no card comes for them until it ends.
-  pressing: Set<string>;
   // Ticket chats whose Close or Cancel runs now, by thread key: no agent starts there.
   ending: Map<string, 'close' | 'cancel'>;
   // Plans Elaia started on its own (an epic approved as a whole), by ticket and plan time,
   // so a start that failed is not tried again on every refresh.
   autoStarted: Set<string>;
+  // What each chat's right column shows, by project and thread: worked out on each refresh.
+  buttons: Map<string, Record<string, ChatButtons>>;
   // Chats waiting to be written into the repo, by thread key.
   keeping: Map<string, { timer: NodeJS.Timeout; ref: ChatRef }>;
   // Turns asked for while a chat was busy, by thread key; they go next, in order.
@@ -76,8 +83,8 @@ export interface AppState {
   // Chats whose turn has begun but whose agent may not run yet (it waits for the plugin), by thread
   // key. They count as busy, so a second message waits its turn.
   startingTurns: Set<string>;
-  // Chats whose turn runs now, from before its agent starts until it ended, by thread key: no card
-  // comes for them. The refresh after the turn is not in it, so that one shows the card.
+  // Chats whose turn runs now, from before its agent starts until it ended, by thread key. The
+  // refresh after the turn is not in it, so that one may wake the chat about a stop.
   runningTurns: Set<string>;
   // Starting turns whose Stop you pressed, by thread key: their agent never starts, and they
   // no longer show busy.

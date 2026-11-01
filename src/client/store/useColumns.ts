@@ -32,7 +32,8 @@ export function useColumns(withLeft = false) {
 
   const reset = useCallback((side: Side) => resize(side, DEFAULT[side]), [resize]);
   const toggleRight = useCallback(() => setRightClosed((closed) => !closed), []);
+  const openRight = useCallback(() => setRightClosed(false), []);
   const right = `minmax(0, 1fr) 5px ${rightClosed ? 0 : widths.right}px`;
   const template = withLeft ? `${widths.left}px 5px ${right}` : right;
-  return { widths, resize, reset, rightClosed, toggleRight, template };
+  return { widths, resize, reset, rightClosed, toggleRight, openRight, template };
 }

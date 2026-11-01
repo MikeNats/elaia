@@ -7,22 +7,15 @@ import { describe, expect, it } from 'vitest';
 import { createApp, settingsFrom } from '@/server/app';
 import { addCoAuthorHook } from '@/server/vscode/git/coAuthorHook';
 import { installCli } from '@/server/services/memory';
-import {
-  cardKey,
-  cardLine,
-  MAIN_CHAT,
-  type ScreenState,
-  type ChatLine,
-  type ChatRef,
-} from '@/shared';
+import { chatKey, MAIN_CHAT, type ScreenState, type LineAction, type ChatRef } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { tinyShop } from './tinyShop';
 
 // The whole flow a person goes through, with no VS Code: add a project, tell its chat to set it up,
-// a feature, its ticket, plan, coder, review, QA, the Done card. Real workflow tool, real plugin
-// (it must be on your PATH), real agent: it costs tokens and takes 30–60 minutes. It presses cards
-// like a person, answers one card in words, and fails on silence (2 minutes with no card and
-// nothing working).
+// a feature, its ticket, plan, coder, review, QA, Create the PR. Real workflow tool, real plugin
+// (it must be on your PATH), real agent: it costs tokens and takes 30–60 minutes. It presses the
+// right column's buttons like a person, and fails on silence (2 minutes with no button and nothing
+// working).
 // Run: `npm run test:e2e`. ELAIA_E2E_DIR=<folder> keeps the files, and a second run goes on.
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -48,263 +41,243 @@ function defaultSettings() {
   return settingsFrom({ inspect: (k) => ({ defaultValue: all[k] }) });
 }
 
-// What a person would press. Null: a card the run does not press.
-function choose(card: ChatLine): string | null {
-  const labels = (card.actions ?? []).map((x) => x.label);
+// What a person would press. Null: nothing the run presses.
+function choose(buttons: LineAction[]): LineAction | null {
   return (
-    ['Build'].find((w) => labels.includes(w)) ??
-    labels.find((l) => !/^(No|Not now|Cancel|None|Change.*|Try again)$/.test(l)) ??
+    buttons.find((b) => b.kind === 'start') ??
+    buttons.find((b) => b.kind !== 'cancel' && b.kind !== 'close') ??
     null
   );
 }
 
 describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
-  it(
-    'reaches the Done card with one card at a time and no silence',
-    { timeout: LIMIT_MS + 60_000 },
-    async () => {
-      mkdirSync(DIR, { recursive: true });
-      const repo = tinyShop(DIR);
-      const root = path.join(DIR, 'store');
-      const logFile = path.join(DIR, 'run.log');
-      const t0 = Date.now();
-      const problems: string[] = [];
-      const log = (line: string) => {
-        const out = `[${Math.round((Date.now() - t0) / 1000)}s] ${line}\n`;
-        appendFileSync(logFile, out);
-        process.stdout.write(out);
-      };
-      const problem = (line: string) => {
-        problems.push(line);
-        log(`!!! ${line}`);
-      };
-      let snap: ScreenState | null = null;
-      const settings = defaultSettings();
-      // ELAIA_E2E_WORKFLOW = {"plugin":…,"install":…}: a local build of the tool.
-      const local = process.env.ELAIA_E2E_WORKFLOW;
-      if (local)
-        settings.defaultWorkflow = JSON.parse(local) as { plugin: string; install: string };
-      const a = createApp({
-        store: createStore(root),
-        settings: () => settings,
-        post: (m) => {
-          if (m.type === 'snapshot') snap = m.snapshot;
-          if (m.type === 'error') problem(`panel error: ${m.text}`);
-        },
-        notify: (text) => log(`notify: ${text.slice(0, 120)}`),
-        now: () => new Date().toISOString(),
-        gitHook: addCoAuthorHook,
-      });
-      installCli(root, path.join(ROOT, 'dist/elaia-cli.cjs'), process.execPath);
-      log(`repo ${repo}, log ${logFile}`);
+  it('reaches Create the PR with no silence', { timeout: LIMIT_MS + 60_000 }, async () => {
+    mkdirSync(DIR, { recursive: true });
+    const repo = tinyShop(DIR);
+    const root = path.join(DIR, 'store');
+    const logFile = path.join(DIR, 'run.log');
+    const t0 = Date.now();
+    const problems: string[] = [];
+    const log = (line: string) => {
+      const out = `[${Math.round((Date.now() - t0) / 1000)}s] ${line}\n`;
+      appendFileSync(logFile, out);
+      process.stdout.write(out);
+    };
+    const problem = (line: string) => {
+      problems.push(line);
+      log(`!!! ${line}`);
+    };
+    let snap: ScreenState | null = null;
+    const settings = defaultSettings();
+    // ELAIA_E2E_WORKFLOW = {"plugin":…,"install":…}: a local build of the tool.
+    const local = process.env.ELAIA_E2E_WORKFLOW;
+    if (local) settings.defaultWorkflow = JSON.parse(local) as { plugin: string; install: string };
+    const a = createApp({
+      store: createStore(root),
+      settings: () => settings,
+      post: (m) => {
+        if (m.type === 'snapshot') snap = m.snapshot;
+        if (m.type === 'error') problem(`panel error: ${m.text}`);
+      },
+      notify: (text) => log(`notify: ${text.slice(0, 120)}`),
+      now: () => new Date().toISOString(),
+      gitHook: addCoAuthorHook,
+    });
+    installCli(root, path.join(ROOT, 'dist/elaia-cli.cjs'), process.execPath);
+    log(`repo ${repo}, log ${logFile}`);
 
-      const main: ChatRef = { project: repo, thread: MAIN_CHAT };
-      const seen = new Map<string, number>();
-      const threads = () => [
-        MAIN_CHAT,
-        ...a.store.threads.list(repo).filter((t) => t !== MAIN_CHAT),
-      ];
-      const onScreen = (ref: ChatRef) => {
+    const main: ChatRef = { project: repo, thread: MAIN_CHAT };
+    const seen = new Map<string, number>();
+    const threads = () => [MAIN_CHAT, ...a.store.threads.list(repo).filter((t) => t !== MAIN_CHAT)];
+    const onScreen = (ref: ChatRef) => {
+      const all = a.store.threads.read(ref);
+      return all.slice(all.findLastIndex((e) => e.kind === 'cleared') + 1);
+    };
+    const short = (t: string) => (t.length > 40 ? `${t.slice(11, 40)}…` : t);
+
+    // Every new chat line, short. Tool lines are only counted.
+    function report() {
+      for (const thread of threads()) {
+        const ref = { project: repo, thread };
         const all = a.store.threads.read(ref);
-        return all.slice(all.findLastIndex((e) => e.kind === 'cleared') + 1);
-      };
-      const short = (t: string) => (t.length > 40 ? `${t.slice(11, 40)}…` : t);
-
-      // Every new chat line, short. Tool lines are only counted.
-      function report() {
-        for (const thread of threads()) {
-          const ref = { project: repo, thread };
-          const all = a.store.threads.read(ref);
-          const from = seen.get(thread);
-          if (from === undefined) void a.openThread(ref);
-          let tools = 0;
-          for (const e of all.slice(from ?? 0)) {
-            if (e.kind === 'tool' || e.kind === 'tool-result') tools++;
-            else {
-              const buttons = (e.actions ?? []).map((x) => `[${x.label}]`).join(' ');
-              log(
-                `  ${short(thread)} · ${e.kind}: ${e.text.split('\n')[0]?.slice(0, 110)} ${buttons}`,
-              );
-            }
+        const from = seen.get(thread);
+        if (from === undefined) void a.openThread(ref);
+        let tools = 0;
+        for (const e of all.slice(from ?? 0)) {
+          if (e.kind === 'tool' || e.kind === 'tool-result') tools++;
+          else {
+            const buttons = (e.actions ?? []).map((x) => `[${x.label}]`).join(' ');
+            log(
+              `  ${short(thread)} · ${e.kind}: ${e.text.split('\n')[0]?.slice(0, 110)} ${buttons}`,
+            );
           }
-          if (tools) log(`  ${short(thread)} · (${tools} tool lines)`);
-          seen.set(thread, all.length);
         }
+        if (tools) log(`  ${short(thread)} · (${tools} tool lines)`);
+        seen.set(thread, all.length);
       }
+    }
 
-      // One card is answered in words, as a person may: the first Build card first by a bare "ok",
-      // which must start nothing.
-      async function act(ref: ChatRef, card: ChatLine, label: string) {
-        let now = card;
-        if (label === 'Build' && !typedOk) {
-          typedOk = true;
-          log(`  >>> TYPE "ok" in ${short(ref.thread)}: it must start nothing`);
-          await a.send(ref, 'ok');
-          if (onScreen(ref).some((e) => e.kind === 'you' && e.text.startsWith('Build: ')))
-            problem('a bare "ok" started a build');
-          now = onScreen(ref)[cardLine(onScreen(ref)).open] ?? card;
-          if (!now.actions?.some((x) => x.kind === 'start'))
-            problem('after "ok" the Build card is gone');
-        }
-        const action = now.actions?.find((x) => x.label === label);
-        if (!action) return;
-        log(`  >>> PRESS [${label}] in ${short(ref.thread)}`);
-        if (action.kind === 'reply') return a.send(ref, action.value);
-        await a.press(ref, now, action);
-      }
+    const buttonsOf = (ref: ChatRef) => (snap as ScreenState | null)?.buttons?.[chatKey(ref)];
 
-      // Close, as a person would: Keep on each rules card, then the chat is in the repo and the
-      // store holds nothing more of the ticket.
-      async function closeIt() {
-        const id = (snap as ScreenState | null)?.projects[0]?.tickets[0]?.id;
-        if (!id) return problem('close: no ticket to close');
-        const ref = { project: repo, thread: id };
-        log(`  >>> PRESS [Close ticket] in ${short(id)}`);
-        await a.closeTicket(ref);
-        await a.refresh(repo);
-        report();
-        const chat = path.join(repo, '.elaia', 'chats', `${id}.jsonl`);
-        if (a.ticket(ref)) problem('close: the ticket is still open');
-        if (!existsSync(chat) || !readFileSync(chat, 'utf8').includes('Ticket closed'))
-          problem('close: the chat is not in the repo');
-        const stays = [a.store.threads.file(ref), a.store.runs.dir(ref)].filter((f) =>
-          existsSync(f),
-        );
-        if (stays.length > 0 || a.store.notebooks.read(ref))
-          problem(`close: the store still holds the ticket: ${stays.join(', ') || 'its notebook'}`);
-        log(`CLOSED: ${id}`);
-      }
+    // A bare "ok" before the first Build, as a person may type: it must start nothing.
+    async function typeOk(ref: ChatRef) {
+      typedOk = true;
+      log(`  >>> TYPE "ok" in ${short(ref.thread)}: it must start nothing`);
+      await a.send(ref, 'ok');
+      if (onScreen(ref).some((e) => e.kind === 'you' && e.text.startsWith('Build: ')))
+        problem('a bare "ok" started a build');
+    }
 
-      const pressed = new Set<string>();
-      let typedOk = false;
-      let setupAsked = onScreen(main).some((e) => e.kind === 'you' && e.text === SET_UP);
-      let featureSent = onScreen(main).some((e) => e.kind === 'you' && e.text === FEATURE);
-      let quietSince: number | null = null;
-      let done = false;
+    async function press(ref: ChatRef, b: LineAction) {
+      if (b.kind === 'start' && !typedOk) await typeOk(ref);
+      log(`  >>> PRESS [${b.label}] in ${short(ref.thread)}`);
+      const [slug = '', plan = ''] = b.value.split(':');
+      if (b.kind === 'start') return a.startTicket(ref, b.value);
+      if (b.kind === 'cut-epic') return a.cutTickets(repo, b.value);
+      if (b.kind === 'approve-epic') return a.approveEpic(repo, slug, 'epic', plan);
+      if (b.kind === 'approve-tickets') return a.approveEpic(repo, slug, 'ticket', plan);
+      problem(`a button the run will not press: ${b.label}`);
+    }
 
-      // One pass: act on each chat's open card, send the feature once the tool is found, watch
-      // silence.
-      async function tick() {
-        await a.refresh(repo);
-        report();
-        let anyCard = false;
-        for (const thread of threads()) {
-          const ref = { project: repo, thread };
-          const list = onScreen(ref);
-          const { open } = cardLine(list);
-          const card = list[open];
-          if (!card) continue;
-          anyCard = true;
-          if (card.actions?.some((x) => x.kind === 'push')) {
-            log(`SUCCESS: the Done card in ${short(thread)}: ${card.text.replace(/\n/g, ' ')}`);
-            done = true;
-            return;
-          }
-          if (pressed.has(cardKey(card))) continue;
-          pressed.add(cardKey(card));
-          const label = choose(card);
-          if (!label) problem(`a card the run will not press: ${card.text.slice(0, 120)}`);
-          else await act(ref, card, label);
-          report();
-        }
-        if (!setupAsked && onScreen(main).some((e) => e.text.includes(SET_UP))) {
-          setupAsked = true;
-          log('  >>> SEND "set up this project" to the main chat');
-          await a.send(main, SET_UP);
-          report();
-        }
-        if (!featureSent && a.store.projects.get(repo)?.tool) {
-          featureSent = true;
-          log('  >>> SEND the feature to the main chat');
-          await a.send(main, FEATURE);
-          report();
-        }
-        const s = snap as ScreenState | null;
-        const tickets = s?.projects[0]?.tickets ?? [];
-        const agents = (s?.busy.length ?? 0) + Object.values(s?.agents ?? {}).flat().length;
-        const busy = agents > 0 || tickets.some((t) => t.working);
-        if (anyCard || busy) {
-          quietSince = null;
+    // Close, as a person would: then the chat is in the repo and the store holds nothing more
+    // of the ticket.
+    async function closeIt() {
+      const id = (snap as ScreenState | null)?.projects[0]?.tickets[0]?.id;
+      if (!id) return problem('close: no ticket to close');
+      const ref = { project: repo, thread: id };
+      log(`  >>> PRESS [Close ticket] in ${short(id)}`);
+      await a.closeTicket(ref);
+      await a.refresh(repo);
+      report();
+      const chat = path.join(repo, '.elaia', 'chats', `${id}.jsonl`);
+      if (a.ticket(ref)) problem('close: the ticket is still open');
+      if (!existsSync(chat) || !readFileSync(chat, 'utf8').includes('Ticket closed'))
+        problem('close: the chat is not in the repo');
+      const stays = [a.store.threads.file(ref), a.store.runs.dir(ref)].filter((f) => existsSync(f));
+      if (stays.length > 0 || a.store.notebooks.read(ref))
+        problem(`close: the store still holds the ticket: ${stays.join(', ') || 'its notebook'}`);
+      log(`CLOSED: ${id}`);
+    }
+
+    const pressed = new Set<string>();
+    let typedOk = false;
+    let setupAsked = onScreen(main).some((e) => e.kind === 'you' && e.text === SET_UP);
+    let featureSent = onScreen(main).some((e) => e.kind === 'you' && e.text === FEATURE);
+    let quietSince: number | null = null;
+    let done = false;
+
+    // One pass: press each chat's buttons, send the feature once the tool is found, watch
+    // silence.
+    async function tick() {
+      await a.refresh(repo);
+      report();
+      let anyButton = false;
+      for (const thread of threads()) {
+        const ref = { project: repo, thread };
+        const buttons = buttonsOf(ref)?.buttons ?? [];
+        if (buttons.length === 0) continue;
+        anyButton = true;
+        if (buttons.some((b) => b.kind === 'push')) {
+          log(`SUCCESS: Create the PR in ${short(thread)}: ${buttonsOf(ref)?.says.join(' ')}`);
+          done = true;
           return;
         }
-        quietSince ??= Date.now();
-        if (Date.now() - quietSince < SILENCE_MS) return;
+        const key = `${thread}:${buttons.map((b) => b.value).join()}`;
+        if (pressed.has(key)) continue;
+        pressed.add(key);
+        const button = choose(buttons);
+        if (!button) problem(`buttons the run will not press in ${short(thread)}`);
+        else await press(ref, button);
+        report();
+      }
+      if (!setupAsked && onScreen(main).some((e) => e.text.includes(SET_UP))) {
+        setupAsked = true;
+        log('  >>> SEND "set up this project" to the main chat');
+        await a.send(main, SET_UP);
+        report();
+      }
+      if (!featureSent && a.store.projects.get(repo)?.tool) {
+        featureSent = true;
+        log('  >>> SEND the feature to the main chat');
+        await a.send(main, FEATURE);
+        report();
+      }
+      const s = snap as ScreenState | null;
+      const tickets = s?.projects[0]?.tickets ?? [];
+      const agents = (s?.busy.length ?? 0) + Object.values(s?.agents ?? {}).flat().length;
+      const busy = agents > 0 || tickets.some((t) => t.working);
+      if (anyButton || busy) {
         quietSince = null;
-        const stages = tickets.map((t) => `${t.id} ${t.stage}`).join(' | ');
-        problem(`silence for 2 minutes: no card, nothing working. Tickets: ${stages || 'none'}`);
-        // Go on, to find what else breaks: ask what is next, as a person would.
-        const ticket = tickets[0];
-        if (ticket) await a.send({ project: repo, thread: ticket.id }, 'What is the next step?');
+        return;
       }
+      quietSince ??= Date.now();
+      if (Date.now() - quietSince < SILENCE_MS) return;
+      quietSince = null;
+      const stages = tickets.map((t) => `${t.id} ${t.stage}`).join(' | ');
+      problem(`silence for 2 minutes: no button, nothing working. Tickets: ${stages || 'none'}`);
+      // Go on, to find what else breaks: ask what is next, as a person would.
+      const ticket = tickets[0];
+      if (ticket) await a.send({ project: repo, thread: ticket.id }, 'What is the next step?');
+    }
 
-      if (a.store.projects.list().some((p) => p.path === repo)) {
-        a.load();
-        for (const thread of threads())
-          seen.set(thread, a.store.threads.read({ project: repo, thread }).length);
-        log('going on with the run in this folder');
-      } else await a.addProject(repo);
-      report();
-      while (!done && Date.now() - t0 < LIMIT_MS) {
-        await tick().catch((err: unknown) =>
-          problem(`tick: ${err instanceof Error ? err.message : String(err)}`),
-        );
-        if (!done) await new Promise((r) => setTimeout(r, TICK_MS));
+    if (a.store.projects.list().some((p) => p.path === repo)) {
+      a.load();
+      for (const thread of threads())
+        seen.set(thread, a.store.threads.read({ project: repo, thread }).length);
+      log('going on with the run in this folder');
+    } else await a.addProject(repo);
+    report();
+    while (!done && Date.now() - t0 < LIMIT_MS) {
+      await tick().catch((err: unknown) =>
+        problem(`tick: ${err instanceof Error ? err.message : String(err)}`),
+      );
+      if (!done) await new Promise((r) => setTimeout(r, TICK_MS));
+    }
+    // The ticket chats stay quiet: status lines are for the right panel only.
+    const STATUS =
+      /^(Ticket found|Stage: |Coder started|Commit: |Checks passed|QA AC-|Review: |Review clean|Review started|QA started)/;
+    for (const thread of threads().filter((t) => t !== MAIN_CHAT))
+      for (const e of onScreen({ project: repo, thread }))
+        if (e.shown && e.source === 'tool' && STATUS.test(e.text))
+          problem(`a status line shows in ${short(thread)}: ${e.text}`);
+    // A run report never shows in a ticket chat, and no chat holds a card.
+    const toolName = new RegExp(a.workflowFor(repo).id, 'i');
+    for (const thread of threads().filter((t) => t !== MAIN_CHAT))
+      for (const e of onScreen({ project: repo, thread })) {
+        const tool = e.shown && e.source === 'tool';
+        if (tool && e.text.length > 400)
+          problem(`a run report shows in ${short(thread)}: ${e.text.slice(0, 80)}`);
+        if (tool && toolName.test(e.text))
+          problem(`the tool's name shows in ${short(thread)}: ${e.text.slice(0, 80)}`);
+        if (e.kind === 'approval') problem(`a card shows in ${short(thread)}: ${e.text}`);
       }
-      // The ticket chats stay quiet: status lines are for the right panel only.
-      const STATUS =
-        /^(Ticket found|Stage: |Coder started|Commit: |Checks passed|QA AC-|Review: |Review clean|Review started|QA started)/;
-      for (const thread of threads().filter((t) => t !== MAIN_CHAT))
-        for (const e of onScreen({ project: repo, thread }))
-          if (e.shown && e.source === 'tool' && STATUS.test(e.text))
-            problem(`a status line shows in ${short(thread)}: ${e.text}`);
-      // A run report never shows in a ticket chat, and the Done card says how to test it.
-      const toolName = new RegExp(a.workflowFor(repo).id, 'i');
-      for (const thread of threads().filter((t) => t !== MAIN_CHAT))
-        for (const e of onScreen({ project: repo, thread })) {
-          const tool = e.shown && e.source === 'tool';
-          // A card (the Done card lists its test steps) may be long; a plain line may not.
-          if (tool && !e.actions?.length && e.text.length > 400)
-            problem(`a run report shows in ${short(thread)}: ${e.text.slice(0, 80)}`);
-          if (tool && toolName.test(e.text))
-            problem(`the tool's name shows in ${short(thread)}: ${e.text.slice(0, 80)}`);
-          const done = e.actions?.some((x) => x.kind === 'push');
-          if (done && !/How to test it by hand|No checks were written/.test(e.text))
-            problem(`the Done card has no test steps in ${short(thread)}`);
-        }
-      // Each ticket's notebook tells its story; a ready ticket shows one Done card.
-      for (const t of a.store.notebooks.openTickets(repo)) {
-        const ref = { project: repo, thread: t.id };
-        const book = a.store.notebooks.read(ref);
-        const story = (book?.history ?? []).map((l) =>
-          l.kind === 'tool'
-            ? l.stage
-            : l.kind === 'press'
-              ? `[${l.step}]`
-              : l.kind === 'card'
-                ? `card ${l.name}`
-                : l.kind,
-        );
-        log(`notebook ${short(t.id)}: ${story.join(' · ')}`);
-        if (book?.stage !== 'ready') continue;
-        if (!book.history.some((l) => l.kind === 'press' && l.step === 'build'))
-          problem(`no Build press in the notebook of ${short(t.id)}`);
-        const list = onScreen(ref);
-        const { open, waiting } = cardLine(list);
-        const names = [open, ...waiting].map((i) => list[i]?.card);
-        if (names.filter((n) => n === 'done').length !== 1)
-          problem(`not one Done card in ${short(t.id)}: ${names.join(', ')}`);
-      }
-      // No commit made during the run names an AI as co-author: the repo's hook removes it.
-      const messages = execFileSync('git', ['log', '--all', '--format=%B'], {
-        cwd: repo,
-      }).toString();
-      if (/^co-authored-by:.*(claude|anthropic|openai|gpt|codex|gemini|copilot)/im.test(messages))
-        problem('a commit still names an AI as co-author');
-      // ELAIA_E2E_CLOSE=1: then Close the ticket.
-      if (done && process.env.ELAIA_E2E_CLOSE) await closeIt();
-      a.dispose();
-      expect(problems).toEqual([]);
-      expect(done).toBe(true);
-    },
-  );
+    // Each ticket's notebook tells its story; a ready ticket offers Create the PR, and says how
+    // to test it.
+    for (const t of a.store.notebooks.openTickets(repo)) {
+      const ref = { project: repo, thread: t.id };
+      const book = a.store.notebooks.read(ref);
+      const story = (book?.history ?? []).map((l) => (l.kind === 'tool' ? l.stage : l.kind));
+      log(`notebook ${short(t.id)}: ${story.join(' · ')}`);
+      if (book?.stage !== 'ready') continue;
+      const shown = buttonsOf(ref);
+      if (!shown?.buttons.some((b) => b.kind === 'push'))
+        problem(`no Create the PR for ${short(t.id)}`);
+      if (
+        t.criteria.length === 0 &&
+        !shown?.says.includes('No checks were written for this ticket.')
+      )
+        problem(`no test steps for ${short(t.id)}`);
+    }
+    // No commit made during the run names an AI as co-author: the repo's hook removes it.
+    const messages = execFileSync('git', ['log', '--all', '--format=%B'], {
+      cwd: repo,
+    }).toString();
+    if (/^co-authored-by:.*(claude|anthropic|openai|gpt|codex|gemini|copilot)/im.test(messages))
+      problem('a commit still names an AI as co-author');
+    // ELAIA_E2E_CLOSE=1: then Close the ticket.
+    if (done && process.env.ELAIA_E2E_CLOSE) await closeIt();
+    a.dispose();
+    expect(problems).toEqual([]);
+    expect(done).toBe(true);
+  });
 });

@@ -135,20 +135,6 @@ describe('chat bar: photos', { timeout: 30_000 }, () => {
     expect(yours(a).find((e) => e.text === 'two')?.images).toHaveLength(1);
   });
 
-  it('words with photos never press a card: they go to the agent', async () => {
-    const a = await ready();
-    const button = { kind: 'close' as const, label: 'Keep', value: 'x' };
-    const at = '2026-10-20T09:00:00Z';
-    a.store.threads.append(main(), [
-      { at, kind: 'approval', text: 'Keep?', shown: true, source: 'tool', actions: [button] },
-    ]);
-    await a.send(main(), 'keep!', [png]);
-    expect(fake.calls().filter((c) => c.tool === 'close')).toEqual([]);
-    expect(claude.calls()).toHaveLength(1);
-    expect(sentOf(0).message.content[1]?.type).toBe('image');
-    expect(yours(a).filter((e) => e.text === 'keep!')).toHaveLength(1);
-  });
-
   it('a step word with photos in a ticket chat goes to the agent too', async () => {
     const a = await ready();
     const ticket = '2026-10-13-add-csv-export';

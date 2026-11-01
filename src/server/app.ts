@@ -4,6 +4,7 @@ import { ticketActions } from './features/tickets/buttons';
 import { addProject, loadProjects, removeProject } from './features/projects/load';
 import { postScreenState, workflowOf } from './features/chats/addLines';
 import { approveEpic } from './features/epics/approve';
+import { cutTickets } from './features/epics/plan';
 import { saveInbox } from './features/chats/send/droppedFiles';
 import type { Approval } from '@/server/store/epics';
 import { keepAllNow } from './features/chats/saveToRepo';
@@ -21,7 +22,6 @@ export { SettingsSchema } from './store/types';
 export { settingsFrom, type ConfigSource } from './store/settings';
 
 import { openChat } from './features/chats/open';
-import { cardActions } from './features/cards/press';
 
 // The core of Elaia, with no VS Code in it: the host feeds it messages and settings.
 export function createApp(deps: AppDeps) {
@@ -49,8 +49,8 @@ export function createApp(deps: AppDeps) {
     },
     approveEpic: (p: string, slug: string, approval: Approval, plan: string) =>
       approveEpic(app, p, slug, approval, plan),
+    cutTickets: (p: string, slug: string) => cutTickets(app, p, slug),
     saveInbox: (p: string, files: { name: string; data: string }[]) => saveInbox(app, p, files),
-    ...cardActions(app),
     ...ticketActions(app),
     workflowFor: (p: string) => workflowOf(app, p),
     ...chatActions(app),

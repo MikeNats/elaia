@@ -1,14 +1,11 @@
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import type { LineAction, ChatRef, Ticket } from '@/shared';
-import type { Card } from '../../cards/ticketCard';
-import { planName } from '../../cards/names';
+import type { ChatRef, Ticket } from '@/shared';
 import { trustedEpics } from '../../epics/approved';
 import { workflowOf } from '../../chats/addLines';
 import type { AppState } from '../../../store/types';
 
 // When a ticket's plan was last written: a file with something in it. Null while there is none.
-// The bar and the plan card both ask this, so they never disagree about Build.
 function planTime(file: string): number | null {
   try {
     const stat = statSync(file);
@@ -31,13 +28,13 @@ function planFacts(file: string): string[] {
   const goal = /^\*\*Goal:\*\*\s*(.+)$/m.exec(text)?.[1]?.trim();
   const tasks = (text.match(/^## Task\b/gm) ?? []).length;
   return [
-    ...(goal ? [`- Goal: ${goal}`] : []),
-    ...(tasks > 0 ? [`- ${tasks} task${tasks === 1 ? '' : 's'}`] : []),
+    ...(goal ? [`Goal: ${goal}`] : []),
+    ...(tasks > 0 ? [`${tasks} task${tasks === 1 ? '' : 's'}`] : []),
   ];
 }
 
 // Every ticket is planned in its own chat. `auto`: its epic was approved as a whole, so once its
-// plan is written it builds without a Build card.
+// plan is written it builds by itself.
 export function plannerOf(
   app: AppState,
   project: string,
@@ -57,24 +54,4 @@ export function planOf(app: AppState, project: string, t: Ticket): Plan | null {
   const full = path.join(project, file);
   const at = planTime(full);
   return at === null ? null : { file, at, facts: planFacts(full) };
-}
-
-// The time in the text and in the name makes a changed plan a new card.
-export function planCard(t: Ticket, plan: Plan): Card {
-  const title = t.title ?? t.id;
-  const written = new Date(plan.at).toTimeString().slice(0, 5);
-  const actions: LineAction[] = [
-    { kind: 'start', label: 'Build', value: t.id },
-    { kind: 'reply', label: 'Change it', value: `I want to change the plan of "${title}".` },
-    { kind: 'open-file', label: 'Open the plan', value: plan.file },
-  ];
-  const text = [
-    `**Plan ready: ${title}**`,
-    '',
-    ...plan.facts,
-    `- Written ${written}`,
-    '',
-    'Build it? The coder builds the plan outside this chat, then the review and the test run. You can go on talking here.',
-  ].join('\n');
-  return { name: planName(plan.at), source: 'chat', text, actions, rings: false };
 }

@@ -108,7 +108,7 @@ describe('an epic ticket that waits on a cancelled one', { timeout: 30_000 }, ()
 });
 
 describe('the epic chat and its tickets', { timeout: 30_000 }, () => {
-  it("gets nothing from a ticket: the ticket's stop shows no card, in the epic or its own chat", async () => {
+  it("gets nothing from a ticket: the ticket's stop puts no button line in the epic or its own chat", async () => {
     const id = '2026-10-13-fix-a';
     approvedEpic({
       title: 'Polish',

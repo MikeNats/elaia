@@ -6,6 +6,7 @@ import { createApp, type Settings } from '@/server/app';
 import { planHash, readEpic } from '@/server/store/epics';
 import { createStore } from '@/server/store/saved';
 import type { ToWebview } from '@/shared';
+import { shownButtons } from '../../support/buttons';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
@@ -54,16 +55,6 @@ beforeEach(() => {
 });
 
 describe('audit fixes', () => {
-  it('sends a choice button named "close" to the agent, not to Close ticket', async () => {
-    const claude = fakeClaude('turn');
-    const a = await ready();
-    const ref = { project, thread: TICKET };
-    const before = claude.calls().length;
-    await a.send(ref, 'close', [], true);
-    expect(fake.calls().map((c) => c.tool)).not.toContain('close');
-    expect(claude.calls().length - before).toBe(1);
-  });
-
   it('still presses Close ticket for "close" typed alone', async () => {
     fakeClaude('turn');
     fake.answer('tickets', [makeTicket({ stage: 'building' })]);
@@ -73,7 +64,7 @@ describe('audit fixes', () => {
     expect(fake.calls().map((c) => c.tool)).toContain('close');
   });
 
-  it('approves only the plan the card showed', async () => {
+  it('approves only the plan the button stood for', async () => {
     fakeClaude('turn');
     const a = await ready();
     const slug = 'demo';
@@ -81,17 +72,17 @@ describe('audit fixes', () => {
     mkdirSync(path.dirname(file), { recursive: true });
     const shown = { title: 'Demo', goal: 'g', tickets: [{ key: 'a', title: 'A', brief: 'do a' }] };
     writeFileSync(file, JSON.stringify(shown));
-    const cardPlan = planHash(readEpic(project, slug).epic!);
-    // The epic chat's agent rewrites the plan before you press Approve on the card you saw.
+    const seenPlan = planHash(readEpic(project, slug).epic!);
+    // The epic chat's agent rewrites the plan before you press the Approve you saw.
     const more = [...shown.tickets, { key: 'b', title: 'B', brief: 'do b' }];
     writeFileSync(file, JSON.stringify({ ...shown, tickets: more }));
-    await a.approveEpic(project, slug, 'epic', cardPlan);
+    await a.approveEpic(project, slug, 'epic', seenPlan);
     expect(a.store.approvals.get(project, slug)).toBeNull();
     const ref = { project, thread: `epic-${slug}` };
-    const card = a.store.threads.read(ref).findLast((e) => e.kind === 'approval');
     const newPlan = planHash(readEpic(project, slug).epic!);
-    expect(card?.actions?.[0]?.value).toBe(`${slug}:${newPlan}`);
-    // The new card's button approves the new plan.
+    expect(a.store.threads.read(ref).at(-1)?.text).toContain('The plan changed');
+    expect(shownButtons(posted, ref).buttons[0]?.value).toBe(`${slug}:${newPlan}`);
+    // The new button approves the new plan.
     await a.approveEpic(project, slug, 'epic', newPlan);
     expect(a.store.approvals.get(project, slug)?.plan).toBe(newPlan);
   });

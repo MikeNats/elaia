@@ -65,7 +65,7 @@ beforeEach(() => {
   posted = [];
   fake = fakePlugin();
   fake.answer('detect', { installed: true });
-  // A run is on: no Continue card in the ticket's chat, so a message is a plain turn.
+  // A run is on, so a message is a plain turn.
   fake.answer('tickets', [makeTicket({ stage: 'building' })]);
   claude = fakeClaude('turn');
   claude.slow(400);

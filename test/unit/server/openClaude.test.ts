@@ -493,9 +493,11 @@ describe('words you type while a turn runs', { timeout: 20_000 }, () => {
   it('a Build turn runs on the open claude: your words go straight in, as in any turn', async () => {
     const worktree = path.join(project, '.worktrees', T);
     mkdirSync(worktree, { recursive: true });
-    fake.answer('tickets', [makeTicket({ stage: 'planned', worktree })]);
+    fake.answer('tickets', [makeTicket({ stage: 'planned', started: false })]);
     const release = heldAfterInit();
     const a = await ready();
+    // The tool lists it as started once its worktree is made.
+    fake.answer('tickets', [makeTicket({ stage: 'planned', worktree })]);
     const build = a.startTicket(ticket(), T);
     await vi.waitFor(() => expect(a.store.sessions.get(ticket(), worktree)).toBe(SESSION));
     await a.send(ticket(), 'and also this');
@@ -597,17 +599,6 @@ describe('words you type while a turn runs', { timeout: 20_000 }, () => {
     await one;
     expect(steered()).toEqual([]);
     expect(lastWords(1)).toBe(words);
-  });
-
-  it("a choice button's words are not typed: they wait for their own turn", async () => {
-    const { a, one, release } = await running(main());
-    await a.send(main(), 'Yes', [], true);
-    await settle();
-    expect(claude.calls()).toHaveLength(1);
-    release();
-    await one;
-    expect(steered()).toEqual([]);
-    expect(lastWords(1)).toBe('Yes');
   });
 
   it('a coder starts while a turn runs: your words wait for a read-only turn', async () => {

@@ -1,7 +1,7 @@
 import { isEnded, type ChatLine, type Ticket } from '@/shared';
 import type { Notebook } from '@/server/store/saved';
-import { running } from '../cards/show';
 import { workflowOf } from '../chats/addLines';
+import { running } from '../chats/send/queue';
 import { chatReply } from '../chats/reply/reply';
 import { onTell, updateNotebook } from './notebook';
 import type { AppState } from '../../store/types';

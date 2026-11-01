@@ -50,34 +50,34 @@ owl (γλαύξ) stands beside an olive sprig.
 - **Epics.** Each epic has its own chat: it cuts the work into tickets, and you approve there.
   Elaia makes the tickets, and the epic chat writes each spec and plan. A ticket's questions
   stay in the ticket's own chat.
-- **Build.** A written plan gets a card with **Build**. Elaia makes the ticket's worktree; then
-  the ticket's own chat starts the build. The coder, the review and the test run outside the
-  chat, so you can go on talking there. While the coder works, the chat only reads. An epic you
-  approved as a whole builds its tickets without the card.
+- **Build.** A written plan shows **Build** in the right column. Elaia makes the ticket's
+  worktree; then the ticket's own chat starts the build. The coder, the review and the test run
+  outside the chat, so you can go on talking there. While the coder works, the chat only reads.
+  An epic you approved as a whole builds each written plan by itself, once.
 - **One chat per ticket.** It keeps to its own ticket and worktree. Type `push` or `close`
-  alone and that button is pressed for this ticket.
+  alone and that step runs for this ticket. Any other words go to the chat.
 - **Close cleans up.** **Close ticket** is the OK, with no extra question. Once the tool has
   closed the ticket, Elaia writes its chat into the repo's `.elaia/chats/`. Only if that worked,
   it removes its own copies for that ticket on this machine: the notebook, run marks, photos,
   the session, your picks. It keeps the repo copy and the
   usage record, and never touches the tool's own files. Close waits while the chat answers and
   while the coder works. Cancel and a close done outside Elaia remove nothing.
-- **A quiet chat:** the agent, each run's own report, and the buttons. Nothing else.
-  The ticket's state (stage, checks, review findings, how to test it) is in the right
-  panel, under the tool's own **Steps** ("Plan ✓ ─ Build ✓ ─ Review ●"); its **Activity**
-  keeps each run's report.
-- **A card when the ticket needs you.** When only you can go on, the ticket's chat shows a
-  card: **Done** after the review (**Open the app**, **Create the PR**), then **Merge it**
-  and **Close ticket**. A ticket with a pull request open never offers **Create the PR**. Every
-  button is in the chat, under the newest message; the right panel has none.
+- **A quiet chat:** you, the agent, and small tool lines ("Build done"). A button is not a chat
+  line. The ticket's state (stage, checks, review findings) is in the right panel, under the
+  tool's own **Steps** ("Plan ✓ ─ Build ✓ ─ Review ●"); its **Activity** keeps each run's report.
+- **Buttons in the right column.** The top of the right column shows what you can do now, and
+  it never folds. No button shows while the chat answers or a coder works. See
+  [The buttons](#the-buttons).
+- **A notification when a ticket is ready.** VS Code tells you once, when its stage becomes
+  ready. It starts no agent and adds no chat line.
 - **One notebook per ticket.** Elaia keeps each ticket's story in one file in its own storage:
-  where the tool has the ticket, your presses, and the cards it showed. The ticket's one card
-  comes from it, so it is right again after a VS Code restart.
+  where the tool has the ticket and its pull request. The buttons come from it, so they are right
+  again after a VS Code restart.
 - **When the tool stops for you.** The ticket's chat wakes up and says why, and what you must do,
   in plain words.
-- **Plain answers.** Ask `?` and the agent knows the ticket's real state. What you can do next
-  is a button under its answer, never a button name in its text.
-- **No permission cards.** The agent runs commands without asking. Risky ones (`rm -r`, `sudo`,
+- **Plain answers.** Ask `?` and the agent knows the ticket's real state and which buttons your
+  screen shows.
+- **No permission asks.** The agent runs commands without asking. Risky ones (`rm -r`, `sudo`,
   `curl`, `wget`, `npm publish`) are blocked. A refused command is the agent saying so in its own
   words. This is not a sandbox: a command written another way can still run.
 - **Dots** on the tree for anything you have not seen yet.
@@ -178,26 +178,37 @@ that order. Elaia never runs an install command by itself, and never starts the 
 - A ticket's chat starts in its worktree. It may still read the main checkout's docs
   folder of the tool (its spec and plan).
 
-### One card at a time
+### The buttons
 
-A **card** is a message with buttons that asks you something (a plan to start, a ready ticket).
+A button shows when the ticket's or epic's state fits. It is not a chat line, so nothing has to
+close it.
 
 ```
-chat ──► card on screen (always last, under the agent's text)
-         │  you press one of its buttons
-         ▼
-         next card ──► ...
+state of the ticket or epic ──► top of the right column
+                                │  you press a button
+                                ▼
+                                your line in the chat, then the step runs
 ```
 
-- Each chat shows **one card**. Any other card waits, unseen, until you press a button.
-- You can **answer in words** instead of a button:
-  - A button's own name ("build", "create the PR") presses it. Case and signs do not matter.
-  - A **Yes** or **No** button also takes `y` or `n`, in any case.
-  - `push` or `close` typed alone runs that step.
-  - Any other words go to the chat as a normal message, and the card stays. "yes" or "ok"
-    press nothing: a bare "ok" never starts a build or a push.
-- The agent's own question: your message answers it.
-- A card that no longer fits closes, never shown.
+| When                                | The right column offers                     |
+| ----------------------------------- | ------------------------------------------- |
+| Ticket not started, plan written    | **Build**, Open the plan                    |
+| Ticket ready, no pull request       | **Create the PR**, Open the app             |
+| Pull request open, or ticket pushed | **Close ticket**, the pull request link     |
+| Worktree folder gone                | **Close ticket**, **Cancel ticket**         |
+| New epic, no tickets yet            | **Cut the tickets**                         |
+| Epic with tickets, not approved     | **Approve whole epic**, **Approve tickets** |
+
+- A ticket that ever had a pull request never offers **Create the PR**, even if the tool forgot
+  the link.
+- A ready ticket also shows how to test it, there and unfolded.
+- An Approve button stands for the plan you saw. If the plan changed, it approves nothing and
+  the new plan shows.
+- To merge a pushed ticket with no pull request, say so in the chat.
+- You can talk to the chat in words at any time. Only `push` or `close`, typed alone in a ticket's
+  chat, runs a step. "yes" or "ok" never starts a build or a push.
+- Old chats: an old card no longer shows, and it holds nothing. `elaia show` and `elaia recall`
+  still read it.
 
 ## Plugins
 
@@ -261,11 +272,11 @@ Only your User settings can set these. A repo's `.vscode/settings.json` cannot c
 `./run test:e2e` runs what a person does, with no VS Code:
 
 ```
-tiny repo ─► "set up this project" ─► a feature ─► ticket ─► plan ─► coder ─► review ─► QA ─► Done card
+tiny repo ─► "set up this project" ─► a feature ─► ticket ─► plan ─► coder ─► review ─► QA ─► Create the PR
 ```
 
 - Real workflow tool, real plugin (on your `PATH`), real agent. It **costs tokens** and takes 30–60 minutes.
-- It presses cards like a person, types one button's name, and types a bare "ok" that must start nothing.
-- It fails on: 2 minutes of silence, a panel error, a card it cannot press, no Done card.
+- It presses the right column's buttons like a person, and types a bare "ok" that must start nothing.
+- It fails on: 2 minutes of silence, a panel error, a button it will not press, no Create the PR.
 - It never creates the PR. The log is `run.log` in its folder.
 - `ELAIA_E2E_DIR=<folder> ./run test:e2e` keeps the files there; a second run goes on.

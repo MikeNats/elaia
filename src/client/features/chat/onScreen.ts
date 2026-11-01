@@ -1,4 +1,8 @@
-import { cardLine, type ChatLine } from '@/shared';
+import type { ChatLine } from '@/shared';
+
+// An old saved card and the marks that closed it never show, not even with details: they hold
+// nothing. The lines around them show as usual.
+const NEVER = new Set<ChatLine['kind']>(['approval', 'answered', 'dropped']);
 
 // The agent's text right before one of its own steps: a note on the way, not its answer. The
 // newest one shows while the agent works; the others wait behind Show details, with the steps.
@@ -14,19 +18,12 @@ function inBetween(entries: ChatLine[], busy: boolean): Set<number> {
   return found;
 }
 
-// One card at a time: the open one goes last, so agent text never pushes it away. The cards
-// behind it wait unseen; a card that no longer fits, and every mark, never show.
 export function onScreen(entries: ChatLine[], details: boolean, busy: boolean) {
-  const { open, waiting, dropped } = cardLine(entries);
-  const unseen = new Set([open, ...waiting, ...dropped]);
   const folded = inBetween(entries, busy);
-  const listed = entries.flatMap((e, i) =>
-    e.kind === 'answered' || e.kind === 'dropped' || unseen.has(i) ? [] : [{ e, i }],
-  );
+  const listed = entries.flatMap((e, i) => (NEVER.has(e.kind) ? [] : [{ e, i }]));
   const shown = listed.filter(({ e, i }) => e.shown && !folded.has(i));
-  const card = open < 0 ? [] : [entries[open]!];
   return {
     hidden: listed.length - shown.length,
-    visible: [...(details ? listed : shown).map(({ e }) => e), ...card],
+    visible: (details ? listed : shown).map(({ e }) => e),
   };
 }

@@ -1,7 +1,7 @@
 import type { ChatLine, ChatRef } from '@/shared';
 import type { Post } from '../../services/toServer';
 
-// Show me: the chat draws this message as a picture. On the agent's words and on cards only.
+// Show me: the chat draws this message as a picture. On the agent's words only.
 export function ShowMe({
   entry,
   threadRef,

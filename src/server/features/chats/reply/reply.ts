@@ -4,7 +4,6 @@ import { clearAgents } from './liveAgents';
 import { chatLineNow, messageOf, note, postScreenState, addLines, youLine } from '../addLines';
 import { afterReply } from './afterReply';
 import { agentReply } from './agentReply';
-import { bringCardUp } from '../../cards/line';
 import type { ReplyOptions } from './replyOnce';
 import { agentMayStart } from './mayReply';
 import type { AppState, ReplyRights } from '../../../store/types';
@@ -18,10 +17,12 @@ export async function runReply(
 ): Promise<void> {
   const key = chatKey(ref);
   app.startingTurns.add(key);
+  postScreenState(app);
   try {
     await runTurnNow(app, ref, text, opts);
   } finally {
     app.startingTurns.delete(key);
+    postScreenState(app);
   }
 }
 
@@ -53,7 +54,6 @@ async function runTurnNow(
   try {
     if (await agentMayStart(app, ref)) {
       said = [text, ...(await agentReply(app, ref, text, shown))].filter(Boolean).join('\n\n');
-      bringCardUp(app, ref);
     }
   } catch (err) {
     addLines(app, ref, [chatLineNow(app, 'error', messageOf(err))]);

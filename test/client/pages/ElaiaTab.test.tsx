@@ -1,6 +1,6 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { ToWebview } from '@/shared';
+import { chatKey, type ToWebview } from '@/shared';
 import { makeTicket } from '../../support/ticket';
 
 const postMessage = vi.fn();
@@ -63,6 +63,84 @@ describe('App', () => {
     expect(screen.getByText('Coder started')).toBeTruthy();
     expect(screen.getByText('frontline › add csv export')).toBeTruthy();
     expect(screen.getByText('Stage')).toBeTruthy();
+  });
+
+  it('the right column shows the buttons of the chat on screen, and a click posts its message', () => {
+    render(<App />);
+    const ref = { project: '/r/frontline', thread: 't1' };
+    const key = chatKey(ref);
+    const ticket = makeTicket({ id: 't1', title: 'add csv export', started: false });
+    const project = {
+      path: ref.project,
+      name: 'frontline',
+      tickets: [ticket],
+      tokens: [],
+      chatTokens: {},
+      epics: [],
+      error: null,
+    };
+    const build = { kind: 'start' as const, label: 'Build', value: 't1' };
+    const says = ['Plan ready: add csv export'];
+    fromHost({ type: 'focus', ref });
+    fromHost({
+      type: 'snapshot',
+      snapshot: {
+        projects: [project],
+        busy: [],
+        buttons: { [key]: { says, buttons: [build], links: [] } },
+      },
+    });
+    const right = document.querySelector('aside.right') as HTMLElement;
+    fireEvent.click(within(right).getByRole('button', { name: 'Build' }));
+    expect(postMessage).toHaveBeenCalledWith({
+      type: 'start-ticket',
+      project: ref.project,
+      thread: 't1',
+      ticket: 't1',
+    });
+    // The chat in the middle holds no button of it.
+    const center = document.querySelector('main.center') as HTMLElement;
+    expect(within(center).queryByRole('button', { name: 'Build' })).toBeNull();
+    // While the chat is busy the host sends no buttons: the words stay, the press goes.
+    fromHost({
+      type: 'snapshot',
+      snapshot: {
+        projects: [project],
+        busy: [key],
+        buttons: { [key]: { says, buttons: [], links: [] } },
+      },
+    });
+    expect(within(right).queryByRole('button', { name: 'Build' })).toBeNull();
+    expect(within(right).getByText('Plan ready: add csv export')).toBeTruthy();
+  });
+
+  it('new buttons bring back a right column you closed', () => {
+    render(<App />);
+    const ref = { project: '/r/frontline', thread: 't1' };
+    const project = {
+      path: ref.project,
+      name: 'frontline',
+      tickets: [makeTicket({ id: 't1' })],
+      tokens: [],
+      chatTokens: {},
+      epics: [],
+      error: null,
+    };
+    fromHost({ type: 'focus', ref });
+    fromHost({ type: 'snapshot', snapshot: { projects: [project], busy: [] } });
+    const right = document.querySelector('aside.right') as HTMLElement;
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the ticket panel' }));
+    expect(right.hasAttribute('inert')).toBe(true);
+    const close = { kind: 'close' as const, label: 'Close ticket', value: 't1' };
+    fromHost({
+      type: 'snapshot',
+      snapshot: {
+        projects: [project],
+        busy: [],
+        buttons: { [chatKey(ref)]: { says: [], buttons: [close], links: [] } },
+      },
+    });
+    expect(right.hasAttribute('inert')).toBe(false);
   });
 
   it('shows an error from the host until you dismiss it', () => {

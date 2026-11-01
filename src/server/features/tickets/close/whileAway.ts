@@ -3,7 +3,8 @@ import { noteEnded } from './closed';
 import { onTool, updateNotebook } from '../notebook';
 import { noteEndedRuns } from '../runs/ended';
 import { workflowOf } from '../../chats/addLines';
-import { offerGoneWorktrees } from '../worktreeGone';
+import { lookForGoneWorktrees } from '../worktreeGone';
+import { ringWhenReady } from '../ringWhenReady';
 import type { AppState } from '../../../store/types';
 
 // Writes each open ticket into its notebook and its run ends into its chat, and closes the tickets
@@ -24,13 +25,14 @@ export async function track(
     .catch(() => ({}) as Record<string, FinishedRun[]>);
   for (const ticket of tickets) {
     const ref = refOf(ticket.id);
-    const seen = store.notebooks.read(ref) !== null;
+    const before = store.notebooks.read(ref);
     // The first look marks old runs quietly: they are history, not news.
-    noteEndedRuns(app, ref, runs[ticket.id] ?? [], seen, ticket);
+    noteEndedRuns(app, ref, runs[ticket.id] ?? [], before !== null, ticket);
     updateNotebook(app, ref, (book) => onTool(book, ticket, now()));
+    ringWhenReady(app, ref, before, ticket);
   }
   const listed = new Set(ids);
   for (const old of store.notebooks.openTickets(projectPath))
     if (!listed.has(old.id)) noteEnded(app, projectPath, old, ended.get(old.id) ?? null);
-  offerGoneWorktrees(app, projectPath, tickets);
+  lookForGoneWorktrees(app, projectPath, tickets);
 }

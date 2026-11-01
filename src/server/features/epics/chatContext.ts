@@ -35,6 +35,6 @@ export function epicChatRules(app: AppState, project: string, slug: string): str
     'planned in its own chat, with its own questions. Never write a spec or plan, never create a',
     "ticket, and never start a worktree or a coder: a ticket gets them from Elaia's Build button",
     'in its own chat.',
-    'If I say "approve", tell me to press an Approve button on the epic card above.',
+    'If I say "approve", tell me to press an Approve button in the right column.',
   ].join('\n');
 }

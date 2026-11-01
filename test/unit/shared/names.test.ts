@@ -30,7 +30,7 @@ describe('ToHostSchema names', () => {
   const project = '/p';
   const ok = (msg: unknown) => ToHostSchema.safeParse(msg).success;
 
-  it.each(['push', 'merge', 'close-ticket', 'cancel-ticket', 'open-diff'] as const)(
+  it.each(['push', 'close-ticket', 'cancel-ticket', 'open-diff'] as const)(
     '%s refuses ticket --force',
     (type) => expect(ok({ type, project, ticket: '--force' })).toBe(false),
   );

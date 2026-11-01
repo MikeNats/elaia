@@ -18,7 +18,7 @@ const stillReady = (app: AppState, project: string, slug: string, key: string) =
 };
 
 // Makes the tickets in the tool and records them in the epic. Then each ticket's own chat plans
-// it with you, all at the same time; when a plan is written, a Build card shows there.
+// it with you, all at the same time; when a plan is written, its Build button shows there.
 export async function startTickets(
   app: AppState,
   project: string,

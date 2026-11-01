@@ -5,6 +5,7 @@ import { modelNamesView, slashCommandsView } from './reply/firstLine';
 import { attentionView, noteAttention } from '../projects/newDots';
 import { liveView, withLiveTokens } from './reply/liveAgents';
 import { queuedView } from './send/queue';
+import { buttonsView } from '../projects/buttons';
 import { toolOf } from '../setup/projectTool';
 import { usageView } from '../tickets/runs/usage';
 import type { AppState } from '../../store/types';
@@ -27,16 +28,6 @@ export function showKept(app: AppState, ref: ChatRef, entries: ChatLine[]): void
   if (noteAttention(app, ref, entries)) postScreenState(app);
 }
 
-// Tool cards that mean "your move" also become a VS Code notification. A stop does not: the chat
-// explains it.
-export function notifyIfNeeded(app: AppState, ref: ChatRef, entries: ChatLine[]): void {
-  for (const e of entries) {
-    if (e.source === 'tool' && e.kind === 'approval') {
-      app.deps.notify(`${ref.thread}: ${e.text}`, ref);
-    }
-  }
-}
-
 export function note(app: AppState, ref: ChatRef, kind: ChatLine['kind'], text: string): void {
   addLines(app, ref, [{ at: app.deps.now(), kind, text, shown: true, source: 'tool' }]);
 }
@@ -53,6 +44,7 @@ export function screenState(app: AppState): ScreenState {
     agents: liveView(app),
     coderLines: Object.fromEntries([...app.coderLines].map(([key, c]) => [key, c.lines])),
     queued: queuedView(app),
+    buttons: buttonsView(app),
     models: CLAUDE_MODELS,
     chosenModels: app.deps.store.models.all(),
     efforts: CLAUDE_EFFORTS,

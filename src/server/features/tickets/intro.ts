@@ -40,7 +40,7 @@ const STATE_WORDS: Record<string, string> = {
   cancelled: 'cancelled',
 };
 
-const card = (lines: string[]): ChatLine => ({
+const introLine = (lines: string[]): ChatLine => ({
   at: '',
   kind: 'intro',
   text: lines.join('\n'),
@@ -74,14 +74,14 @@ export function introFor(app: AppState, ref: ChatRef): ChatLine | null {
     const after = t.dependsOn.map((k) => titles.get(k) ?? k);
     const state = todo && STATE_WORDS[t.state] ? ` — ${STATE_WORDS[t.state]}` : '';
     const where = `Epic: ${epic.title}${after.length > 0 ? ` · after: ${after.join(', ')}` : ''}`;
-    return card([`### ${t.title}${state}`, '', ...briefMarkdown(t.brief), '', `*${where}*`]);
+    return introLine([`### ${t.title}${state}`, '', ...briefMarkdown(t.brief), '', `*${where}*`]);
   }
   if (todo) return null;
   const ticket = app.projects.get(ref.project)?.tickets.find((x) => x.id === ref.thread);
   if (!ticket) return null;
   const spec = ticket.specPath ? path.resolve(ref.project, ticket.specPath) : null;
   const about = spec && existsSync(spec) ? firstParagraph(spec) : '';
-  return card([
+  return introLine([
     `### ${ticket.title ?? ticket.id}`,
     '',
     ...(about ? briefMarkdown(about) : ['No spec yet.']),

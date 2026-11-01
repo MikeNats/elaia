@@ -1,20 +1,21 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { chatKey, type ChatLine, type Ticket } from '@/shared';
-import { cardOpen } from '../cards/line';
-import { notifyIfNeeded, addLines } from '../chats/addLines';
+import { chatKey, type ChatRef, type Ticket } from '@/shared';
 import type { AppState } from '../../store/types';
 
-const GONE = 'The worktree folder is gone, but the ticket is still open. Is the work merged?';
+// How many refreshes in a row found a ticket's folder missing, by thread key, per app.
+const looks = new WeakMap<AppState, Map<string, number>>();
 
-// Tickets whose folder was missing on the last refresh, by thread key, per app.
-const goneOnce = new WeakMap<AppState, Set<string>>();
+const looksOf = (app: AppState) => {
+  const seen = looks.get(app) ?? new Map<string, number>();
+  looks.set(app, seen);
+  return seen;
+};
 
-// A worktree deleted by hand, not by the tool, leaves its ticket open for ever.
-// Gone on two refreshes in a row, so a close still running is not caught half-way.
-export function offerGoneWorktrees(app: AppState, project: string, tickets: Ticket[]): void {
-  const seen = goneOnce.get(app) ?? new Set<string>();
-  goneOnce.set(app, seen);
+// A worktree deleted by hand, not by the tool, leaves its ticket open for ever. It counts as gone
+// on two refreshes in a row, so a close still running is not caught half-way. It rings once.
+export function lookForGoneWorktrees(app: AppState, project: string, tickets: Ticket[]): void {
+  const seen = looksOf(app);
   for (const t of tickets) {
     const ref = { project, thread: t.id };
     const key = chatKey(ref);
@@ -22,24 +23,11 @@ export function offerGoneWorktrees(app: AppState, project: string, tickets: Tick
       seen.delete(key);
       continue;
     }
-    if (!seen.has(key)) {
-      seen.add(key);
-      continue;
-    }
-    if (app.deps.store.threads.read(ref).some((e) => e.text === GONE)) continue;
-    if (cardOpen(app, ref)) continue;
-    const card: ChatLine = {
-      at: app.deps.now(),
-      kind: 'approval',
-      text: GONE,
-      shown: true,
-      source: 'tool',
-      actions: [
-        { kind: 'close', label: 'Yes: Close ticket', value: t.id },
-        { kind: 'cancel', label: 'No: Cancel ticket', value: t.id },
-      ],
-    };
-    addLines(app, ref, [card]);
-    notifyIfNeeded(app, ref, [card]);
+    const count = (seen.get(key) ?? 0) + 1;
+    seen.set(key, count);
+    if (count === 2) app.deps.notify(`${t.title ?? t.id}: its worktree folder is gone.`, ref);
   }
 }
+
+export const worktreeGone = (app: AppState, ref: ChatRef) =>
+  (looksOf(app).get(chatKey(ref)) ?? 0) >= 2;

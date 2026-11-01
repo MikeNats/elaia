@@ -4,12 +4,12 @@ import type { AppState } from '../../store/types';
 // A dot means "something here you have not seen". Opening the chat and reaching its bottom
 // clears it, even a question you have not answered yet (his rule).
 
-const ASKS = new Set<ChatLine['kind']>(['question', 'approval', 'needs-you']);
+const ASKS = new Set<ChatLine['kind']>(['question', 'needs-you']);
 // A stop is never shown (no 🔔), but the ticket still waits for you: its dot says so.
 const asks = (e: ChatLine) => (e.shown || e.kind === 'needs-you') && ASKS.has(e.kind);
 
 export interface ChatAttention {
-  // The time of a question or approval with no answer from you after it; null when none.
+  // The time of a question with no answer from you after it; null when none.
   waitingAt: string | null;
   // Something new since you last saw the bottom of the thread.
   fresh: boolean;

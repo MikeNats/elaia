@@ -1,32 +1,40 @@
 import { chatKey, type ChatRef } from '@/shared';
 import { ticketOf } from '../../chats/reply/whichAgent';
-import { buildKey } from '../start';
 import { cleanUpClosed } from './cleanUp';
-import { chatBusy, endingWhy } from '../../chats/send/queue';
-import { chatLineNow, messageOf, note, addLines, workflowOf } from '../../chats/addLines';
-import { runStep } from '../runs/step';
+import { chatBusy, endingWhy, stepKey } from '../../chats/send/queue';
+import {
+  chatLineNow,
+  messageOf,
+  note,
+  addLines,
+  postScreenState,
+  workflowOf,
+} from '../../chats/addLines';
+import { refresh } from '../../projects/refresh';
 import type { AppState } from '../../../store/types';
 
 type How = 'close' | 'cancel';
 
 // Your Close or Cancel holds its ticket from the busy check to the clean-up: no agent starts in
-// it meanwhile. One runs already: `work` does not run (its end brings the card).
+// it meanwhile, and its buttons go. One runs already: `work` does not run.
 async function guardEnd(app: AppState, ref: ChatRef, how: How, work: () => Promise<void>) {
   const key = chatKey(ref);
   const ending = endingWhy(app, ref);
   if (ending) return note(app, ref, 'error', ending);
   app.ending.set(key, how);
+  postScreenState(app);
   try {
     await work();
   } finally {
     app.ending.delete(key);
+    postScreenState(app);
   }
 }
 
 // Why the ticket cannot end now, or null: its worktree would go while an agent works in it.
 function busyWhy(app: AppState, ref: ChatRef, how: How): string | null {
   // Its worktree is being made: no turn runs yet, so there is no Stop to press.
-  if (app.starting.has(buildKey(ref.project, ref.thread)))
+  if (app.starting.has(stepKey(ref.project, ref.thread)))
     return `The worktree is still being made. Wait for it, then ${how} the ticket.`;
   // Its coder or review runs outside the chat, in the worktree that would go.
   if (ticketOf(app, ref)?.working)
@@ -56,19 +64,16 @@ async function toolEnds(app: AppState, ref: ChatRef, how: How) {
   return false;
 }
 
-// The tool closes or cancels the ticket now, with no card meanwhile, inside `guardEnd`. If it
-// refuses, its reason shows here, and the card that fits comes back.
+// The tool closes or cancels the ticket now, inside `guardEnd`. If it refuses, its reason shows
+// here, and the buttons come back.
 async function endNow(app: AppState, ref: ChatRef, how: How): Promise<void> {
   const title = ticketOf(app, ref)?.title ?? ref.thread;
-  // Set inside the step: an object, so the check after it reads the real value.
-  const went = { through: false };
-  await runStep(app, ref, how, async () => {
-    went.through = await toolEnds(app, ref, how);
-  });
+  const through = await toolEnds(app, ref, how);
+  await refresh(app, ref.project);
   // The ticket ended: its chat's open claude ends too.
-  if (went.through) await app.turns.close(ref);
+  if (through) await app.turns.close(ref);
   // Your Close went through, and the tool lists the ticket no more: Elaia's leftovers go.
-  if (how === 'close' && went.through && !ticketOf(app, ref)) cleanUpClosed(app, ref, title);
+  if (how === 'close' && through && !ticketOf(app, ref)) cleanUpClosed(app, ref, title);
 }
 
 // "Close ticket" or "Cancel ticket": your line, then the tool's step, unless an agent still works.
@@ -81,11 +86,7 @@ export async function endTicket(
   addLines(app, ref, [chatLineNow(app, 'you', said)]);
   await guardEnd(app, ref, how, async () => {
     const busy = busyWhy(app, ref, how);
-    if (busy) {
-      // No step runs: the card you pressed comes back on the next refresh.
-      app.pressing.delete(chatKey(ref));
-      return note(app, ref, 'error', busy);
-    }
+    if (busy) return note(app, ref, 'error', busy);
     await endNow(app, ref, how);
   });
 }

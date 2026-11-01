@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { barOf } from '@/client/features/chatBar/barInfo';
 import { Chat } from '@/client/features/chat/Chat';
 import { MessageBox } from '@/client/features/write/MessageBox';
-import { answeredMark, cardKey, ChatLineSchema, type ChatLine } from '@/shared';
+import { ChatLineSchema, type ChatLine } from '@/shared';
 
 afterEach(cleanup);
 const ref = { project: '/p', thread: 't1' };
@@ -28,124 +28,89 @@ describe('Thread', () => {
     expect(screen.getByText('Read — a.ts')).toBeTruthy();
   });
 
-  it('turns entry buttons into messages to the host', () => {
+  it('a line with a link to another chat shows it, and a click opens that chat', () => {
     const post = vi.fn();
-    const approval = e('approval', 'Start the coder? (y/n)', true, {
-      actions: [{ kind: 'reply', label: 'Yes', value: 'yes' }],
+    const made = e('progress', 'Epic made', true, {
+      actions: [{ kind: 'open', label: 'Open epic chat', value: 'epic-x' }],
     });
-    const ready = e('approval', 'Ready to test', true, {
-      actions: [{ kind: 'push', label: 'Create the PR', value: 't1' }],
-    });
-    const view = (entries: ChatLine[]) => (
-      <Chat bar={bar} title="t1" threadRef={ref} entries={entries} busy={false} post={post} />
+    render(<Chat bar={bar} title="t1" threadRef={ref} entries={[made]} busy={false} post={post} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open epic chat' }));
+    expect(post).toHaveBeenCalledWith({ type: 'show-thread', project: '/p', thread: 'epic-x' });
+  });
+
+  it('the small tool lines stay in the chat', () => {
+    const line = { ...e('progress', 'Build done: 2 commits.'), source: 'tool' as const };
+    render(
+      <Chat bar={bar} title="t1" threadRef={ref} entries={[line]} busy={false} post={vi.fn()} />,
     );
-    const { rerender } = render(view([approval, ready]));
-    // One card at a time: the second waits until the first is answered.
-    expect(screen.queryByRole('button', { name: 'Create the PR' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
-    expect(post).toHaveBeenNthCalledWith(1, { type: 'card-done', ...ref, card: cardKey(approval) });
-    expect(post).toHaveBeenNthCalledWith(2, { type: 'send', ...ref, text: 'yes', button: true });
-    rerender(view([approval, ready, answeredMark('2026-10-13T10:00:01Z', approval)]));
-    fireEvent.click(screen.getByRole('button', { name: 'Create the PR' }));
-    expect(post).toHaveBeenCalledWith({ type: 'push', project: '/p', ticket: 't1' });
+    expect(screen.getByText(/Build done: 2 commits\./)).toBeTruthy();
   });
+});
 
-  it('Open the app opens it and keeps the Done card open', () => {
-    const post = vi.fn();
-    const done = e('approval', 'Done.', true, {
-      actions: [
-        { kind: 'open-app', label: 'Open the app', value: 'http://localhost:4170' },
-        { kind: 'push', label: 'Create the PR', value: 'T' },
-      ],
-    });
-    render(<Chat bar={bar} title="t1" threadRef={ref} entries={[done]} busy={false} post={post} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Open the app' }));
-    expect(post).toHaveBeenCalledWith({ type: 'open-app', url: 'http://localhost:4170' });
-    expect(post).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'card-done' }));
-  });
-
-  it('Open the plan opens it and keeps the plan card open', () => {
-    const post = vi.fn();
-    const plan = e('approval', 'Plan ready', true, {
-      actions: [
-        { kind: 'start', label: 'Build', value: 'T' },
-        { kind: 'open-file', label: 'Open the plan', value: 'docs/plan.md' },
-      ],
-    });
-    render(<Chat bar={bar} title="t1" threadRef={ref} entries={[plan]} busy={false} post={post} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Open the plan' }));
-    expect(post).toHaveBeenCalledWith({
-      type: 'open-file',
-      project: ref.project,
-      path: 'docs/plan.md',
-    });
-    expect(post).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'card-done' }));
-  });
-
-  it('hides a card Elaia dropped because it no longer fits', () => {
-    const old = e('approval', 'Old tool card', true, {
-      actions: [{ kind: 'merge', label: 'Merge', value: 'x' }],
-    });
+// A saved card from before the buttons moved to the right column.
+describe('an old saved chat', () => {
+  const saved = (kind: string, label: string, extra = {}) =>
+    ChatLineSchema.parse(
+      e('approval', `Old card ${label}`, true, {
+        actions: [{ kind, label, value: 'T' }],
+        ...extra,
+      }),
+    );
+  const oldLines = [
+    e('agent', 'Before the card'),
+    saved('push', 'Create the PR', { card: 'done' }),
+    e('answered', '123#abc', false),
+    saved('merge', 'Merge it', { card: 'pushed' }),
+    e('dropped', '456#def', false),
+    saved('start', 'Build', { card: 'plan:1' }),
+    saved('trust', 'Trust it'),
+    e('question', 'Which one?', true, { actions: [{ kind: 'reply', label: 'A', value: 'A' }] }),
+    { ...e('needs-you', 'Needs you: the review failed.'), source: 'tool' as const },
+    e('error', 'No coder agent is set.', true, {
+      actions: [{ kind: 'start', label: 'Try again', value: 'T' }],
+    }),
+    e('agent', 'After the card'),
+  ];
+  const show = (first: ChatLine[] = []) =>
     render(
       <Chat
         bar={bar}
         title="t1"
         threadRef={ref}
-        entries={[old, answeredMark('2026-10-13T10:00:01Z', old, true), e('agent', 'next')]}
+        entries={[...first, ...oldLines]}
         busy={false}
         post={vi.fn()}
       />,
     );
-    expect(screen.queryByText('Old tool card')).toBeNull();
-    expect(screen.getByText('next')).toBeTruthy();
-  });
 
-  it('keeps the open card last, under newer agent text, and never shows a mark', () => {
-    const card = e('approval', 'Merge it?', true, {
-      actions: [{ kind: 'merge', label: 'Merge', value: 'h' }],
-    });
-    const old = e('approval', 'Set up?', true, {
-      actions: [{ kind: 'close', label: 'Set up', value: '/p' }],
-    });
-    const entries = [old, answeredMark('2026-10-13T10:00:01Z', old), card, e('agent', 'later')];
-    const { container } = render(
-      <Chat bar={bar} title="t1" threadRef={ref} entries={entries} busy={false} post={vi.fn()} />,
-    );
-    const text = container.querySelector('.thread-entries')?.textContent ?? '';
-    expect(text.indexOf('later')).toBeLessThan(text.indexOf('Merge it?'));
-    // The answered card stays where it was; its mark is not shown, even with details.
-    expect(text.indexOf('Set up?')).toBeLessThan(text.indexOf('later'));
-    expect(screen.queryByRole('button', { name: /show details/i })).toBeNull();
-    expect(text).not.toContain('#');
-  });
-});
-
-describe('an old saved card', () => {
-  it.each([
-    'tool-answer',
-    'keep-rules',
-    'trust',
-    'not-trust',
-    'inspect-retry',
-    'allow',
-    'use-tool',
-    'pick-tool',
-    'use-default',
-    'run-plugin',
-    'not-run-plugin',
-    'setup',
-    'skip-setup',
-    'setup-step',
-  ])('with only %s buttons: its words show, with no dead button', (kind) => {
-    const old = ChatLineSchema.parse(
-      e('approval', 'Old words', true, { actions: [{ kind, label: 'Press me', value: 'v' }] }),
-    );
-    const { container } = render(
-      <Chat bar={bar} title="t1" threadRef={ref} entries={[old]} busy={false} post={vi.fn()} />,
-    );
-    expect(screen.getByText('Old words')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Press me' })).toBeNull();
+  it('shows no old card and no button of one; the rest of the chat shows normally', () => {
+    const { container } = show();
+    expect(container.querySelector('.thread-entries')?.textContent).not.toContain('Old card');
+    for (const name of ['Create the PR', 'Merge it', 'Build', 'Trust it', 'A', 'Try again'])
+      expect(screen.queryByRole('button', { name })).toBeNull();
     expect(container.querySelector('.entry-actions')).toBeNull();
+    expect(screen.getByText('Before the card')).toBeTruthy();
+    expect(screen.getByText('Which one?')).toBeTruthy();
+    expect(screen.getByText(/Needs you: the review failed\./)).toBeTruthy();
+    expect(screen.getByText('After the card')).toBeTruthy();
+  });
+
+  it('holds nothing: the lines stay in order, with nothing moved to the end', () => {
+    const { container } = show();
+    const text = container.querySelector('.thread-entries')?.textContent ?? '';
+    expect(text.indexOf('Before the card')).toBeLessThan(text.indexOf('Which one?'));
+    expect(text.indexOf('Which one?')).toBeLessThan(text.indexOf('After the card'));
+  });
+
+  it('old cards and their marks stay hidden with details on, and count for nothing', () => {
+    const { container } = show([e('tool', 'Read — a.ts', false)]);
+    const toggle = screen.getByRole('button', { name: /show details \(1 hidden\)/i });
+    fireEvent.click(toggle);
+    const text = container.querySelector('.thread-entries')?.textContent ?? '';
+    expect(text).toContain('Read — a.ts');
+    expect(text).not.toContain('Old card');
+    expect(text).not.toContain('123#abc');
+    expect(text).not.toContain('456#def');
   });
 });
 
@@ -207,7 +172,7 @@ describe('copying chat text', () => {
   });
 });
 
-// Show me (2026-10-31): under the agent's words and under a card, never under yours.
+// Show me (2026-10-31): under the agent's words, never under yours.
 describe('Show me', () => {
   it("posts the message's text to draw it; your own lines have none", () => {
     const post = vi.fn();

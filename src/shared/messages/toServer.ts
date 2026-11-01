@@ -31,21 +31,16 @@ export const ToHostSchema = z.discriminatedUnion('type', [
       ...ref,
       text: z.string(),
       images: z.array(ImageSchema).max(MAX_PHOTOS).optional(),
-      // A choice button's words, not typed ones.
-      button: z.literal(true).optional(),
     })
     .refine((m) => m.text.length > 0 || (m.images ?? []).length > 0, 'no words and no photos'),
   z.strictObject({ type: z.literal('stop'), ...ref }),
   z.strictObject({ type: z.literal('clear-chat'), ...ref }),
-  // Show me on a message or a card: the chat draws its text as a picture.
+  // Show me on a message: the chat draws its text as a picture.
   z.strictObject({ type: z.literal('show-me'), ...ref, text: z.string().min(1).max(20_000) }),
-  // You pressed a button on a card: it closes, and the next card can show.
-  z.strictObject({ type: z.literal('card-done'), ...ref, card: z.string().min(1).max(80) }),
   z.strictObject({ type: z.literal('push'), project: z.string(), ticket: name }),
-  z.strictObject({ type: z.literal('merge'), project: z.string(), ticket: name }),
   z.strictObject({ type: z.literal('close-ticket'), project: z.string(), ticket: name }),
   z.strictObject({ type: z.literal('cancel-ticket'), project: z.string(), ticket: name }),
-  // `thread` is the chat the Build card is in: Elaia answers there.
+  // `thread` is the chat you pressed Build in: Elaia answers there.
   z.strictObject({ type: z.literal('start-ticket'), ...ref, ticket: name }),
   // Open the ticket's running app: only an http or https address.
   z.strictObject({ type: z.literal('open-app'), url: z.string().regex(/^https?:\/\/\S+$/) }),
@@ -56,7 +51,7 @@ export const ToHostSchema = z.discriminatedUnion('type', [
     project: z.string(),
     epic: name,
     approval: z.enum(['epic', 'ticket']),
-    // The plan the card showed. Empty on a card too old to hold one.
+    // The plan the button stood for: a changed plan is not approved by an old press.
     plan: z.string(),
   }),
   z.strictObject({

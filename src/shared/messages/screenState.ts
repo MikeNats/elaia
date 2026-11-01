@@ -2,6 +2,7 @@ import type { Ticket } from '../ticket';
 import type { ChatTokens, TokenRow } from '../tokens';
 import type { ProviderLimits } from '../limits';
 import type { LiveAgent } from '../liveAgent';
+import type { ChatButtons } from '../chatButtons';
 
 // An epic and how far each of its tickets is, for the tree.
 export interface EpicView {
@@ -63,6 +64,8 @@ export interface ScreenState {
   queued?: Record<string, number>;
   // Agents each chat has running now, by thread key: what each was asked, and its latest step.
   agents?: Record<string, LiveAgent[]>;
+  // What the right column's top shows, by thread key. Chats with nothing to show are left out.
+  buttons?: Record<string, ChatButtons>;
   // Thread keys with a chat turn running.
   busy: string[];
 }

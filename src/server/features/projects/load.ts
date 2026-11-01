@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { ProjectState } from '@/shared';
-import { epicViews } from '../epics/card';
+import { epicViews } from '../epics/list';
 import { addGitHook } from '../setup/gitHook';
 import { postScreenState } from '../chats/addLines';
 import { refresh } from './refresh';
@@ -47,6 +47,7 @@ export async function addProject(app: AppState, projectPath: string): Promise<vo
 export function removeProject(app: AppState, projectPath: string): void {
   app.deps.store.projects.remove(projectPath);
   app.projects.delete(projectPath);
+  app.buttons.delete(projectPath);
   app.offeredTools.delete(projectPath);
   void app.turns.closeProject(projectPath);
   postScreenState(app);

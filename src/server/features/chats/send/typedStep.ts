@@ -1,12 +1,12 @@
 import { epicSlugOf, MAIN_CHAT, todoOf, type Photo, type ChatRef } from '@/shared';
-import { queueIfBusy } from '../chats/send/queue';
-import { steered } from '../chats/send/steer';
-import { closeTicket, push } from '../tickets/buttons';
-import type { AppState } from '../../store/types';
+import { queueIfBusy } from './queue';
+import { steered } from './steer';
+import { closeTicket, push } from '../../tickets/buttons';
+import type { AppState } from '../../../store/types';
 
 const TYPED = /^\s*(push|close)\s*[.!]?\s*$/i;
 
-// "push" or "close", typed alone in a ticket's chat, presses that button for this ticket.
+// "push" or "close", typed alone in a ticket's chat, runs that step for this ticket.
 function typedStep(app: AppState, ref: ChatRef, text: string): Promise<void> | null {
   const word = TYPED.exec(text)?.[1]?.toLowerCase();
   if (word === 'close') return closeTicket(app, ref, text);
@@ -15,18 +15,17 @@ function typedStep(app: AppState, ref: ChatRef, text: string): Promise<void> | n
 }
 
 // No turn of its own now: a step typed alone in a ticket's chat, or a busy chat (its running
-// turn takes it, or it waits, with its photos). Photos or a button's words are never a step.
+// turn takes it, or it waits, with its photos). Photos are never a step.
 export async function notNow(
   app: AppState,
   ref: ChatRef,
   text: string,
   photos: Photo[] = [],
-  typed = true,
 ): Promise<boolean> {
   const ticketChat = ref.thread !== MAIN_CHAT && !epicSlugOf(ref.thread) && !todoOf(ref.thread);
-  const step = ticketChat && typed && photos.length === 0 ? typedStep(app, ref, text) : null;
+  const step = ticketChat && photos.length === 0 ? typedStep(app, ref, text) : null;
   if (step) return step.then(() => true);
   // A plain turn of yours runs on the chat's open claude: your words go in now.
-  if (typed && steered(app, ref, text, photos)) return true;
+  if (steered(app, ref, text, photos)) return true;
   return queueIfBusy(app, ref, { text, prompt: null, photos });
 }

@@ -1,20 +1,18 @@
 import { planHash, readEpic, updateEpic, type Approval } from '@/server/store/epics';
 import { epicChat } from '@/shared';
-import { dropCards } from '../cards/line';
-import { cutCard } from './card';
 import { trusted } from './approved';
 import { note, addLines } from '../chats/addLines';
 import { refresh } from '../projects/refresh';
 import type { AppState } from '../../store/types';
 
-const PLAN_CHANGED = 'The plan changed after that card was made. Read the new one, then approve.';
+const PLAN_CHANGED = 'The plan changed after you last saw it. Read the new one, then approve.';
 
 export async function approveEpic(
   app: AppState,
   project: string,
   slug: string,
   approval: Approval,
-  // The hash of the plan the card showed. A card too old to hold one shows the plan again.
+  // The hash of the plan the button stood for.
   plan: string,
 ): Promise<void> {
   const ref = { project, thread: epicChat(slug) };
@@ -22,11 +20,10 @@ export async function approveEpic(
   if (!epic) return note(app, ref, 'error', `Epic "${slug}" was not found or is not valid.`);
   if (trusted(app, project, slug, epic).status !== 'proposed')
     return note(app, ref, 'progress', `Epic "${epic.title}" is already approved.`);
-  // The file changed after the card was made: approve nothing, show the plan as it is now.
+  // The file changed after you saw it: approve nothing, and show the plan as it is now.
   if (plan !== planHash(epic)) {
-    dropCards(app, ref, ['approve-epic']);
     note(app, ref, 'progress', PLAN_CHANGED);
-    return addLines(app, ref, [cutCard(app, project, slug, epic)]);
+    return refresh(app, project);
   }
   // The store holds the approval; the file only shows it to people and the planner.
   app.deps.store.approvals.set(project, slug, {
@@ -35,7 +32,7 @@ export async function approveEpic(
     at: app.deps.now(),
   });
   updateEpic(project, slug, (e) => ({ ...e, status: 'approved', approval }));
-  const said = approval === 'epic' ? 'Approve: whole epic' : 'Approve: ticket by ticket';
+  const said = approval === 'epic' ? 'Approve whole epic' : 'Approve tickets';
   addLines(app, ref, [
     { at: app.deps.now(), kind: 'you', text: said, shown: true, source: 'chat' },
   ]);

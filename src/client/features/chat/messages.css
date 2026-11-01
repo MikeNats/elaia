@@ -75,11 +75,6 @@
   background: none;
   padding: 0;
 }
-/* In a permission card the whole command must be readable: wrap, no side scroll. */
-.entry-approval .markdown pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 .markdown table {
   border-collapse: collapse;
 }
@@ -275,7 +270,7 @@ button.link.bar-link {
   margin: 2px 0 0;
 }
 
-/* The ticket card at the top of a chat: a coloured edge, roomy, easy to scan. */
+/* What the ticket is, at the top of a chat: a coloured edge, roomy, easy to scan. */
 .ticket-intro {
   margin: 4px 0 12px;
   padding: 10px 14px;

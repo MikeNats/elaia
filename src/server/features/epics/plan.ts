@@ -1,9 +1,9 @@
 import type { Epic } from '@/server/store/epics';
-import { epicChat, MAIN_CHAT, type ChatLine } from '@/shared';
-import { closeCards } from '../cards/line';
+import { epicChat, MAIN_CHAT } from '@/shared';
 import { trustedEpics } from './approved';
 import { chatReply } from '../chats/reply/reply';
 import { note, addLines } from '../chats/addLines';
+import { chatBusy } from '../chats/send/queue';
 import type { AppState } from '../../store/types';
 
 // The epic chat's first job: work out the tickets. The main chat only wrote the goal and brief.
@@ -43,15 +43,8 @@ function brainstormPrompt(epic: Epic): string {
   ].join('\n');
 }
 
-// The card that ends the brainstorm. Only its button (or its exact name) cuts the tickets.
-const cutCard = (at: string, slug: string): ChatLine => ({
-  at,
-  kind: 'approval',
-  text: '**Brainstorm first.** Ask and answer here. The tickets are cut only when you press:',
-  shown: true,
-  source: 'tool',
-  actions: [{ kind: 'cut-epic', label: 'Cut the tickets', value: slug }],
-});
+export const createdWords = (title: string) =>
+  `Created the epic "${title}". Its own chat brainstorms it with you first.`;
 
 // A new epic with no tickets: say so in the main chat, open the epic chat, and start it.
 export function startPlanning(app: AppState, project: string, slug: string, epic: Epic): void {
@@ -59,22 +52,27 @@ export function startPlanning(app: AppState, project: string, slug: string, epic
   if (app.starting.has(key)) return;
   app.starting.add(key);
   const ref = { project, thread: epicChat(slug) };
-  const text = `Created the epic "${epic.title}". Its own chat brainstorms it with you first.`;
+  const text = createdWords(epic.title);
   const open = { kind: 'open' as const, label: 'Open epic chat', value: ref.thread };
   addLines(app, { project, thread: MAIN_CHAT }, [
     { at: app.deps.now(), kind: 'progress', text, shown: true, source: 'chat', actions: [open] },
   ]);
   app.deps.post({ type: 'focus', ref });
-  addLines(app, ref, [cutCard(app.deps.now(), slug)]);
   // Elaia's turn, not yours: no line in your name.
   void chatReply(app, ref, '', brainstormPrompt(epic)).finally(() => app.starting.delete(key));
 }
 
-// Cut the tickets, pressed (or typed by name): the brainstorm ends, and the chat cuts.
+// Cut the tickets, pressed: the brainstorm ends, and the chat cuts. Refused while the chat answers.
 export async function cutTickets(app: AppState, project: string, slug: string): Promise<void> {
   const ref = { project, thread: epicChat(slug) };
   const epic = trustedEpics(app, project).find((e) => e.slug === slug)?.epic;
   if (!epic) return note(app, ref, 'error', `The epic file of "${slug}" cannot be read now.`);
-  closeCards(app, ref, ['cut-epic']);
+  if (chatBusy(app, ref))
+    return note(
+      app,
+      ref,
+      'error',
+      'The chat is still answering. Wait for it, then cut the tickets.',
+    );
   await chatReply(app, ref, 'Cut the tickets', planningPrompt(slug, epic));
 }

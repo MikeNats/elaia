@@ -1,11 +1,12 @@
 import { z } from 'zod';
 
 // Every kind of line a thread can hold. A closed list, so a switch can be exhaustive. Keep old
-// ones ('needs-you'): a saved line with an unknown kind would be lost.
+// ones ('needs-you', 'approval'): a saved line with an unknown kind would be lost.
 export const ENTRY_KINDS = [
   'you',
   'agent',
   'question',
+  // An old saved card. Elaia makes none now: it stays readable and never shows.
   'approval',
   'progress',
   'finding',
@@ -19,16 +20,17 @@ export const ENTRY_KINDS = [
   'intro',
   // Your Clear: the next agent starts fresh and sees nothing above this line.
   'cleared',
-  // Closes a card: its text is the card's key. Saved, never shown.
+  // Old marks that closed a card. Elaia makes none now: they stay readable and never show.
   'answered',
-  // Closes a card that no longer fits, and hides it. Saved, never shown.
   'dropped',
 ] as const;
 export type LineKind = (typeof ENTRY_KINDS)[number];
 
 // Buttons Elaia no longer has. Old saved chats hold them: they stay readable, so no old line is
-// lost and a card keeps its key. They never show and never hold a card open (see cards.ts).
+// lost. They never show.
 const OLD_ACTION_KINDS = [
+  'reply',
+  'merge',
   'tool-answer',
   'keep-rules',
   'trust',
@@ -44,19 +46,16 @@ const OLD_ACTION_KINDS = [
   'skip-setup',
   'setup-step',
 ] as const;
-export const isOldButton = (a: { kind: string }) =>
-  (OLD_ACTION_KINDS as readonly string[]).includes(a.kind);
 
-// What a button on an entry does. `value` is the message, tool or ticket it acts on.
+// What a button does. `value` is the ticket, epic, address or file it acts on. Only `open` shows
+// in a chat line; the others are the right column's.
 export const ACTION_KINDS = [
-  'reply',
   'push',
   'approve-epic',
   'approve-tickets',
   // A new epic's chat: brainstorm done, cut the tickets now. `value` is the epic's slug.
   'cut-epic',
   'open',
-  'merge',
   'close',
   'cancel',
   // Build a planned ticket: its worktree, then its own chat starts the build.
@@ -82,7 +81,7 @@ export const LineActionSchema = z.object({
   kind: z.enum(ACTION_KINDS),
   label: z.string(),
   value: z.string(),
-  // The thread it acts on, when not the one it is shown in (a ticket's card in its epic chat).
+  // Old saved buttons may name the thread they acted on.
   thread: z.string().optional(),
 });
 export type LineAction = z.infer<typeof LineActionSchema>;
@@ -97,7 +96,7 @@ export const ChatLineSchema = z.object({
   actions: z.preprocess(knownActions, z.array(LineActionSchema)).optional(),
   // Your line's photos: paths inside Elaia's store ("uploads/…").
   images: z.array(z.string()).optional(),
-  // The card Elaia made from the ticket's notebook: the same name is the same card.
+  // An old saved card's name.
   card: z.string().optional(),
 });
 export type ChatLine = z.infer<typeof ChatLineSchema>;

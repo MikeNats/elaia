@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ProjectState, ChatLine } from '@/shared';
+import type { ChatButtons, ProjectState, ChatLine, LineAction } from '@/shared';
 import { TicketFacts } from '@/client/features/facts/TicketFacts';
 import { makeTicket } from '../../../support/ticket';
 
@@ -198,5 +198,124 @@ describe('the coder lines', () => {
   it('shows nothing with no lines', () => {
     show([]);
     expect(screen.queryByText('Coder now')).toBeNull();
+  });
+});
+
+describe('the top of the right column: what you can do now', () => {
+  const ref = { project: project.path, thread: 't1' };
+  const shown = (over: Partial<ChatButtons>): ChatButtons => ({
+    says: [],
+    buttons: [],
+    links: [],
+    ...over,
+  });
+  const top = (buttons: ChatButtons | undefined, t = ticket, post = vi.fn()) => {
+    render(
+      <TicketFacts project={project} ticket={t} threadRef={ref} post={post} buttons={buttons} />,
+    );
+    return post;
+  };
+
+  it('comes first, with its plain lines, buttons and links, and it has no fold', () => {
+    top(
+      shown({
+        says: ['Plan ready: add csv export', 'Goal: csv export', '2 tasks'],
+        buttons: [{ kind: 'start', label: 'Build', value: 't1' }],
+        links: [{ kind: 'open-file', label: 'Open the plan', value: 'docs/plan.md' }],
+      }),
+    );
+    const first = document.querySelector('.facts')?.firstElementChild as HTMLElement;
+    expect(within(first).getByText('Goal: csv export')).toBeTruthy();
+    expect(within(first).getByRole('button', { name: 'Build' })).toBeTruthy();
+    expect(within(first).getByRole('button', { name: 'Open the plan' })).toBeTruthy();
+    expect(first.querySelector('.fold-title')).toBeNull();
+  });
+
+  it.each<[LineAction, object]>([
+    [
+      { kind: 'start', label: 'Build', value: 't1' },
+      { type: 'start-ticket', project: project.path, thread: 't1', ticket: 't1' },
+    ],
+    [
+      { kind: 'push', label: 'Create the PR', value: 't1' },
+      { type: 'push', project: project.path, ticket: 't1' },
+    ],
+    [
+      { kind: 'close', label: 'Close ticket', value: 't1' },
+      { type: 'close-ticket', project: project.path, ticket: 't1' },
+    ],
+    [
+      { kind: 'cancel', label: 'Cancel ticket', value: 't1' },
+      { type: 'cancel-ticket', project: project.path, ticket: 't1' },
+    ],
+    [
+      { kind: 'cut-epic', label: 'Cut the tickets', value: 'polish' },
+      { type: 'cut-epic', project: project.path, slug: 'polish' },
+    ],
+    [
+      { kind: 'approve-epic', label: 'Approve whole epic', value: 'polish:h1' },
+      { type: 'approve-epic', project: project.path, epic: 'polish', approval: 'epic', plan: 'h1' },
+    ],
+    [
+      { kind: 'approve-tickets', label: 'Approve tickets', value: 'polish:h1' },
+      {
+        type: 'approve-epic',
+        project: project.path,
+        epic: 'polish',
+        approval: 'ticket',
+        plan: 'h1',
+      },
+    ],
+  ])('$label posts its plain message, and nothing else', (button, message) => {
+    const post = top(shown({ buttons: [button] }));
+    fireEvent.click(screen.getByRole('button', { name: button.label }));
+    expect(post.mock.calls).toEqual([[message]]);
+  });
+
+  it('links open what they name', () => {
+    const post = top(
+      shown({
+        links: [
+          { kind: 'open-app', label: 'Open the app', value: 'http://localhost:4170' },
+          { kind: 'open-file', label: 'Open the plan', value: 'docs/plan.md' },
+        ],
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open the app' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the plan' }));
+    expect(post.mock.calls).toEqual([
+      [{ type: 'open-app', url: 'http://localhost:4170' }],
+      [{ type: 'open-file', project: project.path, path: 'docs/plan.md' }],
+    ]);
+  });
+
+  it('an epic chat, with no ticket, shows its buttons too', () => {
+    render(
+      <TicketFacts
+        project={project}
+        ticket={null}
+        threadRef={{ project: project.path, thread: 'epic-polish' }}
+        post={vi.fn()}
+        buttons={shown({ buttons: [{ kind: 'cut-epic', label: 'Cut the tickets', value: 'p' }] })}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Cut the tickets' })).toBeTruthy();
+  });
+
+  it('nothing to do: no section', () => {
+    top(undefined);
+    expect(document.querySelector('.now-top')).toBeNull();
+  });
+
+  it('ready: the test list shows at the top with no fold, numbered, and not twice', () => {
+    const ready = { ...ticket, stage: 'ready' as const };
+    top(shown({ says: ['QA did not check step 1. Test it yourself.'] }), ready);
+    const first = document.querySelector('.facts')?.firstElementChild as HTMLElement;
+    expect(within(first).getByText('QA did not check step 1. Test it yourself.')).toBeTruthy();
+    expect(within(first).getByRole('heading', { name: 'How to test it by hand' })).toBeTruthy();
+    expect(within(first).getByText('1. AC-1', { exact: false })).toBeTruthy();
+    expect(within(first).getByText('export works')).toBeTruthy();
+    expect(screen.getAllByText('export works')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /How to test/ })).toBeNull();
   });
 });

@@ -3,7 +3,7 @@ import { useEffect, type RefObject } from 'react';
 // Closer to the bottom than this counts as at the bottom: the last line's padding, and a bit.
 const NEAR = 40;
 
-// While you are at the bottom, the chat stays there as anything grows: a message, a card, the
+// While you are at the bottom, the chat stays there as anything grows: a message, the
 // working line, a photo. Scrolled up to read, you stay put. Another chat opens at its bottom.
 export function useStickToBottom(box: RefObject<HTMLDivElement | null>, chat: string) {
   useEffect(() => {

@@ -5,13 +5,8 @@ import { isEnded, STAGES, TicketSchema, type ChatRef, type Ticket } from '@/shar
 import { readJson, writeJson } from '../jsonFiles';
 import { projectKey, safeName } from '../folderNames';
 
-// The steps you press on a ticket's cards.
-const PRESS_STEPS = ['build', 'push', 'merge', 'close', 'cancel'] as const;
-export type PressStep = (typeof PRESS_STEPS)[number];
-
-// One line of a ticket's story. tool: the tool's facts, when they changed. press: your press.
-// card: the card Elaia showed in the ticket's chat. tell: Elaia woke the chat to tell you why
-// the ticket stopped.
+// One line of a ticket's story. tool: the tool's facts, when they changed. tell: Elaia woke the
+// chat to tell you why the ticket stopped.
 const NotebookLineSchema = z.discriminatedUnion('kind', [
   z.object({
     at: z.string(),
@@ -20,14 +15,12 @@ const NotebookLineSchema = z.discriminatedUnion('kind', [
     prUrl: z.string().nullable(),
     waits: z.string().nullable(),
   }),
-  z.object({ at: z.string(), kind: z.literal('press'), step: z.enum(PRESS_STEPS) }),
-  z.object({ at: z.string(), kind: z.literal('card'), name: z.string() }),
   z.object({ at: z.string(), kind: z.literal('tell'), reason: z.string() }),
 ]);
 export type NotebookLine = z.infer<typeof NotebookLineSchema>;
 
 // One bad line is skipped, so it never loses the whole notebook. Old notebooks hold lines Elaia
-// no longer writes (an 'answer' press, 'rules', 'answers'): they go here, and old keys (asks) are stripped.
+// no longer writes ('press', 'card', 'rules', 'answers'): they go here, and old keys (asks) are stripped.
 const goodLines = (raw: unknown) =>
   Array.isArray(raw) ? raw.filter((line) => NotebookLineSchema.safeParse(line).success) : raw;
 

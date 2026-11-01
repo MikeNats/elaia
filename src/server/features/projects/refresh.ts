@@ -1,8 +1,8 @@
 import { ignoreElaiaDocs } from '@/server/services/memory';
-import { epicViews, offerCuts } from '../epics/card';
-import { runEpics } from '../epics/runner';
+import { epicViews, lookAtNewEpics } from '../epics/list';
+import { buildApproved, runEpics } from '../epics/runner';
 import { messageOf, postScreenState, workflowOf } from '../chats/addLines';
-import { showCards } from '../cards/show';
+import { updateButtons } from './buttons';
 import { track } from '../tickets/close/whileAway';
 import { tellStops } from '../tickets/stopped';
 import { handOffNewTickets } from '../tickets/plan/start';
@@ -41,6 +41,7 @@ function noTickets(app: AppState, projectPath: string, error: string | null): vo
   const state = app.projects.get(projectPath);
   if (!state) return;
   state.tickets = [];
+  app.buttons.delete(projectPath);
   state.error = error;
   postScreenState(app);
 }
@@ -51,6 +52,7 @@ function keepTickets(app: AppState, projectPath: string, problem: string): void 
   const state = app.projects.get(projectPath);
   if (!state) return;
   state.error = problem;
+  app.buttons.delete(projectPath);
   postScreenState(app);
 }
 
@@ -86,17 +88,17 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   }
   const tickets = found.open;
   await track(app, projectPath, tickets, found.ended);
-  offerCuts(app, projectPath);
+  lookAtNewEpics(app, projectPath);
   await runEpics(app, projectPath, new Set(tickets.map((t) => t.id)));
-  // Before the cards: a Build pressed now must see the tickets as they are.
+  // Before the Build below: it must see the tickets as they are.
   takeTickets(app, projectPath, tickets);
   state.stages = workflow.stages;
   state.error = null;
   // A ticket the main chat made while the tickets could not be read: its chat starts now.
   const missed = app.pendingHandOffs.get(projectPath);
   if (missed) handOffNewTickets(app, projectPath, missed);
-  // One card per ticket chat, from its notebook.
-  showCards(app, projectPath, tickets);
+  buildApproved(app, projectPath, tickets);
+  updateButtons(app, projectPath, tickets);
   tellStops(app, projectPath, tickets);
   state.epics = epicViews(app, projectPath);
   state.tokens = await workflow.tokens(projectPath).catch(() => state.tokens);

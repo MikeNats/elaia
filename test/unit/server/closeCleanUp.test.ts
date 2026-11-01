@@ -13,7 +13,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp, type App, type Settings } from '@/server/app';
 import { readChat } from '@/server/services/memory';
-import { cardLine, MAIN_CHAT, chatKey, type ChatRef, type ToWebview } from '@/shared';
+import { MAIN_CHAT, chatKey, type ChatRef, type ToWebview } from '@/shared';
 import { createStore, projectKey } from '@/server/store/saved';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
@@ -46,7 +46,6 @@ const app = () => {
   return a;
 };
 const ref = (thread = T): ChatRef => ({ project, thread });
-// The tool shows it working: no card, so your words go straight to the chat.
 const pushed = () => makeTicket({ id: T, stage: 'pushed', worktree, branch: 'b' });
 const other = () => makeTicket({ id: OTHER, stage: 'pushed' });
 const repoChat = () => path.join(project, '.elaia', 'chats', `${T}.jsonl`);
@@ -156,18 +155,6 @@ describe('Close cleans up', { timeout: 20_000 }, () => {
     expect(left(OTHER)).toEqual(THERE);
   });
 
-  it('a Try again card in the main chat for this ticket goes', async () => {
-    const a = app();
-    await ready(a);
-    const retry = { kind: 'start' as const, label: 'Try again', value: T };
-    const line = { at: '2026-10-29T10:00:00Z', kind: 'error' as const, shown: true };
-    store.threads.append(ref(MAIN_CHAT), [
-      { ...line, text: 'No coder agent is set.', source: 'chat', actions: [retry] },
-    ]);
-    await pressClose(a);
-    expect(cardLine(store.threads.read(ref(MAIN_CHAT))).open).toBe(-1);
-  });
-
   it('the tool refuses: nothing goes, and its reason shows (passes before too: a guard)', async () => {
     const a = app();
     await ready(a);
@@ -264,23 +251,23 @@ describe('Close cleans up', { timeout: 20_000 }, () => {
     expect(mainTexts()).toContain(stays());
     const all = [...mainTexts(), ...store.threads.read(ref()).map((e) => e.text)];
     expect(all.some((t) => t.includes('EBUSY') || t.includes('was not closed'))).toBe(false);
-    // The line is no card, and the closed ticket gets no dot.
+    // The line has no button, and the closed ticket gets no dot.
     const line = store.threads.read(ref(MAIN_CHAT)).find((e) => e.text === stays());
     expect(line?.actions ?? []).toEqual([]);
     expect(dots()[chatKey(ref())]).toBeUndefined();
   });
 
-  it('the card drop fails on disk: the close stands, and the main chat says so', async () => {
+  it('the clean-up fails on disk: the close stands, and the main chat says so', async () => {
     const a = app();
     await ready(a);
     await used(a);
-    const list = store.threads.list;
-    // Only the clean-up's card drop reads the chat list from here.
-    store.threads.list = (p) => {
-      if (new Error().stack?.includes('dropTicketCards')) throw new Error('EIO: i/o error');
-      return list(p);
+    const remove = store.notebooks.remove;
+    // Elaia's copy of the notebook cannot go, on both tries.
+    store.notebooks.remove = () => {
+      throw new Error('EIO: i/o error');
     };
     await expect(pressClose(a)).resolves.toBeUndefined();
+    store.notebooks.remove = remove;
     expect(mainTexts()).toContain(stays());
     const all = [...mainTexts(), ...store.threads.read(ref()).map((e) => e.text)];
     expect(all.some((t) => t.includes('EIO') || t.includes('was not closed'))).toBe(false);

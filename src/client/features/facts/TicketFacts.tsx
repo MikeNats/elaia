@@ -1,20 +1,22 @@
 import {
   chatKey,
+  type ChatButtons,
   type LiveAgent,
   type ProjectState,
   type ChatLine,
   type ChatRef,
   type Ticket,
 } from '@/shared';
+import { About } from './About';
 import { Activity } from './Activity';
+import { Buttons } from './Buttons';
 import { CoderLines } from './CoderLines';
-import { Fact } from '../../components/Fact';
 import { useFolds } from '../../components/Fold';
 import type { Post } from '../../services/toServer';
 import { LiveAgents } from './LiveAgents';
-import { PullRequest } from '../cards/PullRequest';
-import { HowToTest } from '../cards/HowToTest';
-import { Steps } from '../cards/Steps';
+import { PullRequest } from './PullRequest';
+import { HowToTest, TestList } from './HowToTest';
+import { Steps } from './Steps';
 import { TokenTable } from './TokenTable';
 
 interface FactsProps {
@@ -26,52 +28,26 @@ interface FactsProps {
   coderLines?: string[];
   // This ticket's chat: its hidden status lines are the activity.
   entries?: ChatLine[];
+  // What you can do in this chat now.
+  buttons?: ChatButtons;
   post: Post;
 }
 
-// Only for a ticket with a worktree: its diff, and its folder in a new window.
-function TicketLinks({ project, ticket, post }: { project: string; ticket: string; post: Post }) {
-  return (
-    <div className="ticket-links">
-      <button className="link" onClick={() => post({ type: 'open-diff', project, ticket })}>
-        Open diff
-      </button>
-      <button className="link" onClick={() => post({ type: 'open-folder', project, ticket })}>
-        Open worktree
-      </button>
-    </div>
-  );
-}
-
-function About({ project, ticket, post }: Pick<FactsProps, 'project' | 'ticket' | 'post'>) {
-  const blocking = ticket?.review.findings ?? [];
-  return (
-    <section className="facts-section">
-      <h2>{ticket ? 'Ticket' : 'Project'}</h2>
-      {ticket && (
-        <>
-          <Fact label="Stage" value={ticket.summary} />
-          <Fact label="Coder" value={ticket.builder} />
-          <Fact label="Checks" value={ticket.checks ?? '—'} />
-          <Fact label="Review" value={ticket.review.state} />
-          {blocking.map((f, i) => (
-            <p key={i} className="finding">
-              ⚠️ {f}
-            </p>
-          ))}
-          {ticket.worktree && <TicketLinks project={project.path} ticket={ticket.id} post={post} />}
-        </>
-      )}
-      {!ticket && <Fact label="Open tickets" value={String(project.tickets.length)} />}
-    </section>
-  );
-}
-
-// The right column: the facts about this chat. Tokens and Activity start folded, the test list open.
+// The right column: what you can do now, never folded, then the facts about this chat. Tokens and
+// Activity start folded, the test list open. A ready ticket's test list sits under its buttons.
 export function TicketFacts({ project, ticket, threadRef, post, ...live }: FactsProps) {
   const fold = useFolds(chatKey(threadRef));
+  const ready = ticket?.stage === 'ready';
   return (
     <div className="facts">
+      <Buttons shown={live.buttons} threadRef={threadRef} post={post}>
+        {ready && ticket.criteria.length > 0 && (
+          <>
+            <h3>How to test it by hand</h3>
+            <TestList ticket={ticket} />
+          </>
+        )}
+      </Buttons>
       <LiveAgents agents={live.agents ?? []} />
       {ticket && (
         <CoderLines lines={live.coderLines ?? []} working={ticket.builder === 'running'} />
@@ -92,7 +68,7 @@ export function TicketFacts({ project, ticket, threadRef, post, ...live }: Facts
             working={ticket.builder === 'running'}
             {...fold('activity', false)}
           />
-          <HowToTest ticket={ticket} {...fold('qa', true)} />
+          {!ready && <HowToTest ticket={ticket} {...fold('qa', true)} />}
           <PullRequest ticket={ticket} />
         </>
       )}

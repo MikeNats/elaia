@@ -309,9 +309,9 @@ ticket it cannot see end. Return `null` only for an id you do not know.
 | ------------------ | ------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | `plan-prompt`      | `{ ticket: TicketBrief }` | text           | A ticket's own chat starts: the prompt that plans it with the person (questions, spec, plan). Name the spec path and the plan path (`planFile`) here.                                                    | `''`     |
 | `ticket-rules`     | `{ place: TicketPlace }`  | text           | Every ticket-chat turn: which ticket and worktree this chat belongs to.                                                                                                                                  | `''`     |
-| `push-prompt`      | `{ id }`                  | text           | **Push** button: the words the ticket's chat runs.                                                                                                                                                       | `''`     |
+| `push-prompt`      | `{ id }`                  | text           | **Create the PR** button: the words the ticket's chat runs.                                                                                                                                              | `''`     |
 | `build-prompt`     | `{ id }`                  | text           | **Build** button, step 2: the words the ticket's chat runs. They must only start the build, outside the chat: coder, review and test go on by themselves. The person may type more words into this turn. | `''`     |
-| `base-branch`      | —                         | text           | Diffs, and the **Merge it** button: the branch a ticket is compared with and merged into.                                                                                                                | `'main'` |
+| `base-branch`      | —                         | text           | Diffs: the branch a ticket is compared with.                                                                                                                                                             | `'main'` |
 | `cannot-run-alone` | —                         | text or `null` | Before **Build**, and on every refresh (for epics): why tickets cannot run on their own here yet, in words for the person. `null` = they can.                                                            | `null`   |
 
 ### Setup
@@ -343,27 +343,27 @@ new ─► planning ─► planned ─► building ─► checking ─► review
                                                                                           └──► cancelled (any time)
 ```
 
-| Field                  | Meaning                                                                                                                                                                                                                                |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                   | Safe name: letters, digits, `.`, `_`, `-`; starts with a letter or digit; no `..`; at most 200 characters. Not `project`, and not starting with `epic-` or `todo-` (Elaia's own chats).                                                |
-| `title`                | Text or `null`.                                                                                                                                                                                                                        |
-| `created`              | A **full ISO timestamp** (`2026-10-13T09:41:00.000Z`) or `null`. A ticket made during a main-chat turn moves to its own chat only when `created` falls in that turn (and it has no spec yet).                                          |
-| `stage`                | One of the stages above. Use the closest one.                                                                                                                                                                                          |
-| `summary`              | Your tool's own one line about the ticket. Shown as "Now: …" and in tooltips. Name extra steps of your tool here ("checking the docs").                                                                                                |
-| `working`              | `true` while a background run is on. Elaia shows "Working" and no buttons.                                                                                                                                                             |
-| `waitsForYou`          | Why your tool stopped and needs the person, in plain words. Report a coder that died here too. When a new reason comes, Elaia wakes the ticket's chat once, and the chat tells the person. `null` when it does not.                    |
-| `builder`              | `idle`, `running`, `stalled`, `done` or `failed`. While `running` or `stalled`, the ticket's chat may read but **not edit**.                                                                                                           |
-| `commits`              | One line per commit the coder made.                                                                                                                                                                                                    |
-| `checks`               | `passed`, `failed` or `null` (not run).                                                                                                                                                                                                |
-| `review`               | `{ state: none \| running \| clean \| blocking, findings: string[] }`.                                                                                                                                                                 |
-| `criteria`             | Acceptance criteria `{ id, text }`, if your tool has them.                                                                                                                                                                             |
-| `qa`                   | `{ state: none \| running \| passed \| failed, results: { id, result: pass \| fail \| cannot, evidence }[], unchecked?: string[] }`. `unchecked`: the criteria a passed QA did not check; the Done card asks the person to test those. |
-| `started`              | `true` once `start-work` made the worktree. Before that, the ticket is still being planned.                                                                                                                                            |
-| `specPath`, `planPath` | Paths relative to the main checkout, or `null`. The ticket chat shows the spec's first paragraph at the top. **Build** needs `specPath` (section 5, `planFile`).                                                                       |
-| `worktree`             | The worktree's **absolute** path, or `null`. A ticket chat works there once it exists.                                                                                                                                                 |
-| `branch`, `prUrl`      | Or `null`. With `prUrl`, the card says "merge it on GitHub, then close".                                                                                                                                                               |
-| `appUrl`               | Where the ticket's app runs **now** (`http://` or `https://`), or `null`. The Done card shows **Open the app** with it. Optional: an older plugin sends none.                                                                          |
-| `step`                 | Optional. The `id` of your `stages` item this ticket is at, or `null`.                                                                                                                                                                 |
+| Field                  | Meaning                                                                                                                                                                                                                                   |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                   | Safe name: letters, digits, `.`, `_`, `-`; starts with a letter or digit; no `..`; at most 200 characters. Not `project`, and not starting with `epic-` or `todo-` (Elaia's own chats).                                                   |
+| `title`                | Text or `null`.                                                                                                                                                                                                                           |
+| `created`              | A **full ISO timestamp** (`2026-10-13T09:41:00.000Z`) or `null`. A ticket made during a main-chat turn moves to its own chat only when `created` falls in that turn (and it has no spec yet).                                             |
+| `stage`                | One of the stages above. Use the closest one.                                                                                                                                                                                             |
+| `summary`              | Your tool's own one line about the ticket. Shown as "Now: …" and in tooltips. Name extra steps of your tool here ("checking the docs").                                                                                                   |
+| `working`              | `true` while a background run is on. Elaia shows "Working" and no buttons.                                                                                                                                                                |
+| `waitsForYou`          | Why your tool stopped and needs the person, in plain words. Report a coder that died here too. When a new reason comes, Elaia wakes the ticket's chat once, and the chat tells the person. `null` when it does not.                       |
+| `builder`              | `idle`, `running`, `stalled`, `done` or `failed`. While `running` or `stalled`, the ticket's chat may read but **not edit**.                                                                                                              |
+| `commits`              | One line per commit the coder made.                                                                                                                                                                                                       |
+| `checks`               | `passed`, `failed` or `null` (not run).                                                                                                                                                                                                   |
+| `review`               | `{ state: none \| running \| clean \| blocking, findings: string[] }`.                                                                                                                                                                    |
+| `criteria`             | Acceptance criteria `{ id, text }`, if your tool has them.                                                                                                                                                                                |
+| `qa`                   | `{ state: none \| running \| passed \| failed, results: { id, result: pass \| fail \| cannot, evidence }[], unchecked?: string[] }`. `unchecked`: the criteria a passed QA did not check; the right column asks the person to test those. |
+| `started`              | `true` once `start-work` made the worktree. Before that, the ticket is still being planned.                                                                                                                                               |
+| `specPath`, `planPath` | Paths relative to the main checkout, or `null`. The ticket chat shows the spec's first paragraph at the top. **Build** needs `specPath` (section 5, `planFile`).                                                                          |
+| `worktree`             | The worktree's **absolute** path, or `null`. A ticket chat works there once it exists.                                                                                                                                                    |
+| `branch`, `prUrl`      | Or `null`. With `prUrl`, the right column says "merge it on GitHub, then close".                                                                                                                                                          |
+| `appUrl`               | Where the ticket's app runs **now** (`http://` or `https://`), or `null`. The right column shows **Open the app** with it. Optional: an older plugin sends none.                                                                          |
+| `step`                 | Optional. The `id` of your `stages` item this ticket is at, or `null`.                                                                                                                                                                    |
 
 A full ticket, as Elaia accepts it:
 
@@ -394,24 +394,24 @@ A full ticket, as Elaia accepts it:
 **`builder`:** say `stalled` only while the coder may still come back. Once it is dead, say
 `failed`, or the chat stays read-only.
 
-**Who decides `ready`:** your plugin. Elaia shows **Push it** on `ready`, and its text says the
-review is clean and QA is done. So set `ready` only when **all** of your tool's checks passed **on
+**Who decides `ready`:** your plugin. Elaia shows **Create the PR** on `ready`, and rings a VS Code
+notification once, when the stage becomes `ready`. So set `ready` only when **all** of your tool's checks passed **on
 the current code**. If new commits came after the last check, the ticket is not `ready`.
 
-### The card when a ticket needs the person
+### The buttons when a ticket needs the person
 
-Elaia keeps one notebook per ticket (your facts, the person's presses, the cards it showed) and
-makes the ticket chat's one card from it:
+Elaia keeps one notebook per ticket (your facts, and when it told the person about a stop). The
+top of the right column shows what fits now, from that notebook:
 
-1. `ready` or `pushed`, with a `prUrl` (now, or ever before) → **Close ticket**: the pull request is open. **Create the PR** never shows then.
-2. `pushed`, no `prUrl` → **Merge it** + **Close ticket**.
-3. `ready` → **Done**: how to test it, the steps QA did not check (`qa.unchecked`), **Open the app** (with `appUrl`), and **Create the PR** (your `push-prompt`).
-4. Not started, a written plan → the plan card with **Build**.
-5. A **Build** that could not start (no coder, no worktree) → the reason, with **Try again**, until the ticket no longer needs a Build.
+1. The worktree folder is gone (`worktree` set, no such folder, on two looks in a row) → one plain line, **Close ticket** and **Cancel ticket**.
+2. `ready` or `pushed`, with a `prUrl` (now, or ever before) → **Close ticket** and the pull request link. **Create the PR** never shows then.
+3. `pushed`, no `prUrl` → **Close ticket**. The person can ask the chat to merge, in words.
+4. `ready` → **Create the PR** (your `push-prompt`), **Open the app** (with `appUrl`), how to test it, and the steps QA did not check (`qa.unchecked`).
+5. Not started, a `specPath`, a plan file with something in it → **Build**, a link to the plan, and its goal and task count.
 
-Nothing shows while `working` is true, or while a turn or a pressed step runs. When the ticket
-moves on, an old card that no longer fits goes away. Every button is in the chat; the right
-panel only shows information.
+Nothing shows while `working` is true. While a turn or a pressed step runs, the buttons do not
+show. A button is not a chat line: when the ticket moves on, it simply goes. A **Build** that could
+not start says why in the chat, and its button stays.
 
 **The chat stays quiet.** Status (stage, checks, how to test, review findings) shows in the right panel from your ticket, not in the chat. A finished run's `lastWords` is the one message the chat shows for it.
 

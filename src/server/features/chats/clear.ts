@@ -41,8 +41,7 @@ function setModel(app: AppState, ref: ChatRef, model: string): void {
 
 // What you do in a chat: send, stop, clear, pick a model, commit now, and Show me.
 export const chatActions = (app: AppState) => ({
-  send: (ref: ChatRef, text: string, images: Image[] = [], button = false) =>
-    send(app, ref, text, images, button),
+  send: (ref: ChatRef, text: string, images: Image[] = []) => send(app, ref, text, images),
   stop: (ref: ChatRef) => stopChat(app, ref),
   clearChat: (ref: ChatRef) => clearChat(app, ref),
   setModel: (ref: ChatRef, model: string) => setModel(app, ref, model),

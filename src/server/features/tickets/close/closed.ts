@@ -2,17 +2,15 @@ import { isEnded, type ChatRef, type Ticket } from '@/shared';
 import { keepNow } from '../../chats/saveToRepo';
 import { onTool, updateNotebook } from '../notebook';
 import { note, workflowOf } from '../../chats/addLines';
-import { showCard } from '../../cards/show';
 import type { AppState } from '../../../store/types';
 
-// A ticket left the open list: it was closed or cancelled. Its notebook and chat say so once,
-// its card goes, and its chat is written into the repo. `now`: the tool's last word on it, if any.
+// A ticket left the open list: it was closed or cancelled. Its notebook and chat say so once, and
+// its chat is written into the repo. `now`: the tool's last word on it, if any.
 export function noteEnded(app: AppState, projectPath: string, old: Ticket, now: Ticket | null) {
   const ref = { project: projectPath, thread: old.id };
   const last = now ?? { ...old, stage: 'closed' as const };
   updateNotebook(app, ref, (book) => onTool(book, last, app.deps.now()));
   note(app, ref, 'progress', last.stage === 'cancelled' ? 'Ticket cancelled' : 'Ticket closed');
-  showCard(app, ref);
   publishChat(app, ref);
 }
 

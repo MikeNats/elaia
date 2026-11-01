@@ -2,15 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  lastCard,
-  notePress,
-  onCard,
-  onTool,
-  prLink,
-  toolLines,
-  updateNotebook,
-} from '@/server/features/tickets/notebook';
+import { onTool, prLink, updateNotebook } from '@/server/features/tickets/notebook';
 import type { AppState } from '@/server/store/types';
 import { createStore, type Notebook } from '@/server/store/saved';
 import { makeTicket } from '../../../../support/ticket';
@@ -35,7 +27,6 @@ describe('the notebook: the tool wins, and the history only grows', () => {
     expect(quiet.ticket.commits).toEqual(['task 1']);
     expect(moved.stage).toBe('reviewing');
     expect(stages(moved)).toEqual(['building', 'reviewing']);
-    expect(toolLines(moved)).toBe(2);
   });
 
   it('keeps the newest PR link, even after the tool forgets it (H2)', () => {
@@ -45,12 +36,6 @@ describe('the notebook: the tool wins, and the history only grows', () => {
     expect(prLink(forgot)).toBe(PR);
     expect(prLink(onTool(null, makeTicket(), AT))).toBeNull();
   });
-
-  it('notes each card it showed; the newest is the last card', () => {
-    const seen = onTool(null, makeTicket(), AT);
-    expect(lastCard(seen)).toBeNull();
-    expect(lastCard(onCard(onCard(seen, 'done', AT), 'pr-open', AT))).toBe('pr-open');
-  });
 });
 
 describe('updateNotebook: the one write', () => {
@@ -59,14 +44,5 @@ describe('updateNotebook: the one write', () => {
     expect(store.notebooks.read(ref())?.stage).toBe('planned');
     updateNotebook(app(), ref(), (b) => onTool(b, makeTicket({ stage: 'building' }), AT));
     expect(store.notebooks.read(ref())?.stage).toBe('building');
-  });
-
-  it('a press goes only into a notebook that is there (H11)', () => {
-    notePress(app(), ref(), 'build');
-    expect(store.notebooks.read(ref())).toBeNull();
-    updateNotebook(app(), ref(), (b) => onTool(b, makeTicket(), AT));
-    notePress(app(), ref(), 'build');
-    const presses = store.notebooks.read(ref())?.history.filter((l) => l.kind === 'press');
-    expect(presses).toEqual([{ at: AT, kind: 'press', step: 'build' }]);
   });
 });

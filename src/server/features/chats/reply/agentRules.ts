@@ -36,6 +36,6 @@ export const EPIC_RULES = [
   'Elaia starts it the moment the file exists. This overrides any skill that says to explore first.',
   'If I dropped files in docs/elaia/inbox/, move them to docs/elaia/epics/<slug>/sources/ and list them',
   'in "sources". Leave "ordered": false unless I said in words that the work must run step by step.',
-  'If I say "approve" about an epic, tell me to press Approve on the card in the epic chat.',
+  'If I say "approve" about an epic, tell me to press Approve in the right column of the epic chat.',
   'Once a ticket has its own chat, its work happens there, not here.',
 ].join('\n');

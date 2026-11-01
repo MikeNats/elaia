@@ -6,10 +6,13 @@ import {
   type Epic,
   type EpicTicket,
 } from '@/server/store/epics';
-import { epicChat, isEnded } from '@/shared';
+import { epicChat, isEnded, type Ticket } from '@/shared';
 import { startTickets, withTicket } from './start';
 import { trustedEpic, trustedEpics } from './approved';
 import { note, workflowOf } from '../chats/addLines';
+import { running } from '../chats/send/queue';
+import { planOf, plannerOf } from '../tickets/plan/written';
+import { startTicket } from '../tickets/start';
 import type { AppState } from '../../store/types';
 
 // A started ticket that left the open list was closed: merged, or cancelled.
@@ -82,5 +85,20 @@ export async function runEpics(app: AppState, project: string, open: Set<string>
         `Epic "${last.title}" is done: every ticket is merged.`,
       );
     }
+  }
+}
+
+// An epic you approved as a whole: a written plan builds by itself, once per plan time. A start
+// that failed is not tried again: the chat says why, and its Build button shows.
+export function buildApproved(app: AppState, project: string, tickets: Ticket[]): void {
+  for (const t of tickets) {
+    const ref = { project, thread: t.id };
+    if (isEnded(t) || t.working || t.started || !t.specPath || running(app, ref)) continue;
+    const plan = planOf(app, project, t);
+    if (!plan || !plannerOf(app, project, t.id).auto) continue;
+    const key = `${project}::${t.id}::${plan.at}`;
+    if (app.autoStarted.has(key)) continue;
+    app.autoStarted.add(key);
+    void startTicket(app, project, t.id, ref);
   }
 }

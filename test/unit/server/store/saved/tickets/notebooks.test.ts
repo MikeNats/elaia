@@ -24,7 +24,7 @@ beforeEach(() => {
 
 describe('one notebook per ticket', () => {
   it('keeps the whole notebook in one file per ticket', () => {
-    const line = { at: '2026-10-29T10:00:00Z', kind: 'press' as const, step: 'build' as const };
+    const line = { at: '2026-10-29T10:00:00Z', kind: 'tell' as const, reason: 'checks failed' };
     store.notebooks.write(ref, book({ history: [line] }));
     expect(store.notebooks.read(ref)).toEqual(book({ history: [line] }));
     expect(existsSync(fileOf(T))).toBe(true);
@@ -33,7 +33,7 @@ describe('one notebook per ticket', () => {
 
   it('skips one bad line, and reads a broken file as none (H13)', () => {
     mkdirSync(path.dirname(fileOf(T)), { recursive: true });
-    const good = { at: 'x', kind: 'card', name: 'done' };
+    const good = { at: 'x', kind: 'tell', reason: 'checks failed' };
     writeFileSync(fileOf(T), JSON.stringify({ ...book(), history: [good, { kind: 'what' }] }));
     expect(store.notebooks.read(ref)?.history).toEqual([good]);
     writeFileSync(fileOf(T), '{ not json');
@@ -50,12 +50,14 @@ describe('one notebook per ticket', () => {
       { at, kind: 'rules', rules: [{ id: 'r1', text: 'x', from: 'you' }] },
       { at, kind: 'answers', said: 'k' },
       { at, kind: 'press', step: 'build' },
+      { at, kind: 'card', name: 'done' },
+      { at, kind: 'tell', reason: 'checks failed' },
     ];
     const ticket = { ...makeTicket(), asks: { id: 'q', text: 'x', choices: [] } };
     writeFileSync(fileOf(T), JSON.stringify({ ...book(), ticket, history: old }));
     const read = store.notebooks.read(ref);
     expect(read?.ticket).toEqual(makeTicket());
-    expect(read?.history).toEqual([tool, { at, kind: 'press', step: 'build' }]);
+    expect(read?.history).toEqual([tool, { at, kind: 'tell', reason: 'checks failed' }]);
   });
 
   it('lists only open tickets: an ended one stays on disk, not in the list (H10)', () => {

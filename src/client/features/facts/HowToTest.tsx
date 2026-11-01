@@ -29,17 +29,24 @@ function Steps({ text }: { text: string }) {
   );
 }
 
-// The acceptance criteria: what you test by hand.
+// The acceptance criteria: what you test by hand, numbered as "QA did not check" counts them.
+export function TestList({ ticket }: { ticket: Ticket }) {
+  return ticket.criteria.map((c, i) => (
+    <div key={c.id} className="qa-card">
+      <div className="qa-id">
+        ○ {i + 1}. {c.id}
+      </div>
+      <Steps text={c.text} />
+    </div>
+  ));
+}
+
+// The same list in its own section, while the ticket is not ready yet.
 export function HowToTest({ ticket, ...fold }: FoldState & { ticket: Ticket }) {
   if (ticket.criteria.length === 0) return null;
   return (
     <Fold title="How to test it by hand" {...fold}>
-      {ticket.criteria.map((c) => (
-        <div key={c.id} className="qa-card">
-          <div className="qa-id">○ {c.id}</div>
-          <Steps text={c.text} />
-        </div>
-      ))}
+      <TestList ticket={ticket} />
     </Fold>
   );
 }

@@ -135,7 +135,6 @@ button.link.tree-add {
 .entry-you .entry-text {
   font-weight: 600;
 }
-.entry-approval,
 .entry-needs-you {
   background: var(--vscode-inputValidation-warningBackground);
   border-left: 3px solid var(--vscode-charts-yellow, #cca700);
@@ -203,6 +202,26 @@ button.link.tree-add {
   font-size: 0.9em;
   margin: 4px 0;
 }
+/* The right column's top: what you can do now. Left-aligned, one idea per line. */
+.now-says {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+.now-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 6px;
+}
+.now-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 6px;
+}
+.now-links button.link {
+  padding: 0;
+}
 /* Open diff and Open worktree: two small links at the end of the Ticket section. */
 .ticket-links {
   display: flex;
@@ -221,7 +240,7 @@ button.link.tree-add {
   text-decoration: underline;
 }
 
-/* How to test: one card per criterion. */
+/* How to test: one box per criterion. */
 .qa-card {
   border-left: 3px solid var(--vscode-disabledForeground, #888);
   background: var(--vscode-editor-background);
@@ -530,7 +549,7 @@ button.terminal-bar:hover {
   max-width: none;
 }
 
-/* Show me under a message or a card: small, and only while the mouse is over it (or it has the
+/* Show me under a message: small, and only while the mouse is over it (or it has the
    keyboard's focus), so the chat stays quiet. Its room is kept, so nothing moves. */
 .show-me {
   display: block;

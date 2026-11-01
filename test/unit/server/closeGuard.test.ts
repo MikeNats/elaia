@@ -3,8 +3,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/server/app';
-import { cardLine, type Ticket, type ChatRef, type ChatLine } from '@/shared';
+import type { Ticket, ChatRef, ToWebview } from '@/shared';
 import { createStore } from '@/server/store/saved';
+import { buttonLabels } from '../../support/buttons';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
@@ -16,12 +17,13 @@ let store: ReturnType<typeof createStore>;
 let settings: Settings;
 let fake: ReturnType<typeof fakePlugin>;
 let made: App[] = [];
+let posted: ToWebview[] = [];
 
 const app = () => {
   const a = createApp({
     store: withPlugin(store, fake.plugin),
     settings: () => settings,
-    post: () => undefined,
+    post: (m) => void posted.push(m),
     notify: () => undefined,
     now: () => new Date().toISOString(),
   });
@@ -42,20 +44,6 @@ async function ready(a: App) {
   await a.addProject(project);
 }
 const PR = 'https://github.com/x/shop/pull/47';
-const DISK_FULL = 'ENOSPC: no space left on device';
-// The disk is full once: the next notebook write fails.
-function failNotebookOnce(): void {
-  const write = store.notebooks.write;
-  store.notebooks.write = () => {
-    store.notebooks.write = write;
-    throw new Error(DISK_FULL);
-  };
-}
-const openCard = (a: App): ChatLine | null => {
-  const all = a.store.threads.read(ref());
-  return all[cardLine(all).open] ?? null;
-};
-const closeButton = (card: ChatLine) => card.actions!.find((x) => x.kind === 'close')!;
 const closes = () => fake.calls().filter((c) => c.tool === 'close').length;
 
 beforeEach(() => {
@@ -65,7 +53,7 @@ beforeEach(() => {
   store = createStore(mkdtempSync(path.join(tmpdir(), 'elaia-guard-store-')));
   fake = fakePlugin();
   fake.answer('detect', { installed: true });
-  // The tool shows it working: no card, so your words go straight to the chat.
+  posted = [];
   fake.answer('tickets', [started({ stage: 'pushed' })]);
   settings = {
     plugins: [],
@@ -116,21 +104,6 @@ describe('Close and Cancel wait while an agent works in the ticket', { timeout: 
   );
 });
 
-describe('a Build', { timeout: 20_000 }, () => {
-  it('your press cannot be written into the notebook: it says why, and the chat is not stuck', async () => {
-    const claude = fakeClaude('turn');
-    fake.answer('tickets', [planned()]);
-    const a = app();
-    await ready(a);
-    // The notebook write of your Build press fails.
-    failNotebookOnce();
-    await a.startTicket(ref(), T);
-    expect(errors(a).at(-1)).toBe(DISK_FULL);
-    await a.send(ref(), 'hello');
-    expect(claude.calls()).toHaveLength(1);
-  });
-});
-
 describe('while Close or Cancel runs, no agent starts in the ticket', { timeout: 20_000 }, () => {
   it('a message typed meanwhile is refused in plain words; no turn starts, then or later', async () => {
     const claude = fakeClaude('turn');
@@ -171,26 +144,6 @@ describe('while Close or Cancel runs, no agent starts in the ticket', { timeout:
     expect(claude.calls()).toHaveLength(0);
   });
 
-  it('Create the PR or Merge it during a Close: refused before its step, so no press is noted', async () => {
-    fakeClaude('turn');
-    const a = app();
-    await ready(a);
-    fake.slow('close', 1000);
-    const closing = a.closeTicket(ref());
-    await vi.waitFor(() => expect(ran('close')).toBe(true));
-    await a.push(ref());
-    await a.merge(ref());
-    expect(errors(a).slice(-2)).toEqual([
-      'This ticket is being closed. Wait for it to finish.',
-      'This ticket is being closed. Wait for it to finish.',
-    ]);
-    await closing;
-    const steps = (a.store.notebooks.read(ref())?.history ?? []).flatMap((h) =>
-      h.kind === 'press' ? [h.step] : [],
-    );
-    expect(steps).toEqual(['close']);
-  });
-
   it('Cancel: a message meanwhile is refused the same way', async () => {
     const claude = fakeClaude('turn');
     const a = app();
@@ -218,29 +171,19 @@ describe('while Close or Cancel runs, no agent starts in the ticket', { timeout:
     expect(ran('start-work')).toBe(false);
   });
 
-  it('a refused close: its card comes back as soon as it ends (H3)', async () => {
+  it('a refused close: no button while it runs, and it comes back as soon as it ends (H3)', async () => {
     fakeClaude('turn');
     fake.answer('tickets', [started({ stage: 'pushed', prUrl: PR })]);
     const a = app();
     await ready(a);
-    const card = openCard(a);
-    expect(card?.card).toBe('pr-open');
+    expect(buttonLabels(posted, ref())).toEqual(['Close ticket']);
     fake.slow('close', 500);
     fake.answer('close', { code: 1, stdout: '', stderr: 'the pull request is still open' });
-    await a.press(ref(), card!, closeButton(card!));
-    expect(openCard(a)?.card).toBe('pr-open');
+    const closing = a.closeTicket(ref());
+    await vi.waitFor(() => expect(ran('close')).toBe(true));
+    expect(buttonLabels(posted, ref())).toEqual([]);
+    await closing;
+    expect(buttonLabels(posted, ref())).toEqual(['Close ticket']);
     expect(errors(a).at(-1)).toContain('the pull request is still open');
-  });
-
-  it('your Close cannot be written into the notebook: the error shows, and its card comes back', async () => {
-    fakeClaude('turn');
-    fake.answer('tickets', [started({ stage: 'pushed', prUrl: PR })]);
-    const a = app();
-    await ready(a);
-    const card = openCard(a)!;
-    failNotebookOnce();
-    await expect(a.press(ref(), card, closeButton(card))).rejects.toThrow(DISK_FULL);
-    expect(openCard(a)?.card).toBe('pr-open');
-    expect(ran('close')).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync } from 'node:fs';
+import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -36,9 +36,19 @@ const dot = ({ posts }: Running) => {
   const snap = posts.filter((m) => m.type === 'snapshot').at(-1);
   return snap?.type === 'snapshot' ? snap.snapshot.attention?.[chatKey(ref())] : undefined;
 };
-// T is ready: its Done card is a shown line, so it makes the dot.
+// T's coder ended: its short line in the chat is a shown line, so it makes the dot.
 async function aLineComes({ app }: Running) {
-  fake.answer('tickets', [makeTicket({ commits: ['add the button'], stage: 'ready' })]);
+  const log = path.join(project, 'coder.log');
+  writeFileSync(log, '{"type":"result","result":"done"}\n');
+  const run = {
+    role: 'build',
+    key: 'coder-1',
+    startedAt: clock,
+    log,
+    exitCode: 0,
+    lastWords: null,
+  };
+  fake.answer('runs', { [T]: [run] });
   await app.refresh(project);
 }
 
@@ -60,7 +70,7 @@ describe('the dots', { timeout: 30_000 }, () => {
     await aLineComes(elaia);
     const live = elaia.posts.filter((m) => m.type === 'entries' && m.ref.thread === T);
     expect(live.length).toBeGreaterThan(0);
-    expect(dot(elaia)).toBe('waiting');
+    expect(dot(elaia)).toBe('new');
   });
 
   it('no dot when you are at the bottom of that thread', async () => {
@@ -73,11 +83,22 @@ describe('the dots', { timeout: 30_000 }, () => {
     expect(dot(elaia)).toBeUndefined();
   });
 
+  it('an old saved card makes no dot: it holds nothing', async () => {
+    const elaia = start();
+    await elaia.app.addProject(project);
+    elaia.app.store.threads.append(ref(), [
+      { at: clock, kind: 'approval', text: 'Old', shown: false, source: 'tool' },
+    ]);
+    const reloaded = start();
+    reloaded.app.load();
+    expect(dot(reloaded)).toBeUndefined();
+  });
+
   it('reading the thread to its bottom takes the dot away', async () => {
     const elaia = start();
     await elaia.app.addProject(project);
     await aLineComes(elaia);
-    expect(dot(elaia)).toBe('waiting');
+    expect(dot(elaia)).toBe('new');
     clock = '2026-10-13T10:05:00Z';
     elaia.app.viewing(ref(), true);
     expect(dot(elaia)).toBeUndefined();
@@ -93,7 +114,7 @@ describe('the dots', { timeout: 30_000 }, () => {
     await first.app.dispose();
     const unread = start();
     unread.app.load();
-    expect(dot(unread)).toBe('waiting');
+    expect(dot(unread)).toBe('new');
     clock = '2026-10-13T10:05:00Z';
     unread.app.viewing(ref(), true);
     await unread.app.dispose();

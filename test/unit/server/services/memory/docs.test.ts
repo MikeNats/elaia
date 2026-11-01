@@ -84,3 +84,40 @@ describe('docs folders', () => {
     expect(insideProject(root, path.join(root, 'docs', 'elaia'))).toBe(false);
   });
 });
+
+describe('an old saved chat', () => {
+  it('elaia show and elaia recall still read it: its card as words, its marks hidden', () => {
+    const root = repo();
+    const saved = store();
+    const ref = { project: root, thread: '2026-10-13-add-csv-export' };
+    const at = '2026-10-20T10:00:00Z';
+    saved.threads.append(ref, [
+      { at, kind: 'agent', text: 'The plan is ready.', shown: true, source: 'chat' },
+      {
+        at,
+        kind: 'approval',
+        text: 'Plan ready: zanzibarcard',
+        shown: true,
+        source: 'chat',
+        card: 'plan:1',
+        actions: [{ kind: 'merge', label: 'Merge it', value: 'T' }],
+      },
+      { at, kind: 'answered', text: '123#abc', shown: false, source: 'chat' },
+      { at, kind: 'dropped', text: '456#def', shown: false, source: 'chat' },
+      { at, kind: 'needs-you', text: 'Needs you: x', shown: true, source: 'tool' },
+    ]);
+    const shown = show(saved, memoryProject(root), `thread:${ref.thread}`, 0);
+    expect(shown).toContain('The plan is ready.');
+    expect(shown).toContain('Plan ready: zanzibarcard');
+    expect(shown).toContain('Needs you: x');
+    expect(shown).not.toContain('123#abc');
+    const found = recall({
+      store: saved,
+      projects: [memoryProject(root)],
+      here: root,
+      query: 'zanzibarcard',
+      limit: 5,
+    });
+    expect(found).toContain(`thread:${ref.thread}`);
+  });
+});

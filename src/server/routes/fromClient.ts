@@ -38,24 +38,14 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
     case 'show-thread':
       return ctx.focusThread({ project: msg.project, thread: msg.thread });
     case 'send':
-      // Your words may press a card's button, a workflow tool's one among them.
-      await app.send(
-        { project: msg.project, thread: msg.thread },
-        msg.text,
-        msg.images ?? [],
-        msg.button === true,
-      );
+      await app.send({ project: msg.project, thread: msg.thread }, msg.text, msg.images ?? []);
       return ctx.projectsChanged();
     case 'stop':
       return app.stop(msg);
     case 'clear-chat':
       return app.clearChat(msg);
-    case 'card-done':
-      return app.cardDone({ project: msg.project, thread: msg.thread }, msg.card);
     case 'push':
       return app.push({ project: msg.project, thread: msg.ticket });
-    case 'merge':
-      return app.merge({ project: msg.project, thread: msg.ticket });
     case 'close-ticket':
       return app.closeTicket({ project: msg.project, thread: msg.ticket });
     case 'cancel-ticket':

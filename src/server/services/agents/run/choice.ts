@@ -6,7 +6,7 @@ export interface AgentChoice {
   readOnly: boolean;
   denyRules?: string[];
   extraSystemPrompt?: string;
-  // Changes from turn to turn (stage, card on screen): sent with each message.
+  // Changes from turn to turn (stage, buttons on screen): sent with each message.
   liveText?: string;
   addDirs?: string[];
   tools?: string[];

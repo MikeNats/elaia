@@ -16,7 +16,7 @@ import { publishedStore } from './projects/savedToRepo';
 import { tokensStore } from './tickets/tokens';
 
 export type { ProjectEntry } from './projects/projects';
-export type { Notebook, NotebookLine, PressStep } from './tickets/notebooks';
+export type { Notebook, NotebookLine } from './tickets/notebooks';
 export { projectKey } from './folderNames';
 export { forgetChat } from './chats/forget';
 

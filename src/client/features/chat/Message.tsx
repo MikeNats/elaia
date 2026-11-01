@@ -1,6 +1,4 @@
-import { isOldButton, liveActions, type ChatLine, type ChatRef } from '@/shared';
-import { keyOf } from '../cards/cardKey';
-import { Actions } from '../cards/Buttons';
+import type { ChatLine, ChatRef } from '@/shared';
 import { time } from '../../utils/format';
 import type { Post } from '../../services/toServer';
 import { Markdown } from '../../components/Markdown';
@@ -13,12 +11,7 @@ export type Speaker = 'you' | 'agent';
 export function speakerOf(entry: ChatLine): Speaker | null {
   if (entry.kind === 'you') return 'you';
   if (entry.source !== 'chat') return null;
-  // The agent's own yes/no question is speech. An old refused-tool card (it has Allow) is not.
-  const actions = entry.actions ?? [];
-  const asked = actions.some((a) => a.kind === 'reply') && !actions.some(isOldButton);
-  return entry.kind === 'agent' || entry.kind === 'question' || (entry.kind === 'approval' && asked)
-    ? 'agent'
-    : null;
+  return entry.kind === 'agent' || entry.kind === 'question' ? 'agent' : null;
 }
 
 interface MessageProps {
@@ -51,7 +44,6 @@ export function Message({ entry, speaker, continued, threadRef, post }: MessageP
           ))}
         </div>
       )}
-      <Actions actions={liveActions(entry)} card={keyOf(entry)} threadRef={threadRef} post={post} />
       {speaker === 'agent' && <ShowMe entry={entry} threadRef={threadRef} post={post} />}
     </div>
   );

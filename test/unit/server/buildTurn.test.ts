@@ -4,14 +4,15 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/server/app';
 import {
-  cardLine,
   MAIN_CHAT,
   type Stage,
   type ChatLine,
   type ChatRef,
   type Ticket,
+  type ToWebview,
 } from '@/shared';
 import { createStore } from '@/server/store/saved';
+import { buttonLabels } from '../../support/buttons';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
@@ -28,12 +29,13 @@ let settings: Settings;
 let claude: ReturnType<typeof fakeClaude>;
 let fake: ReturnType<typeof fakePlugin>;
 let made: App[] = [];
+let posted: ToWebview[] = [];
 
 const app = () => {
   const a = createApp({
     store: withPlugin(store, fake.plugin),
     settings: () => settings,
-    post: () => undefined,
+    post: (m) => void posted.push(m),
     notify: () => undefined,
     now: () => new Date().toISOString(),
   });
@@ -47,16 +49,7 @@ const lines = (a: App, kind: ChatLine['kind']) =>
     .read(ref())
     .filter((e) => e.kind === kind)
     .map((e) => e.text);
-const openCard = (a: App) => {
-  const all = a.store.threads.read(ref());
-  return all[cardLine(all).open] ?? null;
-};
-// The ticket chat's cards in line, the open one first.
-const inLine = (a: App) => {
-  const all = a.store.threads.read(ref());
-  const { open, waiting } = cardLine(all);
-  return open < 0 ? [] : [open, ...waiting].map((i) => all[i]!);
-};
+const buttons = () => buttonLabels(posted, ref());
 // The deny rules claude call n got; '' when it got none, so a "not denied" check cannot pass alone.
 const denied = (n: number) => {
   const args = claude.calls()[n]?.args ?? [];
@@ -64,20 +57,12 @@ const denied = (n: number) => {
   return at < 0 ? '' : (args[at + 1] ?? '');
 };
 const builds = () => claude.calls().filter((c) => (c.text ?? '').includes(WORDS)).length;
-// The plan the tool wrote: with it, the ticket chat gets its Build card.
+// The plan the tool wrote: with it, the ticket chat gets its Build button.
 const planOnDisk = () => {
   const dir = path.join(project, 'docs', 'faketool', T);
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, 'plan.md'), '**Goal:** csv export\n## Task 1\n');
 };
-// Presses a card's Build button as the panel does: the card closes first.
-const pressBuild = async (a: App) => {
-  const card = openCard(a);
-  const build = card?.actions?.find((x) => x.kind === 'start');
-  if (!card || !build) throw new Error('no Build button is open');
-  await a.press(ref(), card, build);
-};
-const buildButton = (a: App) => openCard(a)?.actions?.find((x) => x.kind === 'start');
 const planned = () => makeTicket({ id: T, started: false, stage: 'planned' });
 const started = (over: Partial<Ticket> = {}) =>
   makeTicket({ id: T, started: true, stage: 'building', worktree, ...over });
@@ -96,6 +81,7 @@ beforeEach(() => {
   fake.answer('tickets', [planned()]);
   fake.answer('build-prompt', WORDS);
   claude = fakeClaude('turn');
+  posted = [];
   settings = {
     plugins: [],
     claudePath: FAKE_CLAUDE,
@@ -127,7 +113,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     expect(lines(a, 'you')).toEqual(['Build: add csv export']);
   });
 
-  it('ends not ready: no card', async () => {
+  it('ends not ready: no button', async () => {
     const a = app();
     await ready(a);
     fake.answer('tickets', [
@@ -135,62 +121,85 @@ describe('one Build press', { timeout: 20_000 }, () => {
     ]);
     await a.startTicket(ref(), T);
     expect(builds()).toBe(1);
-    expect(inLine(a)).toEqual([]);
+    expect(buttons()).toEqual([]);
   });
 
-  it('Stop during the Build: no card', async () => {
-    fake.answer('tickets', [started({ stage: 'building' })]);
+  it('Stop during the Build: no button', async () => {
     const a = app();
     await ready(a);
+    fake.answer('tickets', [started({ stage: 'building' })]);
     claude.hang();
     const build = a.startTicket(ref(), T);
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
     a.stop(ref());
     await build;
-    expect(inLine(a)).toEqual([]);
+    expect(buttons()).toEqual([]);
   });
 
-  it('a ticket started before, with nothing running, gets no card', async () => {
+  it('a ticket started before, with nothing running, gets no button', async () => {
     fake.answer('tickets', [started({ stage: 'building' })]);
     const a = app();
     await ready(a);
-    expect(inLine(a)).toEqual([]);
+    expect(buttons()).toEqual([]);
     expect(claude.calls()).toHaveLength(0);
   });
 
   it.each<Stage>(['new', 'planning'])(
-    'a started ticket the tool shows as %s gets no card',
+    'a started ticket the tool shows as %s gets no button',
     async (stage) => {
       fake.answer('tickets', [started({ stage })]);
       const a = app();
       await ready(a);
-      expect(inLine(a)).toEqual([]);
+      expect(buttons()).toEqual([]);
     },
   );
 
-  it('a started ticket the tool then shows as ready gets the Ready card', async () => {
+  it('a started ticket the tool then shows as ready gets Create the PR', async () => {
     fake.answer('tickets', [started({ stage: 'building' })]);
     const a = app();
     await ready(a);
-    expect(inLine(a)).toEqual([]);
+    expect(buttons()).toEqual([]);
     fake.answer('tickets', [started({ stage: 'ready' })]);
     await a.refresh(project);
-    const kinds = inLine(a).flatMap((e) => e.actions?.map((x) => x.kind) ?? []);
-    expect(kinds).not.toContain('start');
-    expect(openCard(a)?.actions?.map((x) => x.label)).toContain('Create the PR');
+    expect(buttons()).toEqual(['Create the PR']);
   });
 
-  it('a Ready card that no longer fits goes, and no card shows, in one refresh', async () => {
-    fake.answer('tickets', [started({ stage: 'building' })]);
+  it('a ready ticket that is no longer ready loses Create the PR in one refresh', async () => {
+    fake.answer('tickets', [started({ stage: 'ready' })]);
     const a = app();
     await ready(a);
-    fake.answer('tickets', [started({ stage: 'ready' })]);
-    await a.refresh(project);
-    expect(openCard(a)?.actions?.map((x) => x.label)).toContain('Create the PR');
+    expect(buttons()).toEqual(['Create the PR']);
     // New commits came after the check: the tool says it is not ready any more.
     fake.answer('tickets', [started({ stage: 'reviewing' })]);
     await a.refresh(project);
-    expect(inLine(a)).toEqual([]);
+    expect(buttons()).toEqual([]);
+  });
+
+  it('a started ticket never builds twice: a late press says so, and nothing runs', async () => {
+    fake.answer('tickets', [started({ stage: 'building' })]);
+    const a = app();
+    await ready(a);
+    await a.startTicket(ref(), T);
+    expect(lines(a, 'error').at(-1)).toBe('"add csv export" has started. Tell this chat to go on.');
+    expect(builds()).toBe(0);
+  });
+
+  it('two quick presses make one worktree and one Build turn', async () => {
+    planOnDisk();
+    const a = app();
+    await ready(a);
+    expect(buttons()).toEqual(['Build']);
+    fake.answer('tickets', [started({ stage: 'planned' })]);
+    fake.slow('start-work', 300);
+    const first = a.startTicket(ref(), T);
+    const second = a.startTicket(ref(), T);
+    // No Build shows from the press on, while the worktree is made.
+    expect(buttons()).toEqual([]);
+    await Promise.all([first, second]);
+    expect(fake.calls().filter((c) => c.tool === 'start-work')).toHaveLength(1);
+    expect(builds()).toBe(1);
+    expect(lines(a, 'you')).toEqual(['Build: add csv export']);
+    expect(buttons()).toEqual([]);
   });
 
   it('a built ticket: Build says so, and nothing runs', async () => {
@@ -225,12 +234,12 @@ describe('one Build press', { timeout: 20_000 }, () => {
     expect(lines(a, 'error').at(-1)).toContain('is not ready yet');
   });
 
-  it('pressed in the main chat: the ticket chat shows your Continue line too', async () => {
-    fake.answer('tickets', [started({ stage: 'building' })]);
+  it('pressed in the main chat: the ticket chat shows your Build line too', async () => {
     const a = app();
     await ready(a);
+    fake.answer('tickets', [started({ stage: 'planned' })]);
     await a.startTicket(main(), T);
-    expect(lines(a, 'you')).toEqual(['Continue: add csv export']);
+    expect(lines(a, 'you')).toEqual(['Build: add csv export']);
     expect(builds()).toBe(1);
   });
 
@@ -253,13 +262,12 @@ describe('one Build press', { timeout: 20_000 }, () => {
   });
 
   it('pressed while the chat answers: it waits its turn, and Close still waits', async () => {
-    // The tool shows its coder working: no Continue card, so `send` goes straight to the chat.
-    fake.answer('tickets', [started({ stage: 'building', working: true })]);
     const a = app();
     await ready(a);
     const release = claude.hold();
     const talk = a.send(ref(), 'hello');
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
+    fake.answer('tickets', [started({ stage: 'planned' })]);
     await a.startTicket(ref(), T);
     await a.closeTicket(ref());
     expect(fake.calls().some((c) => c.tool === 'close')).toBe(false);
@@ -273,12 +281,12 @@ describe('one Build press', { timeout: 20_000 }, () => {
   });
 
   it('Stop while a Build waits its turn: the running turn stops, and the Build runs next', async () => {
-    fake.answer('tickets', [started({ stage: 'building', working: true })]);
     const a = app();
     await ready(a);
     const release = claude.hold();
     const talk = a.send(ref(), 'hello');
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
+    fake.answer('tickets', [started({ stage: 'planned' })]);
     await a.startTicket(ref(), T);
     a.stop(ref());
     release();
@@ -312,37 +320,40 @@ describe('one Build press', { timeout: 20_000 }, () => {
     );
   });
 
-  it('a refused Build keeps a Build button: no coder, then the coder is set', async () => {
+  it('a refused Build keeps its Build button: no coder, then the coder is set', async () => {
     planOnDisk();
     fake.answer('cannot-run-alone', 'No coder agent is set.');
     const a = app();
     await ready(a);
-    await pressBuild(a);
+    await a.startTicket(ref(), T);
     expect(lines(a, 'error')).toContain('No coder agent is set.');
     expect(fake.calls().map((c) => c.tool)).not.toContain('start-work');
+    expect(buttons()).toEqual(['Build']);
+    // No Try again line: the button is the one way to press it again.
+    const refused = a.store.threads.read(ref()).findLast((e) => e.kind === 'error');
+    expect(refused?.actions).toBeUndefined();
     fake.answer('cannot-run-alone', null);
-    expect(buildButton(a)).toBeDefined();
     // Pressed again, it builds.
     fake.answer('tickets', [started({ stage: 'planned' })]);
-    await pressBuild(a);
+    await a.startTicket(ref(), T);
     expect(builds()).toBe(1);
   });
 
-  it('refused when pressed in the main chat: the ticket chat keeps its Build card', async () => {
+  it('refused when pressed in the main chat: the ticket chat keeps its Build button', async () => {
     planOnDisk();
     fake.answer('cannot-run-alone', 'No coder agent is set.');
     const a = app();
     await ready(a);
     await a.startTicket(main(), T);
-    expect(buildButton(a)?.label).toBe('Build');
+    expect(buttons()).toEqual(['Build']);
   });
 });
 
 describe('while a Build runs', { timeout: 20_000 }, () => {
   it('close typed while the Build runs is still the step', async () => {
-    fake.answer('tickets', [started()]);
     const a = app();
     await ready(a);
+    fake.answer('tickets', [started({ stage: 'planned' })]);
     const release = claude.hold();
     const build = a.startTicket(ref(), T);
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
