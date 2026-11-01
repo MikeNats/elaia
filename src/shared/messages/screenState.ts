@@ -41,6 +41,8 @@ export type CommitChoice = (typeof COMMIT_CHOICES)[number];
 
 export interface ScreenState {
   projects: ProjectState[];
+  // What each ticket's coder said lately, oldest first, by thread key.
+  coderLines?: Record<string, string[]>;
   // By thread key. Threads with nothing to say are left out.
   attention?: Record<string, Attention>;
   // How chats treat commands outside your allow list.

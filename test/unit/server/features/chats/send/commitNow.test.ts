@@ -81,7 +81,7 @@ describe('the commit choice of a chat', { timeout: 30_000 }, () => {
     a.store.commits.set(main(), 'no-commit');
     await a.commitNow(main());
     const call = claude.calls()[0];
-    expect(call?.stdin).toContain(PROMPT);
+    expect(call?.text).toContain(PROMPT);
     for (const rule of NO_COMMIT) expect(deniedIn(0)).not.toContain(rule);
     const yours = a.store.threads.read(main()).filter((e) => e.kind === 'you');
     expect(yours.at(-1)?.text).toBe('Commit all now');

@@ -1,14 +1,12 @@
 import { chatKey, type ChatRef } from '@/shared';
 import { freshSince, noteAttention } from './newDots';
 import { postScreenState } from '../chats/addLines';
-import { takeTells } from '../chats/tellNotes';
 import { chatPage } from '../tickets/intro';
 import type { AppState } from '../../store/types';
 
 // Files in the store every window shares changed. Lines another window wrote show here too:
 // the open thread is posted again and the dots move. Nothing here writes a thread file.
 export function storeChanged(app: AppState, paths: string[]): void {
-  takeTells(app, paths);
   const projects = [...app.projects.keys()];
   let dots = false;
   for (const p of paths) {

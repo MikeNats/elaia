@@ -14,15 +14,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { epicFile } from '@/server/store/epics';
-import {
-  chatsDir,
-  elaiaDir,
-  handoffsDir,
-  ignoreElaiaDocs,
-  prepareElaiaDir,
-} from '@/server/services/memory';
+import { chatsDir, elaiaDir, ignoreElaiaDocs, prepareElaiaDir } from '@/server/services/memory';
 
-const IGNORE = '# Elaia keeps chats and handoff notes here, on this machine only.\n*\n';
+const IGNORE = '# Elaia keeps chats here, on this machine only.\n*\n';
 let project: string;
 let elsewhere: string;
 const ignoreFile = () => path.join(elaiaDir(project), '.gitignore');
@@ -34,9 +28,9 @@ beforeEach(() => {
 
 describe('prepareElaiaDir', () => {
   it('makes .elaia, its .gitignore and the folder asked for', () => {
-    prepareElaiaDir(project, handoffsDir(project, 'project'));
+    prepareElaiaDir(project, chatsDir(project));
     expect(readFileSync(ignoreFile(), 'utf8')).toBe(IGNORE);
-    expect(existsSync(handoffsDir(project, 'project'))).toBe(true);
+    expect(existsSync(chatsDir(project))).toBe(true);
   });
 
   it('never makes a deleted project folder again', () => {

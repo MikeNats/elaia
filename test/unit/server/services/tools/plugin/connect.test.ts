@@ -130,6 +130,8 @@ describe('the handshake', () => {
     const failed = expect(shook).rejects.toThrow(/could not start: .*(60 seconds|timed out)/);
     await vi.advanceTimersByTimeAsync(61_000);
     await failed;
+    // Its stop sends SIGTERM 2 s after its input ends, on these timers too: no plugin is left.
+    await vi.advanceTimersByTimeAsync(5_000);
   });
 });
 

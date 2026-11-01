@@ -41,8 +41,6 @@ function fill(ref: ChatRef): void {
   store.efforts.set(ref, 'high');
   store.commits.set(ref, 'no-commit');
   store.seen.mark([ref], at);
-  store.inspect.update(ref, () => ({ on: true }));
-  store.inspect.setPause(ref, true);
   store.tokens.add(ref, { in: 1, out: 1, cacheRead: 0, cacheWrite: 0, costUsd: 0.01 });
   store.usage.add({ at, project, thread: ref.thread, cost: 0.01, tokens: 2, source: 'chat' });
 }
@@ -58,22 +56,8 @@ const left = (ref: ChatRef) => ({
   effort: store.efforts.get(ref) !== null,
   commit: store.commits.get(ref) !== null,
   seen: store.seen.get(ref) !== null,
-  inspect: existsSync(path.join(root, 'inspect', projectKey(project), `${ref.thread}.json`)),
-  pause: store.inspect.paused(ref),
 });
-const KEYS = [
-  'notebook',
-  'chat',
-  'runs',
-  'photos',
-  'session',
-  'model',
-  'effort',
-  'commit',
-  'seen',
-  'inspect',
-  'pause',
-];
+const KEYS = ['notebook', 'chat', 'runs', 'photos', 'session', 'model', 'effort', 'commit', 'seen'];
 const ALL = Object.fromEntries(KEYS.map((k) => [k, true]));
 const NONE = Object.fromEntries(KEYS.map((k) => [k, false]));
 
@@ -90,13 +74,11 @@ describe('forgetChat', () => {
     expect(left(T)).toEqual(NONE);
   });
 
-  it('removes the live files', () => {
+  it('removes the live file', () => {
     fill(T);
     store.live.write(T, 'x');
-    store.live.writeInspect(T, 'y');
     forgetChat(store, T);
     expect(existsSync(store.live.file(T))).toBe(false);
-    expect(existsSync(store.live.inspectFile(T))).toBe(false);
   });
 
   it('leaves every other chat as it was', () => {

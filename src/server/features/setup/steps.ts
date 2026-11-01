@@ -2,14 +2,12 @@ import { handOffNewTickets, type ReplyStart } from '../tickets/plan/start';
 import { MAIN_CHAT, type ChatRef } from '@/shared';
 import { cardOpen, closeCards } from '../cards/line';
 import { note, addLines } from '../chats/addLines';
-import { keepTrust, trustedNow } from './trust/whatCanRun';
 import { refresh } from '../projects/refresh';
 import { oneAtATime } from '../../utils/oneAtATime';
 import { projectRef } from './buttons';
 import type { Workflow } from '@/server/services/tools';
 import { answersOf, askOf, setupCall } from './askTool';
 import { waitsForTool } from './projectTool';
-import { NOT_TRUSTED_SETUP, offerTrust } from './trust/card';
 import type { AppState } from '../../store/types';
 
 // The workflow tool leads setup: Elaia asks it what comes next, shows that (one card, or a turn
@@ -19,8 +17,8 @@ import type { AppState } from '../../store/types';
 export function offerSetup(app: AppState, project: string): Promise<void> {
   return oneAtATime(app, `setup:${project}`, async () => {
     if (app.setupAnswered.has(project) || app.setupAgent.has(project)) return;
-    // The workflow tool, then the trust card, come first: setup runs the tool.
-    if (waitsForTool(app, project) || !(await trustedNow(app, project))) return;
+    // The workflow tool comes first: setup runs the tool.
+    if (waitsForTool(app, project)) return;
     // A card waits for you, or the main chat is talking: setup goes on after.
     if (cardOpen(app, projectRef(project)) || app.turns.isBusy(projectRef(project))) return;
     // Under way, or you said yes: a failure is news. Elaia only looking: it says nothing.
@@ -66,10 +64,6 @@ export async function setupStep(app: AppState, project: string, id: string, choi
 
 // An old Set up button, or a Set up you asked for: setup starts with your yes.
 export async function startSetup(app: AppState, project: string): Promise<void> {
-  if (!(await trustedNow(app, project))) {
-    note(app, projectRef(project), 'error', NOT_TRUSTED_SETUP);
-    return offerTrust(app, project, true);
-  }
   app.setupAnswered.delete(project);
   app.setupGo.add(project);
   await offerSetup(app, project);
@@ -105,7 +99,5 @@ export async function afterReply(app: AppState, ref: ChatRef, turn: ReplyStart):
     answersOf(app, ref.project)[agent] = 'ran';
     app.setupAgent.delete(ref.project);
   }
-  // The setup chat may have written the repo's settings (an agent command, say).
-  if (turn.ran) await keepTrust(app, ref.project);
   await offerSetup(app, ref.project);
 }

@@ -56,8 +56,9 @@ describe('Clear', { timeout: 20_000 }, () => {
     expect(a.store.tokens.read(project)[MAIN_CHAT]).toBeUndefined();
     expect(snap?.projects[0]?.chatTokens[MAIN_CHAT]).toBeUndefined();
     expect(a.store.usage.since('')).toHaveLength(logged);
-    // The next turn is a fresh agent: no --resume.
+    // The next turn is a fresh agent: a new claude, with no --resume.
     await a.send(main(), 'again');
     expect(claude.calls().at(-1)?.args).not.toContain('--resume');
+    expect(claude.spawns()).toHaveLength(2);
   });
 });

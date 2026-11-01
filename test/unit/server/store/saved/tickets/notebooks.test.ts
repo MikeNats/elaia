@@ -40,6 +40,24 @@ describe('one notebook per ticket', () => {
     expect(store.notebooks.read(ref)).toBeNull();
   });
 
+  it('an old notebook still loads: old keys go, lines Elaia no longer writes are skipped', () => {
+    mkdirSync(path.dirname(fileOf(T)), { recursive: true });
+    const at = '2026-10-29T10:00:00Z';
+    const tool = { at, kind: 'tool', stage: 'planned', prUrl: null, waits: null };
+    const old = [
+      { ...tool, asks: 'rounds' },
+      { at, kind: 'press', step: 'answer' },
+      { at, kind: 'rules', rules: [{ id: 'r1', text: 'x', from: 'you' }] },
+      { at, kind: 'answers', said: 'k' },
+      { at, kind: 'press', step: 'build' },
+    ];
+    const ticket = { ...makeTicket(), asks: { id: 'q', text: 'x', choices: [] } };
+    writeFileSync(fileOf(T), JSON.stringify({ ...book(), ticket, history: old }));
+    const read = store.notebooks.read(ref);
+    expect(read?.ticket).toEqual(makeTicket());
+    expect(read?.history).toEqual([tool, { at, kind: 'press', step: 'build' }]);
+  });
+
   it('lists only open tickets: an ended one stays on disk, not in the list (H10)', () => {
     store.notebooks.write(ref, book());
     const gone = makeTicket({ id: '2026-10-12-gone', stage: 'closed' });
@@ -50,23 +68,5 @@ describe('one notebook per ticket', () => {
     expect(store.notebooks.openTickets(project).map((t) => t.id)).toEqual([T]);
     expect(existsSync(fileOf(gone.id))).toBe(true);
     expect(store.notebooks.openTickets('/repo/none')).toEqual([]);
-  });
-
-  it('reads the ticket ids of the old one-file pictures, then drops those files', () => {
-    const old = (dir: string, ids: string[]) => {
-      const f = path.join(store.root, dir, `${projectKey(project)}.json`);
-      mkdirSync(path.dirname(f), { recursive: true });
-      writeFileSync(
-        f,
-        JSON.stringify(Object.fromEntries(ids.map((id) => [id, { position: 'x' }]))),
-      );
-      return f;
-    };
-    const tickets = old('tickets', ['t1', 't2']);
-    const views = old('views', ['t2', 't3']);
-    expect(store.notebooks.oldIds(project).sort()).toEqual(['t1', 't2', 't3']);
-    store.notebooks.dropOld(project);
-    expect(existsSync(tickets) || existsSync(views)).toBe(false);
-    expect(store.notebooks.oldIds(project)).toEqual([]);
   });
 });

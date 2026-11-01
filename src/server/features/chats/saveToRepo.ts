@@ -1,6 +1,5 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { upgradeOldCard } from '@/server/services/agents/read';
 import { chatFile, prepareElaiaDir } from '@/server/services/memory';
 import { chatKey, ChatLineSchema, type ChatLine, type ChatRef } from '@/shared';
 import type { AppState } from '../../store/types';
@@ -27,10 +26,7 @@ function inRepo(file: string): ChatLine[] {
 export function keepNow(app: AppState, ref: ChatRef): string | null {
   try {
     const file = chatFile(ref.project, ref.thread);
-    const shown = app.deps.store.threads
-      .read(ref)
-      .filter((e) => e.shown)
-      .map(upgradeOldCard);
+    const shown = app.deps.store.threads.read(ref).filter((e) => e.shown);
     if (shown.length === 0) return null;
     // Before the repo file is read too: a symlink there could point anywhere.
     prepareElaiaDir(ref.project, path.dirname(file));

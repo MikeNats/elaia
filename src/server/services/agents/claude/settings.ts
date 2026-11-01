@@ -10,13 +10,6 @@ const READ_ONLY_HOOK =
   '[ "$ELAIA_READ_ONLY" = 1 ] && { echo "A coder is working in these files, so they cannot be ' +
   'changed now. Try again once it finishes." >&2; exit 2; }; exit 0';
 
-// Inspect's Pause: a Build turn names its pause file, and while it is there each tool call (the
-// chat's or its coder's) waits. Any other turn names none, so the hook ends at once.
-const PAUSE_HOOK =
-  'f="$ELAIA_PAUSE_FILE"; [ -n "$f" ] || exit 0; while [ -e "$f" ]; do sleep 1; done; exit 0';
-// Claude stops a hook after 60 s unless it is told more. A pause may last hours.
-const PAUSE_HOOK_SECONDS = 24 * 60 * 60;
-
 // The chat's live lines go in with each message, so they are never old. No file, no lines.
 const LIVE_HOOK = 'f="$ELAIA_LIVE_FILE"; [ -n "$f" ] && [ -s "$f" ] && cat "$f"; exit 0';
 
@@ -27,10 +20,6 @@ export const SETTINGS = JSON.stringify({
     UserPromptSubmit: [{ hooks: [{ type: 'command', command: LIVE_HOOK }] }],
     PreToolUse: [
       { matcher: EDIT_TOOLS.join('|'), hooks: [{ type: 'command', command: READ_ONLY_HOOK }] },
-      {
-        matcher: '*',
-        hooks: [{ type: 'command', command: PAUSE_HOOK, timeout: PAUSE_HOOK_SECONDS }],
-      },
     ],
   },
 });

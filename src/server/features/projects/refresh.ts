@@ -4,15 +4,14 @@ import { epicViews, offerCuts } from '../epics/card';
 import { runEpics } from '../epics/runner';
 import { messageOf, postScreenState, workflowOf } from '../chats/addLines';
 import { showCards } from '../cards/show';
-import { offerTrust } from '../setup/trust/card';
 import { track } from '../tickets/close/whileAway';
+import { tellStops } from '../tickets/stopped';
 import { offerPickIfMissing } from '../setup/pickTool';
 import { dropCards } from '../cards/line';
 import { handOffNewTickets } from '../tickets/plan/start';
 import { offerSetup } from '../setup/steps';
 import { settingUp } from '../setup/askTool';
 import { projectRef } from '../setup/buttons';
-import { trustedNow } from '../setup/trust/whatCanRun';
 import { toolOf, toolReady, waitsForTool } from '../setup/projectTool';
 import { takeTickets, withLeftOut } from '../tickets/close/closed';
 import type { AppState } from '../../store/types';
@@ -71,17 +70,14 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   // only its card.
   const main = projectRef(projectPath);
   if (waitsForTool(app, projectPath)) {
-    // Trust and Set up come after the tool, so their old cards no longer fit.
-    if (app.deps.isLeader()) dropCards(app, main, ['trust', 'setup', 'setup-step']);
+    // Set up comes after the tool, so its old cards no longer fit.
+    if (app.deps.isLeader()) dropCards(app, main, ['setup', 'setup-step']);
     if (app.deps.isLeader()) await offerPickIfMissing(app, projectPath);
     const { problem } = toolOf(app, projectPath);
     return problem ? keepTickets(app, projectPath, problem) : noTickets(app, projectPath, null);
   }
   // The project has its tool now: a card that asks for one no longer fits.
   if (app.deps.isLeader()) dropCards(app, main, ['use-tool', 'run-plugin']);
-  // A repo that can run things you have not trusted: its card in the main chat. It comes before
-  // the not-installed return: a repo with no workflow tool can still ship Claude hooks.
-  if (app.deps.isLeader()) await offerTrust(app, projectPath);
   // Setup under way and nothing open or running: it goes on (a card that held it may be gone).
   if (app.deps.isLeader() && settingUp(app, projectPath)) await offerSetup(app, projectPath);
   const workflow = workflowOf(app, projectPath);
@@ -99,17 +95,11 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   }
   // Only one VS Code window keeps the threads and runs epics; the others just show the state.
   const leader = app.deps.isLeader();
-  // Not trusted: an epic's tickets would only fail again on every refresh, and after Not now
-  // the card must not come back without your own action.
-  const trusted = await trustedNow(app, projectPath);
-  const tracked = leader ? await track(app, projectPath, tickets) : null;
   // A ticket the list left out but the tool still reads open stays in the list.
-  if (tracked) tickets = tracked.open;
-  // Tickets seen for the first time: their cards from before notebooks go once.
-  const firstLook = tracked?.firstLook ?? new Set<string>();
+  if (leader) tickets = await track(app, projectPath, tickets);
   if (leader) {
     offerCuts(app, projectPath);
-    if (trusted) await runEpics(app, projectPath, new Set(tickets.map((t) => t.id)));
+    await runEpics(app, projectPath, new Set(tickets.map((t) => t.id)));
   }
   // Before the cards: a Build pressed now must see the tickets as they are.
   takeTickets(app, projectPath, tickets);
@@ -119,7 +109,8 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   const missed = app.pendingHandOffs.get(projectPath);
   if (leader && missed) handOffNewTickets(app, projectPath, missed);
   // One card per ticket chat, from its notebook.
-  if (leader) showCards(app, projectPath, tickets, firstLook);
+  if (leader) showCards(app, projectPath, tickets);
+  if (leader) tellStops(app, projectPath, tickets);
   state.epics = epicViews(app, projectPath);
   state.tokens = await workflow.tokens(projectPath).catch(() => state.tokens);
   state.chatTokens = app.deps.store.tokens.read(projectPath);

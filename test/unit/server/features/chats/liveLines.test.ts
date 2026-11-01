@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Settings } from '@/server/app';
 import { addProject } from '@/server/features/projects/load';
 import { toolActions } from '@/server/features/setup/pickTool';
-import { trustActions } from '@/server/features/setup/trust/card';
 import { newState } from '@/server/store/state';
 import { agentFor } from '@/server/features/chats/reply/whichAgent';
 import { liveTextOf } from '@/server/services/agents';
@@ -48,7 +47,6 @@ beforeEach(() => {
   storeRoot = mkdtempSync(path.join(tmpdir(), 'elaia-live-store-'));
   fake = fakePlugin();
   fake.answer('detect', { installed: true });
-  fake.answer('trust-items', [{ file: '.faketool.json', what: 'agents.coder', run: 'claude -p' }]);
   fake.answer('tickets', [A, B]);
 });
 
@@ -70,15 +68,6 @@ async function ready(withEpic = false) {
   const a = app();
   await addProject(a, project);
   await toolActions(a).useTool(project, 'faketool');
-  if (withEpic) {
-    const card = a.deps.store.threads
-      .read({ project, thread: 'project' })
-      .findLast((e) => e.actions?.some((x) => x.kind === 'trust'));
-    await trustActions(a).trust(
-      project,
-      card?.actions?.find((x) => x.kind === 'trust')?.value ?? '',
-    );
-  }
   return a;
 }
 

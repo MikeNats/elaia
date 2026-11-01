@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -111,26 +111,6 @@ describe('the chat queue', { timeout: 15_000 }, () => {
     vi.spyOn(a.store.locks, 'take').mockReturnValue(false);
     await done;
     expect(texts(a, ref, 'error').filter((t) => t === ANOTHER_WINDOW)).toHaveLength(2);
-    expect(claude.calls()).toHaveLength(1);
-    expect(lastSnapshot()?.queued).toEqual({});
-  });
-
-  it('moves the queue on when the repo stops being trusted, and holds those turns', async () => {
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    const ref = { project, thread: TICKET };
-    const { done } = await startBusy(a, ref);
-    await a.send(ref, 'second');
-    await a.send(ref, 'third');
-    // A pull brings a hook while the first turn runs.
-    mkdirSync(path.join(project, '.claude'));
-    writeFileSync(
-      path.join(project, '.claude', 'settings.json'),
-      JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ command: 'echo hi' }] }] } }),
-    );
-    await done;
-    expect(texts(a, ref, 'error')).toHaveLength(2);
     expect(claude.calls()).toHaveLength(1);
     expect(lastSnapshot()?.queued).toEqual({});
   });

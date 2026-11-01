@@ -64,7 +64,7 @@ const denied = (n: number) => {
   const at = args.indexOf('--disallowedTools');
   return at < 0 ? '' : (args[at + 1] ?? '');
 };
-const builds = () => claude.calls().filter((c) => c.stdin.includes(WORDS)).length;
+const builds = () => claude.calls().filter((c) => (c.text ?? '').includes(WORDS)).length;
 // The plan the tool wrote: with it, the ticket chat gets its Build card.
 const planOnDisk = () => {
   const dir = path.join(project, 'docs', 'faketool', T);
@@ -126,7 +126,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     expect(tools).toContain('start-work');
     expect(claude.calls()).toHaveLength(1);
     expect(claude.calls()[0]?.cwd).toBe(worktree);
-    expect(claude.calls()[0]?.stdin).toContain(WORDS);
+    expect(claude.calls()[0]?.text).toContain(WORDS);
     expect(denied(0)).toContain(ALWAYS_DENIED);
     expect(denied(0)).not.toContain(BUILD_RULE);
     // Pressed in its own chat: your line shows once.
@@ -255,7 +255,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     release();
     await build;
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(2));
-    expect(claude.calls()[1]?.stdin).toContain('how is it going?');
+    expect(claude.calls()[1]?.text).toContain('how is it going?');
     // You tell the chat what to do: a message is not kept from the tool's steps.
     expect(denied(1)).toContain(ALWAYS_DENIED);
     expect(denied(1)).not.toContain(BUILD_RULE);
@@ -299,7 +299,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     release();
     await talk;
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(2));
-    expect(claude.calls()[1]?.stdin).toContain(WORDS);
+    expect(claude.calls()[1]?.text).toContain(WORDS);
     expect(denied(1)).toContain(ALWAYS_DENIED);
     expect(denied(1)).not.toContain(BUILD_RULE);
     expect(builds()).toBe(1);
@@ -332,44 +332,6 @@ describe('one Build press', { timeout: 20_000 }, () => {
       'The worktree is still being made. Wait for it, then close the ticket.',
     );
     await build;
-  });
-
-  it('a Build that waits for Trust: a second press adds none, and Trust runs one Build', async () => {
-    writeFileSync(path.join(project, '.mcp.json'), '{"mcpServers":{"db":{"command":"npx db"}}}');
-    fake.answer('tickets', [started({ stage: 'building' })]);
-    const a = app();
-    await ready(a);
-    await a.startTicket(ref(), T);
-    await a.startTicket(ref(), T);
-    expect(claude.calls()).toHaveLength(0);
-    const trust = a.store.threads
-      .read(main())
-      .flatMap((e) => e.actions ?? [])
-      .find((x) => x.kind === 'trust');
-    await a.trust(project, trust?.value ?? '');
-    expect(builds()).toBe(1);
-  });
-
-  it('a Build that waits for Trust: Stop takes it out, then Trust runs no Build and Close works', async () => {
-    writeFileSync(path.join(project, '.mcp.json'), '{"mcpServers":{"db":{"command":"npx db"}}}');
-    fake.answer('tickets', [started({ stage: 'building' })]);
-    const a = app();
-    await ready(a);
-    await a.startTicket(ref(), T);
-    a.stop(ref());
-    expect(lines(a, 'progress').filter((t) => t === 'Stopped.')).toHaveLength(1);
-    // Close now waits only for Trust (no tool command runs before it), not for a build.
-    await a.closeTicket(ref());
-    expect(lines(a, 'error').at(-1)).not.toContain('The build is still running');
-    expect(lines(a, 'error').at(-1)).toContain('not trusted yet');
-    const trust = a.store.threads
-      .read(main())
-      .flatMap((e) => e.actions ?? [])
-      .find((x) => x.kind === 'trust');
-    await a.trust(project, trust?.value ?? '');
-    expect(builds()).toBe(0);
-    await a.closeTicket(ref());
-    expect(fake.calls().some((c) => c.tool === 'close')).toBe(true);
   });
 
   it('a tool that gives no Build words: one plain line, no worktree made, no agent runs', async () => {
@@ -409,26 +371,62 @@ describe('one Build press', { timeout: 20_000 }, () => {
     expect(buildButton(a)?.label).toBe('Build');
   });
 
-  it('a refused Build keeps a Build button: not trusted, then Trust', async () => {
-    writeFileSync(path.join(project, '.mcp.json'), '{"mcpServers":{"db":{"command":"npx db"}}}');
-    planOnDisk();
-    const a = app();
-    await ready(a);
-    await pressBuild(a);
-    expect(lines(a, 'error').join('\n')).toContain('not trusted yet');
-    const trust = a.store.threads
-      .read(main())
-      .flatMap((e) => e.actions ?? [])
-      .find((x) => x.kind === 'trust');
-    await a.trust(project, trust?.value ?? '');
-    expect(buildButton(a)).toBeDefined();
-  });
-
   it('is never read-only, even while the tool still shows a coder running', async () => {
     fake.answer('tickets', [started({ stage: 'building', builder: 'running', working: true })]);
     const a = app();
     await ready(a);
     await a.startTicket(ref(), T);
     expect(claude.calls()[0]?.env.ELAIA_READ_ONLY).toBe('0');
+  });
+});
+
+describe('while a Build runs', { timeout: 20_000 }, () => {
+  it('a Build refused by another window: the turn waiting after it runs as no Build', async () => {
+    fake.answer('tickets', [started()]);
+    const a = app();
+    await ready(a);
+    const release = claude.hold();
+    const first = a.send(ref(), 'hello');
+    await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
+    // The Build waits behind that turn, and your next message behind the Build.
+    await a.startTicket(ref(), T);
+    await a.send(ref(), 'and after');
+    // Another VS Code window takes the chat just before the Build turn.
+    vi.spyOn(a.store.locks, 'take').mockReturnValueOnce(false);
+    release();
+    await vi.waitFor(() => expect(claude.calls()).toHaveLength(2));
+    expect(claude.calls()[1]?.text).toContain('and after');
+    expect(lines(a, 'error')).toContain(
+      'This chat is answering in another VS Code window. Wait for it there.',
+    );
+    await first;
+  });
+
+  it('typed words wait for the Build', async () => {
+    fake.answer('tickets', [started()]);
+    const a = app();
+    await ready(a);
+    const release = claude.hold();
+    const build = a.startTicket(ref(), T);
+    await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
+    await a.send(ref(), 'why a map?');
+    expect(claude.calls()).toHaveLength(1);
+    release();
+    await build;
+    await vi.waitFor(() => expect(claude.calls()).toHaveLength(2));
+  });
+
+  it('close typed while the Build runs is still the step', async () => {
+    fake.answer('tickets', [started()]);
+    const a = app();
+    await ready(a);
+    const release = claude.hold();
+    const build = a.startTicket(ref(), T);
+    await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
+    await a.send(ref(), 'close');
+    expect(lines(a, 'error').at(-1)).toContain('The build is still running');
+    expect(claude.calls()).toHaveLength(1);
+    release();
+    await build;
   });
 });

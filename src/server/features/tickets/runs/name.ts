@@ -26,6 +26,7 @@ export function runLine(run: FinishedRun, t: Ticket | undefined): string {
     return `${name} stopped with an error (exit ${run.exitCode ?? '?'}). Details on the right.`;
   if (!t) return `${name} finished.`;
   if (run.role === 'build') {
+    if (t.waitsForYou) return 'Build stopped: it needs you.';
     const checks =
       t.checks === 'passed' ? ', all checks pass' : t.checks === 'failed' ? ', checks failed' : '';
     return `Build done: ${count(t.commits.length, 'commit')}${checks}.`;

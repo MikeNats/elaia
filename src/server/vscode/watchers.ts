@@ -4,13 +4,13 @@ import { watchFolder } from '@/server/utils/watchFolder';
 
 // A safety net: some states (a stalled coder) change with time, not with a file write.
 const REFRESH_MS = 60_000;
+// Often enough to feel live: a look reads only what a coder's log added, with no model.
+const LOOK_MS = 5_000;
 
 // The thread files and seen.json in the store every window shares. What any window writes there
 // reaches every other window through these.
 const THREAD_FILE = /^threads\/[^/]+\/[^/]+\.jsonl$/;
-// And the notes `elaia tell` leaves for the window that keeps the chats.
-const TELL_FILE = /^tell\/[^/]+\.json$/;
-const storeFile = (p: string) => THREAD_FILE.test(p) || TELL_FILE.test(p) || p === 'seen.json';
+const storeFile = (p: string) => THREAD_FILE.test(p) || p === 'seen.json';
 
 // One watcher per project on its workflow tool's folder, one on the shared store, plus a slow timer for
 // everything else. `tick` runs before each timed refresh (the window renews its leader lease there).
@@ -48,10 +48,14 @@ export function createWatchers(app: App, tick: () => void, panelOpen: () => bool
     sync();
     void app.refreshAll();
   }, REFRESH_MS);
+  const looks = setInterval(() => {
+    if (panelOpen()) void app.lookAtCoders();
+  }, LOOK_MS);
   return {
     sync,
     dispose(): void {
       clearInterval(timer);
+      clearInterval(looks);
       stopStore();
       for (const stop of stops.values()) stop();
       stops.clear();

@@ -24,20 +24,10 @@ function act(action: LineAction, shownIn: ChatRef, post: Post): void {
       return post({ type: 'setup', project: action.value });
     case 'skip-setup':
       return post({ type: 'skip-setup', project: action.value });
-    case 'trust':
-      return post({ type: 'trust', project: ref.project, hash: action.value, thread: ref.thread });
-    case 'not-trust':
-      return post({ type: 'not-trust', project: ref.project, thread: ref.thread });
     case 'setup-step': {
       const [step = '', choice = ''] = action.value.split(':');
       return post({ type: 'setup-step', project: ref.project, step, choice });
     }
-    case 'tool-answer': {
-      const [ask = '', choice = ''] = action.value.split(':');
-      return post({ type: 'tool-answer', ...ref, ask, choice });
-    }
-    case 'keep-rules':
-      return post({ type: 'keep-rules', ...ref, value: action.value });
     case 'approve-epic':
     case 'approve-tickets':
       return post(approve(action, ref.project));

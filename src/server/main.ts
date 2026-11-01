@@ -5,7 +5,6 @@ import * as vscode from 'vscode';
 import { createApp, type App } from '@/server/app';
 import { installCli } from '@/server/services/memory';
 import { createStore } from '@/server/store/saved';
-import { CHAT_PANEL_TYPE } from './vscode/panels/chatPanels';
 import { addCoAuthorHook } from './vscode/git/coAuthorHook';
 import { openReview } from './vscode/git/review';
 import { BASE_SCHEME, baseContent } from './vscode/git/oldFiles';
@@ -59,11 +58,6 @@ export function activate(context: vscode.ExtensionContext): ElaiaApi {
     vscode.window.registerWebviewPanelSerializer(PANEL_TYPE, {
       async deserializeWebviewPanel(restored) {
         slot.adopt(restored);
-      },
-    }),
-    vscode.window.registerWebviewPanelSerializer(CHAT_PANEL_TYPE, {
-      async deserializeWebviewPanel(restored, state) {
-        slot.adoptChat(restored, state);
       },
     }),
     vscode.workspace.registerTextDocumentContentProvider(BASE_SCHEME, baseContent(app)),

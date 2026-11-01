@@ -12,8 +12,6 @@ export function contextPrompt(opts: {
   folder: string;
   // The chat's name, so the agent can read all of it with `elaia show`.
   thread?: string;
-  // The note the last agent left when it was full, if there is one.
-  handoff?: string | null;
   tail: ChatLine[];
   text: string;
 }): string {
@@ -28,7 +26,6 @@ export function contextPrompt(opts: {
       ? `The whole chat so far: \`elaia show thread:${opts.thread}\`. Past work: \`elaia recall <words>\`.`
       : null,
   ];
-  if (opts.handoff) lines.push('', '<handoff-note>', opts.handoff.trim(), '</handoff-note>');
   // Marked blocks, not a "User: / Agent:" script: a script invites the model to write the next line.
   if (opts.tail.length > 0) {
     lines.push('', '<earlier-conversation oldest-first>');

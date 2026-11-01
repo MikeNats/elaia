@@ -6,8 +6,6 @@ export type AgentChoice =
       permissionMode: string;
       allowedTools: string[];
       readOnly: boolean;
-      // Only a Build turn: Inspect's Pause holds its tool calls while this file exists.
-      pauseFile?: string;
       denyRules?: string[];
       extraSystemPrompt?: string;
       // Changes from turn to turn (stage, card on screen): sent with each message.

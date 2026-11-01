@@ -70,30 +70,32 @@ describe('a message sent while a turn is still starting', { timeout: 20_000 }, (
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(2));
     expect(lines(a, 'you').slice(-2)).toEqual(['one', 'two']);
     expect(lines(a, 'error')).toEqual([]);
-    expect(claude.calls().map((c) => c.stdin.includes('two'))).toEqual([false, true]);
+    expect(claude.calls().map((c) => (c.text ?? '').includes('two'))).toEqual([false, true]);
   });
 });
 
 describe('Stop while a turn is still starting', { timeout: 20_000 }, () => {
   it('the agent never starts, the chat stops showing busy, and the next message runs', async () => {
+    fake.answer('tickets', [makeTicket()]);
+    const ticket = { project, thread: '2026-10-13-add-csv-export' };
     const a = app();
     await a.addProject(project);
     await a.useTool(project, 'faketool');
-    // Asking the tool what the repo can run (for trust) takes a while: the turn is starting.
-    fake.slow('trust-items', 400);
-    const one = a.send(main(), 'one');
+    // Asking the tool for the chat's rules takes a while: the turn is starting.
+    fake.slow('ticket-rules', 400);
+    const one = a.send(ticket, 'one');
     await vi.waitFor(() => {
       a.snapshot();
-      expect(busyNow()).toContain(chatKey(main()));
+      expect(busyNow()).toContain(chatKey(ticket));
     });
-    a.stop(main());
-    expect(busyNow()).not.toContain(chatKey(main()));
+    a.stop(ticket);
+    expect(busyNow()).not.toContain(chatKey(ticket));
     await one;
     expect(claude.calls()).toEqual([]);
-    expect(lines(a, 'progress').at(-1)).toBe('Stopped.');
-    await a.send(main(), 'two');
+    expect(a.store.threads.read(ticket).at(-1)?.text).toBe('Stopped.');
+    await a.send(ticket, 'two');
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
-    expect(claude.calls()[0]?.stdin).toContain('two');
+    expect(claude.calls()[0]?.text).toContain('two');
   });
 
   it('also while the agent is made ready: a ticket chat asking the tool for its rules', async () => {
@@ -112,20 +114,22 @@ describe('Stop while a turn is still starting', { timeout: 20_000 }, () => {
   });
 
   it('a message sent after Stop waits for the stopped turn to end, then runs', async () => {
+    fake.answer('tickets', [makeTicket()]);
+    const ticket = { project, thread: '2026-10-13-add-csv-export' };
     const a = app();
     await a.addProject(project);
     await a.useTool(project, 'faketool');
-    fake.slow('trust-items', 400);
-    const one = a.send(main(), 'one');
+    fake.slow('ticket-rules', 400);
+    const one = a.send(ticket, 'one');
     await vi.waitFor(() => {
       a.snapshot();
-      expect(busyNow()).toContain(chatKey(main()));
+      expect(busyNow()).toContain(chatKey(ticket));
     });
-    a.stop(main());
-    const two = a.send(main(), 'two');
+    a.stop(ticket);
+    const two = a.send(ticket, 'two');
     await Promise.all([one, two]);
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
-    expect(claude.calls()[0]?.stdin).toContain('two');
-    expect(lines(a, 'error')).toEqual([]);
+    expect(claude.calls()[0]?.text).toContain('two');
+    expect(a.store.threads.read(ticket).filter((e) => e.kind === 'error')).toEqual([]);
   });
 });

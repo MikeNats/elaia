@@ -40,12 +40,10 @@ export function planOnFirstLine(app: AppState, ref: ChatRef, text: string): bool
 const inEpic = (app: AppState, project: string, id: string) =>
   trustedEpics(app, project).some(({ epic }) => epic?.tickets.some((t) => t.ticketId === id));
 
-// When a main-chat turn started, and the line it answered.
+// When a main-chat turn started, and your words it answered (with any typed in while it ran).
 export interface ReplyStart {
   since: string;
   text: string;
-  // The agent started: the repo was trusted then.
-  ran: boolean;
   // Setup's agent step, when this turn ran it.
   setupStep?: string;
 }

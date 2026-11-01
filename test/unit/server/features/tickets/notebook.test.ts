@@ -3,11 +3,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  answeredSince,
   lastCard,
   notePress,
   onCard,
-  onPress,
   onTool,
   prLink,
   toolLines,
@@ -26,12 +24,6 @@ const app = () =>
   ({ deps: { store, isLeader: () => leader, now: () => AT } }) as unknown as AppState;
 const ref = () => ({ project: '/repo/shop', thread: T });
 const stages = (b: Notebook) => b.history.flatMap((l) => (l.kind === 'tool' ? [l.stage] : []));
-const ROUNDS = {
-  id: 'rounds',
-  text: 'Review: 3 rounds.',
-  choices: [{ id: 'stop', label: 'Stop here' }],
-};
-
 beforeEach(() => {
   store = createStore(mkdtempSync(path.join(tmpdir(), 'elaia-notebook-')));
   leader = true;
@@ -55,30 +47,6 @@ describe('the notebook: the tool wins, and the history only grows', () => {
     expect(forgot.ticket.prUrl).toBeNull();
     expect(prLink(forgot)).toBe(PR);
     expect(prLink(onTool(null, makeTicket(), AT))).toBeNull();
-  });
-
-  it('your answer counts until the tool says something new (H5)', () => {
-    const asking = onTool(null, makeTicket({ stage: 'reviewing', asks: ROUNDS }), AT);
-    const answered = onPress(asking, 'answer', AT);
-    expect(answeredSince(asking)).toBe(false);
-    expect(answeredSince(answered)).toBe(true);
-    const same = onTool(answered, makeTicket({ stage: 'reviewing', asks: ROUNDS }), AT);
-    expect(answeredSince(same)).toBe(true);
-    const moved = onTool(answered, makeTicket({ stage: 'building', working: true }), AT);
-    expect(answeredSince(moved)).toBe(false);
-  });
-
-  it('your answer counts only for the question you were shown (H5)', () => {
-    const asking = onTool(null, makeTicket({ stage: 'reviewing', asks: ROUNDS }), AT);
-    const shown = onCard(asking, 'ask:rounds', AT);
-    expect(answeredSince(onPress(shown, 'answer', AT))).toBe(true);
-    // A new question came before your answer was noted: it is not answered.
-    const newer = onTool(
-      shown,
-      makeTicket({ stage: 'testing', asks: { ...ROUNDS, id: 'qa' } }),
-      AT,
-    );
-    expect(answeredSince(onPress(newer, 'answer', AT))).toBe(false);
   });
 
   it('notes each card it showed; the newest is the last card', () => {

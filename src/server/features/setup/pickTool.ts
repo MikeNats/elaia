@@ -9,7 +9,6 @@ import { refresh } from '../projects/refresh';
 import { offerSetup } from './steps';
 import { projectRef } from './buttons';
 import { pluginsOf, saveTool, toolOf, waitsForTool, workflowSafe } from './projectTool';
-import { offerTrust } from './trust/card';
 import { oneAtATime } from '../../utils/oneAtATime';
 import type { AppState } from '../../store/types';
 
@@ -59,7 +58,7 @@ export function offerPickIfMissing(app: AppState, project: string): Promise<void
   return oneAtATime(app, `pick:${project}`, async () => {
     if (waitsForTool(app, project)) return offerPick(app, project);
     // It has its tool: an old Which workflow card no longer fits, and held every later card of
-    // the main chat behind it (one from Oct 18 hid the Trust card, 2026-10-30).
+    // the main chat behind it.
     dropCards(app, projectRef(project), ['use-default', 'pick-tool']);
   });
 }
@@ -76,7 +75,7 @@ export function alreadyPicked(app: AppState, project: string): boolean {
   return true;
 }
 
-// Your pick: saved for this project, then Trust and Set up go on as for any project.
+// Your pick: saved for this project, then Set up goes on as for any project.
 // `typed`: you typed its command, so your line is in the chat already, and Run it checked the
 // wait just before it saved the plugin (a plugin that failed, given again, ends the wait).
 export async function useTool(
@@ -97,7 +96,6 @@ export async function useTool(
   note(app, ref, 'progress', said);
   postScreenState(app);
   await refresh(app, project);
-  await offerTrust(app, project);
   await offerSetup(app, project);
 }
 

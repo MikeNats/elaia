@@ -53,5 +53,6 @@ export async function allow(app: AppState, ref: ChatRef, rule: string): Promise<
     return;
   }
   app.deps.store.sessions.allow(ref, rule);
-  await toAgent(app, ref, `Allowed ${rule}. Please continue.`);
+  // A button's words: they never go into a running turn, so a claude with the rule answers them.
+  await toAgent(app, ref, `Allowed ${rule}. Please continue.`, [], false);
 }

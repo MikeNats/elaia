@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type Settings } from '@/server/app';
-import { createStore, projectKey } from '@/server/store/saved';
+import { createStore } from '@/server/store/saved';
 import type { ToWebview } from '@/shared';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
@@ -96,42 +96,17 @@ describe('app', { timeout: 30_000 }, () => {
     expect(threadTexts(a, '2026-10-13-add-csv-export')).toEqual([]);
   });
 
-  it('after an update, takes the tickets in quietly: no "Ticket found" in every chat', async () => {
+  it('takes the tickets in quietly: no "Ticket found" in every chat', async () => {
     fake.answer('tickets', [makeTicket(building)]);
     const a = app();
-    const old = path.join(a.store.root, 'views', `${projectKey(project)}.json`);
-    mkdirSync(path.dirname(old), { recursive: true });
-    writeFileSync(
-      old,
-      '{"2026-10-13-add-csv-export": {"position": "planned"}, "2026-10-12-gone": {"position": "x"}}\n',
-    );
     await a.addProject(project);
     await a.useTool(project, 'faketool');
     expect(threadTexts(a, '2026-10-13-add-csv-export')).toEqual([]);
-    // One closed while Elaia was being updated: that one is said.
-    expect(threadTexts(a, '2026-10-12-gone')).toEqual(['Ticket closed']);
-    expect(existsSync(old)).toBe(false);
     // From now on it tracks as usual.
     fake.answer('tickets', [makeTicket({ ...building, commits: ['task 1'] })]);
     await a.refresh(project);
     // The chat keeps no status lines now: the right panel reads the ticket itself.
     expect(a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' })).toEqual([]);
-  });
-
-  it('after this update: the old picture file becomes notebooks; one gone meanwhile is closed (H9)', async () => {
-    fake.answer('tickets', [makeTicket(building)]);
-    const a = app();
-    const old = path.join(a.store.root, 'tickets', `${projectKey(project)}.json`);
-    mkdirSync(path.dirname(old), { recursive: true });
-    const gone = makeTicket({ id: '2026-10-12-gone' });
-    writeFileSync(old, JSON.stringify({ [gone.id]: gone, [makeTicket().id]: makeTicket() }));
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    expect(threadTexts(a, gone.id)).toEqual(['Ticket closed']);
-    expect(existsSync(old)).toBe(false);
-    const ref = { project, thread: makeTicket().id };
-    expect(a.store.notebooks.read(ref)?.stage).toBe('building');
-    expect(a.store.notebooks.openTickets(project).map((t) => t.id)).toEqual([makeTicket().id]);
   });
 
   it("shows the tool's setup question as one card, and sends your answer back", async () => {
@@ -306,7 +281,7 @@ describe('app', { timeout: 30_000 }, () => {
     await a.send({ project, thread: '2026-10-13-add-csv-export' }, 'how far?');
     const [call] = claude.calls();
     expect(call?.cwd).toBe(worktree);
-    expect(call?.stdin).toContain('continuing ticket 2026-10-13-add-csv-export');
+    expect(call?.text).toContain('continuing ticket 2026-10-13-add-csv-export');
     // A coder is building: edits are blocked by the read-only hook, and the tool list stays the same.
     expect(call?.env.ELAIA_READ_ONLY).toBe('1');
     const denied = call?.args[call.args.indexOf('--disallowedTools') + 1]?.split(',') ?? [];
@@ -331,8 +306,8 @@ describe('app', { timeout: 30_000 }, () => {
     expect(calls).toHaveLength(2);
     expect(calls[0]?.args.join(' ')).toContain('--resume cleaned-away');
     expect(calls[1]?.args).not.toContain('--resume');
-    expect(calls[1]?.stdin).toContain('[Agent] Earlier answer.');
-    expect(calls[1]?.stdin.match(/hello again/g)).toHaveLength(1);
+    expect(calls[1]?.text).toContain('[Agent] Earlier answer.');
+    expect(calls[1]?.text?.match(/hello again/g)).toHaveLength(1);
     expect(threadTexts(a, 'project').filter((t) => t === 'hello again')).toHaveLength(1);
     expect(threadTexts(a, 'project')).toContain('It says hello from file "a".');
   });
@@ -503,7 +478,7 @@ describe('app', { timeout: 30_000 }, () => {
     });
     // Wait for the planning turn, so it does not run on into the next test.
     await vi.waitFor(() =>
-      expect(claude.calls().some((c) => c.stdin.includes('Plan it.'))).toBe(true),
+      expect(claude.calls().some((c) => (c.text ?? '').includes('Plan it.'))).toBe(true),
     );
   });
 });

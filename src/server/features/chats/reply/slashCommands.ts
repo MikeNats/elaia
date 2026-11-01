@@ -1,7 +1,6 @@
 import { parseClaudeLine } from '@/server/services/agents';
 import { startProcess } from '@/server/services/agents/run';
 import { postScreenState } from '../addLines';
-import { trustedNow } from '../../setup/trust/whatCanRun';
 import type { AppState } from '../../../store/types';
 
 // Claude's first line lists its slash commands; it comes before any answer, so Elaia stops it
@@ -18,15 +17,13 @@ const ARGS = [
 ];
 const GIVE_UP_MS = 20_000;
 
-// A project whose / list Elaia does not know yet: Claude names its commands, once. Only in a
-// repo you trusted: starting Claude there runs the repo's own settings.
+// A project whose / list Elaia does not know yet: Claude names its commands, once.
 export async function learnCommands(app: AppState, project: string): Promise<void> {
   const s = app.deps.settings();
   if (s.agent !== 'claude' || app.slashCommands.has(project)) return;
   if (app.learningCommands.has(project)) return;
   app.learningCommands.add(project);
   try {
-    if (!(await trustedNow(app, project))) return;
     const run = startProcess({
       command: s.claudePath,
       args: ARGS,

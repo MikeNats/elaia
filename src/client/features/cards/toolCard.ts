@@ -1,6 +1,6 @@
 import type { LineAction, ToHost } from '@/shared';
 
-// The workflow tool card, the typed plugin command card and Inspect's Try again. Null: none.
+// The workflow tool card and the typed plugin command card. Null: none.
 export function toolMessage(action: LineAction, project: string): ToHost | null {
   switch (action.kind) {
     case 'use-tool':
@@ -11,8 +11,6 @@ export function toolMessage(action: LineAction, project: string): ToHost | null 
     case 'run-plugin':
     case 'not-run-plugin':
       return { type: action.kind, project, id: action.value };
-    case 'inspect-retry':
-      return { type: 'inspect-retry', project, ticket: action.value };
     default:
       return null;
   }

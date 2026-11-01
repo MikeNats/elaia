@@ -8,28 +8,17 @@ const nothing = async () => [];
 const empty = async () => '';
 
 // A project with no workflow tool (you picked None, or Elaia waits for your pick): no tickets,
-// no setup, nothing of a tool's to run or to block. Its chat still works.
+// no setup, nothing of a tool's to run. Its chat still works.
 export const noTool: Workflow = {
   id: NO_TOOL,
   name: 'no workflow tool',
   isInstalled: async () => false,
   stateDir: () => null,
   isTicketChange: () => false,
-  worktreesDir: '',
   allowedTools: [],
-  plannerDenied: [],
-  createDenied: [],
-  sharedDenied: [],
-  otherTicketsDenied: () => [],
-  pushOnly: [],
-  buildOnly: [],
-  closeDenied: [],
-  lockedFiles: [],
-  lockedOutsideMain: [],
   docsDir: (project) => `${project}/docs`,
   baseRef: async () => 'main',
   agentCommand: async () => null,
-  trustItems: nothing,
   setupNext: async () => ({ said: [], step: { kind: 'done' } }),
   setupAnswer: async () => ({ said: [], step: { kind: 'done' } }),
   tickets: nothing,
@@ -39,9 +28,9 @@ export const noTool: Workflow = {
   planFile: () => '',
   startWork: refused,
   close: refused,
-  rulesToKeep: nothing,
   cancel: refused,
   finishedRuns: async () => ({}),
+  liveLines: async () => ({ lines: [], next: 0 }),
   cannotRunAlone: async () => NOT_HERE,
   chatRules: '',
   newTicketRules: `${NOT_HERE} Help with the code itself; do not plan tickets.`,
@@ -50,5 +39,4 @@ export const noTool: Workflow = {
   pushPrompt: empty,
   buildPrompt: empty,
   stages: [],
-  answer: async () => ({ said: [], prompt: null }),
 };

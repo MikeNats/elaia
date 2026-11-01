@@ -1,7 +1,6 @@
-import { MAIN_CHAT, sameRef, chatKey, type LineAction, type ChatRef } from '@/shared';
+import { MAIN_CHAT, chatKey, type LineAction, type ChatRef } from '@/shared';
 import { forgetChat } from '@/server/store/saved';
 import { markWhere } from '../../cards/line';
-import { stopInspect } from '../../inspect/watch';
 import { keepNow } from '../../chats/saveToRepo';
 import { note, postScreenState } from '../../chats/addLines';
 import type { AppState } from '../../../store/types';
@@ -9,26 +8,18 @@ import type { AppState } from '../../../store/types';
 // Buttons that act on one ticket, named by its id.
 const FOR_TICKET = new Set<LineAction['kind']>(['start', 'push', 'merge', 'close', 'cancel']);
 
-// What this window holds for the chat goes too. A turn held for Trust would run into a closed
-// ticket.
+// What this window holds for the chat goes too.
 function forgetHere(app: AppState, ref: ChatRef): void {
   const key = chatKey(ref);
   clearTimeout(app.keeping.get(key)?.timer);
   app.keeping.delete(key);
   app.attention.delete(key);
+  app.coderLines.delete(key);
   app.known.delete(key);
   app.modelNames.delete(key);
   app.opened.delete(key);
   app.pressing.delete(key);
-  app.oldCardsLeft.delete(key);
-  stopInspect(app, ref);
-  const held = app.heldForTrust.get(ref.project);
-  if (held)
-    app.heldForTrust.set(
-      ref.project,
-      held.filter((t) => !sameRef(t.ref, ref)),
-    );
-  app.trustChats.get(ref.project)?.delete(ref.thread);
+  void app.turns.close(ref);
 }
 
 // A card in another chat of the project with a button for this ticket no longer fits: it goes.

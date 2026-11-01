@@ -1,12 +1,4 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  utimesSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,13 +7,12 @@ import { EpicSchema, planHash } from '@/server/store/epics';
 import {
   cardKey,
   cardLine,
-  chatKey,
-  type LineAction,
   type ChatLine,
+  type LineAction,
   type Ticket,
   type ToWebview,
 } from '@/shared';
-import { createStore, projectKey } from '@/server/store/saved';
+import { createStore } from '@/server/store/saved';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
@@ -68,17 +59,6 @@ const says = (...tickets: Ticket[]) => fake.answer('tickets', tickets);
 // The panel was told this ticket closed: its pages go back to the project chat.
 const closedPosts = (id: string) =>
   posted.filter((m) => m.type === 'closed' && m.ref.thread === id);
-const rounds = {
-  id: 'rounds',
-  text: 'Review: 3 rounds, 2 problems left.',
-  choices: [{ id: 'stop', label: 'Stop here' }],
-};
-const askOf = (text: string) => ({
-  id: 'qa-again',
-  text,
-  choices: [{ id: 'again', label: 'Check it again' }],
-});
-
 async function ready(a: App) {
   await a.addProject(project);
   await a.useTool(project, 'faketool');
@@ -133,17 +113,27 @@ describe('the card comes from the notebook', { timeout: 20_000 }, () => {
     expect(names(a)).toEqual(['pr-open']);
   });
 
-  it('the same question 7 times, its words changing: one card, one ring (H3)', async () => {
-    says(makeTicket({ stage: 'building', working: true }));
+  it('an old saved card with only removed buttons never holds the line: the new card comes', async () => {
+    const old: ChatLine = {
+      at: '2026-10-20T10:00:00Z',
+      kind: 'approval',
+      text: 'Old words',
+      shown: true,
+      source: 'chat',
+      card: 'keep:abcd:',
+      actions: ['tool-answer', 'keep-rules', 'trust', 'not-trust', 'inspect-retry'].map((kind) => ({
+        kind: kind as LineAction['kind'],
+        label: kind,
+        value: 'v',
+      })),
+    };
+    says(makeTicket({ stage: 'ready' }));
     const a = app();
+    a.store.threads.append(chat(), [old]);
     await ready(a);
-    for (let i = 1; i <= 7; i++) {
-      says(makeTicket({ stage: 'testing', asks: askOf(`QA passed on older code (${i}).`) }));
-      await a.refresh(project);
-    }
-    expect(made(a, 'ask:qa-again')).toHaveLength(1);
-    expect(inLine(a).map((e) => e.text)).toEqual(['QA passed on older code (1).']);
-    expect(rang).toHaveLength(1);
+    expect(names(a)).toEqual(['done']);
+    // The old line is still there, with its buttons as saved, and it never was closed or dropped.
+    expect(a.store.threads.read(chat())[0]).toEqual(old);
     expect(a.store.threads.read(chat()).filter((e) => e.kind === 'dropped')).toEqual([]);
   });
 
@@ -151,78 +141,15 @@ describe('the card comes from the notebook', { timeout: 20_000 }, () => {
     says(makeTicket({ stage: 'building', working: true }));
     const a = app();
     await ready(a);
-    says(makeTicket({ stage: 'testing', asks: askOf('QA passed on older code.') }));
+    says(makeTicket({ stage: 'ready' }));
     await a.refresh(project);
-    says(makeTicket({ stage: 'testing', working: true }));
+    says(makeTicket({ stage: 'ready', working: true }));
     await a.refresh(project);
     expect(inLine(a)).toEqual([]);
-    says(makeTicket({ stage: 'testing', asks: askOf('QA passed on older code.') }));
-    await a.refresh(project);
-    expect(names(a)).toEqual(['ask:qa-again']);
-    expect(rang).toHaveLength(1);
-  });
-
-  it('you answered the question, and the tool says nothing new: not asked again, no card (H5)', async () => {
-    says(makeTicket({ stage: 'reviewing', asks: rounds }));
-    fake.answer('answer', { said: ['Stopped. The ticket waits for you.'], prompt: null });
-    const a = app();
-    await ready(a);
-    const card = inLine(a)[0]!;
-    await a.press(chat(), card, card.actions![0]!);
-    expect(shown(a)).toContain('Stopped. The ticket waits for you.');
-    expect(names(a)).toEqual([]);
-    await a.refresh(project);
-    expect(names(a)).toEqual([]);
-    expect(made(a, 'ask:rounds')).toHaveLength(1);
-    const presses = a.store.notebooks.read(chat())?.history.filter((l) => l.kind === 'press');
-    expect(presses?.map((l) => l.kind === 'press' && l.step)).toEqual(['answer']);
-    // The tool moves on, then asks again: now it is new.
-    says(makeTicket({ stage: 'building', working: true }));
-    await a.refresh(project);
-    says(makeTicket({ stage: 'reviewing', asks: rounds }));
-    await a.refresh(project);
-    expect(names(a)).toEqual(['ask:rounds']);
-  });
-
-  it('an answer the tool could not take is no answer: its question comes back (H5)', async () => {
-    says(makeTicket({ stage: 'reviewing', asks: rounds }));
-    fake.fail('answer', 'the next step failed');
-    const a = app();
-    await ready(a);
-    const card = inLine(a)[0]!;
-    await a.press(chat(), card, card.actions![0]!);
-    expect(shown(a).some((t) => t.includes('the next step failed'))).toBe(true);
-    expect(names(a)).toEqual(['ask:rounds']);
-    expect(a.store.notebooks.read(chat())?.history.some((l) => l.kind === 'press')).toBe(false);
-    expect(rang).toEqual([]);
-  });
-
-  it('a new question comes while your answer goes to the tool: the new question shows (H5)', async () => {
-    says(makeTicket({ stage: 'reviewing', asks: rounds }));
-    fake.answer('answer', { said: [], prompt: null });
-    fake.slow('answer', 800);
-    const a = app();
-    await ready(a);
-    const card = inLine(a)[0]!;
-    const answering = a.press(chat(), card, card.actions![0]!);
-    await vi.waitFor(() => expect(fake.calls().some((c) => c.tool === 'answer')).toBe(true));
-    says(makeTicket({ stage: 'testing', asks: askOf('QA passed on older code.') }));
-    await a.refresh(project);
-    await answering;
-    expect(names(a)).toEqual(['ask:qa-again']);
-  });
-
-  it('a new fact from the tool after your answer: the card for it (H5)', async () => {
-    says(makeTicket({ stage: 'reviewing', asks: rounds }));
-    fake.answer('answer', { said: ['Stopped. The ticket waits for you.'], prompt: null });
-    const a = app();
-    await ready(a);
-    const card = inLine(a)[0]!;
-    await a.press(chat(), card, card.actions![0]!);
-    expect(names(a)).toEqual([]);
     says(makeTicket({ stage: 'ready' }));
     await a.refresh(project);
     expect(names(a)).toEqual(['done']);
+    expect(rang).toHaveLength(1);
   });
 
   it('a slow Close: no card while it runs; refused, its card comes back once (H6)', async () => {
@@ -308,157 +235,6 @@ describe('the card comes from the notebook', { timeout: 20_000 }, () => {
     expect(names(a)).toEqual(['done']);
   });
 
-  it('the first start after this update: old cards go once, the named card comes once, no ring (H9)', async () => {
-    const A = '2026-10-23-each-day-keeps-its-outline';
-    const B = '2026-10-23-fly-to-an-area';
-    const C = '2026-10-20-closed-meanwhile';
-    const a = app();
-    const old = path.join(root, 'tickets', `${projectKey(project)}.json`);
-    mkdirSync(path.dirname(old), { recursive: true });
-    const pushed = makeTicket({ id: A, stage: 'pushed', prUrl: PR });
-    const readyB = makeTicket({ id: B, stage: 'ready' });
-    writeFileSync(old, JSON.stringify({ [A]: pushed, [B]: readyB, [C]: makeTicket({ id: C }) }));
-    // B's chat still has the old tracker's Done card open, with no name.
-    a.store.threads.append(chat(B), [
-      {
-        at: '2026-10-26T18:11:31Z',
-        kind: 'approval',
-        text: '**Ready for you to test**\n\nStart the app to try it.',
-        shown: true,
-        source: 'tool',
-        actions: [{ kind: 'push', label: 'Create the PR', value: B }],
-      },
-    ]);
-    says(pushed, readyB);
-    await ready(a);
-    expect(names(a, A)).toEqual(['pr-open']);
-    expect(names(a, B)).toEqual(['done']);
-    expect(a.store.threads.read(chat(B)).filter((e) => e.kind === 'dropped')).toHaveLength(1);
-    expect(rang).toEqual([]);
-    expect(shown(a, C)).toEqual(['Ticket closed']);
-    expect(existsSync(old)).toBe(false);
-    await a.refresh(project);
-    expect(made(a, 'done', B)).toHaveLength(1);
-  });
-
-  it('the first start on both old files: a ready and an asking ticket get one card each, made once, no ring (H9)', async () => {
-    const R = '2026-10-23-ready-to-test';
-    const Q = '2026-10-23-asks-again';
-    const key = projectKey(project);
-    const readyR = makeTicket({ id: R, stage: 'ready' });
-    const askingQ = makeTicket({
-      id: Q,
-      stage: 'testing',
-      asks: askOf('QA passed on older code.'),
-    });
-    for (const dir of ['tickets', 'views']) mkdirSync(path.join(root, dir), { recursive: true });
-    writeFileSync(
-      path.join(root, 'tickets', `${key}.json`),
-      JSON.stringify({ [R]: readyR, [Q]: askingQ }),
-    );
-    writeFileSync(
-      path.join(root, 'views', `${key}.json`),
-      JSON.stringify({ [R]: { position: 'ready' }, [Q]: { position: 'testing' } }),
-    );
-    const a = app();
-    // Each chat still has the old tracker's card open, with no name.
-    const oldCard = (text: string, actions: LineAction[]): ChatLine => ({
-      at: '2026-10-26T18:11:31Z',
-      kind: 'approval',
-      text,
-      shown: true,
-      source: 'tool',
-      actions,
-    });
-    const answer = {
-      kind: 'tool-answer' as const,
-      label: 'Check it again',
-      value: 'qa-again:again',
-    };
-    a.store.threads.append(chat(R), [
-      oldCard('**Ready for you to test**\n\nStart the app to try it.', [
-        { kind: 'push', label: 'Create the PR', value: R },
-      ]),
-    ]);
-    a.store.threads.append(chat(Q), [
-      oldCard('QA passed on older code.', [{ ...answer, thread: Q }]),
-    ]);
-    says(readyR, askingQ);
-    await ready(a);
-    await a.refresh(project);
-    expect(names(a, R)).toEqual(['done']);
-    expect(names(a, Q)).toEqual(['ask:qa-again']);
-    for (const id of [R, Q]) {
-      const all = a.store.threads.read(chat(id));
-      // The old card went once; the named card was made once; nothing else was written.
-      expect(all.filter((e) => e.kind === 'dropped')).toHaveLength(1);
-      expect(all.filter((e) => e.card !== undefined)).toHaveLength(1);
-      expect(all.filter((e) => e.shown)).toHaveLength(2);
-      expect(all).toHaveLength(3);
-    }
-    expect(rang).toEqual([]);
-  });
-
-  it('something runs in the chat at its first look: once it ends, the old card goes and the named one comes (H9)', async () => {
-    const B = '2026-10-23-fly-to-an-area';
-    const a = app();
-    a.store.threads.append(chat(B), [
-      {
-        at: '2026-10-26T18:11:31Z',
-        kind: 'approval',
-        text: '**Ready for you to test**\n\nStart the app to try it.',
-        shown: true,
-        source: 'tool',
-        actions: [{ kind: 'push', label: 'Create the PR', value: B }],
-      },
-    ]);
-    // A turn of B's chat runs now: it holds the chat's lock.
-    const key = chatKey(chat(B));
-    a.store.locks.take(key);
-    says(makeTicket({ id: B, stage: 'ready' }));
-    await ready(a);
-    expect(names(a, B)).toEqual([undefined]);
-    a.store.locks.release(key);
-    await a.refresh(project);
-    expect(names(a, B)).toEqual(['done']);
-    await a.refresh(project);
-    expect(made(a, 'done', B)).toHaveLength(1);
-    expect(a.store.threads.read(chat(B)).filter((e) => e.kind === 'dropped')).toHaveLength(1);
-    expect(rang).toEqual([]);
-  });
-
-  it('a restart while the first look waited: the old card still goes, the named one comes once (H9)', async () => {
-    const a = app();
-    a.store.threads.append(chat(), [
-      {
-        at: '2026-10-26T18:11:31Z',
-        kind: 'approval',
-        text: '**Ready for you to test**\n\nStart the app to try it.',
-        shown: true,
-        source: 'tool',
-        actions: [{ kind: 'push', label: 'Create the PR', value: T }],
-      },
-    ]);
-    // A turn of the chat runs at the first look, and VS Code restarts before it ends.
-    a.store.locks.take(chatKey(chat()));
-    says(makeTicket({ stage: 'pushed', prUrl: PR }));
-    await ready(a);
-    expect(a.store.notebooks.read(chat())).not.toBeNull();
-    expect(names(a)).toEqual([undefined]);
-    const b = app();
-    b.load();
-    await b.refresh(project);
-    await b.refresh(project);
-    expect(names(b)).toEqual(['pr-open']);
-    expect(made(b, 'pr-open')).toHaveLength(1);
-    expect(
-      inLine(b)
-        .flatMap((e) => e.actions ?? [])
-        .map((x) => x.label),
-    ).toEqual(['Close ticket']);
-    expect(rang).toEqual([]);
-  });
-
   it('a ticket that closed: "Ticket closed" once, its card goes, a restart lists it no more (H10)', async () => {
     says(makeTicket({ stage: 'pushed', prUrl: PR }));
     const a = app();
@@ -511,43 +287,6 @@ describe('the card comes from the notebook', { timeout: 20_000 }, () => {
     await a.refresh(project);
     expect(shown(a).filter((t) => t === 'Ticket closed')).toHaveLength(1);
     expect(inLine(a)).toEqual([]);
-  });
-
-  it('just updated: the old file knows a ticket the list left out, but the tool reads it open: nothing said (H9)', async () => {
-    const C = '2026-10-20-still-open';
-    const still = makeTicket({ id: C, stage: 'building', working: true });
-    const old = path.join(root, 'tickets', `${projectKey(project)}.json`);
-    mkdirSync(path.dirname(old), { recursive: true });
-    writeFileSync(old, JSON.stringify({ [C]: still }));
-    const a = app();
-    // The list leaves it out and the first read fails (its file half written, say); the read
-    // that would close it comes after, and says it is still open.
-    says();
-    fake.fail('ticket', 'the state file is half written');
-    fake.slow('ticket', 600);
-    const reads = () => fake.calls().filter((c) => c.tool === 'ticket').length;
-    const before = reads();
-    const starting = ready(a);
-    await vi.waitFor(() => expect(reads()).toBe(before + 2), { timeout: 5_000 });
-    rmSync(path.join(fake.dir, 'ticket.error'));
-    fake.answer('ticket', still);
-    await starting;
-    expect(shown(a, C)).toEqual([]);
-    expect(a.store.published.has(chat(C))).toBe(false);
-    expect(a.ticket(chat(C))?.stage).toBe('building');
-    expect(closedPosts(C)).toEqual([]);
-    // The next look lists it: it gets its notebook, and nothing is said.
-    rmSync(path.join(fake.dir, 'ticket.delay'));
-    says(still);
-    await a.refresh(project);
-    expect(a.store.notebooks.read(chat(C))?.stage).toBe('building');
-    expect(shown(a, C)).toEqual([]);
-    // Now it really closed: said once.
-    says();
-    fake.answer('ticket', { ...still, stage: 'closed', working: false });
-    await a.refresh(project);
-    await a.refresh(project);
-    expect(shown(a, C)).toEqual(['Ticket closed']);
   });
 
   it('the plan changes while its card is open: the old card goes, the new one comes (H14)', async () => {

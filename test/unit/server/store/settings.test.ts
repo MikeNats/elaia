@@ -55,10 +55,8 @@ describe('settingsFrom', () => {
     expect(settingsFrom(config({}, { agent: 'evil' })).agent).toBe('claude');
   });
 
-  it('lets the repo set platform and handoffAt', () => {
-    const s = settingsFrom(config({}, { platform: 'cursor', handoffAt: 50 }));
-    expect(s.platform).toBe('cursor');
-    expect(s.handoffAt).toBe(50);
+  it('lets the repo set platform', () => {
+    expect(settingsFrom(config({}, { platform: 'cursor' })).platform).toBe('cursor');
   });
 
   it('uses the default when you set nothing', () => {

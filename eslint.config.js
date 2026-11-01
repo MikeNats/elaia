@@ -16,7 +16,6 @@ const AREAS = [
   'services/memory/search',
   'store/saved',
   'store/epics',
-  'features/inspect/code',
 ];
 
 const inner = (name) =>

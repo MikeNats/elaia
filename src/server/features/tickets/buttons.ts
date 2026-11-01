@@ -1,6 +1,5 @@
 import type { ChatRef } from '@/shared';
 import { chatReply } from '../chats/reply/reply';
-import { pressRule } from './rulesToKeep/press';
 import { endingWhy } from '../chats/send/queue';
 import { chatLineNow, note, addLines, workflowOf } from '../chats/addLines';
 import { runStep } from './runs/step';
@@ -53,12 +52,11 @@ export const cancelTicket = (app: AppState, ref: ChatRef) =>
   endTicket(app, ref, 'Cancel ticket', 'cancel');
 
 // The buttons that act on a ticket: start (pressed in the chat `from`), push, merge, close,
-// cancel, and a press on the rules card.
+// cancel.
 export const ticketActions = (app: AppState) => ({
   startTicket: (from: ChatRef, id: string) => startTicket(app, from.project, id, from, true),
   push: (ref: ChatRef) => push(app, ref),
   merge: (ref: ChatRef) => merge(app, ref),
   closeTicket: (ref: ChatRef) => closeTicket(app, ref),
   cancelTicket: (ref: ChatRef) => cancelTicket(app, ref),
-  keepRules: (ref: ChatRef, value: string) => pressRule(app, ref, value),
 });

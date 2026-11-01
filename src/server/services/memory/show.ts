@@ -5,7 +5,6 @@ import type { ChatLine } from '@/shared';
 import type { Store } from '@/server/store/saved';
 import { insideProject } from '@/server/services/memory/search';
 import { readChat, type MemoryProject } from './library';
-import { elaiaDir } from './places';
 
 const PAGE = 12_000;
 
@@ -38,15 +37,12 @@ export function show(store: Store, project: MemoryProject, ref: string, from: nu
   if (!existsSync(file)) return `No file ${ref} in ${project.path}.`;
   // Every chat may run this without asking, so it reads only the docs that recall searches.
   // Real paths, so a link inside docs/ cannot point outside.
-  const handoffs = path.join(elaiaDir(project.path), 'handoffs');
-  const allowed = [project.docsDir, elaiaDocs(project.path), handoffs].filter(
-    (r): r is string => r !== null,
-  );
+  const allowed = [project.docsDir, elaiaDocs(project.path)].filter((r): r is string => r !== null);
   const roots = allowed.filter((r) => insideProject(project.path, r));
   const real = realpathSync(file);
   if (!roots.some((root) => real.startsWith(`${realpathSync(root)}${path.sep}`))) {
     const names = allowed.map((root) => `${path.relative(project.path, root)}/`);
-    return `elaia show reads only files under ${names.slice(0, -1).join(', ')} or ${names.at(-1)}.`;
+    return `elaia show reads only files under ${names.join(' or ')}.`;
   }
   return page(readFileSync(file, 'utf8').split('\n'), from, more);
 }

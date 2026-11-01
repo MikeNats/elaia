@@ -1,2 +1,2 @@
 export { createSearch, type Search } from './search';
-export { insideProject, projectDocs, chatDoc, walk, type Doc } from './docs';
+export { insideProject, projectDocs, chatDoc, type Doc } from './docs';

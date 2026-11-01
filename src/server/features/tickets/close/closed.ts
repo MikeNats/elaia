@@ -1,4 +1,3 @@
-import { syncInspect } from '../../inspect/switch';
 import { isEnded, type ChatRef, type Ticket } from '@/shared';
 import { keepNow } from '../../chats/saveToRepo';
 import { onTool, updateNotebook } from '../notebook';
@@ -28,7 +27,7 @@ export async function closeTicket(
 }
 
 // The last write of a closed ticket's chat into the repo's .elaia/chats/. Never a worktree.
-export function publishChat(app: AppState, ref: ChatRef): string | null {
+function publishChat(app: AppState, ref: ChatRef): string | null {
   const { store } = app.deps;
   if (store.published.has(ref)) return null;
   const file = keepNow(app, ref);
@@ -37,8 +36,7 @@ export function publishChat(app: AppState, ref: ChatRef): string | null {
 }
 
 // The tickets just read become the project's. A ticket gone from the list was closed or
-// cancelled: every page that shows its chat goes back to the project chat. Inspect then watches
-// the tickets it is on.
+// cancelled: every page that shows its chat goes back to the project chat.
 export function takeTickets(app: AppState, project: string, now: Ticket[]): void {
   const state = app.projects.get(project);
   if (!state) return;
@@ -47,7 +45,6 @@ export function takeTickets(app: AppState, project: string, now: Ticket[]): void
     if (!open.has(t.id)) app.deps.post({ type: 'closed', ref: { project, thread: t.id } });
   }
   state.tickets = now;
-  syncInspect(app, project);
 }
 
 // A ticket the list left out but the tool still reads as open (its state file half written,
@@ -58,7 +55,6 @@ export async function withLeftOut(app: AppState, projectPath: string, tickets: T
   const known = [
     ...(app.projects.get(projectPath)?.tickets ?? []).map((t) => t.id),
     ...notebooks.openTickets(projectPath).map((t) => t.id),
-    ...notebooks.oldIds(projectPath),
   ];
   const left = [...new Set(known)].filter((id) => !listed.has(id));
   const fresh = await Promise.all(

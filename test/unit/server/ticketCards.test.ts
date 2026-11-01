@@ -67,27 +67,8 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     expect(inLine(a)).toHaveLength(1);
   });
 
-  it("the tool's question shows alone, and goes once the tool stops asking", async () => {
-    fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded', working: true })]);
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    const asks = {
-      id: 'rounds',
-      text: '3 rounds, 2 left.',
-      choices: [{ id: 'more', label: 'More' }],
-    };
-    fake.answer('tickets', [makeTicket({ waitsForYou: 'max rounds', asks })]);
-    await a.refresh(project);
-    expect(inLine(a).map((e) => e.text)).toEqual(['3 rounds, 2 left.']);
-    expect(labels(a)).toEqual([['More']]);
-    fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded', working: true })]);
-    await a.refresh(project);
-    expect(inLine(a)).toEqual([]);
-  });
-
-  // A stop puts no card in line, and no agent is woken to explain it.
-  it('a stop puts no card in line, and no Next step', async () => {
+  // A stop puts no card in line: its chat wakes up once and says why, in its own words.
+  it('a stop puts no card in line, and wakes the chat to say why', async () => {
     const claude = fakeClaude('turn');
     fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded', working: true })]);
     const a = app();
@@ -96,8 +77,10 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     fake.answer('tickets', [makeTicket({ waitsForYou: 'e2e could not run' })]);
     await a.refresh(project);
     expect(inLine(a)).toEqual([]);
-    await new Promise((r) => setTimeout(r, 300));
-    expect(claude.calls()).toHaveLength(0);
+    await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
+    const asked = claude.calls()[0]!;
+    expect(asked.text ?? asked.stdin).toContain('e2e could not run');
+    expect(inLine(a)).toEqual([]);
   });
 
   it('a push you stopped: the Done card comes back, so you can press it again', async () => {

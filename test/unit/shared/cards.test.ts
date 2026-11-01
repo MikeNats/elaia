@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { answeredMark, cardKey, cardLine, ChatLineSchema, type ChatLine } from '@/shared';
+import {
+  answeredMark,
+  cardKey,
+  cardLine,
+  ChatLineSchema,
+  isCard,
+  liveActions,
+  type ChatLine,
+} from '@/shared';
 
 const AT = '2026-10-18T10:00:00Z';
 const entry = (kind: ChatLine['kind'], text: string, extra = {}): ChatLine => ({
@@ -10,8 +18,8 @@ const entry = (kind: ChatLine['kind'], text: string, extra = {}): ChatLine => ({
   source: 'chat',
   ...extra,
 });
-const trust = entry('approval', 'Trust it?', {
-  actions: [{ kind: 'trust', label: 'T', value: 'h' }],
+const merge = entry('approval', 'Merge it?', {
+  actions: [{ kind: 'merge', label: 'M', value: 'h' }],
 });
 const setup = entry('approval', 'Set up?', {
   actions: [{ kind: 'setup', label: 'S', value: '/p' }],
@@ -23,9 +31,31 @@ const link = entry('progress', 'Epic made', {
   actions: [{ kind: 'open', label: 'O', value: 'e' }],
 });
 
+describe('old buttons Elaia no longer has', () => {
+  const old = entry('approval', 'Trust it?', {
+    actions: [{ kind: 'trust', label: 'T', value: 'h' }],
+  });
+
+  it('stay readable, so the line and its key stay the same', () => {
+    const parsed = ChatLineSchema.parse(old);
+    expect(parsed.actions).toEqual(old.actions);
+    expect(cardKey(parsed)).toBe(cardKey(old));
+  });
+
+  it('make no card, and show nothing', () => {
+    expect(isCard(old)).toBe(false);
+    expect(liveActions(old)).toEqual([]);
+    expect(cardLine([old, setup])).toEqual({ open: 1, waiting: [], dropped: [] });
+  });
+
+  it("an old 'needs-you' line still loads", () => {
+    expect(ChatLineSchema.parse(entry('needs-you', 'x')).kind).toBe('needs-you');
+  });
+});
+
 describe('cardLine', () => {
   it('opens the first card not answered; the later ones wait', () => {
-    expect(cardLine([trust, entry('agent', 'hi'), setup])).toEqual({
+    expect(cardLine([merge, entry('agent', 'hi'), setup])).toEqual({
       open: 0,
       waiting: [2],
       dropped: [],
@@ -33,7 +63,7 @@ describe('cardLine', () => {
   });
 
   it('a mark closes its card, and the next one opens', () => {
-    expect(cardLine([trust, setup, answeredMark(AT, trust)])).toEqual({
+    expect(cardLine([merge, setup, answeredMark(AT, merge)])).toEqual({
       open: 1,
       waiting: [],
       dropped: [],
@@ -41,7 +71,7 @@ describe('cardLine', () => {
   });
 
   it('a card that no longer fits is dropped: closed, and listed so the chat hides it', () => {
-    expect(cardLine([trust, answeredMark(AT, trust, true), setup])).toEqual({
+    expect(cardLine([merge, answeredMark(AT, merge, true), setup])).toEqual({
       open: 2,
       waiting: [],
       dropped: [0],
@@ -49,8 +79,8 @@ describe('cardLine', () => {
   });
 
   it('a mark closes one card made before it, never the same card made again later', () => {
-    const again = { ...trust };
-    expect(cardLine([trust, answeredMark(AT, trust), again])).toEqual({
+    const again = { ...merge };
+    expect(cardLine([merge, answeredMark(AT, merge), again])).toEqual({
       open: 2,
       waiting: [],
       dropped: [],
@@ -58,12 +88,12 @@ describe('cardLine', () => {
   });
 
   it('your message answers the agent question, but not an Elaia card', () => {
-    expect(cardLine([asked, trust, entry('you', 'yes')])).toEqual({
+    expect(cardLine([asked, merge, entry('you', 'yes')])).toEqual({
       open: 1,
       waiting: [],
       dropped: [],
     });
-    expect(cardLine([trust, entry('you', 'what is this?')])).toEqual({
+    expect(cardLine([merge, entry('you', 'what is this?')])).toEqual({
       open: 0,
       waiting: [],
       dropped: [],
@@ -75,8 +105,8 @@ describe('cardLine', () => {
   });
 
   it('names a card by its time, text and buttons', () => {
-    const other = { ...trust, actions: [{ kind: 'trust' as const, label: 'T', value: 'h2' }] };
-    expect(cardKey(trust)).not.toBe(cardKey(other));
+    const other = { ...merge, actions: [{ kind: 'merge' as const, label: 'M', value: 'h2' }] };
+    expect(cardKey(merge)).not.toBe(cardKey(other));
   });
 });
 

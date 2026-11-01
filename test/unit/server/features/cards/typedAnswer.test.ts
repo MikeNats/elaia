@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/server/app';
-import { TRUSTED } from '@/server/features/setup/trust/card';
 import { cardLine, MAIN_CHAT, type ChatLine, type ChatRef, type Ticket } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { FAKE_CLAUDE, fakeClaude } from '../../../../support/fakeClaude';
@@ -139,7 +138,7 @@ describe('your words on an open card', { timeout: 20_000 }, () => {
     expect(answered()).toEqual([]);
     expect(yours(a)).toEqual(['zero guardrails please']);
     expect(claude.calls()).toHaveLength(1);
-    expect(claude.calls()[0]?.stdin).toContain('zero guardrails please');
+    expect(claude.calls()[0]?.text).toContain('zero guardrails please');
     noPicker();
     expect(openCard(a, main())).not.toBeNull();
   });
@@ -151,7 +150,7 @@ describe('your words on an open card', { timeout: 20_000 }, () => {
       await a.send(ticketChat(), word);
       expect(tools()).not.toContain('push-prompt');
       expect(claude.calls()).toHaveLength(1);
-      expect(claude.calls()[0]?.stdin).toContain(word);
+      expect(claude.calls()[0]?.text).toContain(word);
       noPicker();
       expect(openCard(a, ticketChat())?.card).toBe('done');
     },
@@ -208,7 +207,7 @@ describe('your words on an open card', { timeout: 20_000 }, () => {
     release();
     await first;
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(2));
-    expect(claude.calls()[1]?.stdin).toContain('ok');
+    expect(claude.calls()[1]?.text).toContain('ok');
     expect(tools()).not.toContain('push-prompt');
   });
 
@@ -227,16 +226,6 @@ describe('your words on an open card', { timeout: 20_000 }, () => {
     await a.send(main(), 'sure');
     expect(claude.calls()).toHaveLength(1);
     noPicker();
-  });
-
-  it('a Trust card: only the word Trust presses it', async () => {
-    writeFileSync(path.join(project, '.mcp.json'), '{"mcpServers":{"db":{"command":"npx db"}}}');
-    const a = await ready();
-    const said = () => a.store.threads.read(main()).map((e) => e.text);
-    await a.send(main(), 'yes go on');
-    expect(said()).not.toContain(TRUSTED);
-    await a.send(main(), 'Trust');
-    expect(said()).toContain(TRUSTED);
   });
 
   it('push typed alone with the Ready card open: that step runs', async () => {

@@ -1,13 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import {
-  appendFileSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-} from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +11,6 @@ import {
   cardKey,
   cardLine,
   MAIN_CHAT,
-  chatKey,
   type ScreenState,
   type ChatLine,
   type ChatRef,
@@ -40,56 +31,6 @@ const FEATURE =
 const SILENCE_MS = 120_000;
 const LIMIT_MS = 100 * 60_000;
 const TICK_MS = 8_000;
-// ELAIA_E2E_INSPECT=1: Inspect is on in the ticket chat. During the Build the run presses Pause,
-// asks about a line while paused, then Continue, and checks the coder really waited.
-const INSPECT = process.env.ELAIA_E2E_INSPECT === '1';
-const HOLD_MS = 180_000;
-const INSPECT_TICK_MS = 2_000;
-
-interface RawLine {
-  type?: string;
-  parent_tool_use_id?: string | null;
-  timestamp?: string;
-  message?: { content?: unknown; usage?: Record<string, unknown> };
-}
-
-// A chat's raw stream lines, from byte `from`, that the chat's agents (its coder) wrote.
-function coderLines(file: string, from: number): RawLine[] {
-  return readFileSync(file)
-    .subarray(from)
-    .toString('utf8')
-    .split('\n')
-    .flatMap((raw) => {
-      try {
-        const l = JSON.parse(raw) as RawLine;
-        return l.parent_tool_use_id && Array.isArray(l.message?.content) ? [l] : [];
-      } catch {
-        return [];
-      }
-    });
-}
-
-interface CoderCall {
-  kind: 'use' | 'result';
-  id: string;
-  at: number;
-}
-
-// The coder's tool calls and their results, with times.
-function coderCalls(file: string, from: number): CoderCall[] {
-  return coderLines(file, from).flatMap((l) =>
-    (l.message!.content as { type?: string; id?: string; tool_use_id?: string }[]).flatMap(
-      (b): CoderCall[] => {
-        const at = Date.parse(l.timestamp ?? '');
-        if (l.type === 'assistant' && b.type === 'tool_use' && b.id)
-          return [{ kind: 'use', id: b.id, at }];
-        if (l.type === 'user' && b.type === 'tool_result' && b.tool_use_id)
-          return [{ kind: 'result', id: b.tool_use_id, at }];
-        return [];
-      },
-    ),
-  );
-}
 
 // Elaia's own setting defaults, as VS Code gives them with nothing set.
 function defaultSettings() {
@@ -108,21 +49,12 @@ function defaultSettings() {
 // What a person would press. Null: a card the run does not press.
 function choose(card: ChatLine): string | null {
   const labels = (card.actions ?? []).map((x) => x.label);
-  const want = ['Use the default workflow', 'Trust', 'Set up', 'dyslexic', 'Keep', 'Keep all'];
+  const want = ['Use the default workflow', 'Set up', 'dyslexic'];
   return (
     [...want, 'Skip', 'Build'].find((w) => labels.includes(w)) ??
     labels.find((l) => !/^(No|Not now|Cancel|None|Change.*|Try again)$/.test(l)) ??
     null
   );
-}
-
-// A file of the repo, outside its dot folders, that holds `text`.
-function inRepo(dir: string, text: string): boolean {
-  return readdirSync(dir, { withFileTypes: true }).some((f) => {
-    if (f.name.startsWith('.') || f.name === 'node_modules') return false;
-    const p = path.join(dir, f.name);
-    return f.isDirectory() ? inRepo(p, text) : readFileSync(p, 'utf8').includes(text);
-  });
 }
 
 describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
@@ -239,19 +171,8 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
         const id = (snap as ScreenState | null)?.projects[0]?.tickets[0]?.id;
         if (!id) return problem('close: no ticket to close');
         const ref = { project: repo, thread: id };
-        const rule = process.env.ELAIA_E2E_RULE;
-        if (rule) execFileSync('sh', ['-c', rule.split('{id}').join(id)], { cwd: repo });
         log(`  >>> PRESS [Close ticket] in ${short(id)}`);
         await a.closeTicket(ref);
-        let kept: string | null = null;
-        for (let n = 0; n < 20; n++) {
-          const list = onScreen(ref);
-          const card = list[cardLine(list).open];
-          if (!card?.actions?.some((x) => x.kind === 'keep-rules')) break;
-          kept ??= /^1\. From (?:you|an agent): (.+?)(?: — kept)?$/m.exec(card.text)?.[1] ?? null;
-          await act(ref, card, 'Keep');
-        }
-        if (rule && !kept) problem('close: no rules card came');
         await a.refresh(repo);
         report();
         const chat = path.join(repo, '.elaia', 'chats', `${id}.jsonl`);
@@ -263,93 +184,7 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
         );
         if (stays.length > 0 || a.store.notebooks.read(ref))
           problem(`close: the store still holds the ticket: ${stays.join(', ') || 'its notebook'}`);
-        if (kept && !inRepo(repo, kept))
-          problem(`close: the kept rule is not in the repo: ${kept}`);
-        log(`CLOSED: ${id}${kept ? `, kept: ${kept}` : ''}`);
-      }
-
-      // Inspect: on once the ticket shows; one Pause during the Build, with a question.
-      const watch = {
-        ref: null as ChatRef | null,
-        pausedAt: 0,
-        logAt: 0,
-        asked: false,
-        continuedAt: 0,
-        notedWhileBuilding: 0,
-        helperSeen: false,
-      };
-      async function inspectTick(ref: ChatRef) {
-        if (!watch.ref) {
-          watch.ref = ref;
-          log(`  >>> Inspect ON in ${short(ref.thread)}`);
-          return a.inspect(ref, true);
-        }
-        const saved = a.store.inspect.get(ref);
-        const building = (snap as ScreenState | null)?.busy.includes(chatKey(ref)) ?? false;
-        const noted = saved.moments.filter((m) => m.note).length;
-        if (building) watch.notedWhileBuilding = Math.max(watch.notedWhileBuilding, noted);
-        const file = a.store.runs.chatLog(ref);
-        // The chat's own agent (its coder) runs now: the only time Pause can hold it.
-        const helper = ((snap as ScreenState | null)?.agents?.[chatKey(ref)] ?? []).length > 0;
-        if (building && helper) watch.helperSeen = true;
-        // Pause once the coder writes code: a key moment came while the chat's coder runs.
-        if (!watch.pausedAt && building && helper && saved.moments.length > 0) {
-          watch.logAt = statSync(file).size;
-          await a.inspectControl(ref, 'pause');
-          // A refused Pause only writes a note: without this, the hold check would prove nothing.
-          if (!a.store.inspect.paused(ref)) problem('Pause was refused: no pause file');
-          watch.pausedAt = Date.now();
-          return log(`  >>> PAUSE in ${short(ref.thread)}`);
-        }
-        if (!watch.pausedAt || watch.continuedAt) return;
-        const target = saved.moments.at(-1)?.files[0]?.path;
-        if (!watch.asked && target) {
-          watch.asked = true;
-          log(`  >>> ASK about ${target}, line 1, while paused`);
-          await a.inspectComment(ref, { file: target, line: 1, text: 'What does this line do?' });
-          if (!a.store.inspect.get(ref).comments.at(-1)?.answer)
-            problem('Inspect gave no answer while the Build was paused');
-          if (!a.store.inspect.paused(ref)) problem('the pause ended while Inspect answered');
-        }
-        if (Date.now() - watch.pausedAt < HOLD_MS) return;
-        // A call the coder started after Pause must not have run: it waits for Continue.
-        const calls = coderCalls(file, watch.logAt);
-        const after = calls.filter((c) => c.kind === 'use' && c.at > watch.pausedAt);
-        const ran = after.filter((u) => calls.some((c) => c.kind === 'result' && c.id === u.id));
-        if (ran.length > 0) problem(`the coder ran ${ran.length} new step(s) while paused`);
-        // No call started while paused: nothing was held, so the hold is not proven.
-        if (after.length === 0) problem('no coder call waited while paused');
-        const held = Math.round((Date.now() - watch.pausedAt) / 1000);
-        log(`  pause held ${after.length} new call(s) for ${held} s`);
-        await a.inspectControl(ref, 'continue');
-        watch.continuedAt = Date.now();
-        log('  >>> CONTINUE');
-      }
-
-      function inspectChecks() {
-        const ref = watch.ref;
-        if (!ref) return problem('Inspect was never switched on');
-        const saved = a.store.inspect.get(ref);
-        // No coder of the chat's own in the whole Build: the tool ran it inside one command.
-        if (!watch.helperSeen)
-          problem('the coder never ran as the chat helper (is the tool fix live?)');
-        if (!watch.continuedAt) problem('Inspect never paused and went on');
-        if (watch.notedWhileBuilding === 0) problem('no Inspect note was written during the Build');
-        if (a.store.inspect.paused(ref)) problem('a pause file is left after the run');
-        const chat = saved.session ? a.store.sessions.get(ref, saved.session.folder) : null;
-        if (!saved.session || saved.session.id === chat)
-          problem('Inspect has no session of its own');
-        for (const m of saved.moments)
-          if (m.note && /interrupt/i.test(m.note))
-            problem(`a note says the coder was interrupted: ${m.note.slice(0, 80)}`);
-        const first = coderLines(a.store.runs.chatLog(ref), 0).find(
-          (l) => l.type === 'assistant' && Date.parse(l.timestamp ?? '') > watch.continuedAt,
-        );
-        const cached = first?.message?.usage?.cache_read_input_tokens ?? '?';
-        log(
-          `Inspect: ${saved.moments.length} moments, ${saved.moments.filter((m) => m.note).length} notes`,
-        );
-        log(`the coder's first call after Continue read ${String(cached)} cached tokens`);
+        log(`CLOSED: ${id}`);
       }
 
       const pressed = new Set<string>();
@@ -413,27 +248,12 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
         log('going on with the run in this folder');
       } else await a.addProject(repo);
       report();
-      // A press waits for its whole turn, a Build too: Inspect is watched on its own timer.
-      let watching: Promise<void> | null = null;
-      const inspectTimer = !INSPECT
-        ? null
-        : setInterval(() => {
-            const shown = (snap as ScreenState | null)?.projects[0]?.tickets[0];
-            if (watching || !shown) return;
-            watching = inspectTick({ project: repo, thread: shown.id })
-              .catch((err: unknown) =>
-                problem(`inspect: ${err instanceof Error ? err.message : String(err)}`),
-              )
-              .finally(() => (watching = null));
-          }, INSPECT_TICK_MS);
       while (!done && Date.now() - t0 < LIMIT_MS) {
         await tick().catch((err: unknown) =>
           problem(`tick: ${err instanceof Error ? err.message : String(err)}`),
         );
         if (!done) await new Promise((r) => setTimeout(r, TICK_MS));
       }
-      if (inspectTimer) clearInterval(inspectTimer);
-      await watching;
       // The ticket chats stay quiet: status lines are for the right panel only.
       const STATUS =
         /^(Ticket found|Stage: |Coder started|Commit: |Checks passed|QA AC-|Review: |Review clean|Review started|QA started)/;
@@ -449,8 +269,7 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
           // A card (the Done card lists its test steps) may be long; a plain line may not.
           if (tool && !e.actions?.length && e.text.length > 400)
             problem(`a run report shows in ${short(thread)}: ${e.text.slice(0, 80)}`);
-          const asks = e.actions?.some((x) => x.kind === 'tool-answer');
-          if (tool && !asks && toolName.test(e.text))
+          if (tool && toolName.test(e.text))
             problem(`the tool's name shows in ${short(thread)}: ${e.text.slice(0, 80)}`);
           const done = e.actions?.some((x) => x.kind === 'push');
           if (done && !/How to test it by hand|No checks were written/.test(e.text))
@@ -485,10 +304,7 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
       }).toString();
       if (/^co-authored-by:.*(claude|anthropic|openai|gpt|codex|gemini|copilot)/im.test(messages))
         problem('a commit still names an AI as co-author');
-      // Before Close: Close deletes Inspect's record and the chat's raw log.
-      if (INSPECT) inspectChecks();
-      // ELAIA_E2E_CLOSE=1: then Close the ticket. ELAIA_E2E_RULE: a shell command that makes the
-      // tool learn one rule first ({id}: the ticket), so its card shows.
+      // ELAIA_E2E_CLOSE=1: then Close the ticket.
       if (done && process.env.ELAIA_E2E_CLOSE) await closeIt();
       a.dispose();
       expect(problems).toEqual([]);

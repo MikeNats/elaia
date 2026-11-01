@@ -1,8 +1,5 @@
-import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { describe, expect, it } from 'vitest';
 import { claudeRunner, liveTextOf } from '@/server/services/agents';
 
 // A coder starting or ending must not change Claude's tool list: a changed list makes Claude load
@@ -54,17 +51,16 @@ describe('a coder working in the files', () => {
     expect(free.env?.BASH_MAX_TIMEOUT_MS).toBe('1800000');
   });
 
-  it('blocks edits with a hook that reads this turn only', () => {
+  // A flip changes that env, so the next turn starts a new claude (openClaude HC7).
+  it('blocks edits with a hook that reads the env its claude was started with', () => {
     expect(busy.env).toEqual({
       ELAIA_READ_ONLY: '1',
       BASH_MAX_TIMEOUT_MS: '1800000',
-      ELAIA_PAUSE_FILE: '',
       ELAIA_LIVE_FILE: '',
     });
     expect(free.env).toEqual({
       ELAIA_READ_ONLY: '0',
       BASH_MAX_TIMEOUT_MS: '1800000',
-      ELAIA_PAUSE_FILE: '',
       ELAIA_LIVE_FILE: '',
     });
     const command = editHook(busy.args);
@@ -103,57 +99,5 @@ describe('a coder working in the files', () => {
       }),
     );
     expect(done).toMatchObject({ kind: 'done', denied: [{ tool: 'Write' }] });
-  });
-});
-
-interface Hooks {
-  hooks?: { PreToolUse?: { matcher: string; hooks: { command: string; timeout?: number }[] }[] };
-}
-const pauseEntry = (args: string[]) =>
-  (JSON.parse(flag(args, '--settings') ?? '{}') as Hooks).hooks?.PreToolUse?.find(
-    (h) => h.matcher === '*',
-  )?.hooks[0];
-
-describe("Inspect's Pause", () => {
-  // VS Code keeps Elaia's files under "Application Support": a folder name with a space.
-  const dir = mkdtempSync(path.join(tmpdir(), 'elaia pause '));
-  const file = path.join(dir, 'chat.pause');
-  const build = claudeRunner({ ...base, pauseFile: file });
-  const plain = claudeRunner(base);
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
-
-  it(
-    'a Build turn waits at its next tool call while the pause file is there',
-    { timeout: 10_000 },
-    async () => {
-      writeFileSync(file, '');
-      const hook = spawn('sh', ['-c', pauseEntry(build.args)?.command ?? 'exit 9'], {
-        env: { ...process.env, ...build.env },
-      });
-      const ended = new Promise<number | null>((resolve) => hook.on('close', resolve));
-      try {
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        expect(hook.exitCode).toBeNull();
-        rmSync(file);
-        expect(await ended).toBe(0);
-      } finally {
-        // A failed check must not leave the hook waiting forever.
-        hook.kill();
-      }
-    },
-  );
-
-  it('any other turn names no pause file, so the hook lets the call go at once', () => {
-    expect(plain.env?.ELAIA_PAUSE_FILE).toBe('');
-    expect(hookExit(pauseEntry(plain.args)?.command ?? 'exit 9', plain.env!)).toBe(0);
-  });
-
-  it('keeps --settings the same: the file is in the env, so Claude loads nothing again', () => {
-    expect(flag(build.args, '--settings')).toBe(flag(plain.args, '--settings'));
-    expect(build.env?.ELAIA_PAUSE_FILE).toBe(file);
-  });
-
-  it("gives a pause a day, not Claude's 60 seconds", () => {
-    expect(pauseEntry(plain.args)?.timeout).toBe(86_400);
   });
 });

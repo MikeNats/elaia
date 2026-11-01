@@ -1,6 +1,5 @@
 import type { ChatRef, Ticket } from '@/shared';
 import type { Notebook, NotebookLine, PressStep } from '@/server/store/saved';
-import { askName, isAskCard } from '../cards/names';
 import type { AppState } from '../../store/types';
 
 type ToolLine = Extract<NotebookLine, { kind: 'tool' }>;
@@ -8,21 +7,16 @@ type CardLine = Extract<NotebookLine, { kind: 'card' }>;
 const isTool = (l: NotebookLine): l is ToolLine => l.kind === 'tool';
 const isCard = (l: NotebookLine): l is CardLine => l.kind === 'card';
 
-// The tool's facts a card needs: where the ticket is, its PR, its question, why it stopped.
+// The tool's facts a card needs: where the ticket is, its PR, why it stopped.
 const factsOf = (t: Ticket, at: string): ToolLine => ({
   at,
   kind: 'tool',
   stage: t.stage,
   prUrl: t.prUrl,
-  asks: t.asks?.id ?? null,
   waits: t.waitsForYou,
 });
 const sameFacts = (a: ToolLine | undefined, b: ToolLine) =>
-  a !== undefined &&
-  a.stage === b.stage &&
-  a.prUrl === b.prUrl &&
-  a.asks === b.asks &&
-  a.waits === b.waits;
+  a !== undefined && a.stage === b.stage && a.prUrl === b.prUrl && a.waits === b.waits;
 
 // The tool's newest look: it always gives the stage (the tool wins). Its facts join the
 // history only when they changed, so a refresh with nothing new adds nothing.
@@ -45,21 +39,15 @@ export const onCard = (book: Notebook, name: string, at: string): Notebook => ({
   history: [...book.history, { at, kind: 'card', name }],
 });
 
+// Elaia woke the ticket's chat to tell you why it stopped.
+export const onTell = (book: Notebook, reason: string, at: string): Notebook => ({
+  ...book,
+  history: [...book.history, { at, kind: 'tell', reason }],
+});
+
 // The newest PR link the tool ever gave: a ticket with one never offers Create the PR.
 export const prLink = (book: Notebook): string | null =>
   book.history.filter(isTool).findLast((l) => l.prUrl !== null)?.prUrl ?? null;
-
-// You answered the tool's question after its newest facts, and it is the question it asks now:
-// the last question card shown before your answer (none shown: the tool's facts before it).
-export function answeredSince(book: Notebook): boolean {
-  const answer = book.history.findLastIndex((l) => l.kind === 'press' && l.step === 'answer');
-  if (answer <= book.history.findLastIndex(isTool)) return false;
-  const now = book.ticket.asks?.id ?? null;
-  const before = book.history.slice(0, answer);
-  const shown = before.filter(isCard).findLast((l) => isAskCard(l.name));
-  if (shown) return now !== null && shown.name === askName(now);
-  return before.findLast(isTool)?.asks === now;
-}
 
 // How often the tool's facts changed, and the last card shown: a card rings only when new.
 export const toolLines = (book: Notebook) => book.history.filter(isTool).length;

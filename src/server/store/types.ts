@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import type { LiveCode } from '@/server/features/inspect/code';
 import type { ReplyStart } from '../features/tickets/plan/start';
 import type { Replies } from '@/server/services/agents/run';
 import type { ChatAttention } from '../features/projects/newDots';
@@ -26,13 +25,8 @@ export const SettingsSchema = z.object({
   agentCommand: z.string(),
   permissionMode: z.enum(PERMISSION_MODES),
   allowedTools: z.array(z.string()),
-  // When a chat's agent is this % full, a fresh agent takes over with a handoff note. 0 = never.
-  handoffAt: z.number().min(0).max(95).optional(),
   // ask: a card for commands outside your allow list. auto: run them, risky ones blocked.
   permissions: z.enum(['ask', 'auto']).optional(),
-  // The Trust card before a repo's own commands run. Off by default (package.json); only an
-  // explicit false skips it, so settings built by hand in a test keep it on.
-  trust: z.boolean().optional(),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -59,8 +53,6 @@ export interface ReplyRights {
   commitNow?: boolean;
   // Only the turn your Build press starts: it may run the tool's build steps, and commit.
   build?: boolean;
-  // Inspect's own turns: they only read, whatever this chat may do.
-  readOnly?: boolean;
 }
 
 // A turn waiting for a busy chat. `text` is your line (empty for a turn Elaia starts itself);
@@ -95,14 +87,11 @@ export interface AppState {
   starting: Set<string>;
   // Chats whose Build turn is running now, by thread key: Close waits, no Build card comes.
   building: Set<string>;
-  // Ticket chats whose pressed step still runs (Create the PR, Merge it, Close, Cancel, an
-  // answer to the tool), by thread key: no card comes for them until it ends.
+  // Ticket chats whose pressed step still runs (Create the PR, Merge it, Close, Cancel), by thread
+  // key: no card comes for them until it ends.
   pressing: Set<string>;
   // Ticket chats whose Close or Cancel runs now, by thread key: no agent starts there.
   ending: Map<string, 'close' | 'cancel'>;
-  // Ticket chats seen for the first time whose cards from before notebooks have not gone yet,
-  // by thread key: they go once nothing runs there.
-  oldCardsLeft: Set<string>;
   // Plans Elaia started on its own (an epic approved as a whole), by ticket and plan time,
   // so a start that failed is not tried again on every refresh.
   autoStarted: Set<string>;
@@ -110,20 +99,14 @@ export interface AppState {
   keeping: Map<string, { timer: NodeJS.Timeout; ref: ChatRef }>;
   // Turns asked for while a chat was busy, by thread key; they go next, in order.
   queued: Map<string, QueuedReply[]>;
-  // Chats whose turn has begun but whose agent may not run yet (it waits for trust and the
-  // plugin), by thread key. They count as busy, so a second message waits its turn.
+  // Chats whose turn has begun but whose agent may not run yet (it waits for the plugin), by thread
+  // key. They count as busy, so a second message waits its turn.
   startingTurns: Set<string>;
   // Starting turns whose Stop you pressed, by thread key: their agent never starts, and they
   // no longer show busy.
   stopPressed: Set<string>;
-  // Turns that waited for your Trust, by project. They run once you press it; a reload drops them.
-  heldForTrust: Map<string, QueuedReply[]>;
   // A main-chat turn whose new tickets could not be read yet, by project: handed off later.
   pendingHandOffs: Map<string, ReplyStart>;
-  // Chats with a Trust card, by project, besides the main chat: Trust closes them all.
-  trustChats: Map<string, Set<string>>;
-  // Projects whose trust card you answered Not now: refresh does not show it again.
-  trustDeclined: Set<string>;
   // VS Code is closing: no turn starts any more.
   disposed: boolean;
   // Plugin handshakes whose end refreshes the projects that use them, each heard once.
@@ -138,6 +121,10 @@ export interface AppState {
   modelNames: Map<string, string>;
   // Agents each chat has running now, by thread key (and the timer that shows their steps).
   live: Map<string, Map<string, LiveAgent>>;
+  // What each ticket's coder said lately, by thread key: where to read on, and if it still worked
+  // at the last look. Kept in memory: a reload reads the log again.
+  coderLines: Map<string, { lines: string[]; next: number; working: boolean }>;
+  lookingAtCoders: boolean;
   // Tokens each running turn used so far, by thread key. Gone when the turn ends.
   liveTokens: Map<string, { ref: ChatRef; tokens: Omit<ChatTokens, 'costUsd'> }>;
   liveTimer: NodeJS.Timeout | null;
@@ -149,24 +136,7 @@ export interface AppState {
   known: Map<string, number>;
   // Threads this window's panels have opened, by thread key. A change elsewhere posts them again.
   opened: Set<string>;
-  // Chats whose full agent is writing its handoff note. A new message waits for it.
-  handingOver: Map<string, Promise<void>>;
   // The ask for your plan's usage: running now, whether the last one you clicked for failed, and
   // when the last one started (ms), report or not.
   limitsAsk: { running: boolean; failed: boolean; lastAt: number | null };
-  // Inspect, by thread key: each ticket's folder watch and live code, the looks and notes running
-  // now, and those asked for again while one ran.
-  inspect: {
-    watching: Map<string, () => void>;
-    live: Map<string, LiveCode & { shown: string }>;
-    looking: Set<string>;
-    lookAgain: Set<string>;
-    writing: Set<string>;
-    noteAgain: Set<string>;
-    // Inspect's own turns (notes, answers) go one after another, never mixed.
-    turns: Map<string, Promise<unknown>>;
-    // Inspect's own turns running now, by thread key. Inspect off, Close and VS Code closing
-    // stop them.
-    running: Map<string, Set<() => void>>;
-  };
 }

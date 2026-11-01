@@ -18,7 +18,7 @@ const SKIP_DIRS = new Set(['skills', 'node_modules']);
 // Words people wrote: Markdown, and the epic files Elaia runs.
 const wanted = (name: string) => name.endsWith('.md') || name === 'epic.json';
 
-export function walk(dir: string, want: (name: string) => boolean = wanted): string[] {
+function walk(dir: string, want: (name: string) => boolean = wanted): string[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const full = path.join(dir, e.name);
@@ -43,7 +43,7 @@ const titleOf = (text: string, fallback: string) =>
   text.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? fallback;
 
 // Every written doc in one project: the ticket tool's (specs, plans, decisions, the map)
-// and Elaia's (epics, handoff notes).
+// and Elaia's (epics).
 export function projectDocs(project: { path: string; docsDir: string | null }): Doc[] {
   const roots = [project.docsDir, elaiaDocs(project.path)].filter((r): r is string => r !== null);
   return roots

@@ -1,6 +1,5 @@
 import * as vscode from 'vscode';
 import type { ChatRef, ToWebview } from '@/shared';
-import { createChatPanels } from './chatPanels';
 import { focusQueue } from './focusQueue';
 import type { TreeHost } from './sidebar';
 import type { MessageContext } from '../../routes/fromClient';
@@ -35,9 +34,8 @@ const notifier = (focus: (ref: ChatRef) => void) => (text: string, ref: ChatRef)
   });
 };
 
-// The main Elaia panel (if open), the ticket chat panels and the sidebar tree. Every update
-// goes to all of them. A thread to focus waits for the main panel's ready only while its
-// page is loading.
+// The main Elaia panel (if open) and the sidebar tree. Every update goes to both. A thread to
+// focus waits for the main panel's ready only while its page is loading.
 export function createPanelSlot(context: vscode.ExtensionContext) {
   let panel: PanelHost | null = null;
   const queue = focusQueue((ref) => panel?.post({ type: 'focus', ref }));
@@ -68,11 +66,6 @@ export function createPanelSlot(context: vscode.ExtensionContext) {
     tree.opened(ref);
   };
   const extra = () => ({ focusThread: focus, opened: tree.opened });
-  const chats = createChatPanels(context, () => ({
-    ...base(),
-    ready: () => undefined,
-    ...extra(),
-  }));
   const ctx = () => ({ ...base(), ready, ...extra() });
   return {
     bind: (w: Wiring) => {
@@ -93,8 +86,7 @@ export function createPanelSlot(context: vscode.ExtensionContext) {
       own.restore();
       panel = adoptPanel(context, restored, ctx(), closed);
     },
-    adoptChat: (restored: vscode.WebviewPanel, state: unknown) => chats.adopt(restored, state),
-    post: (message: ToWebview) => [panel, chats, tree].forEach((to) => to?.post(message)),
+    post: (message: ToWebview) => [panel, tree].forEach((to) => to?.post(message)),
     isOpen: () => panel !== null,
     isOwnWindow: own.isOn,
     notify: notifier(focus),

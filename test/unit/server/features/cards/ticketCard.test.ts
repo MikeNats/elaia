@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cardFor } from '@/server/features/cards/ticketCard';
-import { onPress, onTool } from '@/server/features/tickets/notebook';
+import { onTool } from '@/server/features/tickets/notebook';
 import type { Stage, Ticket } from '@/shared';
 import type { Notebook } from '@/server/store/saved';
 import { makeTicket } from '../../../../support/ticket';
@@ -16,12 +16,6 @@ const PLAN = {
   at: 1_761_732_000_000,
   facts: ['- Goal: csv export', '- 1 task'],
 };
-const askOf = (text: string) => ({
-  id: 'qa-again',
-  text,
-  choices: [{ id: 'again', label: 'Check it again' }],
-});
-
 describe('the one card a ticket chat shows, from its notebook', () => {
   it('ready with a PR open: Close ticket, never Create the PR (H1)', () => {
     const card = cardFor(seen(makeTicket({ stage: 'ready', prUrl: PR })), null);
@@ -75,31 +69,6 @@ describe('the one card a ticket chat shows, from its notebook', () => {
     expect(card?.actions?.map((a) => a.label)).toEqual(['Merge it', 'Close ticket']);
   });
 
-  it("the tool's question: its own words and answers, named by its id (H3)", () => {
-    const one = cardFor(
-      seen(makeTicket({ stage: 'testing', asks: askOf('QA passed (1).') })),
-      null,
-    );
-    const two = cardFor(
-      seen(makeTicket({ stage: 'testing', asks: askOf('QA passed (2).') })),
-      null,
-    );
-    expect(one).toMatchObject({ name: 'ask:qa-again', source: 'tool', text: 'QA passed (1).' });
-    expect(two?.name).toBe(one?.name);
-    expect(one?.actions).toEqual([
-      { kind: 'tool-answer', label: 'Check it again', value: 'qa-again:again', thread: T },
-    ]);
-  });
-
-  it('you answered the question and the tool said nothing new: not asked again, no card (H5)', () => {
-    const t = makeTicket({
-      stage: 'testing',
-      waitsForYou: 'max rounds',
-      asks: askOf('QA passed.'),
-    });
-    expect(cardFor(onPress(seen(t), 'answer', AT), null)).toBeNull();
-  });
-
   it('started, not ready, nothing running: no card, whatever the reason (H16)', () => {
     const stopped = seen(makeTicket({ stage: 'building', waitsForYou: 'checks failed' }));
     expect(cardFor(stopped, null)).toBeNull();
@@ -133,17 +102,6 @@ describe('the one card a ticket chat shows, from its notebook', () => {
 
   it.each<Stage>(['new', 'planning'])('started at %s: no card (H19)', (stage) => {
     expect(cardFor(seen(makeTicket({ stage })), PLAN)).toBeNull();
-  });
-
-  it('the tool asks and says why it stopped: its question', () => {
-    const t = makeTicket({ stage: 'reviewing', waitsForYou: 'max rounds', asks: askOf('3 left.') });
-    expect(cardFor(seen(t), null)?.name).toBe('ask:qa-again');
-  });
-
-  it('ready, you answered its question and the tool said nothing new: no card (H5, by design)', () => {
-    const asking = seen(makeTicket({ stage: 'ready', asks: askOf('QA passed.') }));
-    expect(cardFor(asking, null)?.name).toBe('ask:qa-again');
-    expect(cardFor(onPress(asking, 'answer', AT), null)).toBeNull();
   });
 
   it('no card while the tool works, or once the ticket ended', () => {

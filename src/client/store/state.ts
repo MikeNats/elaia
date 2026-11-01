@@ -4,7 +4,6 @@ import {
   chatKey,
   type ScreenState,
   type ChatLine,
-  type InspectView,
   type ChatRef,
   type ToWebview,
 } from '@/shared';
@@ -17,8 +16,6 @@ export interface ViewState {
   error: string | null;
   // The Elaia tab is in its own window, so it shows its own tree.
   ownWindow: boolean;
-  // Each ticket chat's Inspect, by thread key.
-  inspect: Record<string, InspectView>;
 }
 
 export type ViewAction = ToWebview | { type: 'select'; ref: ChatRef } | { type: 'dismiss-error' };
@@ -29,7 +26,6 @@ export const initialState: ViewState = {
   selected: null,
   error: null,
   ownWindow: false,
-  inspect: {},
 };
 
 export function reduce(state: ViewState, action: ViewAction): ViewState {
@@ -57,7 +53,5 @@ export function reduce(state: ViewState, action: ViewAction): ViewState {
       return sameRef(state.selected, action.ref)
         ? { ...state, selected: { project: action.ref.project, thread: MAIN_CHAT } }
         : state;
-    case 'inspect':
-      return { ...state, inspect: { ...state.inspect, [chatKey(action.ref)]: action.view } };
   }
 }

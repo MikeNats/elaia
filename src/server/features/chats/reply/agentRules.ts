@@ -24,12 +24,6 @@ export const TICKET_RULES = [
   'shows. Answer a status question from them, and run no command for it.',
 ].join('\n');
 
-// Told to the main chat and epic chats: how to pass my words to the tickets or epics I name.
-export const TELL_RULES = [
-  'To pass my words to tickets or epics, run `elaia tell <ticket id or epic-slug> "<words>"`',
-  'once for each one I name. Send only to the ones I name, and only when I ask.',
-];
-
 // Told to the main chat only: how to cut work of more than one ticket into an epic Elaia can run.
 export const EPIC_RULES = [
   'Epics: when the work is more than one ticket, or I say "epic", your whole turn is two steps:',
@@ -45,5 +39,4 @@ export const EPIC_RULES = [
   'in "sources". Leave "ordered": false unless I said in words that the work must run step by step.',
   'If I say "approve" about an epic, tell me to press Approve on the card in the epic chat.',
   'Once a ticket has its own chat, its work happens there, not here.',
-  ...TELL_RULES,
 ].join('\n');

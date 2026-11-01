@@ -131,7 +131,7 @@ describe('audit fixes', () => {
     const prompts = claude
       .calls()
       .filter((c) => c.cwd === project)
-      .map((c) => c.stdin.includes('SETUP-X'));
+      .map((c) => (c.text ?? '').includes('SETUP-X'));
     expect(prompts).toEqual([false, true]);
     const texts = a.store.threads
       .read(main)

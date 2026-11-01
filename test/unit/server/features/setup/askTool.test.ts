@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -110,20 +110,6 @@ describe('setup, led by the tool', { timeout: 20_000 }, () => {
     fake.answer('setup-next', ask('second'));
     await a.refresh(project);
     expect(texts(a)).toContain('Question second?');
-  });
-
-  it('no Trust card while setup is under way: setup keeps what it writes trusted', async () => {
-    fake.answer('setup-next', {
-      said: [],
-      step: { kind: 'ask', id: 'first', text: 'Question?', choices: [{ id: 'ok', label: 'OK' }] },
-    });
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    writeFileSync(path.join(project, '.mcp.json'), '{"mcpServers":{"db":{"command":"npx db"}}}');
-    await a.refresh(project);
-    const kinds = a.store.threads.read(main()).flatMap((e) => (e.actions ?? []).map((x) => x.kind));
-    expect(kinds).not.toContain('trust');
   });
 
   it('a quick setup step says nothing about working on it', async () => {

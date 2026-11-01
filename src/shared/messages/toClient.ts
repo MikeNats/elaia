@@ -1,4 +1,3 @@
-import type { InspectView } from '../inspect';
 import type { ScreenState } from './screenState';
 import type { ChatLine, ChatRef } from '../chatLine';
 
@@ -13,6 +12,4 @@ export type ToWebview =
   | { type: 'own-window'; on: boolean }
   | { type: 'error'; text: string }
   // A ticket was closed or cancelled: a page showing its chat goes back to the project chat.
-  | { type: 'closed'; ref: ChatRef }
-  // A ticket chat's Inspect: its live code, moments, comments and map.
-  | { type: 'inspect'; ref: ChatRef; view: InspectView };
+  | { type: 'closed'; ref: ChatRef };

@@ -70,7 +70,7 @@ describe('live lines', () => {
       liveText: 'Elaia, live: ready',
       liveFile: '/x/chat.txt',
     });
-    expect(r.input).toBe('/push 12');
+    expect(JSON.parse(r.input).message.content).toEqual([{ type: 'text', text: '/push 12' }]);
     expect(r.env?.ELAIA_LIVE_FILE).toBe('/x/chat.txt');
   });
 });

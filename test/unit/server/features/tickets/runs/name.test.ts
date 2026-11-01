@@ -20,6 +20,11 @@ describe('the short line for a run that ended', () => {
     expect(runLine(run('build'), makeTicket())).toBe('Build done: 0 commits.');
   });
 
+  it('build: a coder that stopped for you is not done', () => {
+    const stopped = makeTicket({ commits: ['a'], waitsForYou: 'the speed test is too slow' });
+    expect(runLine(run('build'), stopped)).toBe('Build stopped: it needs you.');
+  });
+
   it('review: clean, or how many problems', () => {
     const clean = makeTicket({ review: { state: 'clean', findings: [] } });
     expect(runLine(run('review'), clean)).toBe('Review done: clean.');

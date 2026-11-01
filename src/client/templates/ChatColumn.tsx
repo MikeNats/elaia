@@ -1,10 +1,8 @@
-import { epicSlugOf, MAIN_CHAT, chatKey, todoOf, type ChatRef, type Ticket } from '@/shared';
+import { epicSlugOf, MAIN_CHAT, chatKey, todoOf, type ChatRef } from '@/shared';
 import { barOf } from '../features/chatBar/barInfo';
 import type { Post } from '../services/toServer';
-import { InspectCode } from '../features/inspect/InspectCode';
 import { Chat } from '../features/chat/Chat';
 import type { ViewState } from '../store/state';
-import { inspectWords, useInspectNav, type InspectAction } from '../features/inspect/useInspect';
 
 function titleOf(state: ViewState, ref: ChatRef): string {
   const project = state.snapshot.projects.find((p) => p.path === ref.project);
@@ -40,32 +38,11 @@ function todoNote(state: ViewState, ref: ChatRef): string | null {
   return `Blocked by: ${names.join(', ')}. It starts once that work is merged. ${ask}`;
 }
 
-// The chat in the middle. A ticket chat has the Inspect switch; with it on, the live code sits
-// over the chat, and pause, continue, next, back and live typed alone act like its buttons.
-export function ChatColumn(p: {
-  state: ViewState;
-  threadRef: ChatRef;
-  ticket: Ticket | null;
-  post: Post;
-}) {
-  const { state, threadRef: ref, ticket, post } = p;
+// The chat in the middle.
+export function ChatColumn(p: { state: ViewState; threadRef: ChatRef; post: Post }) {
+  const { state, threadRef: ref, post } = p;
   const key = chatKey(ref);
-  const view = ticket ? state.inspect[key] : undefined;
-  const nav = useInspectNav(view, key);
   const entries = state.threads[key] ?? [];
-  const control = (action: InspectAction) =>
-    post({ type: 'inspect-control', project: ref.project, ticket: ref.thread, action });
-  const toggle = ticket && (
-    <button
-      className={`link inspect-toggle${view?.on ? ' on' : ''}`}
-      title={view?.problem ?? 'Follow the coder live, and learn why'}
-      onClick={() =>
-        post({ type: 'inspect', project: ref.project, ticket: ref.thread, on: !view?.on })
-      }
-    >
-      {view?.on ? '● Inspect' : '○ Inspect'}
-    </button>
-  );
   return (
     <Chat
       title={titleOf(state, ref)}
@@ -75,9 +52,6 @@ export function ChatColumn(p: {
       busy={state.snapshot.busy.includes(key)}
       queued={state.snapshot.queued?.[key]}
       bar={barOf(state.snapshot, ref)}
-      tools={toggle}
-      top={view?.on && ticket && <InspectCode {...{ view, nav, control, post }} threadRef={ref} />}
-      words={inspectWords(view, nav, control)}
       todoNote={todoNote(state, ref)}
       post={post}
     />

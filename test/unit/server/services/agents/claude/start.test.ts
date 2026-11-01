@@ -82,11 +82,10 @@ describe('claude adapter', () => {
     expect(adapter.env).toEqual({
       ELAIA_READ_ONLY: '1',
       BASH_MAX_TIMEOUT_MS: '1800000',
-      ELAIA_PAUSE_FILE: '',
       ELAIA_LIVE_FILE: '',
     });
     expect(adapter.args).not.toContain('hi');
-    expect(adapter.input).toBe('hi');
+    expect(JSON.parse(adapter.input).message.content).toEqual([{ type: 'text', text: 'hi' }]);
   });
 
   it('sends photos as one stream-json user message: the words, then one image block each', () => {
@@ -108,13 +107,17 @@ describe('claude adapter', () => {
           { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'BBB' } },
         ],
       },
+      parent_tool_use_id: null,
+      session_id: '',
     });
   });
 
-  it('without photos sends plain text, as before', () => {
+  // One shape for every message, so a claude that stays open can take the next one.
+  it('without photos sends the same one-line user message, with the words only', () => {
     const adapter = claudeRunner({ ...base, images: [] });
-    expect(adapter.args).not.toContain('--input-format');
-    expect(adapter.input).toBe('hi');
+    expect(adapter.args.join(' ')).toContain('--input-format stream-json');
+    expect(adapter.input.trim().split('\n')).toHaveLength(1);
+    expect(JSON.parse(adapter.input).message.content).toEqual([{ type: 'text', text: 'hi' }]);
   });
 
   it('sends the effort you picked, and none for the default', () => {
@@ -231,16 +234,8 @@ describe('claude lines from subagents and errors', () => {
   });
 });
 
-describe('what Inspect needs from a Claude turn', () => {
-  it("asks for the coder's own words: Inspect reads them, the chat skips them", () => {
+describe('a Claude turn', () => {
+  it("asks for the coder's own words: the chat skips them", () => {
     expect(claudeRunner(base).args).toContain('--forward-subagent-text');
-  });
-
-  it('a copy of a session: --fork-session right after the resume, and only with one', () => {
-    const args = claudeRunner({ ...base, sessionId: 'abc', fork: true }).args;
-    const at = args.indexOf('--resume');
-    expect(args.slice(at, at + 3)).toEqual(['--resume', 'abc', '--fork-session']);
-    expect(claudeRunner({ ...base, fork: true }).args).not.toContain('--fork-session');
-    expect(claudeRunner({ ...base, sessionId: 'abc' }).args).not.toContain('--fork-session');
   });
 });

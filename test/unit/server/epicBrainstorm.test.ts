@@ -39,7 +39,7 @@ const openCard = (a: A) => {
   const all = lines(a);
   return all[cardLine(all).open];
 };
-const prompts = () => claude.calls().map((c) => c.stdin);
+const prompts = () => claude.calls().map((c) => c.text ?? '');
 
 async function newEpic(): Promise<A> {
   const file = path.join(project, 'docs', 'elaia', 'epics', 'log', 'epic.json');

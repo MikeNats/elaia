@@ -4,9 +4,10 @@ import { eventsOf, readLine } from './readLine';
 import { contextUsed, contextWindow, tokensSoFar } from './contextUsed';
 import { blockedOnPurpose } from './rules/blocked';
 import { agentsOf } from './helpers';
-import { imageInput, type ClaudeImage } from './photos';
+import { userLine, type ClaudeImage } from './photos';
 import { EDIT_TOOLS, SETTINGS } from './settings';
 export { liveTextOf } from './liveText';
+export { userLine } from './photos';
 
 export interface ClaudeReply {
   bin: string;
@@ -14,14 +15,10 @@ export interface ClaudeReply {
   sessionId: string | null;
   permissionMode: string;
   allowedTools: string[];
-  // Edits are blocked: a background coder owns the files, or it is Inspect's own turn.
+  // Edits are blocked: a background coder owns the files.
   readOnly: boolean;
   // Tell the agent a coder works in these files (the read-only note). Left out: when read-only.
   coderNote?: boolean;
-  // A Build turn's pause file (Inspect's Pause): while it exists, each tool call waits.
-  pauseFile?: string;
-  // Resume as a copy: a new session that knows the old one; the old one stays as it was.
-  fork?: boolean;
   // More tools to deny, as Claude permission rules (e.g. `Edit(.worktrees/**)`).
   denyRules?: string[];
   // Added to Claude's system prompt. Only text that rarely changes: a changed system prompt makes
@@ -48,13 +45,13 @@ export interface ClaudeReply {
 export const WINDOW_ONLY_TOOLS = ['AskUserQuestion'] as const;
 
 export function claudeArgs(turn: ClaudeReply): string[] {
-  // The coder's own words come too, on lines with its parent id: Inspect reads them.
+  // The coder's own words come too, on lines with its parent id: the chat skips them.
   const args = ['-p', '--output-format', 'stream-json', '--verbose', '--forward-subagent-text'];
   args.push('--settings', SETTINGS);
-  if (turn.images && turn.images.length > 0) args.push('--input-format', 'stream-json');
+  // Each message is one JSON line on stdin, with its photos: so a claude can stay open for more.
+  args.push('--input-format', 'stream-json');
   args.push('--permission-mode', turn.permissionMode);
   if (turn.sessionId) args.push('--resume', turn.sessionId);
-  if (turn.sessionId && turn.fork) args.push('--fork-session');
   if (turn.allowedTools.length > 0) args.push('--allowedTools', turn.allowedTools.join(','));
   const denied = [...WINDOW_ONLY_TOOLS, ...(turn.denyRules ?? [])];
   if (denied.length > 0) args.push('--disallowedTools', denied.join(','));
@@ -80,7 +77,6 @@ const REFUSED = /requires approval|requested permissions|haven't granted/;
 const turnEnv = (turn: ClaudeReply) => ({
   ELAIA_READ_ONLY: turn.readOnly ? '1' : '0',
   BASH_MAX_TIMEOUT_MS: BASH_MAX_MS,
-  ELAIA_PAUSE_FILE: turn.pauseFile ?? '',
   ELAIA_LIVE_FILE: turn.liveFile ?? '',
 });
 
@@ -99,8 +95,7 @@ export function claudeRunner(turn: ClaudeReply): AgentRunner {
     command: turn.bin,
     args: claudeArgs(turn),
     env: turnEnv(turn),
-    input:
-      turn.images && turn.images.length > 0 ? imageInput(turn.prompt, turn.images) : turn.prompt,
+    input: userLine(turn.prompt, turn.images),
     parseLine(raw: string): AgentEvent[] {
       const line = readLine(raw);
       if (!line) return [];

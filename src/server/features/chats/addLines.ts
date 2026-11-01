@@ -1,5 +1,4 @@
 import { effortsFor, modelsFor } from '@/server/services/agents';
-import { guarded } from '@/server/services/tools';
 import type { Photo, ScreenState, ChatLine, ChatRef } from '@/shared';
 import { keepSoon } from './saveToRepo';
 import { modelNamesView, slashCommandsView } from './reply/firstLine';
@@ -7,20 +6,12 @@ import { knowWritten } from './ownLines';
 import { attentionView, noteAttention } from '../projects/newDots';
 import { liveView, withLiveTokens } from './reply/liveAgents';
 import { queuedView } from './send/queue';
-import { trustedNow } from '../setup/trust/whatCanRun';
 import { toolOf } from '../setup/projectTool';
-import { offerTrust } from '../setup/trust/card';
 import { usageView } from '../tickets/runs/usage';
 import type { AppState } from '../../store/types';
 
-// The project's tool. Commands that can run the repo's own commands wait for your Trust; a
-// refused one (Start, Close, even after Not now) shows the trust card again.
-export const workflowOf = (app: AppState, project: string) =>
-  guarded(
-    toolOf(app, project),
-    () => trustedNow(app, project),
-    () => void offerTrust(app, project, true).catch(() => undefined),
-  );
+// The project's tool.
+export const workflowOf = (app: AppState, project: string) => toolOf(app, project);
 
 // Keep entries in the thread and show them live.
 export function addLines(app: AppState, ref: ChatRef, entries: ChatLine[]): void {
@@ -66,6 +57,7 @@ export function screenState(app: AppState): ScreenState {
     attention: attentionView(app),
     permissions: app.deps.settings().permissions ?? 'auto',
     agents: liveView(app),
+    coderLines: Object.fromEntries([...app.coderLines].map(([key, c]) => [key, c.lines])),
     queued: queuedView(app),
     models: modelsFor(agent),
     chosenModels: app.deps.store.models.all(),

@@ -1,15 +1,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import {
-  insideProject,
-  projectDocs,
-  chatDoc,
-  walk,
-  type Doc,
-} from '@/server/services/memory/search';
+import { projectDocs, chatDoc, type Doc } from '@/server/services/memory/search';
 import { ChatLineSchema, type ChatLine } from '@/shared';
 import type { Store } from '@/server/store/saved';
-import { chatsDir, elaiaDir } from './places';
+import { chatsDir } from './places';
 
 export interface MemoryProject {
   path: string;
@@ -46,22 +40,11 @@ export function readChat(store: Store, project: MemoryProject, thread: string): 
   return file ? readThreadFile(file) : [];
 }
 
-// Handoff notes, as docs: a short summary of a long chat is often the best hit.
-function handoffDocs(project: MemoryProject): Doc[] {
-  const dir = path.join(elaiaDir(project.path), 'handoffs');
-  if (!insideProject(project.path, dir)) return [];
-  return walk(dir).map((file) => {
-    const rel = path.relative(project.path, file);
-    const text = readFileSync(file, 'utf8');
-    return { id: `${project.path}::${rel}`, project: project.path, path: file, title: rel, text };
-  });
-}
-
-// Everything Elaia remembers about a project: written docs, handoff notes, then every chat.
+// Everything Elaia remembers about a project: written docs, then every chat.
 export function memoryDocs(store: Store, project: MemoryProject): Doc[] {
   const names = new Set([...store.threads.list(project.path), ...repoThreads(project).keys()]);
   const chats = [...names].map((thread) =>
     chatDoc({ project: project.path, thread }, readChat(store, project, thread)),
   );
-  return [...projectDocs(project), ...handoffDocs(project), ...chats];
+  return [...projectDocs(project), ...chats];
 }

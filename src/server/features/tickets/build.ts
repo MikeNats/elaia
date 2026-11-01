@@ -5,10 +5,10 @@ import type { AppState } from '../../store/types';
 export const BUILT: ReadonlySet<Stage> = new Set(['ready', 'pushed', 'closed', 'cancelled']);
 
 // Marks a ticket's Build from the press until its turn starts or waits in line. From then on
-// `building`, the queue or the Trust wait shows it.
+// `building` or the queue shows it.
 export const buildKey = (project: string, id: string) => `${project}::run::${id}`;
 
-// A Build is on in this ticket's chat: just pressed, waiting its turn or your Trust, or running.
+// A Build is on in this ticket's chat: just pressed, waiting its turn, or running.
 export function buildOn(app: AppState, ref: ChatRef): boolean {
   const key = chatKey(ref);
   const isBuild = (turn: { ref: ChatRef; build?: boolean }) =>
@@ -16,8 +16,7 @@ export function buildOn(app: AppState, ref: ChatRef): boolean {
   return (
     app.starting.has(buildKey(ref.project, ref.thread)) ||
     app.building.has(key) ||
-    (app.queued.get(key) ?? []).some(isBuild) ||
-    (app.heldForTrust.get(ref.project) ?? []).some(isBuild)
+    (app.queued.get(key) ?? []).some(isBuild)
   );
 }
 

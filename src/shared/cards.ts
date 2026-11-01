@@ -1,12 +1,16 @@
-import type { LineAction, ChatLine } from './chatLine';
+import { isOldButton, type LineAction, type ChatLine } from './chatLine';
 
 // Buttons that only open something (another chat, the app, a file): they answer nothing.
 export const isLink = (a: LineAction) =>
   a.kind === 'open' || a.kind === 'open-app' || a.kind === 'open-file';
 
-// A card asks you something: it has a button that is more than a link.
+// The buttons a line shows: not the old ones, which do nothing now.
+export const liveActions = (e: ChatLine): LineAction[] =>
+  (e.actions ?? []).filter((a) => !isOldButton(a));
+
+// A card asks you something: it has a live button that is more than a link.
 export const isCard = (e: ChatLine): boolean =>
-  e.kind !== 'intro' && (e.actions ?? []).some((a) => !isLink(a));
+  e.kind !== 'intro' && liveActions(e).some((a) => !isLink(a));
 
 // The agent's own question or refused tool: your next message answers it too.
 const answeredByMessage = (e: ChatLine) =>

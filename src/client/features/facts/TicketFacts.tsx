@@ -2,17 +2,16 @@ import {
   chatKey,
   type LiveAgent,
   type ProjectState,
-  type InspectView,
   type ChatLine,
   type ChatRef,
   type Ticket,
 } from '@/shared';
 import { Activity } from './Activity';
+import { CoderLines } from './CoderLines';
 import { Fact } from '../../components/Fact';
 import { useFolds } from '../../components/Fold';
 import type { Post } from '../../services/toServer';
 import { LiveAgents } from './LiveAgents';
-import { MapBlock } from '../inspect/MapBlock';
 import { PullRequest } from '../cards/PullRequest';
 import { Qa } from '../cards/Qa';
 import { QaNotes } from '../cards/QaNotes';
@@ -24,10 +23,10 @@ interface FactsProps {
   ticket: Ticket | null;
   threadRef: ChatRef;
   agents?: LiveAgent[];
+  // What this ticket's coder said lately, oldest first.
+  coderLines?: string[];
   // This ticket's chat: its hidden status lines are the activity.
   entries?: ChatLine[];
-  // Inspect: with it on, the map shows under the ticket.
-  inspect?: InspectView;
   post: Post;
 }
 
@@ -75,8 +74,10 @@ export function TicketFacts({ project, ticket, threadRef, post, ...live }: Facts
   return (
     <div className="facts">
       <LiveAgents agents={live.agents ?? []} />
+      {ticket && (
+        <CoderLines lines={live.coderLines ?? []} working={ticket.builder === 'running'} />
+      )}
       <About project={project} ticket={ticket} post={post} />
-      {ticket && live.inspect?.on && <MapBlock view={live.inspect} />}
       <TokenTable
         project={project}
         threadRef={threadRef}

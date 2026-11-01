@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { free, hashOf, readLock, recentEnded, type Lock } from './lockFile';
+import { forgotten, free, readLock, type Lock } from './lockFile';
 
 // While a turn runs, its window writes the time again this often, so the lock never looks old.
 const REFRESH_MS = 30_000;
@@ -32,7 +32,7 @@ function dropOld(dir: string): void {
   for (const name of readdirSync(dir)) {
     const f = path.join(dir, name);
     const lock = readLock(f);
-    if (lock?.endedAt !== undefined && recentEnded(lock).length === 0) remove(f);
+    if (lock && forgotten(lock)) remove(f);
   }
 }
 
@@ -51,19 +51,12 @@ export function locksStore(root: string) {
     return lock.pid === process.pid ? held.has(key) : !free(lock);
   };
   return {
-    // True when this window may run the chat now. `token`: the turn's tell token, kept as a hash.
-    take(key: string, token?: string): boolean {
+    // True when this window may run the chat now.
+    take(key: string): boolean {
       const f = file(key);
-      const old = readLock(f);
-      if (!free(old)) return false;
+      if (!free(readLock(f))) return false;
       mkdirSync(dir, { recursive: true });
-      const past = recentEnded(old);
-      save(f, {
-        pid: process.pid,
-        at: Date.now(),
-        ...(token ? { tell: hashOf(token) } : {}),
-        ...(past.length > 0 ? { past } : {}),
-      });
+      save(f, { pid: process.pid, at: Date.now() });
       const mine = held.get(key);
       if (mine) mine.count += 1;
       else {
@@ -74,20 +67,12 @@ export function locksStore(root: string) {
       return true;
     },
     running,
+    // The window that ran this chat last, running or ended a short while ago; null: none known.
+    lastPid: (key: string): number | null => readLock(file(key))?.pid ?? null,
     // A turn of this chat runs in another live VS Code window now.
     elsewhere: (key: string): boolean => !free(readLock(file(key))),
     // A closed ticket's lock file goes, unless a turn still holds it.
     drop: (key: string) => (running(key) ? undefined : remove(file(key))),
-    // A note with this token, written at `writtenAt` (ms), came from a turn of this chat: one
-    // running now, or one that ended after the note was written, a short while ago.
-    cameFromTurn(key: string, token: string, writtenAt: number): boolean {
-      const lock = readLock(file(key));
-      if (!lock || !token) return false;
-      const hash = hashOf(token);
-      if (lock.tell === hash && running(key)) return true;
-      const written = Math.floor(writtenAt);
-      return recentEnded(lock).some((e) => e.tell === hash && written <= e.endedAt);
-    },
     release(key: string): void {
       const mine = held.get(key);
       if (mine && mine.count > 1) return void (mine.count -= 1);
@@ -96,10 +81,9 @@ export function locksStore(root: string) {
       const f = file(key);
       const lock = readLock(f);
       if (lock?.pid !== process.pid || lock.endedAt !== undefined) return;
-      // A turn that could tell other chats stays a while as ended, for its notes found late.
+      // A turn stays a while as ended, so the next window knows who ran the chat last.
       try {
-        if (lock.tell) save(f, { ...lock, endedAt: Date.now() });
-        else remove(f);
+        save(f, { ...lock, endedAt: Date.now() });
         dropOld(dir);
       } catch {
         // A full or read-only disk: the record ages out as an old lock.

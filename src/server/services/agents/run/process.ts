@@ -20,7 +20,7 @@ const STDERR_KEEP = 8_000;
 const KILL_AFTER_MS = 3_000;
 
 // Signals the whole process group: `sh -c "a | b"` has children that would keep stdout open.
-function signalGroup(pid: number | undefined, signal: NodeJS.Signals): void {
+export function signalGroup(pid: number | undefined, signal: NodeJS.Signals): void {
   if (pid === undefined) return;
   try {
     process.kill(-pid, signal);
@@ -65,6 +65,22 @@ export function startProcess(opts: {
     stopped = true;
     signalGroup(child.pid, 'SIGTERM');
     setTimeout(() => closed || signalGroup(child.pid, 'SIGKILL'), KILL_AFTER_MS).unref();
+  };
+  return { done, stop };
+}
+
+// Starts it once `before` has ended. Stopped before that: it never starts.
+export function startAfter(before: Promise<void>, start: () => Running): Running {
+  let run: Running | null = null;
+  let stopped = false;
+  const done = before.then((): Ended | Promise<Ended> => {
+    if (stopped) return { code: null, stderr: '', missing: false, stopped: true };
+    run = start();
+    return run.done;
+  });
+  const stop = () => {
+    stopped = true;
+    run?.stop();
   };
   return { done, stop };
 }

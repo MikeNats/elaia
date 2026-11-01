@@ -19,7 +19,7 @@ export default defineConfig({
         resolve: { alias },
         test: {
           name: 'unit',
-          setupFiles: ['test/support/closePlugins.ts'],
+          setupFiles: ['test/support/closePlugins.ts', 'test/support/disposeApps.ts'],
           include: ['test/unit/**/*.test.ts'],
           environment: 'node',
           // The unit suite stays fast: no test waits on a real agent.

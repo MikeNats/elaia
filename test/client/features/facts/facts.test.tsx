@@ -163,3 +163,45 @@ describe('the right panel', () => {
     expect(titles()).toEqual(['Project', '▸ Tokens']);
   });
 });
+
+describe('the coder lines', () => {
+  const working = makeTicket({ id: 't1', working: true, builder: 'running' });
+  const lines = (n: number) => Array.from({ length: n }, (_, i) => `line ${i + 1}`);
+  const show = (coderLines?: string[], t = working) =>
+    render(
+      <TicketFacts
+        project={{ ...project, tickets: [t] }}
+        ticket={t}
+        threadRef={{ project: project.path, thread: t.id }}
+        coderLines={coderLines}
+        post={vi.fn()}
+      />,
+    );
+
+  it('shows the newest five, newest first, with no fold to open', () => {
+    show(lines(7));
+    const rows = screen.getAllByRole('listitem').map((li) => li.textContent);
+    expect(rows.slice(0, 5)).toEqual(['line 7', 'line 6', 'line 5', 'line 4', 'line 3']);
+    expect(screen.queryByText('line 2')).toBeNull();
+  });
+
+  it('Show more brings the older ones', () => {
+    show(lines(7));
+    fireEvent.click(screen.getByRole('button', { name: 'Show more (2)' }));
+    expect(screen.getByText('line 1')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Show more/ })).toBeNull();
+  });
+
+  it('says the coder works only while it does', () => {
+    show(lines(1));
+    expect(screen.getByText('Coder now')).toBeTruthy();
+    cleanup();
+    show(lines(1), makeTicket({ id: 't1', builder: 'done' }));
+    expect(screen.getByText('Coder said')).toBeTruthy();
+  });
+
+  it('shows nothing with no lines', () => {
+    show([]);
+    expect(screen.queryByText('Coder now')).toBeNull();
+  });
+});

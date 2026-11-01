@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { isReservedChat, isSafeName } from './chatLine';
-import { TicketAskSchema } from './ticketAsk';
 
 // Where a ticket is, in plain software words. Every workflow tool's plugin maps to these.
 export const STAGES = [
@@ -29,7 +28,7 @@ const QaResultSchema = z.object({
 
 const httpUrl = z.string().regex(/^https?:\/\/\S+$/);
 
-// Ticket ids go into paths, block rules and tool commands: only safe names, and none that
+// Ticket ids go into paths and tool commands: only safe names, and none that
 // Elaia keeps for its own chats.
 export const TicketIdSchema = z
   .string()
@@ -75,8 +74,6 @@ export const TicketSchema = z.object({
   appUrl: httpUrl.nullable().default(null),
   // The id of the tool's own step this ticket is at (from describe's stages). Null: not given.
   step: z.string().nullable().default(null),
-  // The tool's question while it waits for you. Null: it asks nothing.
-  asks: TicketAskSchema.nullable().default(null),
 });
 export type Ticket = z.infer<typeof TicketSchema>;
 

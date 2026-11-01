@@ -13,13 +13,14 @@ import type { AppState } from '../../store/types';
 
 const CLEARED = 'Cleared. Your next message starts a fresh agent. Old messages are still saved.';
 
-// Your Clear: the agent is forgotten. The next one gets no old messages and no handoff note.
+// Your Clear: the agent is forgotten. The next one gets no old messages.
 export function clearChat(app: AppState, ref: ChatRef): void {
-  if (app.turns.isBusy(ref) || app.handingOver.has(chatKey(ref))) {
+  if (app.turns.isBusy(ref)) {
     note(app, ref, 'error', 'Not cleared: the agent is still working. Wait, or press Stop.');
     return;
   }
   app.deps.store.sessions.forget(ref, folderFor(app, ref));
+  void app.turns.close(ref);
   // A fresh agent, and its tokens count from here.
   app.deps.store.tokens.clear(ref);
   const state = app.projects.get(ref.project);

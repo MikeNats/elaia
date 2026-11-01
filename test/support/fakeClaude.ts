@@ -6,13 +6,15 @@ import { fileURLToPath } from 'node:url';
 export const FAKE_CLAUDE = fileURLToPath(new URL('../fixtures/fake-claude.mjs', import.meta.url));
 chmodSync(FAKE_CLAUDE, 0o755);
 
-// The id the fake gives a copied session (--fork-session).
-export const FORK_SESSION = '0f0f0f0f-0000-4000-8000-00000000f0f0';
-
 export interface FakeCall {
   args: string[];
   cwd: string;
   stdin: string;
+  // Open mode only: the words of the message, the raw line, the process number, a mid-turn line.
+  text?: string;
+  raw?: string;
+  spawn?: number;
+  steer?: boolean;
   // The CLAUDE* and ELAIA_* variables it was started with.
   env: Record<string, string>;
 }
@@ -31,8 +33,11 @@ export function fakeClaude(fixture: 'turn' | 'deny' | 'resume-fail' | 'limits' |
   delete process.env.FAKE_CLAUDE_GONE;
   delete process.env.FAKE_CLAUDE_HOLD;
   delete process.env.FAKE_CLAUDE_DELAY_MS;
-  delete process.env.FAKE_CLAUDE_HOLD_BUILDS;
-  delete process.env.FAKE_CLAUDE_BUILD_FIXTURE;
+  delete process.env.FAKE_CLAUDE_DEAF_INTERRUPT;
+  delete process.env.FAKE_CLAUDE_EXIT_MS;
+  delete process.env.FAKE_CLAUDE_RESUME_STAYS;
+  delete process.env.FAKE_CLAUDE_ABSORB_STEER;
+  delete process.env.FAKE_CLAUDE_HOLD_EACH;
   return {
     calls(): FakeCall[] {
       if (!existsSync(log)) return [];
@@ -42,6 +47,11 @@ export function fakeClaude(fixture: 'turn' | 'deny' | 'resume-fail' | 'limits' |
         .filter((l) => l.trim() !== '')
         .map((l) => JSON.parse(l) as FakeCall);
     },
+    // How many different processes made the calls (open mode: one per chat).
+    spawns(): number[] {
+      const all = this.calls().flatMap((c) => (c.spawn === undefined ? [] : [c.spawn]));
+      return [...new Set(all)];
+    },
     fail() {
       process.env.FAKE_CLAUDE_FAIL = '1';
     },
@@ -50,31 +60,26 @@ export function fakeClaude(fixture: 'turn' | 'deny' | 'resume-fail' | 'limits' |
       process.env.FAKE_CLAUDE_HANG = '1';
     },
     // Every --resume fails the way a cleaned-away session does. `id`: only that session's.
-    resumeFails(id?: string) {
+    // `stays`: an open claude stays running after it (one that exits is the usual case).
+    resumeFails(id?: string, stays = false) {
       process.env.FAKE_CLAUDE_RESUME_FIXTURE = fileURLToPath(
         new URL('../fixtures/claude/resume-fail.jsonl', import.meta.url),
       );
       if (id) process.env.FAKE_CLAUDE_GONE = id;
+      if (stays) process.env.FAKE_CLAUDE_RESUME_STAYS = '1';
     },
     // Every turn waits until the returned release() is called, so a test can act while one runs.
-    hold(): () => void {
+    // `each`: every held turn needs a release of its own.
+    hold(each = false): () => void {
       const file = path.join(dir, 'release');
       process.env.FAKE_CLAUDE_HOLD = file;
+      if (each) process.env.FAKE_CLAUDE_HOLD_EACH = '1';
       return () => writeFileSync(file, '');
     },
-    // Only Build turns wait until release(); Inspect's own turns answer at once.
-    holdBuilds(): () => void {
-      const file = path.join(dir, 'release');
-      process.env.FAKE_CLAUDE_HOLD = file;
-      process.env.FAKE_CLAUDE_HOLD_BUILDS = '1';
-      return () => writeFileSync(file, '');
-    },
-    // Build turns replay a coder the chat has started (fixtures/claude/build.jsonl). Held, the
-    // coder's first step comes at once and the rest once released.
-    buildWithCoder() {
-      process.env.FAKE_CLAUDE_BUILD_FIXTURE = fileURLToPath(
-        new URL('../fixtures/claude/build.jsonl', import.meta.url),
-      );
+    // A line sent while it answers goes into that turn, as claude does while a tool runs.
+    // Without this, it becomes its own turn once the answer ends, as when no tool runs.
+    absorbSteers() {
+      process.env.FAKE_CLAUDE_ABSORB_STEER = '1';
     },
     // Each call waits this long before it answers, so the chat stays busy meanwhile.
     slow(ms: number) {

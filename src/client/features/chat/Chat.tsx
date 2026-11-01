@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { chatKey, MAIN_CHAT, todoOf, type ChatLine, type ChatRef } from '@/shared';
 import { useAtBottom } from './atBottom';
 import { useFileDrop } from '../write/dropFiles';
@@ -22,11 +22,6 @@ interface ThreadProps {
   queued?: number;
   // What the bar under the input shows: models, effort, commands, agents.
   bar?: ChatBarInfo;
-  // Buttons for the header: the main panel's Own window.
-  tools?: ReactNode;
-  // Shown under the header: Inspect's live code. `words`: what Inspect takes as typed commands.
-  top?: ReactNode;
-  words?: (word: string) => boolean;
   // An epic ticket that has not started: what it waits for.
   todoNote?: string | null;
   post: Post;
@@ -58,12 +53,7 @@ export function Chat(props: ThreadProps) {
 
   return (
     <section className={`thread${drop.dropping ? ' dropping' : ''}`} {...drop.handlers}>
-      <ChatHeader
-        {...{ title, hidden, details }}
-        tools={props.tools}
-        onToggle={() => setDetails(!details)}
-      />
-      {props.top}
+      <ChatHeader {...{ title, hidden, details }} onToggle={() => setDetails(!details)} />
       {mainChat && <p className="drop-hint">Plan an epic, tickets ask questions.</p>}
       <div className="thread-entries" ref={box} onMouseDown={letGoOfTheBox}>
         {visible.map((entry, i) => {
@@ -93,7 +83,6 @@ export function Chat(props: ThreadProps) {
           queued={queued}
           canClear={mainChat}
           bar={props.bar}
-          words={props.words}
           post={post}
         />
       )}

@@ -3,7 +3,6 @@ import type { SetupAsk, Workflow } from '@/server/services/tools';
 import { cardOpen, cardsInLine } from '../cards/line';
 import { chatReply } from '../chats/reply/reply';
 import { messageOf, note, addLines, workflowOf } from '../chats/addLines';
-import { keepingTrust } from './trust/whatCanRun';
 import { projectRef, stepButton } from './buttons';
 import type { AppState } from '../../store/types';
 
@@ -51,8 +50,7 @@ export async function setupCall(
   let reply: SetupReply;
   const working = slow ? setTimeout(() => note(app, ref, 'progress', WORKING), 2000) : null;
   try {
-    // What setup writes (an agent command, say) stays trusted: you let setup run.
-    reply = await keepingTrust(app, project, () => call(workflowOf(app, project)));
+    reply = await call(workflowOf(app, project));
   } catch (err) {
     if (!quiet) note(app, ref, 'error', messageOf(err));
     return false;

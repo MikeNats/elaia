@@ -25,7 +25,7 @@ export function ElaiaTab() {
         <main className="column center">
           <ErrorBanner text={state.error} onDismiss={() => local({ type: 'dismiss-error' })} />
           {ref ? (
-            <ChatColumn state={state} threadRef={ref} ticket={ticket} post={post} />
+            <ChatColumn state={state} threadRef={ref} post={post} />
           ) : (
             <div className="empty">
               <h2>Pick a project chat or a ticket on the left.</h2>
@@ -43,8 +43,8 @@ export function ElaiaTab() {
                 ticket={ticket}
                 threadRef={ref}
                 agents={state.snapshot.agents?.[chatKey(ref)]}
+                coderLines={state.snapshot.coderLines?.[chatKey(ref)]}
                 entries={state.threads[chatKey(ref)] ?? []}
-                inspect={state.inspect[chatKey(ref)]}
                 post={post}
               />
             )}

@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -114,7 +114,7 @@ describe('chat bar: photos', { timeout: 30_000 }, () => {
     expect(mine?.images?.[0]).toMatch(/^uploads\/.+\.png$/);
     expect(a.store.uploads.base64(mine?.images?.[0] ?? '')).toBe(png.data);
     expect(yours(a).filter((e) => e.text === 'what is this?')).toHaveLength(1);
-    expect(claude.calls()[0]?.args.join(' ')).toContain('--input-format stream-json');
+    // Every message is a stream-json line now; the photo is an image block in it.
     const [words, image] = sentOf(0).message.content;
     expect(words?.text).toContain('what is this?');
     expect(image).toEqual({
@@ -140,26 +140,11 @@ describe('chat bar: photos', { timeout: 30_000 }, () => {
     const two = a.send(main(), 'two', [png]);
     await Promise.all([one, two]);
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(2));
-    expect(claude.calls()[0]?.args).not.toContain('--input-format');
+    // The photo went with its own message, not the one before it.
+    expect(sentOf(0).message.content.map((c) => c.type)).toEqual(['text']);
     expect(sentOf(1).message.content[1]?.type).toBe('image');
     expect(yours(a).filter((e) => e.text === 'two')).toHaveLength(1);
     expect(yours(a).find((e) => e.text === 'two')?.images).toHaveLength(1);
-  });
-
-  it('a message held for Trust keeps its photos, and runs with them after Trust', async () => {
-    writeFileSync(path.join(project, '.mcp.json'), '{"mcpServers":{"db":{"command":"npx db"}}}');
-    const a = await ready();
-    await a.send(main(), 'look', [png]);
-    expect(claude.calls()).toHaveLength(0);
-    const card = a.store.threads
-      .read(main())
-      .findLast((e) => e.actions?.some((x) => x.kind === 'trust'));
-    const hash = card?.actions?.find((x) => x.kind === 'trust')?.value ?? '';
-    await a.trust(project, hash);
-    await vi.waitFor(() => expect(claude.calls()).toHaveLength(1), { timeout: 3_000 });
-    expect(sentOf(0).message.content[1]?.type).toBe('image');
-    expect(yours(a).filter((e) => e.text === 'look')).toHaveLength(1);
-    expect(yours(a).find((e) => e.text === 'look')?.images).toHaveLength(1);
   });
 
   it('words with photos never press a card: they go to the agent', async () => {

@@ -1,7 +1,5 @@
 import { z } from 'zod';
 import { ImageSchema, MAX_PHOTOS } from '../photos';
-import { InspectToHostSchemas } from './inspect';
-import { RULE_VALUE } from '../rulesToKeep';
 import { COMMIT_CHOICES } from './screenState';
 import { isSafeName, isChatName } from '../chatLine';
 
@@ -55,18 +53,6 @@ export const ToHostSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('start-ticket'), ...ref, ticket: name }),
   z.strictObject({ type: z.literal('setup'), project: z.string() }),
   z.strictObject({ type: z.literal('skip-setup'), project: z.string() }),
-  // `thread`: the chat the card was in. Old panels send none: the main chat.
-  z.strictObject({
-    type: z.literal('trust'),
-    project: z.string(),
-    hash: z.string(),
-    thread: z.string().refine(isChatName).optional(),
-  }),
-  z.strictObject({
-    type: z.literal('not-trust'),
-    project: z.string(),
-    thread: z.string().refine(isChatName).optional(),
-  }),
   // A plugin id from your settings or a built-in one; the app checks it against the list.
   z.strictObject({ type: z.literal('use-tool'), project: z.string(), tool: z.string().max(200) }),
   z.strictObject({ type: z.literal('pick-tool'), project: z.string() }),
@@ -81,10 +67,6 @@ export const ToHostSchema = z.discriminatedUnion('type', [
     project: z.string(),
     id: z.string().max(100),
   }),
-  // A button on the tool's own question in a ticket chat.
-  z.strictObject({ type: z.literal('tool-answer'), ...ref, ask: name, choice: name }),
-  // A button on the rules card at Close.
-  z.strictObject({ type: z.literal('keep-rules'), ...ref, value: z.string().regex(RULE_VALUE) }),
   z.strictObject({
     type: z.literal('setup-step'),
     project: z.string(),
@@ -110,7 +92,6 @@ export const ToHostSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('open-diff'), project: z.string(), ticket: name }),
   // The Terminal bar at the bottom of the Elaia tab.
   z.strictObject({ type: z.literal('toggle-terminal'), ...terminal }),
-  ...InspectToHostSchemas,
 ]);
 export type ToHost = z.infer<typeof ToHostSchema>;
 export type ToHostType = ToHost['type'];

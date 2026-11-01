@@ -7,8 +7,7 @@ import { show } from '@/server/services/memory/show';
 import { insideProject } from '@/server/services/memory/search';
 import { createStore } from '@/server/store/saved';
 
-const REFUSED =
-  'elaia show reads only files under docs/faketool/, docs/elaia/ or .elaia/handoffs/.';
+const REFUSED = 'elaia show reads only files under docs/faketool/ or docs/elaia/.';
 
 // A repo with a secret and a README at its root, and no docs yet.
 function repo(): string {
@@ -50,14 +49,6 @@ describe('docs folders', () => {
     mkdirSync(path.join(root, 'docs'));
     symlinkSync('../real-elaia', path.join(root, 'docs', 'elaia'));
     expect(read(root, 'docs/elaia/x.md')).toBe(REFUSED);
-  });
-
-  it('refuses .elaia/handoffs when .elaia is a link', () => {
-    const root = repo();
-    mkdirSync(path.join(root, 'elsewhere', 'handoffs'), { recursive: true });
-    writeFileSync(path.join(root, 'elsewhere', 'handoffs', 'note.md'), '# note\n');
-    symlinkSync('elsewhere', path.join(root, '.elaia'));
-    expect(read(root, '.elaia/handoffs/note.md')).toBe(REFUSED);
   });
 
   // A guard, not a new rule: the project folder itself may be a link (/tmp on macOS).

@@ -2,8 +2,6 @@ import { z } from 'zod';
 import {
   CommandResultSchema,
   FinishedRunSchema,
-  RuleToKeepSchema,
-  RunnableSchema,
   SetupReplySchema,
   TicketIdSchema,
   TicketSchema,
@@ -24,12 +22,12 @@ export const RESULTS = {
   tokens: z.array(TokenRowSchema),
   // For each ticket asked about, by id: its background runs that ended.
   runs: z.record(z.string(), z.array(FinishedRunSchema)),
+  // The lines after place `since`, and the place to ask from next time.
+  'live-lines': z.object({ lines: z.array(z.string()), next: z.number().int().min(0) }),
   // The new ticket's id: the same rule as every ticket id.
   create: z.object({ id: TicketIdSchema }),
   'start-work': CommandResultSchema,
   close: CommandResultSchema,
-  // The rules waiting for your Keep or Drop: their card comes at Close. Empty: no card.
-  'rules-to-keep': z.array(RuleToKeepSchema),
   cancel: CommandResultSchema,
   'base-branch': text,
   'agent-command': textOrNull,
@@ -41,9 +39,6 @@ export const RESULTS = {
   'push-prompt': text,
   // The words Elaia sends the ticket's chat for one Build: the chat runs them and waits.
   'build-prompt': text,
-  'trust-items': z.array(RunnableSchema),
-  // Your pick on the tool's question: lines to show, and a prompt for one agent turn (or null).
-  answer: z.object({ said: z.array(z.string()), prompt: z.string().nullable() }),
 } satisfies Record<CallName, z.ZodType>;
 
 export type ResultOf<C extends CallName> = z.infer<(typeof RESULTS)[C]>;
@@ -56,5 +51,4 @@ export const LONG_CALLS: ReadonlySet<CallName> = new Set([
   'setup-answer',
   'close',
   'cancel',
-  'answer',
 ]);

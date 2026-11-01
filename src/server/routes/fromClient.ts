@@ -2,7 +2,6 @@ import type { App } from '@/server/app';
 import { ToHostSchema, type ChatRef, type ToHost, type ToWebview } from '@/shared';
 import { chatChoice } from './chatChoices';
 import { openReview } from '../vscode/git/review';
-import { inspectAction } from './inspect';
 import { setupAction } from './setup';
 import { epicAction } from './epic';
 import { vscodeAction } from './vscode';
@@ -25,7 +24,6 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
   if (await vscodeAction(msg, ctx)) return;
   if (await setupAction(msg, ctx)) return;
   if (await epicAction(msg, app)) return;
-  if (await inspectAction(msg, app)) return;
   if (await chatChoice(msg, app)) return;
   switch (msg.type) {
     case 'ready':
@@ -58,10 +56,6 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
       return app.clearChat(msg);
     case 'allow':
       return app.allow(msg, msg.tool);
-    case 'tool-answer':
-      return app.answerTool({ project: msg.project, thread: msg.thread }, msg.ask, msg.choice);
-    case 'keep-rules':
-      return app.keepRules({ project: msg.project, thread: msg.thread }, msg.value);
     case 'card-done':
       return app.cardDone({ project: msg.project, thread: msg.thread }, msg.card);
     case 'push':

@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/server/app';
-import { cardKey, cardLine, chatKey, type Ticket, type ChatRef, type ChatLine } from '@/shared';
+import { cardLine, chatKey, type Ticket, type ChatRef, type ChatLine } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
@@ -50,6 +50,11 @@ const errors = (a: App) =>
 const ran = (tool: string) => fake.calls().some((c) => c.tool === tool);
 const lockFile = () =>
   path.join(store.root, 'locks', `${createHash('sha1').update(chatKey(ref())).digest('hex')}.json`);
+// The chat's lock was let go: no turn holds it; at most an ended record says who ran it last.
+const letGo = () =>
+  !store.locks.running(chatKey(ref())) &&
+  (!existsSync(lockFile()) ||
+    (JSON.parse(readFileSync(lockFile(), 'utf8')) as { endedAt?: number }).endedAt !== undefined);
 // Another VS Code window runs a turn of this chat now: its live pid, a fresh time.
 function otherWindow(): void {
   mkdirSync(path.join(store.root, 'locks'), { recursive: true });
@@ -146,7 +151,7 @@ describe('Close and Cancel wait while an agent works in the ticket', { timeout: 
 });
 
 describe('a Build shows in every window from the press on', { timeout: 20_000 }, () => {
-  it("while the worktree is made, the chat's lock is this window's; it goes when the Build ends", async () => {
+  it("while the worktree is made, the chat's lock is this window's; it is let go when the Build ends", async () => {
     fakeClaude('turn');
     fake.answer('tickets', [planned()]);
     fake.slow('start-work', 500);
@@ -159,7 +164,7 @@ describe('a Build shows in every window from the press on', { timeout: 20_000 },
     expect(lock.pid).toBe(process.pid);
     expect(lock.endedAt).toBeUndefined();
     await build;
-    expect(existsSync(lockFile())).toBe(false);
+    expect(letGo()).toBe(true);
   });
 
   it('Build while another window runs this chat: nothing runs; it says why, with Try again', async () => {
@@ -191,7 +196,7 @@ describe('a Build shows in every window from the press on', { timeout: 20_000 },
     // The notebook write of your Build press fails.
     failNotebookOnce();
     await a.startTicket(ref(), T);
-    expect(existsSync(lockFile())).toBe(false);
+    expect(letGo()).toBe(true);
     expect(errors(a).at(-1)).toBe(DISK_FULL);
   });
 });
@@ -221,29 +226,6 @@ describe('while Close or Cancel runs, no agent starts in the ticket', { timeout:
     expect(errors(a).at(-1)).toBe('This ticket is being closed. Wait for it to finish.');
     await closing;
     expect(closes()).toBe(1);
-  });
-
-  it('a turn held for Trust, let go during a Close: refused in plain words; no agent starts', async () => {
-    writeFileSync(path.join(project, '.mcp.json'), '{"mcpServers":{"db":{"command":"npx db"}}}');
-    const claude = fakeClaude('turn');
-    const a = app();
-    await ready(a);
-    await a.send(ref(), 'hello');
-    expect(claude.calls()).toHaveLength(0);
-    const hash =
-      store.threads
-        .read(ref())
-        .flatMap((e) => e.actions ?? [])
-        .find((x) => x.kind === 'trust')?.value ?? '';
-    // Another window pressed Trust: the Close can run, and this window still holds the message.
-    store.trusted.set(project, hash);
-    fake.slow('close', 1000);
-    const closing = a.closeTicket(ref());
-    await vi.waitFor(() => expect(ran('close')).toBe(true));
-    await a.trust(project, hash);
-    expect(errors(a).at(-1)).toBe('This ticket is being closed. Wait for it to finish.');
-    await closing;
-    expect(claude.calls()).toHaveLength(0);
   });
 
   it('Create the PR pressed during a Close: refused in plain words; no agent starts', async () => {
@@ -304,7 +286,7 @@ describe('while Close or Cancel runs, no agent starts in the ticket', { timeout:
     expect(lock.pid).toBe(process.pid);
     expect(lock.endedAt).toBeUndefined();
     await closing;
-    expect(existsSync(lockFile())).toBe(false);
+    expect(letGo()).toBe(true);
   });
 
   it('a Build pressed here meanwhile is refused too, and makes no worktree', async () => {
@@ -345,69 +327,5 @@ describe('while Close or Cancel runs, no agent starts in the ticket', { timeout:
     await expect(a.press(ref(), card, closeButton(card))).rejects.toThrow(DISK_FULL);
     expect(openCard(a)?.card).toBe('pr-open');
     expect(ran('close')).toBe(false);
-  });
-});
-
-describe('the rules to keep: the guard starts at the busy check', { timeout: 20_000 }, () => {
-  const RULE = { id: '1-aaaaaaaa', text: 'never log request bodies', from: 'you' };
-  const reads = () => fake.calls().filter((c) => c.tool === 'rules-to-keep').length;
-
-  it("a message typed while Close reads the tool's rules is refused", async () => {
-    const claude = fakeClaude('turn');
-    // Not working: the rules card can show.
-    fake.answer('tickets', [started({ stage: 'pushed', prUrl: PR })]);
-    fake.answer('rules-to-keep', [RULE]);
-    const a = app();
-    await ready(a);
-    fake.slow('rules-to-keep', 1000);
-    const closing = a.closeTicket(ref());
-    await vi.waitFor(() => expect(reads()).toBe(1));
-    await a.send(ref(), 'how is it going?');
-    expect(errors(a).at(-1)).toBe('This ticket is being closed. Wait for it to finish.');
-    await closing;
-    expect(openCard(a)?.card).toMatch(/^keep:/);
-    expect(claude.calls()).toHaveLength(0);
-  });
-
-  it("a message typed while the rules card's Close reads the list again is refused", async () => {
-    const claude = fakeClaude('turn');
-    // Not working: the rules card can show.
-    fake.answer('tickets', [started({ stage: 'pushed', prUrl: PR })]);
-    fake.answer('rules-to-keep', [RULE]);
-    const a = app();
-    await ready(a);
-    await a.closeTicket(ref());
-    const card = openCard(a)!;
-    fake.slow('rules-to-keep', 1000);
-    // One rule: Keep is the last press, so the close comes next.
-    const keep = card.actions!.find((x) => x.label === 'Keep')!;
-    const pressing = a.press(ref(), card, keep);
-    await vi.waitFor(() => expect(reads()).toBe(2));
-    await a.send(ref(), 'how is it going?');
-    expect(errors(a).at(-1)).toBe('This ticket is being closed. Wait for it to finish.');
-    await pressing;
-    expect(closes()).toBe(1);
-    expect(claude.calls()).toHaveLength(0);
-  });
-
-  it("the panel's own rules click: a message typed during the re-read is refused; the tool closes once", async () => {
-    const claude = fakeClaude('turn');
-    fake.answer('tickets', [started({ stage: 'pushed', prUrl: PR })]);
-    fake.answer('rules-to-keep', [RULE]);
-    const a = app();
-    await ready(a);
-    await a.closeTicket(ref());
-    const card = openCard(a)!;
-    const keep = card.actions!.find((x) => x.label === 'Keep')!;
-    fake.slow('rules-to-keep', 1000);
-    // As the panel does: the card closes, then its button's message comes.
-    a.cardDone(ref(), cardKey(card));
-    const pressing = a.keepRules(ref(), keep.value);
-    await vi.waitFor(() => expect(reads()).toBe(2));
-    await a.send(ref(), 'how is it going?');
-    expect(errors(a).at(-1)).toBe('This ticket is being closed. Wait for it to finish.');
-    await pressing;
-    expect(closes()).toBe(1);
-    expect(claude.calls()).toHaveLength(0);
   });
 });

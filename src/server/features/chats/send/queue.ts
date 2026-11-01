@@ -3,15 +3,10 @@ import { note, postScreenState, addLines, youLine } from '../addLines';
 import type { ReplyOptions } from '../reply/replyOnce';
 import type { AppState, QueuedReply } from '../../../store/types';
 
-// The chat answers in this window: a turn runs, starts, hands over, or others wait their turn.
+// The chat answers in this window: a turn runs, starts, or others wait their turn.
 export function chatBusy(app: AppState, ref: ChatRef): boolean {
   const key = chatKey(ref);
-  return (
-    app.turns.isBusy(ref) ||
-    app.startingTurns.has(key) ||
-    app.handingOver.has(key) ||
-    app.queued.has(key)
-  );
+  return app.turns.isBusy(ref) || app.startingTurns.has(key) || app.queued.has(key);
 }
 
 // The ticket's Close or Cancel runs in this window now, or null: no agent starts in it.
@@ -23,13 +18,7 @@ export function endingWhy(app: AppState, ref: ChatRef): string | null {
 
 // You wrote, or Elaia started a turn, while the chat was busy. Its line shows at once and
 // waits; it goes to the agent, in order, as soon as the running turn ends.
-export function queueIfBusy(
-  app: AppState,
-  ref: ChatRef,
-  turn: Omit<QueuedReply, 'ref'>,
-  // False for a turn whose line is in the thread already (one that waited for your Trust).
-  show = true,
-): boolean {
+export function queueIfBusy(app: AppState, ref: ChatRef, turn: Omit<QueuedReply, 'ref'>): boolean {
   const key = chatKey(ref);
   // Busy: then this one waits too, in order.
   if (!chatBusy(app, ref)) {
@@ -39,12 +28,12 @@ export function queueIfBusy(
   }
   app.queued.set(key, [...(app.queued.get(key) ?? []), { ...turn, ref }]);
   // A turn Elaia starts itself has no line of yours. An empty one would also clear the dot.
-  if (show && turn.text) addLines(app, ref, [youLine(app, turn.text, turn.photos)]);
+  if (turn.text) addLines(app, ref, [youLine(app, turn.text, turn.photos)]);
   postScreenState(app);
   return true;
 }
 
-// A turn that waited (busy chat, or Trust): its line is shown already; it keeps its photos.
+// A turn that waited for a busy chat: its line is shown already; it keeps its photos.
 export const waited = (turn: QueuedReply): ReplyOptions => ({
   prompt: turn.prompt,
   push: turn.push,

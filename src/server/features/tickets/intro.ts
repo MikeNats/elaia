@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { todoOf, type ChatLine, type ChatRef } from '@/shared';
-import { upgradeOldCard } from '@/server/services/agents/read';
 import { trustedEpics } from '../epics/approved';
 import type { AppState } from '../../store/types';
 
@@ -93,7 +92,7 @@ export function introFor(app: AppState, ref: ChatRef): ChatLine | null {
 // not-started ticket has only that.
 export function chatPage(app: AppState, ref: ChatRef): ChatLine[] {
   const intro = introFor(app, ref);
-  const all = todoOf(ref.thread) ? [] : app.deps.store.threads.read(ref).map(upgradeOldCard);
+  const all = todoOf(ref.thread) ? [] : app.deps.store.threads.read(ref);
   // After your Clear the chat starts after the Cleared mark. Older messages stay saved.
   const kept = all.slice(all.findLastIndex((e) => e.kind === 'cleared') + 1);
   return intro ? [intro, ...kept] : kept;

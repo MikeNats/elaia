@@ -1,4 +1,4 @@
-import type { ChatLine, ChatRef } from '@/shared';
+import { liveActions, type ChatLine, type ChatRef } from '@/shared';
 import { keyOf } from '../cards/cardKey';
 import { Actions } from '../cards/Buttons';
 import { time } from '../../utils/format';
@@ -52,7 +52,7 @@ export function Message({ entry, speaker, agentName, continued, threadRef, post 
           ))}
         </div>
       )}
-      <Actions actions={entry.actions} card={keyOf(entry)} threadRef={threadRef} post={post} />
+      <Actions actions={liveActions(entry)} card={keyOf(entry)} threadRef={threadRef} post={post} />
       {speaker === 'agent' && <ShowMe entry={entry} threadRef={threadRef} post={post} />}
     </div>
   );

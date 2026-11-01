@@ -54,7 +54,7 @@ describe('Show me', { timeout: 30_000 }, () => {
     claude = fakeClaude('turn');
     const a = await ready();
     await a.showMe(main(), MESSAGE);
-    const stdin = claude.calls()[1]?.stdin ?? '';
+    const stdin = claude.calls()[1]?.text ?? '';
     expect(stdin).toContain('Draw this as a small picture here in the chat');
     expect(stdin).toContain('> 2. draw the day');
     expect(stdin).not.toContain('/show-me');
@@ -66,6 +66,6 @@ describe('Show me', { timeout: 30_000 }, () => {
     claude = fakeClaude('showme');
     const a = await ready();
     await a.showMe(main(), MESSAGE);
-    expect(claude.calls()[1]?.stdin ?? '').toContain('/show-me Draw this as a small picture');
+    expect(claude.calls()[1]?.text ?? '').toContain('/show-me Draw this as a small picture');
   });
 });

@@ -188,16 +188,6 @@ describe('handleMessage: the commit choice', () => {
   });
 });
 
-describe('handleMessage: the rules card', () => {
-  it('a rules card button goes to its press', async () => {
-    const keepRules = vi.spyOn(app, 'keepRules').mockResolvedValue();
-    const thread = '2026-10-13-add-csv-export';
-    await handleMessage({ type: 'keep-rules', project, thread, value: '0123abcd:k' }, ctx);
-    expect(errors()).toEqual([]);
-    expect(keepRules).toHaveBeenCalledWith({ project, thread }, '0123abcd:k');
-  });
-});
-
 describe('handleMessage: names', () => {
   it('refuses epic ../../y and writes no file', async () => {
     const approve = vi.spyOn(app, 'approveEpic');

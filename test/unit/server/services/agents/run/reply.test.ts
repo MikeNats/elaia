@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createReplies, contextPrompt } from '@/server/services/agents/run';
+import { createReplies as newReplies, contextPrompt } from '@/server/services/agents/run';
 import { createStore, type Store } from '@/server/store/saved';
 import type { ChatLine, ChatRef } from '@/shared';
 import { FAKE_CLAUDE, fakeClaude } from '../../../../../support/fakeClaude';
@@ -10,6 +10,13 @@ import { FAKE_CLAUDE, fakeClaude } from '../../../../../support/fakeClaude';
 let store: Store;
 let folder: string;
 let emitted: ChatLine[];
+// Every chat's claude stays open after its turn: each test closes its own.
+let made: ReturnType<typeof newReplies>[] = [];
+const createReplies = () => {
+  const turns = newReplies();
+  made.push(turns);
+  return turns;
+};
 const ref: ChatRef = { project: '/repos/frontline', thread: '2026-10-13-x' };
 
 const agent = {
@@ -34,8 +41,10 @@ beforeEach(() => {
   emitted = [];
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllEnvs();
+  await Promise.all(made.map((turns) => turns.closeAll()));
+  made = [];
 });
 
 describe('chat turns', { timeout: 20_000 }, () => {
@@ -65,7 +74,7 @@ describe('chat turns', { timeout: 20_000 }, () => {
 
     const [call] = fake.calls();
     expect(call?.cwd).toBe(folder);
-    expect(call?.stdin).toBe('what is in note.txt?');
+    expect(call?.text).toBe('what is in note.txt?');
     expect(call?.args).not.toContain('--resume');
   });
 
@@ -75,6 +84,24 @@ describe('chat turns', { timeout: 20_000 }, () => {
     store.sessions.set(ref, folder, 'saved-session');
     await turns.run(deps(), { ref, folder, text: 'again', prompt: 'again', agent });
     expect(fake.calls()[0]?.args.join(' ')).toContain('--resume saved-session');
+    // The next turn goes to that claude: it is in the session already.
+    await turns.run(deps(), { ref, folder, text: 'more', prompt: 'more', agent });
+    expect(fake.calls().map((c) => c.text)).toEqual(['again', 'more']);
+    expect(fake.spawns()).toHaveLength(1);
+  });
+
+  // What a claude was started with cannot change: a turn in another folder, or with another
+  // env, gets a new one.
+  it('starts a new claude when the folder or the env is not the same', async () => {
+    const fake = fakeClaude('turn');
+    const turns = createReplies();
+    const other = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-folder-')));
+    await turns.run(deps(), { ref, folder, text: 'a', prompt: 'a', agent });
+    await turns.run(deps(), { ref, folder: other, text: 'b', prompt: 'b', agent });
+    vi.stubEnv('PATH', `/nowhere:${process.env.PATH ?? ''}`);
+    await turns.run(deps(), { ref, folder: other, text: 'c', prompt: 'c', agent });
+    expect(fake.calls().map((c) => c.cwd)).toEqual([folder, other, other]);
+    expect(fake.spawns()).toHaveLength(3);
   });
 
   it('hands your login to the agent, but not the nested marker', async () => {
@@ -108,7 +135,7 @@ describe('chat turns', { timeout: 20_000 }, () => {
   });
 
   it('runs one turn per thread at a time', async () => {
-    fakeClaude('turn');
+    const fake = fakeClaude('turn');
     const turns = createReplies();
     const first = turns.run(deps(), { ref, folder, text: 'a', prompt: 'a', agent });
     expect(turns.isBusy(ref)).toBe(true);
@@ -116,7 +143,11 @@ describe('chat turns', { timeout: 20_000 }, () => {
       /still answering/,
     );
     await first;
+    // Its claude stays open, but with no turn the thread is free: the next turn goes to it.
     expect(turns.isBusy(ref)).toBe(false);
+    await turns.run(deps(), { ref, folder, text: 'c', prompt: 'c', agent });
+    expect(fake.calls().map((c) => c.text)).toEqual(['a', 'c']);
+    expect(fake.spawns()).toHaveLength(1);
   });
 });
 

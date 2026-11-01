@@ -2,10 +2,7 @@ import { SettingsSchema, type Settings } from './types';
 
 // Settings a repo's own .vscode/settings.json may set. Every other one names a program,
 // a command or a permission, so Elaia reads only your User value for it.
-export const REPO_SETTINGS: ReadonlySet<string> = new Set<keyof Settings>([
-  'platform',
-  'handoffAt',
-]);
+export const REPO_SETTINGS: ReadonlySet<string> = new Set<keyof Settings>(['platform']);
 
 // The part of a VS Code configuration that settingsFrom reads. Tests pass a fake.
 export interface ConfigSource {

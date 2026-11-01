@@ -54,14 +54,3 @@ export const CommandResultSchema = z.object({
   stderr: z.string(),
 });
 export type CommandResult = z.infer<typeof CommandResultSchema>;
-
-// One thing a repo can make run on your computer, and the file it came from.
-export const RunnableSchema = z.object({
-  // Relative to the project: '.claude/settings.json', say.
-  file: z.string(),
-  // What it is: 'hook SessionStart', 'MCP server db', 'agents.coder'.
-  what: z.string(),
-  // The command, URL or value, as written in the file.
-  run: z.string(),
-});
-export type Runnable = z.infer<typeof RunnableSchema>;

@@ -12,7 +12,6 @@ export function forgetChat(store: Store, ref: ChatRef): void {
   store.efforts.remove(ref);
   store.commits.remove(ref);
   store.seen.remove(ref);
-  store.inspect.remove(ref);
   store.live.remove(ref);
   store.locks.drop(chatKey(ref));
   // Last: the chat itself goes only after everything else did.

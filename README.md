@@ -47,8 +47,6 @@ owl (γλαύξ) stands beside an olive sprig.
 - **Epics.** Each epic has its own chat: it cuts the work into tickets, and you approve there.
   Elaia makes the tickets, and the epic chat writes each spec and plan. A ticket's questions
   stay in the ticket's own chat.
-- **Tell the tickets you name.** Ask the main chat or an epic chat to pass something on, and
-  it sends it to just those tickets or epics (`elaia tell`). Their own chats answer.
 - **Build.** A written plan gets a card with **Build**. Elaia makes the ticket's
   worktree; then the ticket's own chat runs the build and waits for it: the coder, the review
   and the test. An epic you approved as a whole builds its tickets without the card.
@@ -57,13 +55,10 @@ owl (γλαύξ) stands beside an olive sprig.
 - **Close cleans up.** **Close ticket** is the OK, with no extra question. Once the tool has
   closed the ticket, Elaia writes its chat into the repo's `.elaia/chats/`. Only if that worked,
   it removes its own copies for that ticket on this machine: the notebook, run logs, photos,
-  the session, your picks, the Inspect record. It keeps the repo copy, the handoff notes and the
+  the session, your picks. It keeps the repo copy and the
   usage record, and never touches the tool's own files. Close waits while the chat answers, in
   any VS Code window. Cancel, a close done outside Elaia, and a Close pressed in a window that
   does not keep the chats remove nothing.
-  When the tool learned rules in the ticket, one card lists them first: **Keep** or **Drop**
-  each one, or all at once. Only your press keeps a rule; typed words press it only when they
-  are the button's name.
 - **A quiet chat:** the agent, each run's own report, and the buttons. Nothing else.
   The ticket's state (stage, checks, review findings, QA per criterion) is in the right
   panel, under the tool's own **Steps** ("Plan ✓ ─ Build ✓ ─ Review ●"); its **Activity**
@@ -92,8 +87,6 @@ owl (γλαύξ) stands beside an olive sprig.
   newer); another agent shows none until Elaia can read its output. Hover for what Elaia spent.
 - **Memory.** Every chat is kept in the repo's `.elaia/` folder, which git ignores.
   Every agent can search it with `elaia recall`.
-- **Handoff.** When a chat's agent is 70% full, it writes a handoff note.
-  Your next message goes to a fresh agent that gets the note.
 
 ## The tree and its icons
 
@@ -117,8 +110,7 @@ another tab and the sidebar closes; come back and it opens again.
 ```
 <repo>/.elaia/chats/project.jsonl             the main chat      ┐ on this machine only:
 <repo>/.elaia/chats/epic-<slug>.jsonl         an epic's chat     │ git ignores .elaia/
-<repo>/.elaia/chats/<ticket-id>.jsonl         a ticket's chat    │ (it has its own .gitignore)
-<repo>/.elaia/handoffs/<chat>/*.md            handoff notes      ┘
+<repo>/.elaia/chats/<ticket-id>.jsonl         a ticket's chat    ┘ (it has its own .gitignore)
 <repo>/docs/elaia/epics/<slug>/epic.json      an epic            ┐ on this machine only:
 <repo>/docs/elaia/inbox/                      files you dropped  ┘ git ignores docs/elaia/
 ```
@@ -141,11 +133,10 @@ elaia recall vat rounding         # this project
 elaia recall vat rounding --all   # every project in Elaia
 elaia show thread:epic-checkout-v1
 elaia show docs/<tool>/tickets/<id>/spec.md --from 40
-elaia tell 2026-10-17-csv-export "name the files <name>-<date>"   # main and epic chats only
 ```
 
-It searches docs, epics, handoff notes and chats. `show` reads only the workflow tool's docs
-folder, `docs/elaia/` and `.elaia/handoffs/` of projects added to Elaia.
+It searches docs, epics and chats. `show` reads only the workflow tool's docs
+folder and `docs/elaia/` of projects added to Elaia.
 
 ## Install
 
@@ -160,7 +151,7 @@ folder, `docs/elaia/` and `.elaia/handoffs/` of projects added to Elaia.
 
 ```
 [Use the default workflow] ──► installed when this machine does not have it
-                               ──► Trust (if the repo can run things) ──► Set up runs on its own
+                               ──► Set up runs on its own
 [I have my own]            ──► type your plugin's command or path, and press Send
 ```
 
@@ -189,7 +180,7 @@ install it. Change it in your User settings to make another tool the default.
 
 ### One card at a time
 
-A **card** is a message with buttons that asks you something (Trust, Set up, a plan to start).
+A **card** is a message with buttons that asks you something (Set up, a plan to start).
 
 ```
 chat ──► card on screen (always last, under the agent's text)
@@ -209,9 +200,9 @@ chat ──► card on screen (always last, under the agent's text)
   - While a project waits for its workflow tool, your line is the plugin command: no agent
     reads it.
 - The agent's own question: your message answers it.
-- A card that no longer fits closes, never shown. Example: Trust and Set up wait until the
+- A card that no longer fits closes, never shown. Example: Set up waits until the
   project has its workflow tool.
-- Cards stay short: Set up lists only what is missing; Trust folds its list of commands.
+- Cards stay short: Set up lists only what is missing.
 
 ## Plugins
 
@@ -226,12 +217,11 @@ workflow tool  ◄──  its plugin  ◄── MCP ──  Elaia
   tools: Elaia calls it with `{ "project": "…", "args": { … } }` and reads `{ "result": … }`
   from its structured content.
 - **The handshake:** Elaia lists the plugin's tools once. Only `describe` is required. A tool
-  it does not offer turns that feature off, with no error and no message (no `answer` tool:
-  no answers to a question).
+  it does not offer turns that feature off, with no error and no message.
 - **The tools:** `describe` (first: the tool's name, folders, rules and chat texts), `detect`,
-  `tickets`, `ticket`, `tokens`, `runs`, `create`, `start-work`, `close`, `rules-to-keep`, `cancel`,
+  `tickets`, `ticket`, `tokens`, `runs`, `create`, `start-work`, `close`, `cancel`,
   `base-branch`, `agent-command`, `cannot-run-alone`, `setup-next`, `setup-answer`,
-  `plan-prompt`, `ticket-rules`, `push-prompt`, `build-prompt`, `trust-items`, `answer`.
+  `plan-prompt`, `ticket-rules`, `push-prompt`, `build-prompt`.
 - **Setup is led by the plugin:** Elaia asks `setup-next`, shows the plugin's card (or runs its
   agent prompt in the main chat), and sends the button you pressed to `setup-answer`.
 - **Build one:** [docs/build-a-plugin.md](docs/build-a-plugin.md) says every tool, shape and rule.
@@ -262,13 +252,12 @@ the agent. A repo can never add a plugin. Your User settings can also list plugi
 | `elaia.permissionMode`  | `acceptEdits`                   | Claude permission mode for chat                                                                                                    |
 | `elaia.allowedTools`    | skills, git read, ls/tree/mkdir | tools the chat may use without asking (the tool's own commands come from its plugin)                                               |
 | `elaia.permissions`     | `auto`                          | `ask`: a card for each command outside your allow list. `auto`: agents run commands without asking; Elaia's block rules still hold |
-| `elaia.handoffAt`       | `70`                            | % full at which a chat's agent hands over to a fresh one. `0` = never                                                              |
 
-Only your User settings can set these, except `platform` and `handoffAt`. A repo's `.vscode/settings.json` cannot change what Elaia runs.
+Only your User settings can set these, except `platform`. A repo's `.vscode/settings.json` cannot change what Elaia runs.
 
 ## Limits today
 
-- **Only Claude** gets resumable sessions, hidden tool calls and handoffs.
+- **Only Claude** gets resumable sessions and hidden tool calls.
   Other CLIs (cursor, gemini, kimi, opencode, copilot) run through `command`:
   the thread is sent again each turn, and their output shows as plain text.
 - **Publishing:** Anthropic's docs do not cover a shipped extension that runs

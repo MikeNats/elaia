@@ -12,4 +12,3 @@ export { CLAUDE_EFFORTS, CLAUDE_MODELS, effortsFor, modelName, modelsFor } from 
 export { parseClaudeLine } from './claude/readLine';
 export { asClaudeReads, safeToAllow, splitRules } from './claude/rules/allowRule';
 export { clip, describeRequest, plainRule } from './summary';
-export { CLAUDE_TRUST_FILES, claudeRunnables } from './claude/repoFiles';

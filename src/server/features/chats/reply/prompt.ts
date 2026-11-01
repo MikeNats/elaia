@@ -1,14 +1,23 @@
 import { contextPrompt, type AgentChoice } from '@/server/services/agents/run';
-import type { ChatRef } from '@/shared';
+import type { ChatLine, ChatRef } from '@/shared';
 import { ticketOf } from './whichAgent';
-import { latestHandoff, sinceClear } from '../handover/note';
 import type { AppState } from '../../../store/types';
 
 const TAIL = 20;
 // Claude reads a hook's text in full only up to 10,000 characters; past that, a 2,000 preview.
 const HOOK_MAX = 9_000;
-// One old message in a cut-down thread, as the hand-over note's own fallback cuts it.
+// One old message in a cut-down thread.
 const ENTRY_MAX = 400;
+
+// What a fresh agent may see: the last shown lines after your last Clear.
+function sinceClear(app: AppState, ref: ChatRef): ChatLine[] {
+  const all = app.deps.store.threads.read(ref);
+  const cut = all.findLastIndex((e) => e.kind === 'cleared');
+  return all
+    .slice(cut + 1)
+    .filter((e) => e.shown)
+    .slice(-TAIL);
+}
 
 // A resumed session already knows the thread. A new one (new folder, or no sessions) gets it handed over.
 // `max`: keep it that short, dropping the oldest messages first.
@@ -20,7 +29,7 @@ export function promptFor(
   text: string,
   max = Infinity,
 ): string {
-  const { tail: shown, clearedAt } = sinceClear(app, ref, TAIL);
+  const shown = sinceClear(app, ref);
   // The thread up to this message: not the message itself (it is sent below), and not the ones
   // sent after it, which wait their turn.
   const yours = shown.findLastIndex((e) => e.kind === 'you' && e.text === text);
@@ -36,7 +45,6 @@ export function promptFor(
     planPath: ticket?.planPath ?? null,
     folder,
     thread: ref.thread,
-    handoff: latestHandoff(ref, clearedAt),
     text,
   };
   if (max === Infinity) return contextPrompt({ ...base, tail });

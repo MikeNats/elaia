@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-// Every kind of line a thread can hold. A closed list, so a switch can be exhaustive.
+// Every kind of line a thread can hold. A closed list, so a switch can be exhaustive. Keep old
+// ones ('needs-you'): a saved line with an unknown kind would be lost.
 export const ENTRY_KINDS = [
   'you',
   'agent',
@@ -25,6 +26,18 @@ export const ENTRY_KINDS = [
 ] as const;
 export type LineKind = (typeof ENTRY_KINDS)[number];
 
+// Buttons Elaia no longer has. Old saved chats hold them: they stay readable, so no old line is
+// lost and a card keeps its key. They never show and never hold a card open (see cards.ts).
+const OLD_ACTION_KINDS = [
+  'tool-answer',
+  'keep-rules',
+  'trust',
+  'not-trust',
+  'inspect-retry',
+] as const;
+export const isOldButton = (a: { kind: string }) =>
+  (OLD_ACTION_KINDS as readonly string[]).includes(a.kind);
+
 // What a button on an entry does. `value` is the message, tool or ticket it acts on.
 export const ACTION_KINDS = [
   'reply',
@@ -42,13 +55,8 @@ export const ACTION_KINDS = [
   'merge',
   'close',
   'cancel',
-  // The rules card at Close: `value` is "<the list's key>:<your answers with this press>".
-  'keep-rules',
   // Build a planned ticket: its worktree, then its own chat builds it and waits.
   'start',
-  // The trust card in a project's main chat. trust: `value` is the hash of what it listed.
-  'trust',
-  'not-trust',
   // The workflow tool card: use this tool (`value` is its id, or "none"), or see all of them.
   'use-tool',
   'pick-tool',
@@ -61,10 +69,7 @@ export const ACTION_KINDS = [
   // The card for a plugin command you typed: run it, or not. `value` is the card's id.
   'run-plugin',
   'not-run-plugin',
-  // The tool's own question: `value` is "<ask>:<choice>", `thread` its ticket.
-  'tool-answer',
-  // Inspect could not explain a moment: write the note again. `value` is the ticket.
-  'inspect-retry',
+  ...OLD_ACTION_KINDS,
 ] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
 
@@ -94,7 +99,7 @@ export const ChatLineSchema = z.object({
   shown: z.boolean(),
   source: z.preprocess(sourceOf, z.enum(SOURCES)),
   actions: z.preprocess(knownActions, z.array(LineActionSchema)).optional(),
-  // A long part of a card (the trust card's command list), folded until you open it.
+  // A long part of a card, folded until you open it. Only old Trust cards hold one now.
   more: z.string().optional(),
   // Your line's photos: paths inside Elaia's store ("uploads/…").
   images: z.array(z.string()).optional(),

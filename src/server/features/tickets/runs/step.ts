@@ -6,11 +6,7 @@ import type { AppState } from '../../../store/types';
 
 // No card comes for the ticket while `work` runs; the refresh after it shows what fits then
 // (the same card, if nothing moved).
-export async function holdCards(
-  app: AppState,
-  ref: ChatRef,
-  work: () => Promise<void>,
-): Promise<void> {
+async function holdCards(app: AppState, ref: ChatRef, work: () => Promise<void>): Promise<void> {
   const key = chatKey(ref);
   app.pressing.add(key);
   try {

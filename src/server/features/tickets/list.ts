@@ -1,9 +1,4 @@
-import { EDIT_TOOLS } from '@/server/services/agents';
 import type { AppState } from '../../store/types';
-
-// The main chat may read every worktree but edit none: a coder may be working in it.
-export const worktreeReadOnly = (worktreesDir: string) =>
-  worktreesDir ? EDIT_TOOLS.map((tool) => `${tool}(${worktreesDir}/**)`) : [];
 
 // What the main chat is told each turn, so it knows which worktree is which ticket.
 export function ticketList(app: AppState, project: string): string {

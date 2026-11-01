@@ -34,7 +34,6 @@
   "main": "./dist/extension.cjs",
   "activationEvents": [
     "onWebviewPanel:elaia.panel",
-    "onWebviewPanel:elaia.ticketChat",
     "onView:elaia.launcher"
   ],
   "capabilities": {
@@ -228,12 +227,6 @@
           ],
           "description": "Tools Claude may use in chat turns without asking."
         },
-        "elaia.trust": {
-          "type": "boolean",
-          "scope": "machine",
-          "default": false,
-          "description": "Ask with a Trust card before a repo's own commands run (its MCP servers, hooks and workflow tool commands). Off: every repo counts as trusted, and nothing is held."
-        },
         "elaia.permissions": {
           "type": "string",
           "scope": "machine",
@@ -243,13 +236,6 @@
           ],
           "default": "auto",
           "description": "ask: a card for commands outside your allow list. auto: agents run commands without asking. The usual forms of rm -r, sudo, curl, wget and npm publish are blocked. This is not a sandbox: a command written another way, for example inside sh -c, can still run."
-        },
-        "elaia.handoffAt": {
-          "type": "number",
-          "default": 70,
-          "minimum": 0,
-          "maximum": 95,
-          "description": "When a chat's agent is this % full, it writes a handoff note and a fresh agent takes over on your next message. 0 = never."
         }
       }
     }

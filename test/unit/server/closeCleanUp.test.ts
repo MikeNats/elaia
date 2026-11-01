@@ -56,7 +56,7 @@ async function ready(a: App) {
   await a.useTool(project, 'faketool');
 }
 // A ticket chat with what a real one leaves on this machine: one agent turn (its session and
-// run log), a photo, your picks, seen, an Inspect record, and its notebook.
+// run log), a photo, your picks, seen, and its notebook.
 async function used(a: App, thread = T) {
   await a.send(ref(thread), 'hello');
   store.uploads.save(ref(thread), [png]);
@@ -64,7 +64,6 @@ async function used(a: App, thread = T) {
   store.efforts.set(ref(thread), 'high');
   store.commits.set(ref(thread), 'no-commit');
   store.seen.mark([ref(thread)], '2026-10-29T10:00:00Z');
-  store.inspect.update(ref(thread), () => ({ on: false }));
 }
 // Your Close, and the tool closes it: the ticket leaves its list.
 async function pressClose(a: App) {
@@ -85,21 +84,9 @@ function left(thread = T) {
     effort: store.efforts.get(r) !== null,
     commit: store.commits.get(r) !== null,
     seen: store.seen.get(r) !== null,
-    inspect: existsSync(path.join(store.root, 'inspect', projectKey(project), `${thread}.json`)),
   };
 }
-const KEYS = [
-  'notebook',
-  'chat',
-  'runs',
-  'photos',
-  'session',
-  'model',
-  'effort',
-  'commit',
-  'seen',
-  'inspect',
-];
+const KEYS = ['notebook', 'chat', 'runs', 'photos', 'session', 'model', 'effort', 'commit', 'seen'];
 const THERE = Object.fromEntries(KEYS.map((k) => [k, true]));
 const GONE = Object.fromEntries(KEYS.map((k) => [k, false]));
 const mainTexts = () => store.threads.read(ref(MAIN_CHAT)).map((e) => e.text);
@@ -151,7 +138,7 @@ describe('Close cleans up', { timeout: 20_000 }, () => {
     expect(chat.some((e) => e.text === 'hello')).toBe(true);
   });
 
-  it("keeps handoff notes, usage, token counts, the tool's own files and other chats", async () => {
+  it("keeps usage, token counts, the tool's own files and other chats", async () => {
     fake.answer('tickets', [pushed(), other()]);
     const a = app();
     await ready(a);
@@ -160,7 +147,6 @@ describe('Close cleans up', { timeout: 20_000 }, () => {
     const kept = [
       path.join(project, '.faketool', 'tickets', T, 'state.json'),
       path.join(project, 'docs', 'faketool', T, 'plan.md'),
-      path.join(project, '.elaia', 'handoffs', T, '1.md'),
     ];
     for (const f of kept) {
       mkdirSync(path.dirname(f), { recursive: true });
@@ -261,25 +247,6 @@ describe('Close cleans up', { timeout: 20_000 }, () => {
     await a.refresh(project);
     await a.refresh(project);
     expect(left()).toEqual(GONE);
-  });
-
-  it('a message of that ticket held for Trust never runs after the close', async () => {
-    writeFileSync(path.join(project, '.mcp.json'), '{"mcpServers":{"db":{"command":"npx db"}}}');
-    const claude = fakeClaude('turn');
-    const a = app();
-    await ready(a);
-    await a.send(ref(), 'hello');
-    expect(claude.calls()).toHaveLength(0);
-    const hash =
-      store.threads
-        .read(ref())
-        .flatMap((e) => e.actions ?? [])
-        .find((x) => x.kind === 'trust')?.value ?? '';
-    // Another window pressed Trust: this one still holds the message.
-    store.trusted.set(project, hash);
-    await pressClose(a);
-    await a.trust(project, hash);
-    expect(claude.calls()).toHaveLength(0);
   });
 
   it('a removal fails once: it is tried once more, and everything goes', async () => {

@@ -28,10 +28,8 @@ const main = () => ({ project, thread: MAIN_CHAT });
 const cards = (a: App) =>
   a.store.threads.read(main()).filter((e) => e.actions?.some((x) => x.kind === 'use-tool'));
 const buttons = (a: App) => (cards(a).at(-1)?.actions ?? []).map((x) => x.label);
-const hasTrustOrSetup = (a: App) =>
-  a.store.threads
-    .read(main())
-    .some((e) => e.actions?.some((x) => x.kind === 'trust' || x.kind === 'setup'));
+const hasSetup = (a: App) =>
+  a.store.threads.read(main()).some((e) => e.actions?.some((x) => x.kind === 'setup'));
 const tickets = (a: App) => a.ticket({ project, thread: '2026-10-13-add-csv-export' });
 
 beforeEach(() => {
@@ -58,7 +56,7 @@ describe('picking the workflow tool when you add a project', { timeout: 20_000 }
     expect(cards(a).at(-1)?.text).toContain('This repo uses Fake tool.');
     expect(buttons(a)).toEqual(['Use Fake tool', 'Pick another']);
     expect(tickets(a)).toBeNull();
-    expect(hasTrustOrSetup(a)).toBe(false);
+    expect(hasSetup(a)).toBe(false);
     await a.useTool(project, 'faketool');
     expect(a.store.projects.get(project)).toMatchObject({
       tool: 'faketool',

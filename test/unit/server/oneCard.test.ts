@@ -33,7 +33,7 @@ const inLine = (a: A) => {
   return open < 0 ? [] : [open, ...waiting].map((i) => kept(a)[i]!);
 };
 const kinds = (e: ChatLine | undefined) => e?.actions?.map((x) => x.kind) ?? [];
-const card = (text: string, kind: 'setup' | 'trust'): ChatLine => ({
+const card = (text: string, kind: 'setup' | 'use-tool'): ChatLine => ({
   at: AT,
   kind: 'approval',
   text,
@@ -60,13 +60,13 @@ beforeEach(() => {
 });
 
 describe('one card at a time', { timeout: 20_000 }, () => {
-  it('a tool not known here: old Set up and Trust cards close, only the tool card is left', async () => {
+  it('a tool not known here: an old Set up card closes, only the tool card is left', async () => {
     writeFileSync(
       path.join(root, 'projects.json'),
       JSON.stringify([{ path: project, name: 'p', tool: 'gone', docsDir: 'docs', ask: false }]),
     );
     const a = app();
-    a.store.threads.append(main(), [card('Set up p', 'setup'), card('Trust p?', 'trust')]);
+    a.store.threads.append(main(), [card('Set up p', 'setup')]);
     a.load();
     await a.refresh(project);
     const line = inLine(a);
@@ -74,46 +74,14 @@ describe('one card at a time', { timeout: 20_000 }, () => {
     expect(kinds(line[0])).toContain('use-tool');
   });
 
-  it('a new project: Trust waits for the tool card, then comes alone', async () => {
-    writeFileSync(path.join(project, '.mcp.json'), '{"mcpServers":{"db":{"command":"npx db"}}}');
-    const a = app();
-    await a.addProject(project);
-    expect(inLine(a).map(kinds)).toEqual([['use-tool', 'pick-tool']]);
-    await a.useTool(project, 'faketool');
-    expect(inLine(a).map(kinds)).toEqual([['trust', 'not-trust']]);
-  });
-
   it('pressing a button closes its card, and what waited behind it shows', async () => {
     const a = app();
-    a.store.threads.append(main(), [card('Trust p?', 'trust'), card('Set up p', 'setup')]);
+    a.store.threads.append(main(), [card('Use a tool?', 'use-tool'), card('Set up p', 'setup')]);
     a.cardDone(main(), cardKey(inLine(a)[0]!));
     expect(inLine(a).map((e) => e.text)).toEqual(['Set up p']);
   });
 
-  it('old chats: once, a card with your line after it counts as answered', async () => {
-    const a = app();
-    await a.addProject(project);
-    const you = (text: string): ChatLine => ({
-      ...card(text, 'setup'),
-      kind: 'you',
-      actions: [],
-    });
-    a.store.threads.append(main(), [
-      card('Old trust', 'trust'),
-      you('Trust'),
-      card('Open', 'setup'),
-    ]);
-    a.load();
-    expect(inLine(a).map((e) => e.text)).toContain('Open');
-    expect(inLine(a).map((e) => e.text)).not.toContain('Old trust');
-    // Only once: after that, typing never closes a card.
-    a.store.threads.append(main(), [you('what is this?')]);
-    a.load();
-    expect(inLine(a).map((e) => e.text)).toContain('Open');
-  });
-
-  it("the tool's setup card waits for Trust, then comes alone", async () => {
-    writeFileSync(path.join(project, '.mcp.json'), '{"mcpServers":{"db":{"command":"npx db"}}}');
+  it("the tool's setup card waits for the tool card, then comes alone", async () => {
     const choices = [{ id: 'yes', label: 'Set up' }];
     fake.answer('setup-next', {
       said: [],
@@ -121,10 +89,8 @@ describe('one card at a time', { timeout: 20_000 }, () => {
     });
     const a = app();
     await a.addProject(project);
+    expect(inLine(a).map(kinds)).toEqual([['use-tool', 'pick-tool']]);
     await a.useTool(project, 'faketool');
-    expect(inLine(a).map(kinds)).toEqual([['trust', 'not-trust']]);
-    const hash = inLine(a)[0]?.actions?.find((x) => x.kind === 'trust')?.value ?? '';
-    await a.trust(project, hash);
     expect(inLine(a).map((e) => e.text)).toEqual(['Set up?']);
   });
 
@@ -187,7 +153,7 @@ describe('one card at a time', { timeout: 20_000 }, () => {
 
   it('no answer after the card: it stays as it is', async () => {
     const a = app();
-    a.store.threads.append(main(), [card('Trust p?', 'trust')]);
+    a.store.threads.append(main(), [card('Set up p', 'setup')]);
     const before = cardLine(kept(a)).open;
     a.bringCardUp(main());
     expect(cardLine(kept(a)).open).toBe(before);
