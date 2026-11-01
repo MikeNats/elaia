@@ -34,13 +34,12 @@ let fake: ReturnType<typeof fakePlugin>;
 let made: App[] = [];
 let posts: ToWebview[] = [];
 
-const app = (isLeader = () => true) => {
+const app = () => {
   const a = createApp({
     store: withPlugin(store, fake.plugin),
     settings: () => settings,
     post: (m) => void posts.push(m),
     notify: () => undefined,
-    isLeader,
     now: () => new Date().toISOString(),
   });
   made.push(a);
@@ -93,7 +92,7 @@ const mainTexts = () => store.threads.read(ref(MAIN_CHAT)).map((e) => e.text);
 // The line when Elaia's own copies could not all be removed.
 const stays = () =>
   `"add csv export" is closed. Elaia could not remove all its own copies of its chat. They only take disk space: nothing else is needed.`;
-// The tree's dots in the newest snapshot this window posted.
+// The tree's dots in the newest snapshot.
 const dots = () =>
   posts.flatMap((m) => (m.type === 'snapshot' ? [m.snapshot.attention] : [])).at(-1) ?? {};
 
@@ -221,17 +220,6 @@ describe('Close cleans up', { timeout: 20_000 }, () => {
     fake.answer('ticket', makeTicket({ id: T, stage: 'cancelled' }));
     await a.cancelTicket(ref());
     expect({ ...left(), notebook: true }).toEqual(THERE);
-  });
-
-  it('pressed in a window that is not the leader: it closes, and nothing goes', async () => {
-    const leader = app(() => true);
-    await ready(leader);
-    await used(leader);
-    const second = app(() => false);
-    await ready(second);
-    await pressClose(second);
-    expect(fake.calls().some((c) => c.tool === 'close')).toBe(true);
-    expect(left()).toEqual(THERE);
   });
 
   it('after the clean-up, later refreshes write nothing back', async () => {

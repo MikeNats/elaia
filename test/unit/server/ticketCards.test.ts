@@ -23,7 +23,6 @@ const app = () =>
     settings: () => settings,
     post: () => undefined,
     notify: () => undefined,
-    isLeader: () => true,
     now: () => '2026-10-19T10:00:00Z',
   });
 const chat = () => ({ project, thread: T });
@@ -47,6 +46,23 @@ beforeEach(() => {
 });
 
 describe("a ticket's own cards", { timeout: 20_000 }, () => {
+  it('no card while a turn runs, even before its agent starts; it comes once the turn ended', async () => {
+    const claude = fakeClaude('turn');
+    fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded', working: true })]);
+    const a = app();
+    await a.addProject(project);
+    fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded', working: false })]);
+    // Asking the tool for the chat's rules takes a while: the turn began, no agent runs yet.
+    fake.slow('ticket-rules', 400);
+    const turn = a.send(chat(), 'hello');
+    fake.answer('tickets', [makeTicket({ stage: 'ready' })]);
+    await a.refresh(project);
+    expect(claude.calls()).toEqual([]);
+    expect(inLine(a)).toEqual([]);
+    await turn;
+    expect(labels(a)).toEqual([['Create the PR']]);
+  });
+
   it('pushed another way: the old Ready card goes, and the Pushed card comes', async () => {
     fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded', working: true })]);
     const a = app();

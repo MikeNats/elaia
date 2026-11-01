@@ -30,7 +30,6 @@ describe('slash commands', { timeout: 20_000 }, () => {
           if (m.type === 'snapshot') snap = m.snapshot;
         },
         notify: () => undefined,
-        isLeader: () => true,
         now: () => '2026-10-23T10:00:00Z',
       });
     const a = app();
@@ -58,7 +57,6 @@ describe('slash commands', { timeout: 20_000 }, () => {
         if (m.type === 'snapshot') snap = m.snapshot;
       },
       notify: () => undefined,
-      isLeader: () => true,
       now: () => '2026-10-23T10:00:00Z',
     });
     await a.addProject(project);

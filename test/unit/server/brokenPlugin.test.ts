@@ -22,7 +22,6 @@ const app = () =>
     settings: () => settings,
     post: (m) => posted.push(m),
     notify: () => undefined,
-    isLeader: () => true,
     now: () => '2026-10-17T10:00:00Z',
   });
 const lastProject = () => {

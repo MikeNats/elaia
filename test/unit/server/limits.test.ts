@@ -15,7 +15,6 @@ describe('your plan limits', { timeout: 30_000 }, () => {
       settings: () => ({ plugins: [], claudePath: FAKE_CLAUDE, allowedTools: [] }),
       post: () => undefined,
       notify: () => undefined,
-      isLeader: () => true,
       now: () => new Date().toISOString(),
     });
     await a.addProject(project);

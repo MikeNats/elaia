@@ -9,8 +9,6 @@ import type { ReplyOptions } from './replyOnce';
 import { agentMayStart } from './mayReply';
 import type { AppState, ReplyRights } from '../../../store/types';
 
-const ANOTHER_WINDOW = 'This chat is answering in another VS Code window. Wait for it there.';
-
 // The chat counts as busy for the whole turn, from before the plugin is asked.
 export async function runReply(
   app: AppState,
@@ -43,14 +41,7 @@ async function runTurnNow(
     return runNext(app, ref);
   }
   const key = chatKey(ref);
-  // Another window ran this chat since our last turn: our open claude does not know that part.
-  const last = app.deps.store.locks.lastPid(key);
-  // One agent per chat in every VS Code window, not only in this one.
-  if (!app.deps.store.locks.take(key)) {
-    note(app, ref, 'error', ANOTHER_WINDOW);
-    // The messages after this one still get their turn.
-    return runNext(app, ref);
-  }
+  app.runningTurns.add(key);
   // Tickets made from now on are this turn's: only those go to their own chat.
   const since = app.deps.now();
   // Your words this turn: its own, then the ones you typed into it while it ran.
@@ -60,7 +51,6 @@ async function runTurnNow(
   if (text && !opts.queued) addLines(app, ref, [youLine(app, text, opts.photos)]);
   const shown = { ...opts, queued: true };
   try {
-    if (last !== null && last !== process.pid) await app.turns.close(ref);
     if (await agentMayStart(app, ref)) {
       said = [text, ...(await agentReply(app, ref, text, shown))].filter(Boolean).join('\n\n');
       bringCardUp(app, ref);
@@ -69,7 +59,7 @@ async function runTurnNow(
     addLines(app, ref, [chatLineNow(app, 'error', messageOf(err))]);
   } finally {
     clearAgents(app, ref);
-    app.deps.store.locks.release(key);
+    app.runningTurns.delete(key);
   }
   postScreenState(app);
   // Stopped because VS Code is closing: afterTurn could start the tool's next agent.

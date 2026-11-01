@@ -16,12 +16,13 @@ const page = vi.hoisted(() => ({
 
 vi.mock('vscode', () => ({ window: {}, commands: {} }));
 vi.mock('@/server/vscode/panels/panel', () => ({
-  createPanel: (_context: unknown, ctx: PageCtx) => {
-    page.ctx = ctx;
+  createPanel: (_context: unknown, ctx: () => PageCtx) => {
+    page.ctx = ctx();
     return {
       post: (message: unknown) => page.sent.push(message),
       reveal: () => undefined,
       visible: () => page.visible,
+      load: () => undefined,
     };
   },
   adoptPanel: vi.fn(),

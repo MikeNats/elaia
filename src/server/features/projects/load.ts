@@ -44,23 +44,6 @@ export async function addProject(app: AppState, projectPath: string): Promise<vo
   await refresh(app, projectPath);
 }
 
-// Projects added or removed in another VS Code window: they share one list, not one memory.
-export function syncProjects(app: AppState): void {
-  const listed = new Set(app.deps.store.projects.list().map((p) => p.path));
-  let changed = false;
-  for (const p of listed) {
-    if (app.projects.has(p)) continue;
-    app.projects.set(p, stateFor(app, p));
-    changed = true;
-  }
-  for (const p of app.projects.keys()) {
-    if (listed.has(p)) continue;
-    app.projects.delete(p);
-    changed = true;
-  }
-  if (changed) postScreenState(app);
-}
-
 export function removeProject(app: AppState, projectPath: string): void {
   app.deps.store.projects.remove(projectPath);
   app.projects.delete(projectPath);

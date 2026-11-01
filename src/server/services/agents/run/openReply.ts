@@ -47,8 +47,7 @@ export function openReply(
   const key = chatKey(req.ref);
   const { adapter, env } = run;
   const fixed = JSON.stringify([adapter.command, withoutResume(adapter.args), env, req.folder]);
-  // The saved session too: one forgotten or changed elsewhere (a Clear in another window) means
-  // the open claude is in the wrong one.
+  // The saved session too: one forgotten or changed means the open claude is in the wrong one.
   const session = run.turn.sessionId;
   const spec = {
     command: adapter.command,

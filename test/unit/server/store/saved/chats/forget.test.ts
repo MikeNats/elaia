@@ -1,9 +1,8 @@
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { chatKey, type ChatRef } from '@/shared';
+import type { ChatRef } from '@/shared';
 import { createStore, forgetChat, projectKey } from '@/server/store/saved';
 import { makeTicket } from '../../../../../support/ticket';
 
@@ -18,13 +17,6 @@ const png = {
 };
 let root: string;
 let store: ReturnType<typeof createStore>;
-
-const lockFile = (key: string) =>
-  path.join(root, 'locks', `${createHash('sha1').update(key).digest('hex')}.json`);
-const leaveLock = (key: string, lock: object) => {
-  mkdirSync(path.join(root, 'locks'), { recursive: true });
-  writeFileSync(lockFile(key), JSON.stringify(lock));
-};
 
 // Everything Elaia keeps for one ticket chat on this machine.
 function fill(ref: ChatRef): void {
@@ -102,31 +94,5 @@ describe('forgetChat', () => {
     forgetChat(store, T);
     expect(readFileSync(path.join(root, 'models.json'), 'utf8')).toBe(models);
     expect(readFileSync(path.join(root, 'efforts.json'), 'utf8')).toBe('{ broken');
-  });
-
-  it("a crash's old lock goes; a live window's lock stays", () => {
-    leaveLock(chatKey(T), { pid: process.ppid, at: Date.now() - 200_000 });
-    forgetChat(store, T);
-    expect(existsSync(lockFile(chatKey(T)))).toBe(false);
-    leaveLock(chatKey(T), { pid: process.ppid, at: Date.now() });
-    forgetChat(store, T);
-    expect(existsSync(lockFile(chatKey(T)))).toBe(true);
-  });
-});
-
-describe('locks.elsewhere', () => {
-  it('only a fresh lock of another live window counts', () => {
-    const key = chatKey(T);
-    expect(store.locks.elsewhere(key)).toBe(false);
-    store.locks.take(key);
-    expect(store.locks.elsewhere(key)).toBe(false);
-    store.locks.release(key);
-    // process.ppid: a pid that runs, but is not this window (the process that started the tests).
-    leaveLock(key, { pid: process.ppid, at: Date.now() });
-    expect(store.locks.elsewhere(key)).toBe(true);
-    leaveLock(key, { pid: process.ppid, at: Date.now() - 200_000 });
-    expect(store.locks.elsewhere(key)).toBe(false);
-    leaveLock(key, { pid: process.ppid, at: Date.now(), endedAt: Date.now() });
-    expect(store.locks.elsewhere(key)).toBe(false);
   });
 });

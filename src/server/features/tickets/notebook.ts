@@ -54,15 +54,14 @@ export const toolLines = (book: Notebook) => book.history.filter(isTool).length;
 export const lastCard = (book: Notebook): string | null =>
   book.history.findLast(isCard)?.name ?? null;
 
-// The one way a notebook changes: the leader window reads it, changes it, writes it whole.
-// Another window only reads. `change` gives null: nothing to write.
+// The one way a notebook changes: read it, change it, write it whole. `change` gives null:
+// nothing to write.
 export function updateNotebook(
   app: AppState,
   ref: ChatRef,
   change: (book: Notebook | null) => Notebook | null,
 ): Notebook | null {
   const before = app.deps.store.notebooks.read(ref);
-  if (!app.deps.isLeader()) return before;
   const after = change(before);
   if (after) app.deps.store.notebooks.write(ref, after);
   return after ?? before;

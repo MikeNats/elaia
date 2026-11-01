@@ -68,12 +68,12 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   // No tool at all: the main chat says how to get one. An old pick of None says nothing.
   if (workflow.id === NO_TOOL) {
     const saved = app.deps.store.projects.get(projectPath)?.tool;
-    if (app.deps.isLeader() && saved !== NO_TOOL) sayNoTool(app, projectPath);
+    if (saved !== NO_TOOL) sayNoTool(app, projectPath);
     return noTickets(app, projectPath, null);
   }
   // Not set up yet: no tickets to read. The main chat says what to do.
   if (!(await workflow.isInstalled(projectPath))) {
-    if (app.deps.isLeader()) sayNotSetUp(app, projectPath);
+    sayNotSetUp(app, projectPath);
     return noTickets(app, projectPath, null);
   }
   let found: Awaited<ReturnType<typeof withLeftOut>>;
@@ -84,24 +84,20 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
     postScreenState(app);
     return;
   }
-  // Only one VS Code window keeps the threads and runs epics; the others just show the state.
-  const leader = app.deps.isLeader();
   const tickets = found.open;
-  if (leader) {
-    await track(app, projectPath, tickets, found.ended);
-    offerCuts(app, projectPath);
-    await runEpics(app, projectPath, new Set(tickets.map((t) => t.id)));
-  }
+  await track(app, projectPath, tickets, found.ended);
+  offerCuts(app, projectPath);
+  await runEpics(app, projectPath, new Set(tickets.map((t) => t.id)));
   // Before the cards: a Build pressed now must see the tickets as they are.
   takeTickets(app, projectPath, tickets);
   state.stages = workflow.stages;
   state.error = null;
   // A ticket the main chat made while the tickets could not be read: its chat starts now.
   const missed = app.pendingHandOffs.get(projectPath);
-  if (leader && missed) handOffNewTickets(app, projectPath, missed);
+  if (missed) handOffNewTickets(app, projectPath, missed);
   // One card per ticket chat, from its notebook.
-  if (leader) showCards(app, projectPath, tickets);
-  if (leader) tellStops(app, projectPath, tickets);
+  showCards(app, projectPath, tickets);
+  tellStops(app, projectPath, tickets);
   state.epics = epicViews(app, projectPath);
   state.tokens = await workflow.tokens(projectPath).catch(() => state.tokens);
   state.chatTokens = app.deps.store.tokens.read(projectPath);

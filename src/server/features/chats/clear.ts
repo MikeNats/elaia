@@ -3,7 +3,6 @@ import { folderFor } from './reply/whichAgent';
 import { commitNow } from './send/commitNow';
 import { send } from './send/send';
 import { keepSoon } from './saveToRepo';
-import { knowWritten } from './ownLines';
 import { note, postScreenState } from './addLines';
 import { stopChat } from './stop';
 import { showMe } from './showMe';
@@ -28,7 +27,6 @@ export function clearChat(app: AppState, ref: ChatRef): void {
   app.deps.store.threads.append(ref, [
     { at: app.deps.now(), kind: 'cleared', text: CLEARED, shown: true, source: 'chat' },
   ]);
-  knowWritten(app, ref, 1);
   keepSoon(app, ref);
   app.deps.post({ type: 'thread', ref, entries: chatPage(app, ref) });
   postScreenState(app);

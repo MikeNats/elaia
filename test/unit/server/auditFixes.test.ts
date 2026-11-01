@@ -30,7 +30,6 @@ function app() {
     settings: () => settings,
     post: (m) => myPosts.push(m),
     notify: () => undefined,
-    isLeader: () => true,
     now: () => new Date().toISOString(),
   });
 }

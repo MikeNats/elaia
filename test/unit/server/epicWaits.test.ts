@@ -27,7 +27,6 @@ const app = () =>
     settings: () => settings,
     post: () => {},
     notify: () => {},
-    isLeader: () => true,
     now: () => '2026-10-13T10:00:00Z',
   });
 

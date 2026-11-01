@@ -66,12 +66,11 @@ const CACHE_MS = 15_000;
 const cache = new WeakMap<AppState, { at: number; spent: Spent }>();
 const dropped = new WeakMap<AppState, number>();
 
-// The view needs only the last 7 days, so older rows go. Only the leader window drops them,
-// the first time and then at most once an hour: a row another window adds during the
-// rewrite can be lost, so the rewrite stays rare.
+// The view needs only the last 7 days, so older rows go: the first time, then at most once an
+// hour, so the rewrite stays rare.
 function dropOld(app: AppState, weekAgo: string): void {
   const last = dropped.get(app);
-  if (!app.deps.isLeader() || (last !== undefined && Date.now() - last < HOUR)) return;
+  if (last !== undefined && Date.now() - last < HOUR) return;
   dropped.set(app, Date.now());
   try {
     app.deps.store.usage.drop(weekAgo);

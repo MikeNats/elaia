@@ -92,7 +92,6 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
           if (m.type === 'error') problem(`panel error: ${m.text}`);
         },
         notify: (text) => log(`notify: ${text.slice(0, 120)}`),
-        isLeader: () => true,
         now: () => new Date().toISOString(),
         gitHook: addCoAuthorHook,
       });

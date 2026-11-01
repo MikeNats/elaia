@@ -1,32 +1,40 @@
-import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { App } from '@/server/app';
 import { createWatchers } from '@/server/vscode/watchers';
 
-describe('store watcher', () => {
-  it('tells the app which thread file or seen.json changed, and nothing else (AC-10)', async () => {
-    const root = mkdtempSync(path.join(tmpdir(), 'elaia-store-watch-'));
-    mkdirSync(path.join(root, 'threads', 'elaia-1a2b3c4d'), { recursive: true });
-    const storeChanged = vi.fn();
-    // Only what createWatchers uses before its 60-second timer: the store root.
-    const app = { store: { root }, storeChanged } as unknown as App;
-    const watchers = createWatchers(app, () => undefined);
-    const file = 'threads/elaia-1a2b3c4d/T.jsonl';
-    const seenPaths = () => storeChanged.mock.calls.flatMap((call) => call[0] as string[]);
+describe('project watchers', () => {
+  it("refreshes a project when its tool's ticket files change, and stops when it goes", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'elaia-tool-watch-'));
+    mkdirSync(path.join(dir, 'state'));
+    const refresh = vi.fn();
+    let projects = ['/repo'];
+    const app = {
+      projectPaths: () => projects,
+      workflowFor: () => ({
+        stateDir: () => dir,
+        isTicketChange: (file: string) => file.endsWith('state.json'),
+      }),
+      refresh,
+    } as unknown as App;
+    const watchers = createWatchers(app);
+    watchers.sync();
     await vi.waitFor(
       () => {
-        appendFileSync(path.join(root, file), '{}\n');
-        writeFileSync(path.join(root, 'seen.json'), '{}\n');
-        writeFileSync(path.join(root, 'usage.jsonl'), '{}\n');
-        // macOS may report one file per round, so wait until both were seen.
-        expect(seenPaths()).toEqual(expect.arrayContaining([file, 'seen.json']));
+        writeFileSync(path.join(dir, 'state', 'state.json'), '{}');
+        expect(refresh).toHaveBeenCalledWith('/repo');
       },
       // Slower than the watcher's 300 ms settle time, or each round would put it off again.
       { timeout: 8000, interval: 500 },
     );
+    projects = [];
+    watchers.sync();
+    refresh.mockClear();
+    writeFileSync(path.join(dir, 'state', 'state.json'), '{"later":1}');
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(refresh).not.toHaveBeenCalled();
     watchers.dispose();
-    expect(seenPaths()).not.toContain('usage.jsonl');
   });
 });

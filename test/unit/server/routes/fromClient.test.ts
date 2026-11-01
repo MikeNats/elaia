@@ -61,7 +61,6 @@ beforeEach(() => {
     settings: () => settings,
     post: () => {},
     notify: () => {},
-    isLeader: () => true,
     now: () => '2026-10-17T10:00:00Z',
   });
   posted = [];
@@ -123,7 +122,6 @@ describe('handleMessage: model and effort', () => {
       settings: () => settings,
       post: (m) => seen.push(m),
       notify: () => {},
-      isLeader: () => true,
       now: () => '2026-10-22T10:00:00Z',
     });
     const thread = 'project';
@@ -155,7 +153,6 @@ describe('handleMessage: the commit choice', () => {
       settings: () => settings,
       post: (m) => seen.push(m),
       notify: () => {},
-      isLeader: () => true,
       now: () => '2026-10-22T10:00:00Z',
     });
     const thread = 'project';

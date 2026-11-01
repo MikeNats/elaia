@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import {
   existsSync,
   mkdirSync,
@@ -15,7 +14,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type Settings } from '@/server/app';
 import { createStore } from '@/server/store/saved';
-import { chatKey, type ToWebview } from '@/shared';
+import type { ToWebview } from '@/shared';
 import { FAKE_CLAUDE, fakeClaude } from '../../../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../../../support/fakePlugin';
 import { makeTicket } from '../../../../support/ticket';
@@ -25,7 +24,6 @@ let project: string;
 let storeRoot: string;
 let posted: ToWebview[];
 let settings: Settings;
-let leader: boolean;
 let fake: ReturnType<typeof fakePlugin>;
 
 function app() {
@@ -35,7 +33,6 @@ function app() {
     settings: () => settings,
     post: (m) => myPosts.push(m),
     notify: () => undefined,
-    isLeader: () => leader,
     now: () => NOW,
   });
 }
@@ -53,7 +50,6 @@ beforeEach(() => {
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-disk-project-')));
   storeRoot = mkdtempSync(path.join(tmpdir(), 'elaia-disk-store-'));
   posted = [];
-  leader = true;
   fake = fakePlugin();
   fake.answer('detect', { installed: true });
   fake.answer('tickets', [makeTicket()]);
@@ -132,39 +128,6 @@ describe('the .elaia folder', { timeout: 30_000 }, () => {
   });
 });
 
-describe('a chat lock', { timeout: 30_000 }, () => {
-  // A lock as another window leaves it: a pid that runs, but is not this one.
-  const leaveLock = (key: string, at: number) => {
-    const dir = path.join(storeRoot, 'locks');
-    mkdirSync(dir, { recursive: true });
-    const name = `${createHash('sha1').update(key).digest('hex')}.json`;
-    writeFileSync(path.join(dir, name), JSON.stringify({ pid: process.ppid, at }));
-  };
-
-  it('keeps the chat for the window that holds a fresh lock', async () => {
-    const claude = fakeClaude('turn');
-    const a = app();
-    await a.addProject(project);
-    const ref = { project, thread: 'project' };
-    leaveLock(chatKey(ref), Date.now());
-    await a.send(ref, 'hello');
-    expect(claude.calls()).toEqual([]);
-    expect(threadTexts(a, 'project').at(-1)).toBe(
-      'This chat is answering in another VS Code window. Wait for it there.',
-    );
-  });
-
-  it('frees the chat when the lock is old, though its pid runs something else now', async () => {
-    const claude = fakeClaude('turn');
-    const a = app();
-    await a.addProject(project);
-    const ref = { project, thread: 'project' };
-    leaveLock(chatKey(ref), Date.now() - 200_000);
-    await a.send(ref, 'hello');
-    expect(claude.calls()).toHaveLength(1);
-  });
-});
-
 describe('the usage file', () => {
   const row = (at: string, cost: number) => ({
     at,
@@ -196,15 +159,6 @@ describe('the usage file', () => {
     a.snapshot();
     expect(spentShown()).toEqual({ session: 1, week: 3 });
     expect(a.store.usage.since('').map((r) => r.cost)).toEqual([2, 1]);
-  });
-
-  it('leaves the file alone in a window that is not the leader', () => {
-    leader = false;
-    const a = app();
-    addRows(a);
-    a.snapshot();
-    expect(spentShown()).toEqual({ session: 1, week: 3 });
-    expect(a.store.usage.since('')).toHaveLength(3);
   });
 
   it('drops at most once an hour', () => {

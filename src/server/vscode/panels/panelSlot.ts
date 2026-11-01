@@ -17,6 +17,7 @@ function treeLink() {
       tree = t;
     },
     get: () => tree,
+    load: () => tree?.load(),
     visible: () => tree?.visible() ?? false,
     current: () => current,
     opened: (ref: ChatRef) => {
@@ -51,12 +52,8 @@ export function createPanelSlot(context: vscode.ExtensionContext) {
     queue.ready();
     own.tell();
   };
-  const base = () => {
-    if (!wiring) throw new Error('Elaia is still starting. Try again in a moment.');
-    return wiring;
-  };
   const show = () => {
-    panel ??= createPanel(context, ctx(), closed);
+    panel ??= createPanel(context, ctx, closed);
     panel.reveal();
   };
   const focus = (ref: ChatRef) => {
@@ -66,10 +63,13 @@ export function createPanelSlot(context: vscode.ExtensionContext) {
     tree.opened(ref);
   };
   const extra = () => ({ focusThread: focus, opened: tree.opened });
-  const ctx = () => ({ ...base(), ready, ...extra() });
+  // Null until `bind`: this window does not hold Elaia, so its pages show one line.
+  const ctx = () => (wiring ? { ...wiring, ready, ...extra() } : null);
   return {
     bind: (w: Wiring) => {
       wiring = w;
+      panel?.load();
+      tree.load();
     },
     show,
     // The window icons in the Elaia tab's title bar: its own window (the panel opens if
@@ -78,13 +78,13 @@ export function createPanelSlot(context: vscode.ExtensionContext) {
       if (on) show();
       await own.move(on);
     },
-    treeContext: () => ({ ...base(), ...extra() }),
+    treeContext: () => (wiring ? { ...wiring, ...extra() } : null),
     adoptTree: tree.adopt,
     tree: tree.get,
     current: tree.current,
     adopt: (restored: vscode.WebviewPanel) => {
       own.restore();
-      panel = adoptPanel(context, restored, ctx(), closed);
+      panel = adoptPanel(context, restored, ctx, closed);
     },
     post: (message: ToWebview) => [panel, tree].forEach((to) => to?.post(message)),
     isOpen: () => panel !== null,
@@ -92,3 +92,5 @@ export function createPanelSlot(context: vscode.ExtensionContext) {
     notify: notifier(focus),
   };
 }
+
+export type PanelSlot = ReturnType<typeof createPanelSlot>;

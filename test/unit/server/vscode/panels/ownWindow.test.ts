@@ -30,6 +30,7 @@ const panel = {
   post: (m: ToWebview) => posted.push(m),
   reveal: () => done.push(['reveal']),
   visible: () => true,
+  load: () => undefined,
 };
 const own = () =>
   ownWindowState(

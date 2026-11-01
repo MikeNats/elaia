@@ -23,7 +23,6 @@ const app = () =>
     settings: () => settings,
     post: () => undefined,
     notify: () => undefined,
-    isLeader: () => true,
     now: () => '2026-10-20T10:00:00Z',
   });
 const main = (): ChatRef => ({ project, thread: MAIN_CHAT });

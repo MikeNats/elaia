@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildHtml, makeNonce } from '@/server/vscode/panels/html';
+import { buildHtml, elsewhereHtml, makeNonce } from '@/server/vscode/panels/html';
 
 describe('panel html', () => {
   it('lets only our nonce-tagged bundle run', () => {
@@ -25,6 +25,13 @@ describe('panel html', () => {
     });
     expect(html).toContain('data-uploads="https://file.x/store/uploads?a=&quot;b&quot;"');
     expect(html).toContain('img-src vscode-webview://x data:');
+  });
+
+  it('a window that does not hold Elaia gets one line, and nothing that can run', () => {
+    const html = elsewhereHtml();
+    expect(html).toContain('<p>Elaia is open in another window.</p>');
+    expect(html).toContain("default-src 'none'");
+    expect(html).not.toContain('<script');
   });
 
   it('makes a new nonce each time', () => {

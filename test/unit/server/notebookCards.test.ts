@@ -36,7 +36,6 @@ const app = () => {
     settings: () => settings,
     post: (m) => myPosts.push(m),
     notify: (text) => mine.push(text),
-    isLeader: () => true,
     now: () => new Date().toISOString(),
   });
 };

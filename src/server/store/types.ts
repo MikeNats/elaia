@@ -29,8 +29,6 @@ export interface AppDeps {
   post(message: ToWebview): void;
   // A VS Code notification for things that need you.
   notify(text: string, ref: ChatRef): void;
-  // True in the one VS Code window that keeps the threads. Other windows only show state.
-  isLeader(): boolean;
   now(): string;
   // Adds the git hook that removes AI co-author lines to a project's repo. None: no hook.
   gitHook?(project: string): Promise<HookResult>;
@@ -78,6 +76,9 @@ export interface AppState {
   // Chats whose turn has begun but whose agent may not run yet (it waits for the plugin), by thread
   // key. They count as busy, so a second message waits its turn.
   startingTurns: Set<string>;
+  // Chats whose turn runs now, from before its agent starts until it ended, by thread key: no card
+  // comes for them. The refresh after the turn is not in it, so that one shows the card.
+  runningTurns: Set<string>;
   // Starting turns whose Stop you pressed, by thread key: their agent never starts, and they
   // no longer show busy.
   stopPressed: Set<string>;
@@ -108,9 +109,4 @@ export interface AppState {
   // Dots for the tree, by thread key; and the thread on screen, scrolled to the bottom.
   attention: Map<string, ChatAttention>;
   viewing: string | null;
-  // Lines of each thread file this window has seen (read at start or written itself), by thread
-  // key. A file with more lines than this was changed by another window.
-  known: Map<string, number>;
-  // Threads this window's panels have opened, by thread key. A change elsewhere posts them again.
-  opened: Set<string>;
 }

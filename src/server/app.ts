@@ -1,7 +1,7 @@
 import type { ChatRef } from '@/shared';
 import { chatActions } from './features/chats/clear';
 import { ticketActions } from './features/tickets/buttons';
-import { addProject, loadProjects, removeProject, syncProjects } from './features/projects/load';
+import { addProject, loadProjects, removeProject } from './features/projects/load';
 import { postScreenState, workflowOf } from './features/chats/addLines';
 import { approveEpic } from './features/epics/approve';
 import { saveInbox } from './features/chats/send/droppedFiles';
@@ -10,7 +10,6 @@ import { keepAllNow } from './features/chats/saveToRepo';
 import { dropQueued } from './features/chats/send/queue';
 import { setViewing } from './features/projects/newDots';
 import { refresh } from './features/projects/refresh';
-import { storeChanged } from './features/projects/savedChanged';
 import { lookAtCoders } from './features/tickets/runs/live';
 import { newState } from './store/state';
 import { closePlugins, closePluginsBut } from '@/server/services/tools/plugin';
@@ -35,7 +34,6 @@ export function createApp(deps: AppDeps) {
     addProject: (p: string) => addProject(app, p),
     removeProject: (p: string) => removeProject(app, p),
     refresh: (p: string) => refresh(app, p),
-    syncProjects: () => syncProjects(app),
     // At start and on the timer: every project. A plugin you took out of your settings, or gave
     // a new env, stops here.
     refreshAll: () => {
@@ -45,8 +43,6 @@ export function createApp(deps: AppDeps) {
     // What the tickets' coders said since the last look. No model runs.
     lookAtCoders: () => lookAtCoders(app),
     openThread: (ref: ChatRef) => openChat(app, ref),
-    // The store's thread files or seen.json changed, in this window or another one.
-    storeChanged: (paths: string[]) => storeChanged(app, paths),
     // The webview says which thread is on screen and whether it is scrolled to the bottom.
     viewing: (ref: ChatRef | null, atBottom: boolean) => {
       if (setViewing(app, ref, atBottom)) postScreenState(app);

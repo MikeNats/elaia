@@ -8,7 +8,6 @@ import { uploadsStore } from './chats/photos';
 import { usageStore } from './tickets/usage';
 import { limitsStore } from './tickets/limits';
 import { approvalsStore } from './projects/epicApprovals';
-import { locksStore } from './locks';
 import { pluginsStore } from './projects/plugins';
 import { liveStore } from './chats/live';
 import { commandsStore } from './chats/slashCommands';
@@ -41,7 +40,6 @@ export function createStore(root: string) {
     usage: usageStore(root),
     limits: limitsStore(root),
     approvals: approvalsStore(root),
-    locks: locksStore(root),
     plugins: pluginsStore(root),
     live: liveStore(root),
   };

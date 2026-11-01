@@ -2,7 +2,6 @@ import { CLAUDE_EFFORTS, CLAUDE_MODELS } from '@/server/services/agents';
 import type { Photo, ScreenState, ChatLine, ChatRef } from '@/shared';
 import { keepSoon } from './saveToRepo';
 import { modelNamesView, slashCommandsView } from './reply/firstLine';
-import { knowWritten } from './ownLines';
 import { attentionView, noteAttention } from '../projects/newDots';
 import { liveView, withLiveTokens } from './reply/liveAgents';
 import { queuedView } from './send/queue';
@@ -23,7 +22,6 @@ export function addLines(app: AppState, ref: ChatRef, entries: ChatLine[]): void
 // Entries just kept: show them, and write the chat into the repo's .elaia/ (git ignores it).
 // A ticket's lines stay in its own chat; its epic chat gets none of them.
 export function showKept(app: AppState, ref: ChatRef, entries: ChatLine[]): void {
-  knowWritten(app, ref, entries.length);
   app.deps.post({ type: 'entries', ref, entries });
   keepSoon(app, ref);
   if (noteAttention(app, ref, entries)) postScreenState(app);

@@ -25,7 +25,6 @@ const app = () =>
     settings: () => settings,
     post: () => undefined,
     notify: () => undefined,
-    isLeader: () => true,
     now: () => '2026-10-23T10:00:00Z',
   });
 type A = ReturnType<typeof app>;

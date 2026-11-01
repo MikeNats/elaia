@@ -1,7 +1,7 @@
 import { openProcess, type OpenProcess, type OpenTurn, type SpawnSpec } from './openProcess';
 export type { SpawnSpec } from './openProcess';
 
-// One open claude per chat in this window. `fixed` = what must match to reuse it.
+// One open claude per chat. `fixed` = what must match to reuse it.
 export interface OpenChats {
   // `fresh`: this turn is the first of a new process.
   turn(

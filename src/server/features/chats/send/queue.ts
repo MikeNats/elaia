@@ -3,13 +3,13 @@ import { note, postScreenState, addLines, youLine } from '../addLines';
 import type { ReplyOptions } from '../reply/replyOnce';
 import type { AppState, QueuedReply } from '../../../store/types';
 
-// The chat answers in this window: a turn runs, starts, or others wait their turn.
+// The chat answers: a turn runs, starts, or others wait their turn.
 export function chatBusy(app: AppState, ref: ChatRef): boolean {
   const key = chatKey(ref);
   return app.turns.isBusy(ref) || app.startingTurns.has(key) || app.queued.has(key);
 }
 
-// The ticket's Close or Cancel runs in this window now, or null: no agent starts in it.
+// The ticket's Close or Cancel runs now, or null: no agent starts in it.
 export function endingWhy(app: AppState, ref: ChatRef): string | null {
   const how = app.ending.get(chatKey(ref));
   if (!how) return null;

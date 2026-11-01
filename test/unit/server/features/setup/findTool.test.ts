@@ -23,7 +23,6 @@ const app = () => {
     settings: () => settings,
     post: () => undefined,
     notify: () => undefined,
-    isLeader: () => true,
     now: () => new Date().toISOString(),
   });
   made.push(a);

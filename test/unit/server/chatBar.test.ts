@@ -41,7 +41,6 @@ async function ready(): Promise<App> {
     settings: () => settings,
     post: (m) => mine.push(m),
     notify: () => undefined,
-    isLeader: () => true,
     now: () => '2026-10-22T10:00:00Z',
   });
   await a.addProject(project);

@@ -17,7 +17,6 @@ vi.mock('@/server/features/chats/reply/afterReply', async (importOriginal) => {
 });
 
 const TICKET = '2026-10-13-add-csv-export';
-const ANOTHER_WINDOW = 'This chat is answering in another VS Code window. Wait for it there.';
 let project: string;
 let posted: ToWebview[];
 let settings: Settings;
@@ -34,7 +33,6 @@ function app() {
     settings: () => settings,
     post: (m) => myPosts.push(m),
     notify: () => undefined,
-    isLeader: () => true,
     now: () => '2026-10-13T10:00:00Z',
   });
 }
@@ -91,21 +89,6 @@ describe('the chat queue', { timeout: 15_000 }, () => {
     await done;
     expect(claude.calls()).toHaveLength(2);
     expect(texts(a, ref, 'error')).toContain('boom: the run file is gone');
-    expect(lastSnapshot()?.queued).toEqual({});
-  });
-
-  it('moves the queue on when another window holds the chat', async () => {
-    const a = app();
-    await a.addProject(project);
-    const ref = { project, thread: TICKET };
-    const { done } = await startBusy(a, ref);
-    await a.send(ref, 'second');
-    await a.send(ref, 'third');
-    // From now on another VS Code window holds this chat.
-    vi.spyOn(a.store.locks, 'take').mockReturnValue(false);
-    await done;
-    expect(texts(a, ref, 'error').filter((t) => t === ANOTHER_WINDOW)).toHaveLength(2);
-    expect(claude.calls()).toHaveLength(1);
     expect(lastSnapshot()?.queued).toEqual({});
   });
 });

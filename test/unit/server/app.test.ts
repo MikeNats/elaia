@@ -22,7 +22,6 @@ let posted: ToWebview[];
 let notified: string[];
 let fake: ReturnType<typeof fakePlugin>;
 let settings: Settings;
-let leader: boolean;
 let clock: string;
 
 function app() {
@@ -37,7 +36,6 @@ function app() {
     settings: () => settings,
     post: (m) => myPosts.push(m),
     notify: (text) => myNotes.push(text),
-    isLeader: () => leader,
     now: () => clock,
   });
 }
@@ -67,7 +65,6 @@ beforeEach(() => {
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-app-project-')));
   posted = [];
   notified = [];
-  leader = true;
   fake = fakePlugin();
   fake.answer('detect', { installed: true });
   fake.answer('tickets', [makeTicket()]);
@@ -185,16 +182,6 @@ describe('app', { timeout: 30_000 }, () => {
     const entries = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
     expect(entries.some((e) => e.kind === 'needs-you')).toBe(false);
     expect(entries.some((e) => e.card?.startsWith('build-again'))).toBe(false);
-  });
-
-  it('only shows state in a second window, and writes nothing', async () => {
-    leader = false;
-    const a = app();
-    await a.addProject(project);
-    const snap = lastSnapshot();
-    expect(snap?.type === 'snapshot' && snap.snapshot.projects[0]?.tickets).toHaveLength(1);
-    expect(a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' })).toEqual([]);
-    expect(a.store.notebooks.openTickets(project)).toEqual([]);
   });
 
   it("writes the shown thread into the repo's .elaia/ (ignored by git) when the ticket closes", async () => {

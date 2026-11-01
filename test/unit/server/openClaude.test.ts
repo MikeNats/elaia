@@ -7,13 +7,12 @@ import {
   realpathSync,
   writeFileSync,
 } from 'node:fs';
-import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/server/app';
-import { MAIN_CHAT, chatKey, type ChatRef } from '@/shared';
+import { MAIN_CHAT, type ChatRef } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
@@ -40,16 +39,13 @@ let storeRoot: string;
 let settings: Settings;
 let fake: ReturnType<typeof fakePlugin>;
 let claude: ReturnType<typeof fakeClaude>;
-let leader: boolean;
 
-// One VS Code window. Two of them in one test share the store, as real windows do.
 const app = () =>
   createApp({
     store: withPlugin(createStore(storeRoot), fake.plugin),
     settings: () => settings,
     post: () => undefined,
     notify: () => undefined,
-    isLeader: () => leader,
     now: () => new Date().toISOString(),
   });
 async function ready(): Promise<App> {
@@ -80,15 +76,6 @@ const alive = (p: number) => {
   }
 };
 const gone = (p: number) => vi.waitFor(() => expect(alive(p)).toBe(false), { timeout: 3_000 });
-// A lock as another VS Code window leaves it once its turn ended: its own live pid.
-function otherWindowRan(ref: ChatRef) {
-  const dir = path.join(storeRoot, 'locks');
-  mkdirSync(dir, { recursive: true });
-  const name = `${createHash('sha1').update(chatKey(ref)).digest('hex')}.json`;
-  const lock = { pid: process.ppid, at: Date.now(), endedAt: Date.now() };
-  writeFileSync(path.join(dir, name), JSON.stringify(lock));
-}
-
 // A copy of the recorded turn whose session has another id.
 function turnInSession(id: string): string {
   const file = path.join(mkdtempSync(path.join(tmpdir(), 'elaia-open-fixture-')), 'turn.jsonl');
@@ -97,7 +84,6 @@ function turnInSession(id: string): string {
 }
 
 beforeEach(() => {
-  leader = true;
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-open-project-')));
   storeRoot = mkdtempSync(path.join(tmpdir(), 'elaia-open-store-'));
   fake = fakePlugin();
@@ -268,12 +254,10 @@ describe('HC9: what ends the open claude', { timeout: 20_000 }, () => {
     expect(flag(1, '--resume')).toBeNull();
   });
 
-  it('a Clear in another window: ours ends; a fresh one starts and its session is saved', async () => {
+  it('the saved session is forgotten: ours ends; a fresh one starts and its session is saved', async () => {
     const a = await ready();
     await a.send(main(), 'one');
-    const b = app();
-    b.load();
-    b.clearChat(main());
+    a.store.sessions.forget(main(), project);
     expect(a.store.sessions.get(main(), project)).toBeNull();
     // A new claude answers in a new session; the old one would still say the old one.
     process.env.FAKE_CLAUDE_FIXTURE = turnInSession('2e0376de-5fc4-4e2e-afa9-cdf0da31174e');
@@ -322,16 +306,12 @@ describe('HC9: what ends the open claude', { timeout: 20_000 }, () => {
     await gone(pid(0));
   });
 
-  it.each([
-    ['Cancel', (a: App) => a.cancelTicket(ticket()), true],
-    ['Close in a window that does not lead', (a: App) => a.closeTicket(ticket()), false],
-  ])('%s: the ticket chat claude ends', async (_, end, leads) => {
-    leader = leads;
+  it('Cancel: the ticket chat claude ends', async () => {
     const a = await ready();
     await a.send(ticket(), 'one');
     fake.answer('tickets', []);
     fake.answer('ticket', makeTicket({ stage: 'closed' }));
-    await end(a);
+    await a.cancelTicket(ticket());
     await gone(pid(0));
   });
 
@@ -359,20 +339,7 @@ describe('HC9: what ends the open claude', { timeout: 20_000 }, () => {
   });
 });
 
-describe('other windows, VS Code closing, and lines with no turn', { timeout: 20_000 }, () => {
-  it('HC11: another window ran this chat since our last turn: ours ends, a new one resumes', async () => {
-    const a = await ready();
-    await a.send(ticket(), 'one');
-    otherWindowRan(ticket());
-    await a.send(ticket(), 'two');
-    expect(claude.spawns()).toHaveLength(2);
-    expect(flag(1, '--resume')).toBe(SESSION);
-    await gone(pid(0));
-    // Our own turn was the last one now: the same claude again.
-    await a.send(ticket(), 'three');
-    expect(claude.spawns()).toHaveLength(2);
-  });
-
+describe('VS Code closing, and lines with no turn', { timeout: 20_000 }, () => {
   it('HC14: VS Code closes: every open claude ends; a busy one is stopped first', async () => {
     const a = await ready();
     await a.send(main(), 'one');

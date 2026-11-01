@@ -19,7 +19,11 @@ try {
     extensionDevelopmentPath: root,
     extensionTestsPath: path.join(root, 'test', 'vscode', 'suite.cjs'),
     // The suite types this Node in its plugin command: VS Code's own program is no plain Node.
-    extensionTestsEnv: { ELAIA_SMOKE_NODE: process.execPath },
+    extensionTestsEnv: {
+      ELAIA_SMOKE_NODE: process.execPath,
+      // Where this VS Code keeps Elaia's store: the suite plays another window holding it.
+      ELAIA_SMOKE_STORE: path.join(profile, 'user', 'User', 'globalStorage', 'mtsougkranis.elaia'),
+    },
     launchArgs: [
       '--disable-extensions',
       `--user-data-dir=${path.join(profile, 'user')}`,

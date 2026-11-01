@@ -1,18 +1,9 @@
-import { createHash } from 'node:crypto';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/server/app';
-import { cardLine, chatKey, type Ticket, type ChatRef, type ChatLine } from '@/shared';
+import { cardLine, type Ticket, type ChatRef, type ChatLine } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
@@ -32,7 +23,6 @@ const app = () => {
     settings: () => settings,
     post: () => undefined,
     notify: () => undefined,
-    isLeader: () => true,
     now: () => new Date().toISOString(),
   });
   made.push(a);
@@ -48,18 +38,6 @@ const errors = (a: App) =>
     .filter((e) => e.kind === 'error')
     .map((e) => e.text);
 const ran = (tool: string) => fake.calls().some((c) => c.tool === tool);
-const lockFile = () =>
-  path.join(store.root, 'locks', `${createHash('sha1').update(chatKey(ref())).digest('hex')}.json`);
-// The chat's lock was let go: no turn holds it; at most an ended record says who ran it last.
-const letGo = () =>
-  !store.locks.running(chatKey(ref())) &&
-  (!existsSync(lockFile()) ||
-    (JSON.parse(readFileSync(lockFile(), 'utf8')) as { endedAt?: number }).endedAt !== undefined);
-// Another VS Code window runs a turn of this chat now: its live pid, a fresh time.
-function otherWindow(): void {
-  mkdirSync(path.join(store.root, 'locks'), { recursive: true });
-  writeFileSync(lockFile(), JSON.stringify({ pid: process.ppid, at: Date.now() }));
-}
 async function ready(a: App) {
   await a.addProject(project);
 }
@@ -136,83 +114,20 @@ describe('Close and Cancel wait while an agent works in the ticket', { timeout: 
       expect(ran(how)).toBe(true);
     },
   );
-
-  it('another VS Code window runs this chat (its Build, say): refused; Close works once it ends', async () => {
-    fakeClaude('turn');
-    const a = app();
-    await ready(a);
-    otherWindow();
-    await a.closeTicket(ref());
-    expect(errors(a).at(-1)).toBe(
-      "This ticket's chat is busy in another VS Code window. Wait for it there, then close the ticket.",
-    );
-    expect(ran('close')).toBe(false);
-    rmSync(lockFile());
-    await a.closeTicket(ref());
-    expect(ran('close')).toBe(true);
-  });
-
-  it('Cancel is refused the same way', async () => {
-    fakeClaude('turn');
-    const a = app();
-    await ready(a);
-    otherWindow();
-    await a.cancelTicket(ref());
-    expect(errors(a).at(-1)).toBe(
-      "This ticket's chat is busy in another VS Code window. Wait for it there, then cancel the ticket.",
-    );
-    expect(ran('cancel')).toBe(false);
-  });
 });
 
-describe('a Build shows in every window from the press on', { timeout: 20_000 }, () => {
-  it("while the worktree is made, the chat's lock is this window's; it is let go when the Build ends", async () => {
-    fakeClaude('turn');
-    fake.answer('tickets', [planned()]);
-    fake.slow('start-work', 500);
-    const a = app();
-    await ready(a);
-    fake.answer('tickets', [started({ stage: 'planned' })]);
-    const build = a.startTicket(ref(), T);
-    await vi.waitFor(() => expect(ran('start-work')).toBe(true));
-    const lock = JSON.parse(readFileSync(lockFile(), 'utf8')) as { pid: number; endedAt?: number };
-    expect(lock.pid).toBe(process.pid);
-    expect(lock.endedAt).toBeUndefined();
-    await build;
-    expect(letGo()).toBe(true);
-  });
-
-  it('Build while another window runs this chat: nothing runs; it says why, with Try again', async () => {
-    const claude = fakeClaude('turn');
-    fake.answer('tickets', [planned()]);
-    const a = app();
-    await ready(a);
-    otherWindow();
-    await a.startTicket(ref(), T);
-    expect(ran('start-work')).toBe(false);
-    expect(claude.calls()).toHaveLength(0);
-    const refused = a.store.threads
-      .read(ref())
-      .filter((e) => e.kind === 'error')
-      .at(-1);
-    expect(refused?.text).toBe(
-      "This ticket's chat is busy in another VS Code window. Wait for it there, then build.",
-    );
-    expect(refused?.actions?.map((x) => x.label)).toEqual(['Try again']);
-    const you = a.store.threads.read(ref()).filter((e) => e.kind === 'you');
-    expect(you.at(-1)?.text).toBe('Build: add csv export');
-  });
-
+describe('a Build', { timeout: 20_000 }, () => {
   it('your press cannot be written into the notebook: it says why, and the chat is not stuck', async () => {
-    fakeClaude('turn');
+    const claude = fakeClaude('turn');
     fake.answer('tickets', [planned()]);
     const a = app();
     await ready(a);
     // The notebook write of your Build press fails.
     failNotebookOnce();
     await a.startTicket(ref(), T);
-    expect(letGo()).toBe(true);
     expect(errors(a).at(-1)).toBe(DISK_FULL);
+    await a.send(ref(), 'hello');
+    expect(claude.calls()).toHaveLength(1);
   });
 });
 
@@ -289,22 +204,7 @@ describe('while Close or Cancel runs, no agent starts in the ticket', { timeout:
     expect(claude.calls()).toHaveLength(0);
   });
 
-  it("another window's Build meanwhile is refused: the chat's lock is this window's while the tool works", async () => {
-    fakeClaude('turn');
-    const a = app();
-    await ready(a);
-    fake.slow('close', 1000);
-    const closing = a.closeTicket(ref());
-    await vi.waitFor(() => expect(ran('close')).toBe(true));
-    // Another window reads a live pid not its own, with no end: busy, so its Build is refused.
-    const lock = JSON.parse(readFileSync(lockFile(), 'utf8')) as { pid: number; endedAt?: number };
-    expect(lock.pid).toBe(process.pid);
-    expect(lock.endedAt).toBeUndefined();
-    await closing;
-    expect(letGo()).toBe(true);
-  });
-
-  it('a Build pressed here meanwhile is refused too, and makes no worktree', async () => {
+  it('a Build pressed meanwhile is refused too, and makes no worktree', async () => {
     fakeClaude('turn');
     fake.answer('tickets', [planned()]);
     const a = app();

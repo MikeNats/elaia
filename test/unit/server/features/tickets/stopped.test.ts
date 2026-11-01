@@ -113,6 +113,7 @@ describe('a coder that stops', { timeout: 20_000 }, () => {
   let fake: ReturnType<typeof fakePlugin>;
   let claude: ReturnType<typeof fakeClaude>;
   let made: App[] = [];
+  let busy: string[] = [];
 
   const app = () => {
     const settings: Settings = {
@@ -126,9 +127,10 @@ describe('a coder that stops', { timeout: 20_000 }, () => {
         fake.plugin,
       ),
       settings: () => settings,
-      post: () => undefined,
+      post: (m) => {
+        if (m.type === 'snapshot') busy = m.snapshot.busy;
+      },
       notify: () => undefined,
-      isLeader: () => true,
       now: () => new Date().toISOString(),
     });
     made.push(a);
@@ -160,7 +162,10 @@ describe('a coder that stops', { timeout: 20_000 }, () => {
     const lines = () => a.store.threads.read({ project, thread: ID });
     await vi.waitFor(() => expect(lines().some((e) => e.kind === 'agent' && e.shown)).toBe(true));
     expect(lines().some((e) => e.kind === 'you')).toBe(false);
-    await vi.waitFor(() => expect(a.store.locks.running(`${project}::${ID}`)).toBe(false));
+    await vi.waitFor(() => {
+      a.snapshot();
+      expect(busy).toEqual([]);
+    });
     await a.refresh(project);
     await a.refresh(project);
     expect(toldTurns()).toHaveLength(1);

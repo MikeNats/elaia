@@ -7,19 +7,9 @@ const REFRESH_MS = 60_000;
 // Often enough to feel live: a look reads only what a coder's log added, with no model.
 const LOOK_MS = 5_000;
 
-// The thread files and seen.json in the store every window shares. What any window writes there
-// reaches every other window through these.
-const THREAD_FILE = /^threads\/[^/]+\/[^/]+\.jsonl$/;
-const storeFile = (p: string) => THREAD_FILE.test(p) || p === 'seen.json';
-
-// One watcher per project on its workflow tool's folder, one on the shared store, plus a slow timer for
-// everything else. `tick` runs before each timed refresh (the window renews its leader lease there).
-export function createWatchers(app: App, tick: () => void, panelOpen: () => boolean = () => false) {
+// One watcher per project on its workflow tool's folder, plus a slow timer for everything else.
+export function createWatchers(app: App, panelOpen: () => boolean = () => false) {
   const stops = new Map<string, () => void>();
-  // Every window, leader or not: a window only reads here, so two never write the same line.
-  const stopStore = watchFolder(app.store.root, (paths) => app.storeChanged(paths), {
-    relevant: storeFile,
-  });
   function sync(): void {
     const wanted = new Set(app.projectPaths());
     for (const project of wanted) {
@@ -40,9 +30,6 @@ export function createWatchers(app: App, tick: () => void, panelOpen: () => bool
     }
   }
   const timer = setInterval(() => {
-    tick();
-    // A project added in another window is picked up here, so the leader tracks it too.
-    app.syncProjects();
     sync();
     void app.refreshAll();
   }, REFRESH_MS);
@@ -54,7 +41,6 @@ export function createWatchers(app: App, tick: () => void, panelOpen: () => bool
     dispose(): void {
       clearInterval(timer);
       clearInterval(looks);
-      stopStore();
       for (const stop of stops.values()) stop();
       stops.clear();
     },

@@ -29,7 +29,7 @@ describe('live coder lines', { timeout: 20_000 }, () => {
       : undefined;
   };
 
-  async function start(leader = true) {
+  async function start() {
     const a = createApp({
       store: withPlugin(
         createStore(mkdtempSync(path.join(tmpdir(), 'elaia-live-store-'))),
@@ -38,7 +38,6 @@ describe('live coder lines', { timeout: 20_000 }, () => {
       settings: () => settings,
       post: (m) => posted.push(m),
       notify: () => undefined,
-      isLeader: () => leader,
       now: () => new Date().toISOString(),
     });
     made.push(a);

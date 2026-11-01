@@ -8,16 +8,14 @@ import type { AppState } from '../../../store/types';
 // Buttons that act on one ticket, named by its id.
 const FOR_TICKET = new Set<LineAction['kind']>(['start', 'push', 'merge', 'close', 'cancel']);
 
-// What this window holds for the chat goes too.
+// What Elaia holds in memory for the chat goes too.
 function forgetHere(app: AppState, ref: ChatRef): void {
   const key = chatKey(ref);
   clearTimeout(app.keeping.get(key)?.timer);
   app.keeping.delete(key);
   app.attention.delete(key);
   app.coderLines.delete(key);
-  app.known.delete(key);
   app.modelNames.delete(key);
-  app.opened.delete(key);
   app.pressing.delete(key);
   void app.turns.close(ref);
 }
@@ -32,7 +30,7 @@ function dropTicketCards(app: AppState, ref: ChatRef): void {
   }
 }
 
-// All that goes for the chat, in this window and on disk. Each part is safe to run again.
+// All that goes for the chat, in memory and on disk. Each part is safe to run again.
 function forgetAll(app: AppState, ref: ChatRef): boolean {
   try {
     forgetHere(app, ref);
@@ -46,9 +44,8 @@ function forgetAll(app: AppState, ref: ChatRef): boolean {
 }
 
 // Your Close went through: the chat goes into the repo first; only if that worked do Elaia's
-// own copies go. Only the leader window cleans up; the tool's files are never touched.
+// own copies go. The tool's files are never touched.
 export function cleanUpClosed(app: AppState, ref: ChatRef, title: string): void {
-  if (!app.deps.isLeader()) return;
   const main = { project: ref.project, thread: MAIN_CHAT };
   if (!keepNow(app, ref)) {
     const why = `"${title}" is closed. Its chat could not be written into the repo, so Elaia kept its own copy.`;

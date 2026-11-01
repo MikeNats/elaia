@@ -21,7 +21,6 @@ const app = () =>
     settings: () => settings,
     post: () => undefined,
     notify: () => undefined,
-    isLeader: () => true,
     now: () => AT,
   });
 type A = ReturnType<typeof app>;

@@ -19,14 +19,11 @@ const AT = '2026-10-29T10:00:00Z';
 const PR = 'https://github.com/x/shop/pull/47';
 const T = makeTicket().id;
 let store: ReturnType<typeof createStore>;
-let leader: boolean;
-const app = () =>
-  ({ deps: { store, isLeader: () => leader, now: () => AT } }) as unknown as AppState;
+const app = () => ({ deps: { store, now: () => AT } }) as unknown as AppState;
 const ref = () => ({ project: '/repo/shop', thread: T });
 const stages = (b: Notebook) => b.history.flatMap((l) => (l.kind === 'tool' ? [l.stage] : []));
 beforeEach(() => {
   store = createStore(mkdtempSync(path.join(tmpdir(), 'elaia-notebook-')));
-  leader = true;
 });
 
 describe('the notebook: the tool wins, and the history only grows', () => {
@@ -57,21 +54,18 @@ describe('the notebook: the tool wins, and the history only grows', () => {
 });
 
 describe('updateNotebook: the one write', () => {
-  it('the leader writes the whole notebook; another window writes nothing (H11)', () => {
+  it('writes the whole notebook (H11)', () => {
     updateNotebook(app(), ref(), (b) => onTool(b, makeTicket(), AT));
     expect(store.notebooks.read(ref())?.stage).toBe('planned');
-    leader = false;
     updateNotebook(app(), ref(), (b) => onTool(b, makeTicket({ stage: 'building' }), AT));
-    expect(store.notebooks.read(ref())?.stage).toBe('planned');
+    expect(store.notebooks.read(ref())?.stage).toBe('building');
   });
 
-  it('a press goes only into a notebook that is there, and only from the leader (H11)', () => {
+  it('a press goes only into a notebook that is there (H11)', () => {
     notePress(app(), ref(), 'build');
     expect(store.notebooks.read(ref())).toBeNull();
     updateNotebook(app(), ref(), (b) => onTool(b, makeTicket(), AT));
     notePress(app(), ref(), 'build');
-    leader = false;
-    notePress(app(), ref(), 'push');
     const presses = store.notebooks.read(ref())?.history.filter((l) => l.kind === 'press');
     expect(presses).toEqual([{ at: AT, kind: 'press', step: 'build' }]);
   });

@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import {
   existsSync,
   mkdtempSync,
@@ -10,7 +9,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStore, type Store } from '@/server/store/saved';
 import { ALL_CHATS, chatKey, type ChatLine } from '@/shared';
 
@@ -40,15 +39,6 @@ describe('projects', () => {
 });
 
 describe('threads', () => {
-  it('finds the thread of a changed store file, only for projects it is given', () => {
-    const file = path.relative(root, store.threads.file(ref));
-    expect(store.threads.refOf(file, ['/repos/other', ref.project])).toEqual(ref);
-    expect(store.threads.refOf(file, ['/repos/other'])).toBeNull();
-    expect(store.threads.refOf(`${file}.tmp`, [ref.project])).toBeNull();
-    expect(store.threads.refOf('runs/x.log', [ref.project])).toBeNull();
-    expect(store.threads.refOf('seen.json', [ref.project])).toBeNull();
-  });
-
   it('appends and reads entries per thread', () => {
     store.threads.append(ref, [entry('one'), entry('two', false)]);
     store.threads.append({ ...ref, thread: 'project' }, [entry('other')]);
@@ -217,100 +207,6 @@ describe('uploads', () => {
     expect(() => store.uploads.abs('models.json')).toThrow();
     expect(() => store.uploads.abs('uploads/../models.json')).toThrow();
     expect(() => store.uploads.abs('/etc/passwd')).toThrow();
-  });
-});
-
-describe('locks', () => {
-  const lockFile = (key: string) =>
-    path.join(root, 'locks', `${createHash('sha1').update(key).digest('hex')}.json`);
-  const leave = (key: string, lock: object) => {
-    mkdirSync(path.join(root, 'locks'), { recursive: true });
-    writeFileSync(lockFile(key), JSON.stringify(lock));
-  };
-  const readLock = (key: string) =>
-    JSON.parse(readFileSync(lockFile(key), 'utf8')) as { pid: number; at: number };
-  // A pid that runs, but is not this window: the process that started the tests.
-  const other = process.ppid;
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('takes an old lock whose pid runs again: the pid was reused after a crash', () => {
-    leave('k', { pid: other, at: Date.now() - 200_000 });
-    expect(store.locks.take('k')).toBe(true);
-  });
-
-  it('keeps out a fresh lock held by a live window', () => {
-    leave('k', { pid: other, at: Date.now() });
-    expect(store.locks.take('k')).toBe(false);
-  });
-
-  it('takes a lock with no time, as an older Elaia wrote it', () => {
-    leave('k', { pid: other });
-    expect(store.locks.take('k')).toBe(true);
-  });
-
-  it('keeps its lock fresh while the turn runs, and stops once it lets go', () => {
-    vi.useFakeTimers();
-    expect(store.locks.take('k')).toBe(true);
-    vi.advanceTimersByTime(160_000);
-    const lock = readLock('k');
-    expect(lock.pid).toBe(process.pid);
-    expect(Date.now() - lock.at).toBeLessThanOrEqual(30_000);
-    store.locks.release('k');
-    expect(store.locks.running('k')).toBe(false);
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it('keeps an ended turn as ended: never running, free to take', () => {
-    expect(store.locks.take('k')).toBe(true);
-    expect(store.locks.running('k')).toBe(true);
-    store.locks.release('k');
-    const lock = JSON.parse(readFileSync(lockFile('k'), 'utf8')) as Record<string, unknown>;
-    expect(lock.endedAt).toEqual(expect.any(Number));
-    expect(store.locks.running('k')).toBe(false);
-    // Another window: an ended record is free, and not a running turn there either.
-    leave('k', { ...lock, pid: other });
-    expect(createStore(root).locks.running('k')).toBe(false);
-    expect(createStore(root).locks.take('k')).toBe(true);
-  });
-
-  it('an ended turn leaves only its window, and only for ten minutes', () => {
-    vi.useFakeTimers();
-    store.locks.take('k');
-    store.locks.release('k');
-    expect(JSON.parse(readFileSync(lockFile('k'), 'utf8'))).toEqual({
-      pid: process.pid,
-      at: expect.any(Number),
-      endedAt: expect.any(Number),
-    });
-    expect(store.locks.running('k')).toBe(false);
-    vi.advanceTimersByTime(11 * 60_000);
-    store.locks.take('other');
-    store.locks.release('other');
-    expect(existsSync(lockFile('k'))).toBe(false);
-  });
-
-  // An open claude of this window must not go on after another window ran the chat.
-  it('says which window ran the chat last, also after its turn ended', () => {
-    expect(store.locks.lastPid('k')).toBeNull();
-    store.locks.take('k');
-    expect(store.locks.lastPid('k')).toBe(process.pid);
-    store.locks.release('k');
-    expect(store.locks.lastPid('k')).toBe(process.pid);
-    leave('k', { pid: other, at: Date.now(), endedAt: Date.now() });
-    expect(store.locks.lastPid('k')).toBe(other);
-  });
-
-  it('never takes back a lock another window took meanwhile', () => {
-    vi.useFakeTimers();
-    store.locks.take('k');
-    leave('k', { pid: other, at: Date.now() });
-    vi.advanceTimersByTime(30_000);
-    expect(readLock('k').pid).toBe(other);
-    store.locks.release('k');
-    expect(existsSync(lockFile('k'))).toBe(true);
   });
 });
 

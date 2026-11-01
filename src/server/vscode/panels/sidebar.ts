@@ -8,28 +8,34 @@ export const LAUNCHER_VIEW = 'elaia.launcher';
 export interface TreeHost {
   post(message: ToWebview): void;
   visible(): boolean;
+  // Elaia started in this window: the real tree takes the place of the one line.
+  load(): void;
 }
 
 // Elaia's sidebar: the tree of projects, epics and tickets. Opening it opens the Elaia panel.
 // Kept alive while hidden: it opens and closes with the Elaia tab.
 export function registerTree(
   context: vscode.ExtensionContext,
-  ctx: () => Omit<MessageContext, 'post' | 'ready'>,
+  ctx: () => Omit<MessageContext, 'post' | 'ready'> | null,
   hooks: { adopt(tree: TreeHost | null): void; current(): ChatRef | null; visible(): void },
 ): vscode.Disposable {
   return vscode.window.registerWebviewViewProvider(
     LAUNCHER_VIEW,
     {
       resolveWebviewView(view) {
-        setPage(context, view.webview, { tree: true });
+        const load = () => setPage(context, view.webview, ctx() !== null, { tree: true });
+        load();
         const post = (message: ToWebview) => void view.webview.postMessage(message);
         // When the tree loads, it marks the thread the panel shows.
         const ready = () => {
           const ref = hooks.current();
           if (ref) post({ type: 'focus', ref });
         };
-        view.webview.onDidReceiveMessage((raw) => handleMessage(raw, { ...ctx(), post, ready }));
-        hooks.adopt({ post, visible: () => view.visible });
+        view.webview.onDidReceiveMessage((raw) => {
+          const wired = ctx();
+          if (wired) void handleMessage(raw, { ...wired, post, ready });
+        });
+        hooks.adopt({ post, visible: () => view.visible, load });
         view.onDidDispose(() => hooks.adopt(null));
         if (view.visible) hooks.visible();
         view.onDidChangeVisibility(() => {

@@ -40,10 +40,8 @@ export async function approveEpic(
     { at: app.deps.now(), kind: 'you', text: said, shown: true, source: 'chat' },
   ]);
   const how = approval === 'epic' ? 'whole epic' : 'ticket by ticket';
-  const where = app.deps.isLeader()
-    ? 'Starting the tickets that are ready.'
-    : 'Your other Elaia window starts the tickets that are ready, within a minute.';
+  const where = 'Starting the tickets that are ready.';
   note(app, ref, 'progress', `Epic "${epic.title}" approved (${how}). ${where}`);
-  // Through refresh: one run per project at a time, and only in the window that runs epics.
+  // Through refresh: one run per project at a time.
   await refresh(app, project);
 }

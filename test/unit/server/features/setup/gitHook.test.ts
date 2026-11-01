@@ -24,7 +24,6 @@ function appWith(result: HookResult, root = dir('elaia-hook-store-')) {
     settings: () => settings,
     post: () => undefined,
     notify: () => undefined,
-    isLeader: () => true,
     now: () => '2026-10-22T10:00:00Z',
     gitHook,
   });

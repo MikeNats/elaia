@@ -35,7 +35,6 @@ const app = () => {
     settings: () => settings,
     post: () => undefined,
     notify: () => undefined,
-    isLeader: () => true,
     now: () => new Date().toISOString(),
   });
   made.push(a);
@@ -340,27 +339,6 @@ describe('one Build press', { timeout: 20_000 }, () => {
 });
 
 describe('while a Build runs', { timeout: 20_000 }, () => {
-  it('a Build refused by another window: the turn waiting after it runs as no Build', async () => {
-    fake.answer('tickets', [started()]);
-    const a = app();
-    await ready(a);
-    const release = claude.hold();
-    const first = a.send(ref(), 'hello');
-    await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
-    // The Build waits behind that turn, and your next message behind the Build.
-    await a.startTicket(ref(), T);
-    await a.send(ref(), 'and after');
-    // Another VS Code window takes the chat just before the Build turn.
-    vi.spyOn(a.store.locks, 'take').mockReturnValueOnce(false);
-    release();
-    await vi.waitFor(() => expect(claude.calls()).toHaveLength(2));
-    expect(claude.calls()[1]?.text).toContain('and after');
-    expect(lines(a, 'error')).toContain(
-      'This chat is answering in another VS Code window. Wait for it there.',
-    );
-    await first;
-  });
-
   it('close typed while the Build runs is still the step', async () => {
     fake.answer('tickets', [started()]);
     const a = app();

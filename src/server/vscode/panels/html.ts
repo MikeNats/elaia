@@ -38,6 +38,21 @@ export function buildHtml(o: {
 </html>`;
 }
 
+export const ELSEWHERE = 'Elaia is open in another window.';
+
+// A window that does not hold Elaia: one line, and nothing that runs.
+export const elsewhereHtml = () => `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'" />
+    <title>Elaia</title>
+  </head>
+  <body>
+    <p>${ELSEWHERE}</p>
+  </body>
+</html>`;
+
 function escapeAttr(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 }

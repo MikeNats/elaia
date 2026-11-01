@@ -41,6 +41,9 @@ owl (γλαύξ) stands beside an olive sprig.
 
 - **Every project in one place.** Add a repo, and Elaia finds its workflow tool. A repo that is
   not set up yet: tell its main chat "set up this project".
+- **One Elaia at a time.** The first VS Code window that opens Elaia keeps it. Another window
+  shows one line, "Elaia is open in another window.", and runs nothing. Once the first window
+  closes, or crashes, the next one starts Elaia by itself, with no reload.
 - **A main chat per project.** Give it work, and it decides first: one ticket, or more?
   One ticket: its own chat plans it with you (questions, spec, plan) and stops at the
   plan. More: it writes an epic. You can also set the project up there.
@@ -57,9 +60,8 @@ owl (γλαύξ) stands beside an olive sprig.
   closed the ticket, Elaia writes its chat into the repo's `.elaia/chats/`. Only if that worked,
   it removes its own copies for that ticket on this machine: the notebook, run marks, photos,
   the session, your picks. It keeps the repo copy and the
-  usage record, and never touches the tool's own files. Close waits while the chat answers, in
-  any VS Code window, and while the coder works. Cancel, a close done outside Elaia, and a Close
-  pressed in a window that does not keep the chats remove nothing.
+  usage record, and never touches the tool's own files. Close waits while the chat answers and
+  while the coder works. Cancel and a close done outside Elaia remove nothing.
 - **A quiet chat:** the agent, each run's own report, and the buttons. Nothing else.
   The ticket's state (stage, checks, review findings, how to test it) is in the right
   panel, under the tool's own **Steps** ("Plan ✓ ─ Build ✓ ─ Review ●"); its **Activity**

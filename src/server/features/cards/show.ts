@@ -8,8 +8,8 @@ import { addLines } from '../chats/addLines';
 import { buildKey, startTicket } from '../tickets/start';
 import type { AppState } from '../../store/types';
 
-// Something runs for this chat now: a turn here or in another window, one waiting its turn, a
-// worktree being made for its Build, or a step you pressed. Its card waits for the end.
+// Something runs for this chat now: a turn, one waiting its turn, a worktree being made for its
+// Build, or a step you pressed. Its card waits for the end.
 export function running(app: AppState, ref: ChatRef): boolean {
   const key = chatKey(ref);
   return (
@@ -17,7 +17,7 @@ export function running(app: AppState, ref: ChatRef): boolean {
     app.queued.has(key) ||
     app.pressing.has(key) ||
     app.starting.has(buildKey(ref.project, ref.thread)) ||
-    app.deps.store.locks.running(key)
+    app.runningTurns.has(key)
   );
 }
 

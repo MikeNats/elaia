@@ -232,9 +232,9 @@ is not known on this machine. Then:
   Let the person tell you where your tool is with an env variable, and say so in your README.
 - **stdout is only for MCP messages.** Print logs to stderr. Elaia shows stderr only when the
   handshake fails (the last 400 characters).
-- **One process per window.** Every open VS Code window starts its own plugin process and
-  refreshes on its own. So two processes of your plugin may work on the same repo at the same
-  time. Keep your files safe for that.
+- **One process.** Only the one VS Code window that holds Elaia starts your plugin. Your own
+  coder, or a person in a terminal, may still work on the same repo at the same time. Keep your
+  files safe for that.
 - **Restarts:** if your plugin stops, Elaia starts it again on the next call. It does not ask
   `describe` again.
 - **Stopping:** Elaia closes stdin, then sends SIGTERM after 2 seconds, then SIGKILL after 2 more.

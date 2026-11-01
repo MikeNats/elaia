@@ -1,7 +1,14 @@
 // Runs inside VS Code. Uses the fake workflow tool plugin (test/fixtures) and no agent.
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const { mkdtempSync, realpathSync, writeFileSync } = require('node:fs');
+const {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  writeFileSync,
+} = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const vscode = require('vscode');
@@ -83,14 +90,28 @@ function answers() {
   return dir;
 }
 
+// Another live window holds Elaia: this one starts nothing, then starts once that window is gone.
+async function startAfterOtherWindow(ext) {
+  const store = process.env.ELAIA_SMOKE_STORE;
+  const holder = path.join(store, 'lease', `holder-${process.ppid}`);
+  mkdirSync(path.dirname(holder), { recursive: true });
+  writeFileSync(holder, '');
+  const api = await ext.activate();
+  assert.equal(api.app, null, 'a second window runs nothing');
+  await vscode.commands.executeCommand('elaia.open');
+  await until(() => api.isPanelOpen(), 'the Elaia panel to open');
+  assert.equal(api.app, null, 'opening the panel there starts nothing');
+  assert.deepEqual(readdirSync(store), ['lease'], 'a second window writes nothing');
+  renameSync(holder, path.join(store, 'lease', 'free'));
+  await vscode.commands.executeCommand('elaia.open');
+  return api;
+}
+
 exports.run = async function run() {
   const ext = vscode.extensions.getExtension('mtsougkranis.elaia');
   assert.ok(ext, 'Elaia is installed in the test VS Code');
-  const api = await ext.activate();
-  assert.ok(api.app, 'Elaia started: its settings are valid');
-
-  await vscode.commands.executeCommand('elaia.open');
-  await until(() => api.isPanelOpen(), 'the Elaia panel to open');
+  const api = await startAfterOtherWindow(ext);
+  assert.ok(api.app, 'Elaia started with no reload: its settings are valid');
 
   const dir = repo();
   // A plugin saved on this machine: it says it is set up in the project, so Elaia finds it.

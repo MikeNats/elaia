@@ -24,6 +24,7 @@ export function newState(deps: AppDeps): AppState {
     liveTokens: new Map(),
     queued: new Map(),
     startingTurns: new Set(),
+    runningTurns: new Set(),
     stopPressed: new Set(),
     pendingHandOffs: new Map(),
     disposed: false,
@@ -31,7 +32,5 @@ export function newState(deps: AppDeps): AppState {
     offeredTools: new Map(),
     liveTimer: null,
     viewing: null,
-    known: new Map(),
-    opened: new Set(),
   };
 }

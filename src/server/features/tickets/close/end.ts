@@ -9,11 +9,8 @@ import type { AppState } from '../../../store/types';
 
 type How = 'close' | 'cancel';
 
-const elsewhere = (how: How) =>
-  `This ticket's chat is busy in another VS Code window. Wait for it there, then ${how} the ticket.`;
-
-// Your Close or Cancel holds its ticket from the busy check to the clean-up: this window starts
-// no agent in it meanwhile. One runs here already: `work` does not run (its end brings the card).
+// Your Close or Cancel holds its ticket from the busy check to the clean-up: no agent starts in
+// it meanwhile. One runs already: `work` does not run (its end brings the card).
 async function guardEnd(app: AppState, ref: ChatRef, how: How, work: () => Promise<void>) {
   const key = chatKey(ref);
   const ending = endingWhy(app, ref);
@@ -36,8 +33,6 @@ function busyWhy(app: AppState, ref: ChatRef, how: How): string | null {
     return `The coder or its review is still working. Wait for it, then ${how} the ticket.`;
   if (chatBusy(app, ref))
     return `The chat is still answering. Wait for it, or press Stop, then ${how} the ticket.`;
-  // Another VS Code window runs this chat (its Build, say): the chat's lock there says so.
-  if (app.deps.store.locks.elsewhere(chatKey(ref))) return elsewhere(how);
   return null;
 }
 
@@ -64,21 +59,13 @@ async function toolEnds(app: AppState, ref: ChatRef, how: How) {
 // The tool closes or cancels the ticket now, with no card meanwhile, inside `guardEnd`. If it
 // refuses, its reason shows here, and the card that fits comes back.
 async function endNow(app: AppState, ref: ChatRef, how: How): Promise<void> {
-  const key = chatKey(ref);
   const title = ticketOf(app, ref)?.title ?? ref.thread;
   // Set inside the step: an object, so the check after it reads the real value.
   const went = { through: false };
   await runStep(app, ref, how, async () => {
-    // The chat's lock shows the step in every window. It goes before the refresh after the
-    // step: a lock held then would keep back the card that fits.
-    if (!app.deps.store.locks.take(key)) return note(app, ref, 'error', elsewhere(how));
-    try {
-      went.through = await toolEnds(app, ref, how);
-    } finally {
-      app.deps.store.locks.release(key);
-    }
+    went.through = await toolEnds(app, ref, how);
   });
-  // The ticket ended: its chat's open claude in this window ends too, leader or not.
+  // The ticket ended: its chat's open claude ends too.
   if (went.through) await app.turns.close(ref);
   // Your Close went through, and the tool lists the ticket no more: Elaia's leftovers go.
   if (how === 'close' && went.through && !ticketOf(app, ref)) cleanUpClosed(app, ref, title);

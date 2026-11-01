@@ -27,7 +27,6 @@ const app = () =>
       if (m.type === 'snapshot') snap = m.snapshot;
     },
     notify: () => undefined,
-    isLeader: () => true,
     now: () => '2026-10-23T10:00:00Z',
   });
 const main = () => ({ project, thread: MAIN_CHAT });

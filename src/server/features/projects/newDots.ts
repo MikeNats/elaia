@@ -29,7 +29,7 @@ function step(state: ChatAttention, entries: ChatLine[], seenNow: boolean): Chat
 }
 
 // Something you have not seen: a shown line, not yours, after the time you last saw the thread.
-export const freshSince = (entries: ChatLine[], seen: string): boolean =>
+const freshSince = (entries: ChatLine[], seen: string): boolean =>
   entries.some((e) => e.shown && e.kind !== 'you' && e.at > seen);
 
 // Once at start: every kept thread, against when you last saw it. The first run sees all.
@@ -45,8 +45,6 @@ export function loadAttention(app: AppState): void {
       const { waitingAt } = step(NOTHING, entries, true);
       const fresh = freshSince(entries, seen);
       app.attention.set(chatKey(ref), { waitingAt, fresh });
-      // What this window has seen of the file: only lines after these are new to it.
-      app.known.set(chatKey(ref), entries.length);
     }
   }
 }

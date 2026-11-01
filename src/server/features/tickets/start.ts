@@ -1,4 +1,4 @@
-import { MAIN_CHAT, chatKey, type ChatRef, type Stage, type Ticket } from '@/shared';
+import { MAIN_CHAT, type ChatRef, type Stage, type Ticket } from '@/shared';
 import { closeCards } from '../cards/line';
 import { chatReply } from '../chats/reply/reply';
 import { makeWorktree, refuse, ticketIn } from './worktree';
@@ -16,9 +16,6 @@ import { refresh } from '../projects/refresh';
 import type { AppState } from '../../store/types';
 
 const NO_BUILD_WORDS = 'This workflow tool cannot build here. Its plugin may be too old.';
-// A Build pressed while another VS Code window runs this chat.
-const BUILD_ELSEWHERE =
-  "This ticket's chat is busy in another VS Code window. Wait for it there, then build.";
 
 // Stages where a Build has nothing left to do.
 const BUILT: ReadonlySet<Stage> = new Set(['ready', 'pushed', 'closed', 'cancelled']);
@@ -50,14 +47,13 @@ export async function startTicket(
   const ref = { project, thread: id };
   const key = buildKey(project, id);
   if (app.starting.has(key)) return;
-  // Not while its ticket is closed or cancelled here. From your press on, the chat's lock shows
-  // this Build in every VS Code window.
+  // Not while its ticket is closed or cancelled.
   const ending = endingWhy(app, ref);
-  if (ending || !app.deps.store.locks.take(chatKey(ref))) {
+  if (ending) {
     const ticket = ticketIn(app, project, id);
     const said = pressedLine(ticket, ticket?.title ?? id);
     if (pressed) addLines(app, from, [chatLineNow(app, 'you', said)]);
-    return refuse(app, from, id, ending ?? BUILD_ELSEWHERE);
+    return refuse(app, from, id, ending);
   }
   app.starting.add(key);
   try {
@@ -68,7 +64,6 @@ export async function startTicket(
     refuse(app, from, id, messageOf(err));
   } finally {
     app.starting.delete(key);
-    app.deps.store.locks.release(chatKey(ref));
     postScreenState(app);
   }
   // A refused press too: the cards that fit now show without waiting for the next refresh.
