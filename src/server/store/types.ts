@@ -6,27 +6,16 @@ import type { ChatTokens, LiveAgent, Photo, ProjectState, ChatRef, ToWebview } f
 import type { Store } from '@/server/store/saved';
 import { PluginEntrySchema } from '@/server/services/tools/plugin';
 
-export const AGENT_KINDS = ['claude', 'command'] as const;
-export type AgentKind = (typeof AGENT_KINDS)[number];
-export const PLATFORMS = ['claude', 'cursor', 'gemini', 'kimi', 'opencode', 'github'] as const;
-export const PERMISSION_MODES = ['default', 'acceptEdits', 'plan'] as const;
-
 // Checked when Elaia starts: a wrong setting stops it there, not on some later click.
 export const SettingsSchema = z.object({
-  // Workflow tool plugins from your User settings. Plugins you give Elaia in a chat are saved
-  // on this machine; an entry here with the same id changes that one.
+  // Workflow tool plugins from your User settings. An entry with the id of a plugin saved on this
+  // machine changes that one.
   plugins: z.array(PluginEntrySchema).default([]),
-  // What "Use the default workflow" uses: its plugin command, and how to install it when this
-  // machine does not have that command. Your User value, or Elaia's default.
+  // The workflow tool to try last: its plugin command, and how you install it when this machine
+  // does not have that command (Elaia only shows it). Your User value, or Elaia's default.
   defaultWorkflow: z.object({ plugin: z.string().min(1), install: z.string() }).optional(),
-  platform: z.enum(PLATFORMS),
-  agent: z.enum(AGENT_KINDS),
   claudePath: z.string().min(1),
-  agentCommand: z.string(),
-  permissionMode: z.enum(PERMISSION_MODES),
   allowedTools: z.array(z.string()),
-  // ask: a card for commands outside your allow list. auto: run them, risky ones blocked.
-  permissions: z.enum(['ask', 'auto']).optional(),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -47,12 +36,11 @@ export interface AppDeps {
   gitHook?(project: string): Promise<HookResult>;
 }
 
-// What one turn may do that a chat's rules block: push (the Push button), commit (Commit all now).
+// What one turn may do that a chat's rules block: commit (Commit all now).
 export interface ReplyRights {
-  push?: boolean;
   commitNow?: boolean;
-  // Only the turn your Build press starts: it may run the tool's build steps, and commit.
-  build?: boolean;
+  // A turn with its own words that still takes what you type, as your own turns do (Build).
+  takesWords?: boolean;
 }
 
 // A turn waiting for a busy chat. `text` is your line (empty for a turn Elaia starts itself);
@@ -63,8 +51,6 @@ export interface QueuedReply extends ReplyRights {
   prompt: string | null;
   // Photos you sent with it: they wait with it.
   photos?: Photo[];
-  // Setup's agent step this turn runs: it counts as ran when this turn ends, not another.
-  setupStep?: string;
 }
 
 export interface AppState {
@@ -74,19 +60,9 @@ export interface AppState {
   // One refresh per project at a time; a request during a refresh runs once more after it.
   refreshing: Map<string, Promise<void>>;
   again: Set<string>;
-  // Projects whose setup ended this run (done, or you skipped): not asked again until a restart.
-  setupAnswered: Set<string>;
-  // Projects where you already said yes to setting up (you took the default workflow).
-  setupGo: Set<string>;
-  // Your setup answers by project, then by the tool's step id. A project here is setting up.
-  setupAnswers: Map<string, Record<string, string>>;
-  // The tool's agent step the main chat is running now, by project: answered when it ends.
-  setupAgent: Map<string, string>;
   // Epic tickets being created or tickets being started right now, so a second refresh or
   // click does not start them twice.
   starting: Set<string>;
-  // Chats whose Build turn is running now, by thread key: Close waits, no Build card comes.
-  building: Set<string>;
   // Ticket chats whose pressed step still runs (Create the PR, Merge it, Close, Cancel), by thread
   // key: no card comes for them until it ends.
   pressing: Set<string>;
@@ -111,8 +87,9 @@ export interface AppState {
   disposed: boolean;
   // Plugin handshakes whose end refreshes the projects that use them, each heard once.
   heard: WeakSet<Promise<unknown>>;
-  // A plugin command you typed, by project: it runs only when you press Run it on its card.
-  typedLines: Map<string, { id: string; text: string }>;
+  // Projects with no saved tool whose plugin can start, by project: its id. Not saved: the repo is
+  // not set up with it yet, but the chat can do that.
+  offeredTools: Map<string, string>;
   // Claude's slash commands by project (also saved, for the / menu after a reload), and the real
   // model name by thread key, from the newest init line.
   slashCommands: Map<string, string[]>;
@@ -136,7 +113,4 @@ export interface AppState {
   known: Map<string, number>;
   // Threads this window's panels have opened, by thread key. A change elsewhere posts them again.
   opened: Set<string>;
-  // The ask for your plan's usage: running now, whether the last one you clicked for failed, and
-  // when the last one started (ms), report or not.
-  limitsAsk: { running: boolean; failed: boolean; lastAt: number | null };
 }

@@ -3,19 +3,15 @@ import { z } from 'zod';
 import { chatKey, type ChatRef } from '@/shared';
 import { dropKey, readJson, writeJson } from '../jsonFiles';
 
-// Per thread: one agent session per folder, plus the tools you allowed.
-const ThreadSessionsSchema = z.object({
-  byFolder: z.record(z.string(), z.string()),
-  allowed: z.array(z.string()),
-});
+// Per thread: one agent session per folder. Old files also list allowed tools: those are dropped.
+const ThreadSessionsSchema = z.object({ byFolder: z.record(z.string(), z.string()) });
 const FileSchema = z.record(z.string(), ThreadSessionsSchema);
 type ThreadSessions = z.infer<typeof ThreadSessionsSchema>;
 
 export function sessionsStore(root: string) {
   const file = path.join(root, 'sessions.json');
   const all = () => readJson(file, FileSchema, {});
-  const one = (ref: ChatRef): ThreadSessions =>
-    all()[chatKey(ref)] ?? { byFolder: {}, allowed: [] };
+  const one = (ref: ChatRef): ThreadSessions => all()[chatKey(ref)] ?? { byFolder: {} };
   const save = (ref: ChatRef, value: ThreadSessions) =>
     writeJson(file, { ...all(), [chatKey(ref)]: value });
 
@@ -34,15 +30,7 @@ export function sessionsStore(root: string) {
       delete byFolder[folder];
       save(ref, { ...current, byFolder });
     },
-    allowed(ref: ChatRef): string[] {
-      return one(ref).allowed;
-    },
-    allow(ref: ChatRef, rule: string): void {
-      const current = one(ref);
-      if (!current.allowed.includes(rule))
-        save(ref, { ...current, allowed: [...current.allowed, rule] });
-    },
-    // Every session and allowed tool of one chat.
+    // Every session of one chat.
     remove: (ref: ChatRef) => dropKey(file, FileSchema, chatKey(ref)),
   };
 }

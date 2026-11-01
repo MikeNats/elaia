@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -32,8 +32,7 @@ const inLine = (a: A) => {
   const { open, waiting } = cardLine(kept(a));
   return open < 0 ? [] : [open, ...waiting].map((i) => kept(a)[i]!);
 };
-const kinds = (e: ChatLine | undefined) => e?.actions?.map((x) => x.kind) ?? [];
-const card = (text: string, kind: 'setup' | 'use-tool'): ChatLine => ({
+const card = (text: string, kind: 'close' | 'merge'): ChatLine => ({
   at: AT,
   kind: 'approval',
   text,
@@ -50,48 +49,17 @@ beforeEach(() => {
   fake.answer('tickets', [makeTicket()]);
   settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
 });
 
 describe('one card at a time', { timeout: 20_000 }, () => {
-  it('a tool not known here: an old Set up card closes, only the tool card is left', async () => {
-    writeFileSync(
-      path.join(root, 'projects.json'),
-      JSON.stringify([{ path: project, name: 'p', tool: 'gone', docsDir: 'docs', ask: false }]),
-    );
-    const a = app();
-    a.store.threads.append(main(), [card('Set up p', 'setup')]);
-    a.load();
-    await a.refresh(project);
-    const line = inLine(a);
-    expect(line).toHaveLength(1);
-    expect(kinds(line[0])).toContain('use-tool');
-  });
-
   it('pressing a button closes its card, and what waited behind it shows', async () => {
     const a = app();
-    a.store.threads.append(main(), [card('Use a tool?', 'use-tool'), card('Set up p', 'setup')]);
+    a.store.threads.append(main(), [card('Merge it?', 'merge'), card('Close p', 'close')]);
     a.cardDone(main(), cardKey(inLine(a)[0]!));
-    expect(inLine(a).map((e) => e.text)).toEqual(['Set up p']);
-  });
-
-  it("the tool's setup card waits for the tool card, then comes alone", async () => {
-    const choices = [{ id: 'yes', label: 'Set up' }];
-    fake.answer('setup-next', {
-      said: [],
-      step: { kind: 'ask', id: 'start', text: 'Set up?', choices },
-    });
-    const a = app();
-    await a.addProject(project);
-    expect(inLine(a).map(kinds)).toEqual([['use-tool', 'pick-tool']]);
-    await a.useTool(project, 'faketool');
-    expect(inLine(a).map((e) => e.text)).toEqual(['Set up?']);
+    expect(inLine(a).map((e) => e.text)).toEqual(['Close p']);
   });
 
   it("a Build that starts closes its plan card, even when the bar's Build was pressed", async () => {
@@ -99,12 +67,11 @@ describe('one card at a time', { timeout: 20_000 }, () => {
     fake.answer('tickets', [makeTicket({ started: false })]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const T = makeTicket().id;
     const chat = { project, thread: T };
     a.store.threads.append(chat, [
       {
-        ...card('Plan ready', 'setup'),
+        ...card('Plan ready', 'close'),
         actions: [{ kind: 'start', label: 'Build', value: T }],
       },
     ]);
@@ -121,11 +88,10 @@ describe('one card at a time', { timeout: 20_000 }, () => {
     fake.answer('tickets', [makeTicket({ started: false })]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const T = makeTicket().id;
     const chat = { project, thread: T };
     const start = { kind: 'start' as const, label: 'Build', value: T };
-    a.store.threads.append(chat, [{ ...card('Plan ready', 'setup'), actions: [start] }]);
+    a.store.threads.append(chat, [{ ...card('Plan ready', 'close'), actions: [start] }]);
     await a.send(chat, 'one more change to the plan');
     const all = a.store.threads.read(chat);
     const { open, dropped } = cardLine(all);
@@ -146,35 +112,17 @@ describe('one card at a time', { timeout: 20_000 }, () => {
       source: 'chat',
       actions: [{ kind: 'reply', label: 'A', value: 'A' }],
     };
-    a.store.threads.append(main(), [card('Set up p', 'setup'), question]);
+    a.store.threads.append(main(), [card('Close p', 'close'), question]);
     a.bringCardUp(main());
-    expect(inLine(a).map((e) => e.text)).toEqual(['Which one?', 'Set up p']);
+    expect(inLine(a).map((e) => e.text)).toEqual(['Which one?', 'Close p']);
   });
 
   it('no answer after the card: it stays as it is', async () => {
     const a = app();
-    a.store.threads.append(main(), [card('Set up p', 'setup')]);
+    a.store.threads.append(main(), [card('Close p', 'close')]);
     const before = cardLine(kept(a)).open;
     a.bringCardUp(main());
     expect(cardLine(kept(a)).open).toBe(before);
     expect(cardLine(kept(a)).dropped).toEqual([]);
-  });
-
-  it('a setup answer shows the label you pressed, after its card closed', async () => {
-    const choices = [{ id: 'keep', label: 'Keep' }];
-    fake.answer('setup-next', {
-      said: [],
-      step: { kind: 'ask', id: 'workspace', text: 'Found it', choices },
-    });
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    a.cardDone(main(), cardKey(inLine(a)[0]!));
-    await a.setupStep(project, 'workspace', 'keep');
-    expect(
-      kept(a)
-        .filter((e) => e.kind === 'you')
-        .at(-1)?.text,
-    ).toBe('Keep');
   });
 });

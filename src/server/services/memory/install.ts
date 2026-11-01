@@ -6,17 +6,10 @@ export const binDir = (storeRoot: string) => path.join(storeRoot, 'bin');
 
 export const MEMORY_TOOLS = ['Bash(elaia recall:*)', 'Bash(elaia show:*)'];
 
-// What every agent gets: the `elaia` command, its store, and which chat it answers in.
-export function memoryEnv(
-  storeRoot: string,
-  chat?: { project: string; thread: string },
-): Record<string, string> {
+// What every agent gets: the `elaia` command. The command sets its own store.
+export function memoryEnv(storeRoot: string): Record<string, string> {
   const rest = process.env.PATH ?? '';
-  return {
-    PATH: `${binDir(storeRoot)}${path.delimiter}${rest}`,
-    ELAIA_STORE: storeRoot,
-    ...(chat ? { ELAIA_PROJECT: chat.project, ELAIA_THREAD: chat.thread } : {}),
-  };
+  return { PATH: `${binDir(storeRoot)}${path.delimiter}${rest}` };
 }
 
 const quote = (s: string) => `'${s.replaceAll("'", `'\\''`)}'`;

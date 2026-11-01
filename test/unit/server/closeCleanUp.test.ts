@@ -48,17 +48,17 @@ const app = (isLeader = () => true) => {
 };
 const ref = (thread = T): ChatRef => ({ project, thread });
 // The tool shows it working: no card, so your words go straight to the chat.
-const pushed = () => makeTicket({ id: T, stage: 'pushed', worktree, branch: 'b', working: true });
-const other = () => makeTicket({ id: OTHER, stage: 'pushed', working: true });
+const pushed = () => makeTicket({ id: T, stage: 'pushed', worktree, branch: 'b' });
+const other = () => makeTicket({ id: OTHER, stage: 'pushed' });
 const repoChat = () => path.join(project, '.elaia', 'chats', `${T}.jsonl`);
 async function ready(a: App) {
   await a.addProject(project);
-  await a.useTool(project, 'faketool');
 }
 // A ticket chat with what a real one leaves on this machine: one agent turn (its session and
 // run log), a photo, your picks, seen, and its notebook.
 async function used(a: App, thread = T) {
   await a.send(ref(thread), 'hello');
+  store.runs.mark(ref(thread), 'coder-1');
   store.uploads.save(ref(thread), [png]);
   store.models.set(ref(thread), 'opus');
   store.efforts.set(ref(thread), 'high');
@@ -109,11 +109,7 @@ beforeEach(() => {
   fakeClaude('turn');
   settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
 });

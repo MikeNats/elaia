@@ -16,11 +16,7 @@ let fake: ReturnType<typeof fakePlugin>;
 
 const settings: Settings = {
   plugins: [],
-  platform: 'claude',
-  agent: 'claude',
   claudePath: FAKE_CLAUDE,
-  agentCommand: '',
-  permissionMode: 'acceptEdits',
   allowedTools: [],
 };
 
@@ -72,7 +68,6 @@ describe('an epic ticket that waits on a cancelled one', { timeout: 30_000 }, ()
     approvedEpic(B_AFTER_A);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     await a.refresh(project);
     await a.refresh(project);
     expect(epicLines(a).filter((t) => t === B_WAITS)).toHaveLength(1);
@@ -87,7 +82,6 @@ describe('an epic ticket that waits on a cancelled one', { timeout: 30_000 }, ()
     approvedEpic(B_AFTER_A);
     const before = app();
     await before.addProject(project);
-    await before.useTool(project, 'faketool');
     const after = app();
     after.load();
     await after.refresh(project);
@@ -108,7 +102,6 @@ describe('an epic ticket that waits on a cancelled one', { timeout: 30_000 }, ()
     });
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     expect(epicLines(a)).toContain(
       '"Fix C", "Fix D" and "Fix E" wait on "Fix B", which was cancelled. They do not start on their own: change the plan here to go on.',
     );
@@ -126,7 +119,6 @@ describe('the epic chat and its tickets', { timeout: 30_000 }, () => {
     fake.answer('tickets', [ticket]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const before = epicLines(a);
     fake.answer('tickets', [{ ...ticket, waitsForYou: 'checks failed' }]);
     await a.refresh(project);

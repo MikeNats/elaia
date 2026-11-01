@@ -23,7 +23,6 @@ export function createSearch() {
   let index: MiniSearch<Doc> | null = null;
   let docs = new Map<string, Doc>();
   return {
-    ready: () => index !== null,
     rebuild(all: Doc[]): void {
       index = new MiniSearch<Doc>({
         fields: ['title', 'text'],
@@ -52,5 +51,3 @@ export function createSearch() {
     },
   };
 }
-
-export type Search = ReturnType<typeof createSearch>;

@@ -3,16 +3,16 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/server/app';
-import { afterReply } from '@/server/features/setup/steps';
+import { afterReply } from '@/server/features/chats/reply/afterReply';
 import { createStore } from '@/server/store/saved';
-import { MAIN_CHAT, chatKey, type ChatRef, type ToWebview } from '@/shared';
+import { chatKey, type ChatRef, type ToWebview } from '@/shared';
 import { FAKE_CLAUDE, fakeClaude } from '../../../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../../../support/fakePlugin';
 import { makeTicket } from '../../../../support/ticket';
 
 // afterTurn runs for real unless a test makes one call fail.
-vi.mock('@/server/features/setup/steps', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/server/features/setup/steps')>();
+vi.mock('@/server/features/chats/reply/afterReply', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/server/features/chats/reply/afterReply')>();
   return { ...real, afterReply: vi.fn(real.afterReply) };
 });
 
@@ -68,17 +68,13 @@ beforeEach(() => {
   fake = fakePlugin();
   fake.answer('detect', { installed: true });
   // A run is on: no Continue card in the ticket's chat, so a message is a plain turn.
-  fake.answer('tickets', [makeTicket({ stage: 'building', working: true })]);
+  fake.answer('tickets', [makeTicket({ stage: 'building' })]);
   claude = fakeClaude('turn');
   claude.slow(400);
   vi.mocked(afterReply).mockReset();
   settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
 });
@@ -87,7 +83,6 @@ describe('the chat queue', { timeout: 15_000 }, () => {
   it('runs the next waiting message when afterTurn fails, and the queue ends empty', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const ref = { project, thread: TICKET };
     vi.mocked(afterReply).mockRejectedValueOnce(new Error('boom: the run file is gone'));
     const { done } = await startBusy(a, ref);
@@ -102,7 +97,6 @@ describe('the chat queue', { timeout: 15_000 }, () => {
   it('moves the queue on when another window holds the chat', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const ref = { project, thread: TICKET };
     const { done } = await startBusy(a, ref);
     await a.send(ref, 'second');
@@ -120,7 +114,6 @@ describe('when VS Code closes', { timeout: 15_000 }, () => {
   it('drops a waiting message with a Not sent line and starts no agent', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const ref = { project, thread: TICKET };
     const { done } = await startBusy(a, ref);
     await a.send(ref, 'second');
@@ -137,31 +130,12 @@ describe('when VS Code closes', { timeout: 15_000 }, () => {
   it('starts no agent for a message or a button after dispose', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const ref = { project, thread: TICKET };
     a.dispose();
     await a.send(ref, 'too late');
     await a.push(ref);
     expect(claude.calls()).toHaveLength(0);
     expect(texts(a, ref, 'you')).toEqual([]);
-  });
-});
-
-describe('turns Elaia starts itself', { timeout: 15_000 }, () => {
-  it('Explain in a busy main chat adds no empty You line', async () => {
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    const main = { project, thread: MAIN_CHAT };
-    fake.answer('setup-answer', {
-      said: [],
-      step: { kind: 'agent', id: 'map-explain', prompt: 'Explain the map.' },
-    });
-    const { done } = await startBusy(a, main);
-    await a.setupStep(project, 'map', 'explain');
-    expect(lastSnapshot()?.queued?.[chatKey(main)]).toBe(1);
-    expect(texts(a, main, 'you')).toEqual(['Use Fake tool', 'hello', 'explain']);
-    await done;
   });
 });
 
@@ -173,36 +147,12 @@ const notFound = (a: App, ref: ChatRef) => texts(a, ref, 'error').filter((t) => 
 describe('errors show in the chat', { timeout: 15_000 }, () => {
   // The tool fails every command these buttons run.
   beforeEach(() => {
-    for (const tool of ['setup-next', 'setup-answer', 'close', 'cancel']) fake.fail(tool, BROKEN);
-  });
-
-  it('Set up shows one error line when the tool fails, and works again', async () => {
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    const main = { project, thread: MAIN_CHAT };
-    // Elaia only looked when the tool was picked: that failure said nothing.
-    expect(notFound(a, main)).toHaveLength(0);
-    await a.setup(project);
-    expect(notFound(a, main)).toHaveLength(1);
-    await a.setup(project);
-    expect(notFound(a, main)).toHaveLength(2);
-  });
-
-  it('a setup button that failed can be pressed again', async () => {
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    const main = { project, thread: MAIN_CHAT };
-    await a.setupStep(project, 'workspace', 'keep');
-    await a.setupStep(project, 'workspace', 'keep');
-    expect(notFound(a, main)).toHaveLength(2);
+    for (const tool of ['close', 'cancel']) fake.fail(tool, BROKEN);
   });
 
   it('Close ticket says why it failed, every time you press it', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const ref = { project, thread: TICKET };
     await a.closeTicket(ref);
     await a.closeTicket(ref);
@@ -214,7 +164,6 @@ describe('errors show in the chat', { timeout: 15_000 }, () => {
   it('Cancel ticket says why it failed, every time you press it', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const ref = { project, thread: TICKET };
     await a.cancelTicket(ref);
     await a.cancelTicket(ref);

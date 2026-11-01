@@ -2,12 +2,12 @@ import { chatKey, type ChatRef } from '@/shared';
 import { endingWhy, queueIfBusy, takeQueued, waited } from '../send/queue';
 import { clearAgents } from './liveAgents';
 import { chatLineNow, messageOf, note, postScreenState, addLines, youLine } from '../addLines';
-import { afterReply } from '../../setup/steps';
+import { afterReply } from './afterReply';
 import { agentReply } from './agentReply';
 import { bringCardUp } from '../../cards/line';
 import type { ReplyOptions } from './replyOnce';
 import { agentMayStart } from './mayReply';
-import type { AppState, QueuedReply, ReplyRights } from '../../../store/types';
+import type { AppState, ReplyRights } from '../../../store/types';
 
 const ANOTHER_WINDOW = 'This chat is answering in another VS Code window. Wait for it there.';
 
@@ -20,12 +20,10 @@ export async function runReply(
 ): Promise<void> {
   const key = chatKey(ref);
   app.startingTurns.add(key);
-  if (opts.build) app.building.add(key);
   try {
     await runTurnNow(app, ref, text, opts);
   } finally {
     app.startingTurns.delete(key);
-    app.building.delete(key);
   }
 }
 
@@ -72,15 +70,13 @@ async function runTurnNow(
   } finally {
     clearAgents(app, ref);
     app.deps.store.locks.release(key);
-    // The Build's agent ended: its card may show from the refresh below.
-    app.building.delete(key);
   }
   postScreenState(app);
   // Stopped because VS Code is closing: afterTurn could start the tool's next agent.
   if (app.disposed) return;
   try {
     // The agent may have run the tool's commands; pick up what changed.
-    await afterReply(app, ref, { since, text: said, setupStep: opts.setupStep });
+    await afterReply(app, ref, { since, text: said });
   } catch (err) {
     // A run file deleted under us, say. The chat says so, and the queue still moves.
     addLines(app, ref, [chatLineNow(app, 'error', messageOf(err))]);
@@ -89,10 +85,9 @@ async function runTurnNow(
 }
 
 // The next waiting turn, if any. Its line is already in the thread. A Stop pressed during the
-// turn that ended, and its Build mark (a refused Build has one still), were for that turn only.
+// turn that ended was for that turn only.
 async function runNext(app: AppState, ref: ChatRef): Promise<void> {
   app.stopPressed.delete(chatKey(ref));
-  app.building.delete(chatKey(ref));
   const next = takeQueued(app, ref);
   if (next) await runReply(app, ref, next.text, waited(next));
 }
@@ -103,7 +98,7 @@ export function chatReply(
   ref: ChatRef,
   shown: string,
   prompt: string,
-  opts: ReplyRights & Pick<QueuedReply, 'setupStep'> = {},
+  opts: ReplyRights = {},
 ) {
   if (app.disposed) return Promise.resolve();
   if (queueIfBusy(app, ref, { text: shown, prompt, ...opts })) return Promise.resolve();

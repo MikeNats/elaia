@@ -13,15 +13,15 @@ const AskInput = z.object({
 
 export const ASK_TOOL = 'AskUserQuestion';
 
-// If Claude still tried the pop-up, its question is not lost: it becomes a text question
-// with a Choices line, which Elaia shows as buttons. The same question asked twice shows once.
+// If Claude still tried the pop-up, its question is not lost: it becomes a text question, with
+// its options as a list. The same question asked twice shows once.
 export function askedQuestions(inputs: unknown[]): AgentEvent[] {
   const texts = inputs.flatMap((input) => {
     const parsed = AskInput.safeParse(input);
     if (!parsed.success) return [];
     return parsed.data.questions.map((q) => {
-      const labels = (q.options ?? []).map((o) => o.label.replace(/\|/g, '/'));
-      return labels.length >= 2 ? `${q.question}\n\nChoices: ${labels.join(' | ')}` : q.question;
+      const labels = (q.options ?? []).map((o) => `- ${o.label}`);
+      return labels.length >= 2 ? `${q.question}\n\n${labels.join('\n')}` : q.question;
     });
   });
   return [...new Set(texts)].map((text): AgentEvent => ({ kind: 'text', text }));

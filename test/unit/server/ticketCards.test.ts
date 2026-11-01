@@ -41,11 +41,7 @@ beforeEach(() => {
   fake.answer('detect', { installed: true });
   settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
 });
@@ -55,7 +51,6 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded', working: true })]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     expect(inLine(a)).toEqual([]);
     fake.answer('tickets', [makeTicket({ stage: 'ready' })]);
     await a.refresh(project);
@@ -73,7 +68,6 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     fake.answer('tickets', [makeTicket({ stage: 'building', summary: 'coded', working: true })]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     fake.answer('tickets', [makeTicket({ waitsForYou: 'e2e could not run' })]);
     await a.refresh(project);
     expect(inLine(a)).toEqual([]);
@@ -90,7 +84,6 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     fake.answer('push-prompt', '/tool:push T');
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     expect(labels(a)).toEqual([['Create the PR']]);
     const pushing = a.press(chat(), inLine(a)[0]!, inLine(a)[0]!.actions![0]!);
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
@@ -107,7 +100,6 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     fake.answer('push-prompt', '/tool:push T');
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     await a.press(chat(), inLine(a)[0]!, inLine(a)[0]!.actions![0]!);
     const args = claude.calls()[0]!.args;
     // The system prompt is rendered fresh each turn: a thread there would be gone next turn.
@@ -121,7 +113,6 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     fake.answer('push-prompt', '/tool:push T');
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const long = (n: number) => `${n} ${'word '.repeat(300)}`;
     a.store.threads.append(
       chat(),
@@ -150,7 +141,6 @@ describe("a ticket's own cards", { timeout: 20_000 }, () => {
     fake.answer('push-prompt', '/tool:push T');
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     // The push moved the ticket on while the turn ran.
     fake.answer('tickets', [makeTicket({ stage: 'pushed', prUrl: 'https://x/pull/1' })]);
     await a.press(chat(), inLine(a)[0]!, inLine(a)[0]!.actions![0]!);

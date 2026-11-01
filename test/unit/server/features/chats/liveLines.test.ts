@@ -4,10 +4,8 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Settings } from '@/server/app';
 import { addProject } from '@/server/features/projects/load';
-import { toolActions } from '@/server/features/setup/pickTool';
 import { newState } from '@/server/store/state';
 import { agentFor } from '@/server/features/chats/reply/whichAgent';
-import { liveTextOf } from '@/server/services/agents';
 import { EpicSchema, planHash } from '@/server/store/epics';
 import { createStore } from '@/server/store/saved';
 import { epicChat } from '@/shared';
@@ -21,11 +19,7 @@ let fake: ReturnType<typeof fakePlugin>;
 
 const settings: Settings = {
   plugins: [],
-  platform: 'claude',
-  agent: 'claude',
   claudePath: FAKE_CLAUDE,
-  agentCommand: '',
-  permissionMode: 'acceptEdits',
   allowedTools: [],
 };
 
@@ -67,20 +61,13 @@ async function ready(withEpic = false) {
   }
   const a = app();
   await addProject(a, project);
-  await toolActions(a).useTool(project, 'faketool');
   return a;
 }
-
-const claudeOf = async (...args: Parameters<typeof agentFor>) => {
-  const choice = await agentFor(...args);
-  if (choice.kind !== 'claude') throw new Error('not claude');
-  return choice;
-};
 
 describe('live lines travel apart from the system prompt', { timeout: 30_000 }, () => {
   it('ticket chat: the live line is live text, not system prompt', async () => {
     const a = await ready();
-    const choice = await claudeOf(a, { project, thread: A.id });
+    const choice = await agentFor(a, { project, thread: A.id });
     expect(choice.extraSystemPrompt).not.toContain('Elaia, live:');
     expect(choice.liveText).toContain('Elaia, live: this ticket is now');
     expect(choice.extraSystemPrompt).toContain('Each of my messages comes with');
@@ -88,28 +75,18 @@ describe('live lines travel apart from the system prompt', { timeout: 30_000 }, 
 
   it('main chat: the ticket list is live text', async () => {
     const a = await ready();
-    const choice = await claudeOf(a, { project, thread: 'project' });
+    const choice = await agentFor(a, { project, thread: 'project' });
     expect(choice.extraSystemPrompt).not.toContain('the open tickets in this repo');
     expect(choice.liveText).toContain('the open tickets in this repo');
   });
 
   it('epic chat: rules stay, status and ticket lines are live text', async () => {
     const a = await ready(true);
-    const choice = await claudeOf(a, { project, thread: epicChat('polish') });
+    const choice = await agentFor(a, { project, thread: epicChat('polish') });
     expect(choice.extraSystemPrompt).toContain('Never edit status, approval, ticketId or state');
     expect(choice.extraSystemPrompt).not.toContain('- a — Fix A —');
     expect(choice.liveText).toContain('- a — Fix A —');
     expect(choice.liveText).toContain('status:');
-  });
-
-  it('H4: a Build turn is not read-only while its coder runs', async () => {
-    fake.answer('tickets', [makeTicket({ builder: 'running', working: true, stage: 'building' })]);
-    const a = await ready();
-    const ref = { project, thread: A.id };
-    expect(liveTextOf(await claudeOf(a, ref))).toContain('coder is working');
-    const build = await claudeOf(a, ref, { build: true });
-    expect(build.readOnly).toBe(false);
-    expect(liveTextOf(build)).not.toContain('coder is working');
   });
 
   it('H2: two ticket chats have two live files', async () => {

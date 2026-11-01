@@ -1,9 +1,1 @@
-export type {
-  CommandResult,
-  SetupAsk,
-  SetupReply,
-  SetupStep,
-  TicketBrief,
-  TicketPlace,
-  Workflow,
-} from './tool';
+export type { CommandResult, TicketBrief, TicketPlace, Workflow } from './tool';

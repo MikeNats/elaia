@@ -68,19 +68,3 @@ export function startProcess(opts: {
   };
   return { done, stop };
 }
-
-// Starts it once `before` has ended. Stopped before that: it never starts.
-export function startAfter(before: Promise<void>, start: () => Running): Running {
-  let run: Running | null = null;
-  let stopped = false;
-  const done = before.then((): Ended | Promise<Ended> => {
-    if (stopped) return { code: null, stderr: '', missing: false, stopped: true };
-    run = start();
-    return run.done;
-  });
-  const stop = () => {
-    stopped = true;
-    run?.stop();
-  };
-  return { done, stop };
-}

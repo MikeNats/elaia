@@ -23,7 +23,7 @@ export const push = async (app: AppState, ref: ChatRef, said = 'Create the PR') 
   if (ending(app, ref, said)) return;
   await runStep(app, ref, 'push', async () => {
     const prompt = await workflowOf(app, ref.project).pushPrompt(ref.project, ref.thread);
-    await chatReply(app, ref, said, prompt, { push: true });
+    await chatReply(app, ref, said, prompt);
   });
 };
 

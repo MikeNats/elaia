@@ -8,18 +8,12 @@ export function buildHtml(o: {
   styleUri: string;
   cspSource: string;
   nonce: string;
-  // Set for a ticket chat panel: the page shows only this thread.
-  thread?: { project: string; thread: string };
   // Set for the sidebar: the page shows only the tree.
   tree?: boolean;
   // The store's uploads folder as a webview link: your photos in the chat come from there.
   uploadsUri?: string;
 }): string {
-  const mode = o.thread
-    ? ` data-thread="${escapeAttr(JSON.stringify(o.thread))}"`
-    : o.tree
-      ? ' data-mode="tree"'
-      : '';
+  const mode = o.tree ? ' data-mode="tree"' : '';
   const uploads = o.uploadsUri ? ` data-uploads="${escapeAttr(o.uploadsUri)}"` : '';
   const csp = [
     "default-src 'none'",

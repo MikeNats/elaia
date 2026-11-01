@@ -2,7 +2,6 @@ import { z } from 'zod';
 import {
   CommandResultSchema,
   FinishedRunSchema,
-  SetupReplySchema,
   TicketIdSchema,
   TicketSchema,
   TokenRowSchema,
@@ -30,25 +29,16 @@ export const RESULTS = {
   close: CommandResultSchema,
   cancel: CommandResultSchema,
   'base-branch': text,
-  'agent-command': textOrNull,
   'cannot-run-alone': textOrNull,
-  'setup-next': SetupReplySchema,
-  'setup-answer': SetupReplySchema,
   'plan-prompt': text,
   'ticket-rules': text,
   'push-prompt': text,
-  // The words Elaia sends the ticket's chat for one Build: the chat runs them and waits.
+  // The words Elaia sends the ticket's chat for one Build: the build then runs outside the chat.
   'build-prompt': text,
 } satisfies Record<CallName, z.ZodType>;
 
 export type ResultOf<C extends CallName> = z.infer<(typeof RESULTS)[C]>;
 
-// Calls that may run for many minutes (checks, e2e, an install): the plugin's tool times them.
+// Calls that may run for many minutes (checks, e2e): the plugin's tool times them.
 // start-work may set up a database and a dev server before the worktree is ready.
-export const LONG_CALLS: ReadonlySet<CallName> = new Set([
-  'start-work',
-  'setup-next',
-  'setup-answer',
-  'close',
-  'cancel',
-]);
+export const LONG_CALLS: ReadonlySet<CallName> = new Set(['start-work', 'close', 'cancel']);

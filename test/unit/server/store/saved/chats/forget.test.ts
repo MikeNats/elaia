@@ -28,13 +28,10 @@ const leaveLock = (key: string, lock: object) => {
 
 // Everything Elaia keeps for one ticket chat on this machine.
 function fill(ref: ChatRef): void {
-  const log = path.join(mkdtempSync(path.join(tmpdir(), 'elaia-forget-run-')), 'log');
-  writeFileSync(log, 'the coder said things\n');
   const ticket = makeTicket({ id: ref.thread, stage: 'pushed' });
   store.notebooks.write(ref, { stage: 'pushed', ticket, history: [] });
   store.threads.append(ref, [{ at, kind: 'you', text: 'hi', shown: true, source: 'chat' }]);
-  store.runs.appendChat(ref, ['{"type":"system"}']);
-  store.runs.copy(ref, 'coder-1', log);
+  store.runs.mark(ref, 'coder-1');
   store.uploads.save(ref, [png]);
   store.sessions.set(ref, project, 'session-1');
   store.models.set(ref, 'opus');

@@ -14,8 +14,8 @@ export async function approveEpic(
   project: string,
   slug: string,
   approval: Approval,
-  // The hash of the plan the card showed. None on a card from before it was kept.
-  plan?: string,
+  // The hash of the plan the card showed. A card too old to hold one shows the plan again.
+  plan: string,
 ): Promise<void> {
   const ref = { project, thread: epicChat(slug) };
   const epic = readEpic(project, slug).epic;
@@ -23,7 +23,7 @@ export async function approveEpic(
   if (trusted(app, project, slug, epic).status !== 'proposed')
     return note(app, ref, 'progress', `Epic "${epic.title}" is already approved.`);
   // The file changed after the card was made: approve nothing, show the plan as it is now.
-  if (plan !== undefined && plan !== planHash(epic)) {
+  if (plan !== planHash(epic)) {
     dropCards(app, ref, ['approve-epic']);
     note(app, ref, 'progress', PLAN_CHANGED);
     return addLines(app, ref, [cutCard(app, project, slug, epic)]);

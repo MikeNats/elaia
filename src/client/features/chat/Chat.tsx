@@ -16,12 +16,11 @@ interface ThreadProps {
   title: string;
   threadRef: ChatRef;
   entries: ChatLine[];
-  agentName: string;
   busy: boolean;
   // Messages you sent while it was busy, still waiting.
   queued?: number;
   // What the bar under the input shows: models, effort, commands, agents.
-  bar?: ChatBarInfo;
+  bar: ChatBarInfo;
   // An epic ticket that has not started: what it waits for.
   todoNote?: string | null;
   post: Post;
@@ -37,7 +36,7 @@ function letGoOfTheBox(event: MouseEvent) {
 
 // One conversation. Only what matters shows; tool work waits behind "show details".
 export function Chat(props: ThreadProps) {
-  const { title, threadRef, entries, agentName, busy, queued, post } = props;
+  const { title, threadRef, entries, busy, queued, post } = props;
   const [details, setDetails] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -62,13 +61,11 @@ export function Chat(props: ThreadProps) {
           if (!speaker) return <Line key={key} entry={entry} threadRef={threadRef} post={post} />;
           const before = visible[i - 1];
           const continued = before !== undefined && speakerOf(before) === speaker;
-          return (
-            <Message key={key} {...{ entry, speaker, agentName, continued, threadRef, post }} />
-          );
+          return <Message key={key} {...{ entry, speaker, continued, threadRef, post }} />;
         })}
         {busy && (
           <p className="muted working">
-            {agentName} is working…
+            Claude is working…
             {step && <span className="working-step">{step}</span>}
           </p>
         )}

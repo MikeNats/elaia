@@ -58,8 +58,6 @@ export const TicketSchema = z.object({
   qa: z.object({
     state: z.enum(['none', 'running', 'passed', 'failed']),
     results: z.array(QaResultSchema),
-    // What the newest QA run says you should know (an odd result, test data left behind).
-    notes: z.array(z.string()).optional(),
     // The criteria a passed QA left for you to test yourself, by id. An older plugin sends none.
     unchecked: z.array(z.string()).optional(),
   }),

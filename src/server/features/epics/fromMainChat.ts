@@ -11,7 +11,7 @@ export const asksForEpic = (ref: ChatRef, typed: string) =>
 // chat does the research. Words alone did not stop it exploring first, so the turn gets no
 // tools to explore with: only Write, and Bash within your allow rules (plus mv for the inbox).
 export function forEpicHandOff(ref: ChatRef, typed: string, agent: AgentChoice): AgentChoice {
-  if (!asksForEpic(ref, typed) || agent.kind !== 'claude') return agent;
+  if (!asksForEpic(ref, typed)) return agent;
   return {
     ...agent,
     tools: ['Write', 'Bash'],

@@ -1,6 +1,5 @@
 import type { AgentEvent } from '@/server/services/agents';
 import type { ChatLine } from '@/shared';
-import { approvalFor } from './approval';
 
 // The one rule for what you see: words for you are shown, the agent's tool work is hidden.
 export function toLines(event: AgentEvent, at: string): ChatLine[] {
@@ -21,13 +20,8 @@ export function toLines(event: AgentEvent, at: string): ChatLine[] {
       return [entry('tool', `${event.name} — ${event.summary}`, false)];
     case 'tool-result':
       return [entry('tool-result', `${event.isError ? 'error: ' : ''}${event.text}`, false)];
-    case 'done': {
-      const failed = event.isError && event.error ? [entry('error', event.error)] : [];
-      const around = (event.workedAround ?? []).map((d) =>
-        entry('tool', `Refused, then found another way — ${d.tool}: ${d.summary}`, false),
-      );
-      return [...around, ...approvalFor(event.denied, at), ...failed];
-    }
+    case 'done':
+      return event.isError && event.error ? [entry('error', event.error)] : [];
     case 'agent-start':
     case 'agent-step':
     case 'agent-end':

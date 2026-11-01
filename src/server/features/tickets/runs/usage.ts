@@ -97,14 +97,7 @@ function spent(app: AppState): Spent {
 }
 
 // The usage bar: your plan's limits as each provider last reported them (read fresh, so the
-// bar moves the moment a turn or run ends), Elaia's own spend for the hover, and the state of
-// the ask for new numbers (running now; your last button ask failed).
-export function usageView(app: AppState): {
-  limits: ProviderLimits[];
-  spent: Spent;
-  refreshing: boolean;
-  failed: boolean;
-} {
-  const { running, failed } = app.limitsAsk;
-  return { limits: app.deps.store.limits.all(), spent: spent(app), refreshing: running, failed };
+// bar moves the moment a turn or run ends), and Elaia's own spend for the hover.
+export function usageView(app: AppState): { limits: ProviderLimits[]; spent: Spent } {
+  return { limits: app.deps.store.limits.all(), spent: spent(app) };
 }

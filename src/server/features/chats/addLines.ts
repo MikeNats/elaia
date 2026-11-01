@@ -1,4 +1,4 @@
-import { effortsFor, modelsFor } from '@/server/services/agents';
+import { CLAUDE_EFFORTS, CLAUDE_MODELS } from '@/server/services/agents';
 import type { Photo, ScreenState, ChatLine, ChatRef } from '@/shared';
 import { keepSoon } from './saveToRepo';
 import { modelNamesView, slashCommandsView } from './reply/firstLine';
@@ -48,20 +48,16 @@ const startingNow = (app: AppState) =>
   [...app.startingTurns].filter((key) => !app.stopPressed.has(key));
 
 export function screenState(app: AppState): ScreenState {
-  const agent = app.deps.settings().agent;
-  const agentName = agent === 'claude' ? 'Claude' : 'Agent';
   return {
     projects: [...app.projects.values()].map((p) => withLiveTokens(app, p)),
-    agentName,
     busy: [...new Set([...app.turns.busyKeys(), ...startingNow(app)])],
     attention: attentionView(app),
-    permissions: app.deps.settings().permissions ?? 'auto',
     agents: liveView(app),
     coderLines: Object.fromEntries([...app.coderLines].map(([key, c]) => [key, c.lines])),
     queued: queuedView(app),
-    models: modelsFor(agent),
+    models: CLAUDE_MODELS,
     chosenModels: app.deps.store.models.all(),
-    efforts: effortsFor(agent),
+    efforts: CLAUDE_EFFORTS,
     chosenEfforts: app.deps.store.efforts.all(),
     chosenCommits: app.deps.store.commits.all(),
     slashCommands: slashCommandsView(app),

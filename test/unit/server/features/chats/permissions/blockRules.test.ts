@@ -85,10 +85,10 @@ describe('No commit', () => {
     for (const command of commits) expect(blockedBy(rules, command)).toBe(false);
   });
 
-  it('the Build turn commits, even in a chat set to No commit', () => {
+  it('No commit holds for the chat in every turn but Commit all now', () => {
     commitChoice = 'no-commit';
     expect(blockedBy(rulesIn(T1), 'git commit -m "step 1"')).toBe(true);
-    expect(blockedBy(rulesIn(T1, { build: true }), 'git commit -m "step 1"')).toBe(false);
+    expect(blockedBy(rulesIn(T1, { commitNow: true }), 'git commit -m "step 1"')).toBe(false);
   });
 
   it('Commit, or no choice yet: the agent may commit', () => {

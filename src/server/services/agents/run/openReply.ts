@@ -27,7 +27,7 @@ export interface ClaudeTurn {
 
 // A stopped turn ends with the interrupt's error result: only its tokens count; "Stopped." shows.
 const quiet = (e: AgentEvent): AgentEvent =>
-  e.kind === 'done' ? { ...e, isError: false, error: null, denied: [], workedAround: [] } : e;
+  e.kind === 'done' ? { ...e, isError: false, error: null } : e;
 
 // Your photos as Claude takes them: their type and their data.
 export const claudeImages = (uploads: Store['uploads'], photos: Photo[]) =>
@@ -63,7 +63,6 @@ export function openReply(
   let begun = false;
   // Its lines never come before turn() returns, so `handle` is there by then.
   const turn = runs.open.turn(key, spec, adapter.input, (line) => {
-    deps.store.runs.appendChat(req.ref, [line]);
     const list = adapter.parseLine(line);
     begun ||= list.some((e) => e.kind === 'init');
     handle(list);
@@ -83,16 +82,16 @@ export function openReply(
   const steered: string[] = [];
   const done = turn.done.then(async (ended): Promise<ReplyResult> => {
     if (!ended.sawResult || ended.stopped)
-      replyEnded(ended, adapter, req.agent, { now: deps.now, record, handle });
+      replyEnded(ended, adapter, { now: deps.now, record, handle });
     // The saved session was gone: this claude cannot go on in it.
     if (events.resumeFailed()) await runs.open.close(key);
-    return { resumeFailed: events.resumeFailed(), context: events.context(), steered };
+    return { resumeFailed: events.resumeFailed(), steered };
   });
   const stop = () => {
     stopped = true;
     turn.stop();
   };
-  // Only a plain turn that claude has begun takes your words, while the chat's rules still hold.
+  // Only a turn that takes words, once claude has begun it, while the chat's rules still hold.
   const steer = (words: TypedWords) => {
     if (!req.plainRules || !begun || words.rules !== req.plainRules) return false;
     const line = userLine(words.text, claudeImages(deps.store.uploads, words.photos));

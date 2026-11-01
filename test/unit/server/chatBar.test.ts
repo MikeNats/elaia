@@ -45,7 +45,6 @@ async function ready(): Promise<App> {
     now: () => '2026-10-22T10:00:00Z',
   });
   await a.addProject(project);
-  await a.useTool(project, 'faketool');
   return a;
 }
 
@@ -58,11 +57,7 @@ beforeEach(() => {
   claude = fakeClaude('turn');
   settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
 });
@@ -95,12 +90,6 @@ describe('chat bar: what the agent says about itself', { timeout: 30_000 }, () =
     expect(args).toContain('--model sonnet');
     expect(args).toContain('--effort xhigh');
     expect(lastSnapshot()?.chosenEfforts).toEqual({ [chatKey(main())]: 'xhigh' });
-  });
-
-  it('a command agent has no efforts', async () => {
-    settings = { ...settings, agent: 'command', agentCommand: 'cat > /dev/null; echo hi' };
-    await ready();
-    expect(lastSnapshot()?.efforts).toEqual([]);
   });
 });
 
@@ -148,17 +137,14 @@ describe('chat bar: photos', { timeout: 30_000 }, () => {
   });
 
   it('words with photos never press a card: they go to the agent', async () => {
-    const choices = [
-      { id: 'keep', label: 'Keep' },
-      { id: 'change', label: 'Change it' },
-    ];
-    fake.answer('setup-next', {
-      said: [],
-      step: { kind: 'ask', id: 'guardrails', text: 'Guardrails?', choices },
-    });
     const a = await ready();
+    const button = { kind: 'close' as const, label: 'Keep', value: 'x' };
+    const at = '2026-10-20T09:00:00Z';
+    a.store.threads.append(main(), [
+      { at, kind: 'approval', text: 'Keep?', shown: true, source: 'tool', actions: [button] },
+    ]);
     await a.send(main(), 'keep!', [png]);
-    expect(fake.calls().filter((c) => c.tool === 'setup-answer')).toEqual([]);
+    expect(fake.calls().filter((c) => c.tool === 'close')).toEqual([]);
     expect(claude.calls()).toHaveLength(1);
     expect(sentOf(0).message.content[1]?.type).toBe('image');
     expect(yours(a).filter((e) => e.text === 'keep!')).toHaveLength(1);
@@ -170,15 +156,5 @@ describe('chat bar: photos', { timeout: 30_000 }, () => {
     await a.send({ project, thread: ticket }, 'push', [png]);
     expect(claude.calls()).toHaveLength(1);
     expect(yours(a, ticket).at(-1)?.images).toHaveLength(1);
-  });
-
-  it('a command agent gets the photo paths in its prompt', async () => {
-    settings = { ...settings, agent: 'command', agentCommand: 'cat' };
-    const a = await ready();
-    await a.send(main(), 'look', [png]);
-    const answer = a.store.threads.read(main()).findLast((e) => e.kind === 'agent')?.text ?? '';
-    const file = yours(a).at(-1)?.images?.[0] ?? 'none';
-    expect(answer).toContain('Attached images:');
-    expect(answer).toContain(a.store.uploads.abs(file));
   });
 });

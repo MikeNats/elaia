@@ -13,8 +13,8 @@ const risky = (program: string, rests: string[]) =>
     ...(rest.endsWith('*') ? [] : spellings(headsOf(program), rest === '' ? '*' : `${rest} *`)),
   ]);
 
-// Blocked even in Auto: they reach outside the repo, or cannot be undone. Claude matches rules
-// as text, so these stop the usual spellings, not every one.
+// Always blocked: they reach outside the repo, or cannot be undone. Claude matches rules as text,
+// so these stop the usual spellings, not every one.
 // git push is not here: you tell the chat when to push (his call, 2026-10-30).
 export const RISKY = [
   // Every recursive delete: an agent has no terminal, so `rm -r` asks nothing, like `rm -rf`.
@@ -25,25 +25,20 @@ export const RISKY = [
   ...risky('npm', ['publish']),
 ];
 
-// Auto: the agent runs commands without asking. Elaia's own block rules still hold (checked:
-// deny rules apply in bypassPermissions), and the usual forms of the risky commands above are
-// blocked. This is not a sandbox: a command written another way can still run.
-export function withPermissions(app: AppState, agent: AgentChoice): AgentChoice {
-  if (agent.kind !== 'claude') return agent;
-  // While a coder works the chat only reads. Auto would still let Bash write (`cat > file`), and
+// The agent runs commands without asking; deny rules still hold in bypassPermissions (checked). A
+// refused command is the agent saying so. No sandbox: a command written another way can still run.
+function withPermissions(agent: AgentChoice): AgentChoice {
+  // While a coder works the chat only reads. Bypass would still let Bash write (`cat > file`), and
   // so would accepted edits: in default mode a command outside your allow list is refused.
   if (agent.readOnly) return { ...agent, permissionMode: 'default' };
-  // Auto is the default (his choice); only an explicit "ask" keeps the cards.
-  if (app.deps.settings().permissions === 'ask') return agent;
   const denyRules = [...(agent.denyRules ?? []), ...RISKY];
   return { ...agent, permissionMode: 'bypassPermissions', denyRules };
 }
 
-// The agent for one turn: who runs it, an epic hand-off's limits, your permission mode, and the
-// model and effort you picked for the chat.
+// The agent for one turn: who runs it, an epic hand-off's limits, its permissions, and the model
+// and effort you picked for the chat.
 export async function replyAgent(app: AppState, ref: ChatRef, typed: string, turn: ReplyRights) {
-  const agent = withPermissions(app, forEpicHandOff(ref, typed, await agentFor(app, ref, turn)));
-  if (agent.kind !== 'claude') return agent;
+  const agent = withPermissions(forEpicHandOff(ref, typed, await agentFor(app, ref, turn)));
   const model = app.deps.store.models.get(ref);
   const effort = app.deps.store.efforts.get(ref);
   return { ...agent, ...(model ? { model } : {}), ...(effort ? { effort } : {}) };

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { liveActions, type ChatLine, type ChatRef } from '@/shared';
 import { keyOf } from '../cards/cardKey';
 import { Actions } from '../cards/Buttons';
@@ -7,7 +6,7 @@ import type { Post } from '../../services/toServer';
 import { Markdown } from '../../components/Markdown';
 import { ShowMe } from './ShowMe';
 
-// Cards that ask you something (permissions, setup) and run reports are Markdown;
+// Cards that ask you something and run reports are Markdown;
 // one-line events are plain text.
 const needsMarkdown = (entry: ChatLine) =>
   entry.kind === 'approval' || (entry.source === 'tool' && entry.text.includes('\n'));
@@ -18,19 +17,6 @@ function Intro({ entry }: { entry: ChatLine }) {
   return (
     <div className="ticket-intro">
       <Markdown text={entry.text} />
-    </div>
-  );
-}
-
-// The folded part of a card: one click shows it.
-function More({ text }: { text: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="entry-more">
-      <button className="link" onClick={() => setOpen(!open)}>
-        {open ? 'Hide the list' : 'Show the list'}
-      </button>
-      {open && <Markdown text={text} />}
     </div>
   );
 }
@@ -58,7 +44,6 @@ export function Line({
             {entry.text} <span className="entry-time">{time(entry.at)}</span>
           </div>
         )}
-        {entry.more && <More text={entry.more} />}
         <Actions
           actions={liveActions(entry)}
           card={keyOf(entry)}

@@ -74,7 +74,7 @@ export function planCard(t: Ticket, plan: Plan): Card {
     ...plan.facts,
     `- Written ${written}`,
     '',
-    'Build it? The coder builds the plan, then the review and the test run. This chat waits and tells you the result.',
+    'Build it? The coder builds the plan outside this chat, then the review and the test run. You can go on talking here.',
   ].join('\n');
   return { name: planName(plan.at), source: 'chat', text, actions, rings: false };
 }

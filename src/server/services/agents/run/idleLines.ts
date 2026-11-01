@@ -41,7 +41,6 @@ export function idleLines(open: OpenChats) {
     const was = last.get(key);
     if (!was) return;
     const { adapter, events } = readerFor(key, was);
-    was.deps.store.runs.appendChat(was.ref, [raw]);
     const parsed = adapter.parseLine(raw);
     events.handle(parsed);
     if (parsed.some((e) => e.kind === 'done')) reading.delete(key);

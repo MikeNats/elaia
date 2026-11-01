@@ -36,12 +36,10 @@ export function queueIfBusy(app: AppState, ref: ChatRef, turn: Omit<QueuedReply,
 // A turn that waited for a busy chat: its line is shown already; it keeps its photos.
 export const waited = (turn: QueuedReply): ReplyOptions => ({
   prompt: turn.prompt,
-  push: turn.push,
   commitNow: turn.commitNow,
-  build: turn.build,
+  takesWords: turn.takesWords,
   queued: true,
   photos: turn.photos,
-  setupStep: turn.setupStep,
 });
 
 // The next waiting turn, taken off the queue.

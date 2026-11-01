@@ -20,7 +20,7 @@ const GIVE_UP_MS = 20_000;
 // A project whose / list Elaia does not know yet: Claude names its commands, once.
 export async function learnCommands(app: AppState, project: string): Promise<void> {
   const s = app.deps.settings();
-  if (s.agent !== 'claude' || app.slashCommands.has(project)) return;
+  if (app.slashCommands.has(project)) return;
   if (app.learningCommands.has(project)) return;
   app.learningCommands.add(project);
   try {

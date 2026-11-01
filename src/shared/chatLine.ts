@@ -34,6 +34,15 @@ const OLD_ACTION_KINDS = [
   'trust',
   'not-trust',
   'inspect-retry',
+  'allow',
+  'use-tool',
+  'pick-tool',
+  'use-default',
+  'run-plugin',
+  'not-run-plugin',
+  'setup',
+  'skip-setup',
+  'setup-step',
 ] as const;
 export const isOldButton = (a: { kind: string }) =>
   (OLD_ACTION_KINDS as readonly string[]).includes(a.kind);
@@ -41,12 +50,7 @@ export const isOldButton = (a: { kind: string }) =>
 // What a button on an entry does. `value` is the message, tool or ticket it acts on.
 export const ACTION_KINDS = [
   'reply',
-  'allow',
   'push',
-  'setup',
-  'skip-setup',
-  // A button on a setup card: `value` is "<step>:<choice>".
-  'setup-step',
   'approve-epic',
   'approve-tickets',
   // A new epic's chat: brainstorm done, cut the tickets now. `value` is the epic's slug.
@@ -55,20 +59,12 @@ export const ACTION_KINDS = [
   'merge',
   'close',
   'cancel',
-  // Build a planned ticket: its worktree, then its own chat builds it and waits.
+  // Build a planned ticket: its worktree, then its own chat starts the build.
   'start',
-  // The workflow tool card: use this tool (`value` is its id, or "none"), or see all of them.
-  'use-tool',
-  'pick-tool',
-  // The first card of a new project: install and use the default workflow.
-  'use-default',
   // Open the ticket's running app in your browser: `value` is its address.
   'open-app',
   // Open a file of the project in the editor: `value` is its path inside the project.
   'open-file',
-  // The card for a plugin command you typed: run it, or not. `value` is the card's id.
-  'run-plugin',
-  'not-run-plugin',
   ...OLD_ACTION_KINDS,
 ] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
@@ -99,8 +95,6 @@ export const ChatLineSchema = z.object({
   shown: z.boolean(),
   source: z.preprocess(sourceOf, z.enum(SOURCES)),
   actions: z.preprocess(knownActions, z.array(LineActionSchema)).optional(),
-  // A long part of a card, folded until you open it. Only old Trust cards hold one now.
-  more: z.string().optional(),
   // Your line's photos: paths inside Elaia's store ("uploads/…").
   images: z.array(z.string()).optional(),
   // The card Elaia made from the ticket's notebook: the same name is the same card.

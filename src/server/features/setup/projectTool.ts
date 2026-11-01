@@ -1,6 +1,5 @@
 import path from 'node:path';
 import {
-  handshakeFailed,
   handshakeNow,
   pluginList,
   startHandshake,
@@ -10,34 +9,42 @@ import {
 import type { Workflow } from '@/server/services/tools';
 import { NO_TOOL, noTool } from './noTool';
 import { refresh } from '../projects/refresh';
+import { oneAtATime } from '../../utils/oneAtATime';
 import type { AppState } from '../../store/types';
 
 const starting = (id: string) => `The ${id} plugin is still starting.`;
+const notKnown = (id: string) =>
+  `The workflow tool "${id}" is not known on this machine. Add its plugin to elaia.plugins in your User settings.`;
 
-// Every workflow tool plugin: the ones you gave Elaia in a chat, then your User settings.
-export const pluginsOf = (app: AppState): PluginCommand[] =>
-  pluginList(app.deps.store.plugins.list(), app.deps.settings().plugins ?? []);
+// Looking for a project's tool waits this long for a plugin; a later refresh sees one still starting.
+const FIND_WAIT_MS = 5_000;
 
-// The project's saved plugin could not start (not still starting): you can give it again.
-export function pluginFailed(app: AppState, project: string): boolean {
-  const plugin = pluginOf(app, project);
-  return plugin !== undefined && handshakeFailed(plugin);
+// `my-plugin` or `node "/path/to/my plugin.js" --flag`: a command and its arguments.
+const commandLine = (text: string): string[] =>
+  [...text.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3] ?? '');
+
+// The default workflow's plugin from your settings, named after its command.
+function defaultPlugin(app: AppState): PluginCommand | null {
+  const [command, ...args] = commandLine(app.deps.settings().defaultWorkflow?.plugin ?? '');
+  return command ? { id: path.basename(command), command, args, env: {} } : null;
 }
 
-// The project waits for your pick of a workflow tool: none saved yet (new here, or added
-// before tools were picked), its tool is not known on this machine, or its plugin failed.
-export function waitsForTool(app: AppState, project: string): boolean {
-  const entry = app.deps.store.projects.get(project);
-  if (!entry) return false;
-  if (entry.ask || !entry.tool) return true;
-  if (entry.tool === NO_TOOL) return false;
-  return !pluginsOf(app).some((p) => p.id === entry.tool) || pluginFailed(app, project);
+const sameCommand = (a: PluginCommand, b: PluginCommand) =>
+  a.command === b.command && a.args.join('\n') === b.args.join('\n');
+
+// Every workflow tool plugin: the ones saved on this machine, your User settings, then the default
+// workflow, unless one of those already runs its command.
+export function pluginsOf(app: AppState): PluginCommand[] {
+  const listed = pluginList(app.deps.store.plugins.list(), app.deps.settings().plugins ?? []);
+  const fallback = defaultPlugin(app);
+  return fallback && !listed.some((p) => sameCommand(p, fallback)) ? [...listed, fallback] : listed;
 }
 
 // A tool that cannot be used now: no tickets, nothing runs, and `problem` says why.
 const broken = (id: string, problem: string): Workflow => ({ ...noTool, id, name: id, problem });
 
-// When a handshake ends (it worked or not), the projects that use its plugin refresh.
+// When a handshake ends (it worked or not), the projects that use its plugin refresh, and the ones
+// still with no saved tool.
 function hearEnd(app: AppState, plugin: PluginCommand, work: Promise<unknown>): void {
   if (app.heard.has(work)) return;
   app.heard.add(work);
@@ -46,15 +53,15 @@ function hearEnd(app: AppState, plugin: PluginCommand, work: Promise<unknown>): 
     .then(() => {
       if (app.disposed) return;
       for (const p of app.projects.keys()) {
-        const uses = app.deps.store.projects.get(p)?.tool === plugin.id;
-        if (uses && !app.refreshing.has(p)) void refresh(app, p);
+        const tool = app.deps.store.projects.get(p)?.tool;
+        if ((!tool || tool === plugin.id) && !app.refreshing.has(p)) void refresh(app, p);
       }
     });
 }
 
 // A plugin's workflow. Never waits: while its handshake runs, or after it failed, a stand-in
 // with no tickets says why. The handshake starts in the background when it is due.
-export function workflowSafe(app: AppState, plugin: PluginCommand): Workflow {
+function workflowSafe(app: AppState, plugin: PluginCommand): Workflow {
   const ready = workflowOfPlugin(plugin);
   if (ready) return ready;
   const work = startHandshake(plugin);
@@ -63,36 +70,55 @@ export function workflowSafe(app: AppState, plugin: PluginCommand): Workflow {
   return broken(plugin.id, known instanceof Error ? known.message : starting(plugin.id));
 }
 
-// The plugin of the tool saved for a project, if it has one.
-function pluginOf(app: AppState, project: string): PluginCommand | undefined {
-  const entry = app.deps.store.projects.get(project);
-  if (!entry?.tool || entry.ask) return undefined;
-  return pluginsOf(app).find((p) => p.id === entry.tool);
+// Waits for a handshake, but never longer than a look for a tool may wait.
+function shortly(work: Promise<unknown> | null): Promise<unknown> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise((done) => (timer = setTimeout(done, FIND_WAIT_MS)));
+  return Promise.race([work?.catch(() => undefined), late]).finally(() => clearTimeout(timer));
 }
 
-// Waits for the handshake of the project's plugin, when one is due. Never throws.
+function saveTool(app: AppState, project: string, tool: Workflow): void {
+  app.deps.store.projects.setTool(project, tool.id, path.relative(project, tool.docsDir(project)));
+}
+
+// A project with no saved tool: the first plugin that says it is installed here is saved for it.
+// None does, and one can start: that one is on offer, not saved, so the chat can set the project up.
+function findTool(app: AppState, project: string): Promise<void> {
+  return oneAtATime(app, `tool:${project}`, async () => {
+    if (app.deps.store.projects.get(project)?.tool !== null) return;
+    const plugins = pluginsOf(app);
+    await Promise.all(plugins.map((p) => shortly(startHandshake(p))));
+    const usable = plugins.filter((p) => !workflowSafe(app, p).problem);
+    for (const plugin of usable) {
+      const tool = workflowSafe(app, plugin);
+      if (!(await tool.isInstalled(project).catch(() => false))) continue;
+      app.offeredTools.delete(project);
+      return saveTool(app, project, tool);
+    }
+    if (usable[0]) app.offeredTools.set(project, usable[0].id);
+    else app.offeredTools.delete(project);
+  });
+}
+
+// Waits until the project's tool can answer: found, when none is saved, and its handshake done.
+// Never throws.
 export async function toolReady(app: AppState, project: string): Promise<void> {
-  const plugin = pluginOf(app, project);
+  await findTool(app, project).catch(() => undefined);
+  const saved = app.deps.store.projects.get(project)?.tool;
+  const plugin = saved ? pluginsOf(app).find((p) => p.id === saved) : undefined;
   const work = plugin && startHandshake(plugin);
   if (!plugin || !work) return;
   hearEnd(app, plugin, work);
   await work.catch(() => undefined);
 }
 
-// The workflow tool a project uses: the one saved for it. None while it waits for your pick, or
-// when you picked None. A saved tool that is gone is an error, never another tool.
+// The workflow tool a project uses: the one saved for it, else the one on offer, else none. A saved
+// tool that is gone is an error, never another tool. `none` is an old pick of no tool.
 export function toolOf(app: AppState, project: string): Workflow {
-  const entry = app.deps.store.projects.get(project);
-  if (!entry?.tool || entry.ask || entry.tool === NO_TOOL) return noTool;
-  const plugin = pluginsOf(app).find((p) => p.id === entry.tool);
-  if (plugin) return workflowSafe(app, plugin);
-  return broken(
-    entry.tool,
-    `The workflow tool "${entry.tool}" is not known on this machine. Type its plugin command in the main chat.`,
-  );
-}
-
-export function saveTool(app: AppState, project: string, tool: Workflow): void {
-  const docs = tool.id === NO_TOOL ? null : path.relative(project, tool.docsDir(project));
-  app.deps.store.projects.setTool(project, tool.id, docs);
+  const saved = app.deps.store.projects.get(project)?.tool;
+  if (saved === NO_TOOL) return noTool;
+  const wanted = saved ?? app.offeredTools.get(project);
+  if (!wanted) return noTool;
+  const plugin = pluginsOf(app).find((p) => p.id === wanted);
+  return plugin ? workflowSafe(app, plugin) : broken(wanted, notKnown(wanted));
 }

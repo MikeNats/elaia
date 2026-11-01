@@ -36,11 +36,5 @@ export function chatsStore(root: string) {
     remove(ref: ChatRef): void {
       rmSync(file(ref), { force: true });
     },
-    // The last shown entries: what a new session needs to pick up the thread.
-    tail(ref: ChatRef, count: number): ChatLine[] {
-      return read(ref)
-        .filter((e) => e.shown)
-        .slice(-count);
-    },
   };
 }

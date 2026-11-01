@@ -9,11 +9,10 @@ function savedSelection(): ChatRef | null {
 }
 
 // The webview's link to the host: messages in, state out, and the open thread remembered.
-// `fixed` is for a ticket chat panel: it shows that one thread and ignores focus requests.
-export function useHost(fixed: ChatRef | null = null) {
+export function useHost() {
   const [state, dispatch] = useReducer(reduce, initialState, (s) => ({
     ...s,
-    selected: fixed ?? savedSelection(),
+    selected: savedSelection(),
   }));
 
   const shown = useRef(state.selected);
@@ -22,8 +21,6 @@ export function useHost(fixed: ChatRef | null = null) {
   useEffect(() => {
     const onMessage = (event: MessageEvent<ToWebview>) => {
       const m = event.data;
-      // A ticket chat in its own panel stays where it is.
-      if (fixed && (m.type === 'focus' || m.type === 'closed')) return;
       dispatch(m);
       if (m.type === 'focus') post({ type: 'open-thread', ...m.ref });
       if (m.type === 'closed' && sameRef(shown.current, m.ref))
@@ -31,10 +28,10 @@ export function useHost(fixed: ChatRef | null = null) {
     };
     window.addEventListener('message', onMessage);
     post({ type: 'ready' });
-    const selected = fixed ?? savedSelection();
+    const selected = savedSelection();
     if (selected) post({ type: 'open-thread', ...selected });
     return () => window.removeEventListener('message', onMessage);
-  }, [fixed]);
+  }, []);
 
   useEffect(() => {
     saveState({ selected: state.selected });

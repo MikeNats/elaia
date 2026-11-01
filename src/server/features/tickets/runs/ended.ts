@@ -42,24 +42,19 @@ function orNull<T>(read: () => T): T | null {
   }
 }
 
-// Copies every finished background run once, before the tool deletes it. A copy is also how a run's
-// end is noticed: its exit-code file appeared. Returns the roles of the runs that ended since the last look.
-export function copyRuns(
+// Marks every finished background run once. A new mark is also how a run's end is noticed.
+export function noteEndedRuns(
   app: AppState,
   ref: ChatRef,
   runs: FinishedRun[],
   announce: boolean,
   ticket?: Ticket,
-): string[] {
-  const ended: string[] = [];
+): void {
   for (const run of runs) {
-    // A run deleted while we copy it (a ticket closing) is tried again on the next refresh.
-    if (!orNull(() => app.deps.store.runs.copy(ref, run.key, run.log))) continue;
-    // The first look at a ticket copies old runs quietly; they are history, not news.
+    if (!orNull(() => app.deps.store.runs.mark(ref, run.key))) continue;
+    // The first look at a ticket marks old runs quietly; they are history, not news.
     if (!announce) continue;
-    ended.push(run.role);
     addLines(app, ref, notTwice(app, ref, endEntries(run, ticket, app.deps.now())));
     orNull(() => noteRun(app, ref, run.log));
   }
-  return ended;
 }

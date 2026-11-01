@@ -32,8 +32,6 @@ export const Line = z.object({
       usage: z.record(z.string(), z.unknown()).optional(),
     })
     .optional(),
-  // On the result line: each model used, with its context size.
-  modelUsage: z.record(z.string(), z.object({ contextWindow: z.number().optional() })).optional(),
   is_error: z.boolean().optional(),
   total_cost_usd: z.number().optional(),
   usage: z.record(z.string(), z.unknown()).optional(),

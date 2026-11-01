@@ -221,24 +221,14 @@ button.link.tree-add {
   text-decoration: underline;
 }
 
-/* QA: one card per criterion, the left bar shows the result. */
+/* How to test: one card per criterion. */
 .qa-card {
-  --result: var(--vscode-disabledForeground, #888);
-  border-left: 3px solid var(--result);
+  border-left: 3px solid var(--vscode-disabledForeground, #888);
   background: var(--vscode-editor-background);
   border-radius: 0 var(--radius) var(--radius) 0;
   padding: 6px 10px;
   margin-top: 8px;
   font-size: 0.9em;
-}
-.qa-pass {
-  --result: var(--vscode-charts-green, #89d185);
-}
-.qa-fail {
-  --result: var(--vscode-charts-red, #f14c4c);
-}
-.qa-cannot {
-  --result: var(--vscode-charts-yellow, #cca700);
 }
 .qa-id {
   font-weight: 700;
@@ -253,21 +243,12 @@ button.link.tree-add {
 .qa-step-label {
   opacity: 0.6;
 }
-.qa-card code,
-.qa-evidence code {
+.qa-card code {
   font-family: var(--vscode-editor-font-family);
   font-size: 0.95em;
   background: var(--vscode-textCodeBlock-background);
   border-radius: 3px;
   padding: 0 3px;
-}
-.qa-evidence {
-  margin-top: 4px;
-  overflow-wrap: anywhere;
-}
-.qa-evidence summary {
-  cursor: pointer;
-  opacity: 0.7;
 }
 .tokens {
   width: 100%;
@@ -420,33 +401,6 @@ button.live-agent:hover .live-about {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   opacity: 0.7;
-}
-/* The title row: "Usage" on the left, the refresh button at the far right. */
-.usage-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-/* Square, so the ↻ turns around its own middle. `button.` to win over `button.link`. */
-button.usage-refresh {
-  width: 1.6em;
-  height: 1.6em;
-  padding: 0;
-  text-align: center;
-  line-height: 1;
-  color: var(--vscode-descriptionForeground);
-}
-button.usage-refresh:hover:not(:disabled) {
-  color: var(--vscode-foreground);
-}
-/* Turns while an ask for new numbers runs. */
-button.usage-refresh.spinning {
-  animation: usage-spin 1s linear infinite;
-}
-@keyframes usage-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 .usage-row {
   margin: 6px 0;

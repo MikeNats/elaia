@@ -3,7 +3,6 @@ import { chatActions } from './features/chats/clear';
 import { ticketActions } from './features/tickets/buttons';
 import { addProject, loadProjects, removeProject, syncProjects } from './features/projects/load';
 import { postScreenState, workflowOf } from './features/chats/addLines';
-import { setupActions } from './features/setup/steps';
 import { approveEpic } from './features/epics/approve';
 import { saveInbox } from './features/chats/send/droppedFiles';
 import type { Approval } from '@/server/store/epics';
@@ -13,18 +12,15 @@ import { setViewing } from './features/projects/newDots';
 import { refresh } from './features/projects/refresh';
 import { storeChanged } from './features/projects/savedChanged';
 import { lookAtCoders } from './features/tickets/runs/live';
-import { toolActions } from './features/setup/pickTool';
-import { pluginLineActions } from './features/setup/addTool';
 import { newState } from './store/state';
 import { closePlugins, closePluginsBut } from '@/server/services/tools/plugin';
 import { pluginsOf } from './features/setup/projectTool';
 import type { AppDeps } from './store/types';
 
-export type { AppDeps, Settings, AgentKind, HookResult } from './store/types';
-export { AGENT_KINDS, PLATFORMS, PERMISSION_MODES, SettingsSchema } from './store/types';
-export { REPO_SETTINGS, settingsFrom, type ConfigSource } from './store/settings';
+export type { AppDeps, Settings, HookResult } from './store/types';
+export { SettingsSchema } from './store/types';
+export { settingsFrom, type ConfigSource } from './store/settings';
 
-import { refreshLimits } from './features/chats/reply/planLimits';
 import { openChat } from './features/chats/open';
 import { cardActions } from './features/cards/press';
 
@@ -46,13 +42,8 @@ export function createApp(deps: AppDeps) {
       void closePluginsBut(pluginsOf(app));
       return Promise.all([...app.projects.keys()].map((p) => refresh(app, p)));
     },
-    // Your plan's usage, asked for when the last report and the last ask are old, and Claude is
-    // your agent. Only while the panel is open.
-    refreshLimits: () => refreshLimits(app),
     // What the tickets' coders said since the last look. No model runs.
     lookAtCoders: () => lookAtCoders(app),
-    // The refresh button: ask now, however fresh the numbers are.
-    refreshUsage: () => refreshLimits(app, { force: true }),
     openThread: (ref: ChatRef) => openChat(app, ref),
     // The store's thread files or seen.json changed, in this window or another one.
     storeChanged: (paths: string[]) => storeChanged(app, paths),
@@ -60,10 +51,7 @@ export function createApp(deps: AppDeps) {
     viewing: (ref: ChatRef | null, atBottom: boolean) => {
       if (setViewing(app, ref, atBottom)) postScreenState(app);
     },
-    ...setupActions(app),
-    ...toolActions(app),
-    ...pluginLineActions(app),
-    approveEpic: (p: string, slug: string, approval: Approval, plan?: string) =>
+    approveEpic: (p: string, slug: string, approval: Approval, plan: string) =>
       approveEpic(app, p, slug, approval, plan),
     saveInbox: (p: string, files: { name: string; data: string }[]) => saveInbox(app, p, files),
     ...cardActions(app),

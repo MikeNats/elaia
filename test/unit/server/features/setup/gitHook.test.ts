@@ -9,11 +9,7 @@ import { FAKE_CLAUDE } from '../../../../support/fakeClaude';
 
 const settings: Settings = {
   plugins: [],
-  platform: 'claude',
-  agent: 'claude',
   claudePath: FAKE_CLAUDE,
-  agentCommand: '',
-  permissionMode: 'acceptEdits',
   allowedTools: [],
 };
 const FILE = '/repo/.git/hooks/commit-msg';

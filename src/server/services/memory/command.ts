@@ -14,7 +14,7 @@ const HELP = `elaia — search what Elaia remembers: epics, tickets, specs, plan
 Options: --limit N (recall, default 5) · --from N (show: start at line or message N)
          --project PATH (instead of the folder you are in)`;
 
-// The docs folder of the project's workflow tool, as Elaia saved it when the tool was picked.
+// The docs folder of the project's workflow tool, as Elaia saved it when the tool was found.
 const memoryProject = (store: Store, p: string): MemoryProject => {
   const docs = store.projects.get(p)?.docsDir;
   return { path: p, docsDir: docs ? path.join(p, docs) : null };

@@ -9,7 +9,7 @@ export function OwnTree(p: { state: ViewState; select(ref: ChatRef): void; post:
   const { snapshot } = p.state;
   return (
     <aside className="column left own-tree">
-      <UsageBar usage={snapshot.usage} post={p.post} />
+      <UsageBar usage={snapshot.usage} />
       <ProjectTree
         projects={snapshot.projects}
         selected={p.state.selected}

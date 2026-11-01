@@ -13,11 +13,7 @@ let fake: ReturnType<typeof fakePlugin>;
 let claude: ReturnType<typeof fakeClaude>;
 const settings: Settings = {
   plugins: [],
-  platform: 'claude',
-  agent: 'claude',
   claudePath: FAKE_CLAUDE,
-  agentCommand: '',
-  permissionMode: 'acceptEdits',
   allowedTools: [],
 };
 const app = () =>
@@ -50,7 +46,6 @@ async function newEpic(): Promise<A> {
   );
   const a = app();
   await a.addProject(project);
-  await a.useTool(project, 'faketool');
   await a.refresh(project);
   await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
   // The brainstorm turn has ended: its answer is in the chat.

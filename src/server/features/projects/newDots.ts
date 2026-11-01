@@ -5,11 +5,8 @@ import type { AppState } from '../../store/types';
 // clears it, even a question you have not answered yet (his rule).
 
 const ASKS = new Set<ChatLine['kind']>(['question', 'approval', 'needs-you']);
-// Older epic chats hold copies of their tickets' cards: answered in the ticket, never here.
-const isCopy = (e: ChatLine) =>
-  (e.actions ?? []).length > 0 && (e.actions ?? []).every((a) => a.thread || a.kind === 'open');
 // A stop is never shown (no 🔔), but the ticket still waits for you: its dot says so.
-const asks = (e: ChatLine) => (e.shown || e.kind === 'needs-you') && ASKS.has(e.kind) && !isCopy(e);
+const asks = (e: ChatLine) => (e.shown || e.kind === 'needs-you') && ASKS.has(e.kind);
 
 export interface ChatAttention {
   // The time of a question or approval with no answer from you after it; null when none.

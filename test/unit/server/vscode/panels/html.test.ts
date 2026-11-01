@@ -15,17 +15,15 @@ describe('panel html', () => {
     expect(html).not.toContain('unsafe-eval');
   });
 
-  it("tells the page where the store's photos are, next to the thread it shows", () => {
+  it("tells the page where the store's photos are", () => {
     const html = buildHtml({
       scriptUri: 'vscode-webview://x/main.js',
       styleUri: 'vscode-webview://x/main.css',
       cspSource: 'vscode-webview://x',
       nonce: 'abc123',
       uploadsUri: 'https://file.x/store/uploads?a="b"',
-      thread: { project: '/p', thread: 'project' },
     });
     expect(html).toContain('data-uploads="https://file.x/store/uploads?a=&quot;b&quot;"');
-    expect(html).toContain('data-thread=');
     expect(html).toContain('img-src vscode-webview://x data:');
   });
 

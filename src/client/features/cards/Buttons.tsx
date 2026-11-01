@@ -1,33 +1,20 @@
 import { isLink, type LineAction, type ChatRef, type ToHost } from '@/shared';
 import type { Post } from '../../services/toServer';
-import { toolMessage } from './toolCard';
 
 // An Approve button's value is "<epic>:<plan hash>". A card from before the hash has the epic only.
 function approve(action: LineAction, project: string): ToHost {
-  const [epic = '', plan] = action.value.split(':');
+  const [epic = '', plan = ''] = action.value.split(':');
   const approval = action.kind === 'approve-epic' ? 'epic' : 'ticket';
-  return { type: 'approve-epic', project, epic, approval, ...(plan ? { plan } : {}) };
+  return { type: 'approve-epic', project, epic, approval, plan };
 }
 
 function act(action: LineAction, shownIn: ChatRef, post: Post): void {
   const ref = action.thread ? { ...shownIn, thread: action.thread } : shownIn;
-  const tool = toolMessage(action, ref.project);
-  if (tool) return post(tool);
   switch (action.kind) {
     case 'reply':
       return post({ type: 'send', ...ref, text: action.value, button: true });
-    case 'allow':
-      return post({ type: 'allow', ...ref, tool: action.value });
     case 'push':
       return post({ type: 'push', project: ref.project, ticket: action.value });
-    case 'setup':
-      return post({ type: 'setup', project: action.value });
-    case 'skip-setup':
-      return post({ type: 'skip-setup', project: action.value });
-    case 'setup-step': {
-      const [step = '', choice = ''] = action.value.split(':');
-      return post({ type: 'setup-step', project: ref.project, step, choice });
-    }
     case 'approve-epic':
     case 'approve-tickets':
       return post(approve(action, ref.project));
@@ -50,7 +37,7 @@ function act(action: LineAction, shownIn: ChatRef, post: Post): void {
   }
 }
 
-// The buttons under an entry: answer yes/no, allow a tool, push. `card`: the key of the card
+// The buttons under an entry: answer yes/no, push. `card`: the key of the card
 // they are on; a press closes it first, so what the button brings next is not held behind it.
 export function Actions({
   actions,

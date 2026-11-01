@@ -13,7 +13,6 @@ import { makeTicket } from '../../support/ticket';
 // Bugs the 2026-10-22 audit found, each one kept fixed.
 
 const ok = { code: 0, stdout: '', stderr: '' };
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const TICKET = '2026-10-13-add-csv-export';
 
 let project: string;
@@ -39,7 +38,6 @@ function app() {
 async function ready() {
   const a = app();
   await a.addProject(project);
-  await a.useTool(project, 'faketool');
   return a;
 }
 
@@ -51,11 +49,7 @@ beforeEach(() => {
   fake.answer('tickets', [makeTicket()]);
   settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
 });
@@ -73,7 +67,7 @@ describe('audit fixes', () => {
 
   it('still presses Close ticket for "close" typed alone', async () => {
     fakeClaude('turn');
-    fake.answer('tickets', [makeTicket({ stage: 'building', working: true })]);
+    fake.answer('tickets', [makeTicket({ stage: 'building' })]);
     fake.answer('close', ok);
     const a = await ready();
     await a.send({ project, thread: TICKET }, 'close');
@@ -103,46 +97,6 @@ describe('audit fixes', () => {
     expect(a.store.approvals.get(project, slug)?.plan).toBe(newPlan);
   });
 
-  it("marks setup's agent step as ran only when its own turn ends", async () => {
-    const claude = fakeClaude('turn');
-    claude.slow(2500);
-    fake.answer('detect', { installed: false });
-    fake.answer('setup-next', {
-      said: [],
-      step: {
-        kind: 'ask',
-        id: 'start',
-        text: '**Set up?**',
-        choices: [{ id: 'yes', label: 'Yes' }],
-      },
-    });
-    const a = await ready();
-    fake.answer('setup-answer', { said: [], step: { kind: 'agent', id: 'X', prompt: 'SETUP-X' } });
-    fake.slow('setup-answer', 1200);
-    fake.answer('setup-next', { said: [], step: { kind: 'done' } });
-    const main = { project, thread: 'project' };
-    const step = a.setupStep(project, 'start', 'yes');
-    await sleep(300);
-    // Your own turn runs while the tool answers, and ends first.
-    await a.send(main, 'hello there');
-    await step;
-    for (let i = 0; i < 40 && !fake.calls().some((c) => ranX(c.args)); i++) await sleep(250);
-    // Only this test's own chat: a turn the test before started may still log here.
-    const prompts = claude
-      .calls()
-      .filter((c) => c.cwd === project)
-      .map((c) => (c.text ?? '').includes('SETUP-X'));
-    expect(prompts).toEqual([false, true]);
-    const texts = a.store.threads
-      .read(main)
-      .filter((e) => e.shown)
-      .map((e) => `${e.kind}: ${e.text}`);
-    const done = texts.findIndex((t) => t.includes('Setup is complete'));
-    const replies = texts.flatMap((t, i) => (t.startsWith('agent') ? [i] : []));
-    expect(replies).toHaveLength(2);
-    expect(done).toBeGreaterThan(replies[1]!);
-  }, 30_000);
-
   it('keeps a ticket the list left out while the tool still reads it open', async () => {
     fakeClaude('turn');
     const a = await ready();
@@ -166,6 +120,3 @@ describe('audit fixes', () => {
     expect(posted.some((m) => m.type === 'closed' && m.ref.thread === TICKET)).toBe(true);
   });
 });
-
-const ranX = (args: unknown) =>
-  JSON.stringify((args as { answers?: unknown } | undefined)?.answers ?? {}).includes('"X":"ran"');

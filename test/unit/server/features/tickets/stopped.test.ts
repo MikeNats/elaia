@@ -117,11 +117,7 @@ describe('a coder that stops', { timeout: 20_000 }, () => {
   const app = () => {
     const settings: Settings = {
       plugins: [],
-      platform: 'claude',
-      agent: 'claude',
       claudePath: FAKE_CLAUDE,
-      agentCommand: '',
-      permissionMode: 'acceptEdits',
       allowedTools: [],
     };
     const a = createApp({
@@ -157,7 +153,6 @@ describe('a coder that stops', { timeout: 20_000 }, () => {
   it('wakes the chat once, by itself, with the reason and no line from you', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     expect(toldTurns()).toEqual([]);
     fake.answer('tickets', [stopped]);
     await a.refresh(project);

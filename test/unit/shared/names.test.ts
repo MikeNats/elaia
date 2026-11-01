@@ -36,7 +36,9 @@ describe('ToHostSchema names', () => {
   );
 
   it('refuses an unsafe epic, start-ticket id or thread', () => {
-    expect(ok({ type: 'approve-epic', project, epic: '../../y', approval: 'epic' })).toBe(false);
+    expect(
+      ok({ type: 'approve-epic', project, epic: '../../y', approval: 'epic', plan: 'h' }),
+    ).toBe(false);
     expect(ok({ type: 'start-ticket', project, thread: 'project', ticket: '-x' })).toBe(false);
     expect(ok({ type: 'send', project, thread: 'epic-../../y', text: 'hi' })).toBe(false);
   });
@@ -44,9 +46,9 @@ describe('ToHostSchema names', () => {
   it('accepts the names Elaia makes', () => {
     const id = '2026-10-17-safety-checks-where-data-comes-in';
     expect(ok({ type: 'push', project, ticket: id })).toBe(true);
-    expect(ok({ type: 'approve-epic', project, epic: 'publish-polish', approval: 'epic' })).toBe(
-      true,
-    );
+    expect(
+      ok({ type: 'approve-epic', project, epic: 'publish-polish', approval: 'epic', plan: 'h' }),
+    ).toBe(true);
     expect(ok({ type: 'open-thread', project, thread: 'todo-publish-polish~chat-queue' })).toBe(
       true,
     );

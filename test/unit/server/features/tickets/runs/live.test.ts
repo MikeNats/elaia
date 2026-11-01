@@ -17,11 +17,7 @@ describe('live coder lines', { timeout: 20_000 }, () => {
   let made: App[] = [];
   const settings: Settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: 'claude',
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
   const working = makeTicket({ stage: 'building', working: true, builder: 'running' });
@@ -47,7 +43,6 @@ describe('live coder lines', { timeout: 20_000 }, () => {
     });
     made.push(a);
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     return a;
   }
 

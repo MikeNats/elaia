@@ -44,8 +44,6 @@ export function time(iso: string): string {
     : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-export const QA_ICONS: Record<string, string> = { pass: '✅', fail: '❌', cannot: '❓' };
-
 // "https://github.com/owner/repo/pull/43" → "#43 · owner/repo". Any other URL shows as is.
 export function prLabel(url: string): string {
   const match = /github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)/.exec(url);

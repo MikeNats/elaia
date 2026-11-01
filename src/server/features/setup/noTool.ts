@@ -2,13 +2,13 @@ import type { CommandResult } from '@/shared';
 import type { Workflow } from '@/server/services/tools';
 
 export const NO_TOOL = 'none';
-const NOT_HERE = 'No workflow tool is picked for this project, so it has no tickets.';
+const NOT_HERE = 'This project has no workflow tool, so it has no tickets.';
 const refused = async (): Promise<CommandResult> => ({ code: 1, stdout: '', stderr: NOT_HERE });
 const nothing = async () => [];
 const empty = async () => '';
 
-// A project with no workflow tool (you picked None, or Elaia waits for your pick): no tickets,
-// no setup, nothing of a tool's to run. Its chat still works.
+// A project with no workflow tool (none found, or an old pick of None): no tickets, nothing of a
+// tool's to run. Its chat still works.
 export const noTool: Workflow = {
   id: NO_TOOL,
   name: 'no workflow tool',
@@ -18,9 +18,6 @@ export const noTool: Workflow = {
   allowedTools: [],
   docsDir: (project) => `${project}/docs`,
   baseRef: async () => 'main',
-  agentCommand: async () => null,
-  setupNext: async () => ({ said: [], step: { kind: 'done' } }),
-  setupAnswer: async () => ({ said: [], step: { kind: 'done' } }),
   tickets: nothing,
   ticket: async () => null,
   tokens: nothing,

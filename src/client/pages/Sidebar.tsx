@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer } from 'react';
 import type { ChatRef, ToWebview } from '@/shared';
 import { post } from '../services/toServer';
+import { ErrorBanner } from '../components/ErrorBanner';
 import { ProjectTree } from '../features/tree/ProjectTree';
 import { UsageBar } from '../features/chatBar/UsageBar';
 import { initialState, reduce } from '../store/state';
@@ -26,7 +27,8 @@ export function Sidebar() {
   }, []);
   return (
     <>
-      <UsageBar usage={state.snapshot.usage} post={post} />
+      <ErrorBanner text={state.error} onDismiss={() => dispatch({ type: 'dismiss-error' })} />
+      <UsageBar usage={state.snapshot.usage} />
       <ProjectTree
         projects={state.snapshot.projects}
         selected={state.selected}

@@ -2,31 +2,14 @@ import { chatKey, type ChatRef } from '@/shared';
 import { chatLineNow, postScreenState, addLines } from './addLines';
 import type { AppState } from '../../store/types';
 
-// This chat's Builds that wait their turn go, so the Build does not run once the turn ends.
-function dropQueuedBuilds(app: AppState, ref: ChatRef): boolean {
-  const key = chatKey(ref);
-  const queued = app.queued.get(key) ?? [];
-  const kept = queued.filter((turn) => !turn.build);
-  if (kept.length === queued.length) return false;
-  if (kept.length > 0) app.queued.set(key, kept);
-  else app.queued.delete(key);
-  return true;
-}
-
 // Your Stop. A running agent stops; a turn still starting is marked, so its agent never starts.
-// Builds waiting their turn go.
+// Turns waiting behind it still run.
 export function stopChat(app: AppState, ref: ChatRef): void {
-  const builds = dropQueuedBuilds(app, ref);
-  if (app.turns.stop(ref)) {
-    if (builds) postScreenState(app);
-    return;
-  }
+  if (app.turns.stop(ref)) return;
   const key = chatKey(ref);
-  const starting = app.startingTurns.has(key);
-  if (!builds && !starting) return;
+  if (!app.startingTurns.has(key)) return;
   // A turn still starting says Stopped. itself when it ends: one line either way.
-  if (starting) app.stopPressed.add(key);
-  else addLines(app, ref, [chatLineNow(app, 'progress', 'Stopped.')]);
+  app.stopPressed.add(key);
   postScreenState(app);
 }
 

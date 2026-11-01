@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLAUDE_EFFORTS, effortsFor, modelName, modelsFor } from '@/server/services/agents';
+import { CLAUDE_EFFORTS, modelName } from '@/server/services/agents';
 
 describe('models and efforts', () => {
   it('names a model id the way people say it', () => {
@@ -24,8 +24,5 @@ describe('models and efforts', () => {
       'xhigh:Extra high',
       'max:Max',
     ]);
-    expect(effortsFor('claude')).toBe(CLAUDE_EFFORTS);
-    expect(effortsFor('command')).toEqual([]);
-    expect(modelsFor('command')).toEqual([]);
   });
 });

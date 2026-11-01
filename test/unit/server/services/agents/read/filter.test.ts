@@ -52,95 +52,20 @@ describe('filter', () => {
     expect(toLines({ kind: 'session', sessionId: 's' }, at)).toEqual([]);
   });
 
-  it('puts everything that was refused into one plain-words card', () => {
-    const [card] = toLines(
-      {
-        kind: 'done',
-        sessionId: 's',
-        isError: false,
-        tokens: null,
-        error: null,
-        denied: [
-          {
-            tool: 'Skill',
-            summary: 'x',
-            wants: 'Use the skill **faketool:close**',
-            allow: 'Skill',
-          },
-          { tool: 'Bash', summary: 'x', wants: 'Run a command: `npm test`', allow: 'Bash(npm:*)' },
-        ],
-      },
-      at,
-    );
-    expect(card).toMatchObject({ kind: 'approval', shown: true, source: 'chat' });
-    expect(card?.text).toContain('Claude needs your OK for 2 things');
-    expect(card?.text).toContain('1. Use the skill **faketool:close**');
-    expect(card?.text).toContain('Allows in this chat: skills · `npm`');
-    expect(card?.actions?.[0]).toEqual({
-      kind: 'allow',
-      label: 'Allow and retry',
-      value: 'Skill,Bash(npm:*)',
-    });
-    expect(card?.actions?.[1]).toMatchObject({ kind: 'reply', label: 'No' });
+  it('a refused tool brings no card: the agent says so in its own words', () => {
+    const done = {
+      kind: 'done',
+      sessionId: 's',
+      isError: false,
+      tokens: null,
+      error: null,
+    } as const;
+    expect(toLines(done, at)).toEqual([]);
   });
-
-  it('has no Allow button for a rule Claude would read as more rules', () => {
-    const [card] = toLines(
-      {
-        kind: 'done',
-        sessionId: 's',
-        isError: false,
-        tokens: null,
-        error: null,
-        denied: [{ tool: 'Bash', summary: 'x', wants: 'Run a command', allow: '' }],
-      },
-      at,
-    );
-    expect(card?.text).toContain("Elaia can't allow this from here");
-    expect(card?.actions?.map((a) => a.kind)).toEqual(['reply']);
-  });
-
-  it('shows an exact rule with a comma as one rule', () => {
-    const rule = 'Bash(sh -c "echo a, b")';
-    const [card] = toLines(
-      {
-        kind: 'done',
-        sessionId: 's',
-        isError: false,
-        tokens: null,
-        error: null,
-        denied: [{ tool: 'Bash', summary: 'x', wants: 'Run a command', allow: rule }],
-      },
-      at,
-    );
-    expect(card?.text).toContain('Allows in this chat: only `sh -c "echo a, b"`');
-    expect(card?.actions?.[0]).toEqual({ kind: 'allow', label: 'Allow and retry', value: rule });
-  });
-
-  // Claude reads every * in a rule as any text: `Bash(rm *.log)` also allows `rm -rf ~ x.log`.
-  it.each(['Bash(rm *.log)', 'Bash(sh -c "ls *")'])(
-    'does not call %s only that command',
-    (rule) => {
-      const [card] = toLines(
-        {
-          kind: 'done',
-          sessionId: 's',
-          isError: false,
-          tokens: null,
-          error: null,
-          denied: [{ tool: 'Bash', summary: 'x', wants: 'Run a command', allow: rule }],
-        },
-        at,
-      );
-      const shown = rule.slice('Bash('.length, -1);
-      expect(card?.text).not.toContain('only `');
-      expect(card?.text).toContain(`Allows in this chat: \`${shown}\`, where * can be any text`);
-    },
-  );
 
   it('shows a failed turn as an error', () => {
     const entries = toLines(
-      { kind: 'done', sessionId: null, isError: true, tokens: null, denied: [], error: 'boom' },
+      { kind: 'done', sessionId: null, isError: true, tokens: null, error: 'boom' },
       at,
     );
     expect(entries).toEqual([{ at, kind: 'error', text: 'boom', shown: true, source: 'chat' }]);

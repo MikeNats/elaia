@@ -55,7 +55,6 @@ const app = () =>
 async function ready(): Promise<App> {
   const a = app();
   await a.addProject(project);
-  await a.useTool(project, 'faketool');
   return a;
 }
 const main = (): ChatRef => ({ project, thread: MAIN_CHAT });
@@ -108,11 +107,7 @@ beforeEach(() => {
   claude = fakeClaude('turn');
   settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
 });
@@ -233,18 +228,6 @@ describe('one open claude per chat', { timeout: 20_000 }, () => {
 });
 
 describe('a changed setting starts a new claude on the same session', { timeout: 20_000 }, () => {
-  it('HC6: an Allow press: the old one ends; a new one resumes, with the rule', async () => {
-    const a = await ready();
-    await a.send(main(), 'one');
-    await a.allow(main(), 'Write');
-    expect(claude.calls()).toHaveLength(2);
-    expect(claude.calls()[1]?.text).toBe('Allowed Write. Please continue.');
-    expect(pid(1)).not.toBe(pid(0));
-    expect(flag(1, '--allowedTools')).toContain('Write');
-    expect(flag(1, '--resume')).toBe(SESSION);
-    await gone(pid(0));
-  });
-
   it('HC7: a coder starts in the ticket: the old one ends; a new one resumes, read-only', async () => {
     const a = await ready();
     await a.send(ticket(), 'one');
@@ -373,37 +356,6 @@ describe('HC9: what ends the open claude', { timeout: 20_000 }, () => {
     expect(claude.calls()[1]?.cwd).toBe(worktree);
     expect(pid(1)).not.toBe(pid(0));
     await gone(pid(0));
-  });
-
-  it('the command agent is chosen: it ends', async () => {
-    const a = await ready();
-    await a.send(main(), 'one');
-    settings = { ...settings, agent: 'command', agentCommand: 'cat > /dev/null; echo hi' };
-    await a.send(main(), 'two');
-    await gone(pid(0));
-    expect(shown(a, main()).at(-1)).toBe('agent: hi');
-  });
-});
-
-describe('HC10: a one-shot turn on the same session', { timeout: 20_000 }, () => {
-  // An open claude that takes a moment to exit: a one-shot that did not wait would overlap it.
-  beforeEach(() => {
-    process.env.FAKE_CLAUDE_EXIT_MS = '400';
-  });
-
-  it('a Build turn: the open claude has ended before the Build starts', async () => {
-    const worktree = path.join(project, '.worktrees', T);
-    mkdirSync(worktree, { recursive: true });
-    fake.answer('tickets', [makeTicket({ stage: 'planned', worktree })]);
-    const a = await ready();
-    await a.send(ticket(), 'one');
-    const build = a.startTicket(ticket(), T);
-    await vi.waitFor(() => expect(claude.calls()).toHaveLength(2));
-    expect(alive(pid(0))).toBe(false);
-    expect(flag(1, '--resume')).toBe(SESSION);
-    await build;
-    // The Build's own claude ends with it: it never stays open for the chat.
-    await gone(pid(1));
   });
 });
 
@@ -546,29 +498,11 @@ describe('words you type while a turn runs', { timeout: 20_000 }, () => {
     expect(shown(a, main()).at(-1)).toBe(ANSWER);
   });
 
-  it('Allow pressed while a plain turn runs: it waits; the next claude has the rule', async () => {
-    const { a, one, release } = await running(main());
-    await a.allow(main(), 'Write');
-    await settle();
-    expect(claude.calls()).toHaveLength(1);
-    release();
-    await one;
-    expect(steered()).toEqual([]);
-    expect(lastWords(1)).toBe('Allowed Write. Please continue.');
-    expect(flag(1, '--allowedTools')).toContain('Write');
-    expect(pid(1)).not.toBe(pid(0));
-  });
-
   it.each([
     [
       'No commit is picked',
       (a: App) => a.store.commits.set(main(), 'no-commit'),
       () => expect(flag(1, '--disallowedTools')).toContain('Bash(git commit:*)'),
-    ],
-    [
-      'Ask is picked',
-      () => void (settings = { ...settings, permissions: 'ask' }),
-      () => expect(flag(1, '--permission-mode')).toBe('acceptEdits'),
     ],
     [
       'another model is picked',
@@ -587,6 +521,21 @@ describe('words you type while a turn runs', { timeout: 20_000 }, () => {
     expect(lastWords(1)).toBe('two');
     expect(pid(1)).not.toBe(pid(0));
     has();
+  });
+
+  it('a Build turn runs on the open claude: your words go straight in, as in any turn', async () => {
+    const worktree = path.join(project, '.worktrees', T);
+    mkdirSync(worktree, { recursive: true });
+    fake.answer('tickets', [makeTicket({ stage: 'planned', worktree })]);
+    const release = heldAfterInit();
+    const a = await ready();
+    const build = a.startTicket(ticket(), T);
+    await vi.waitFor(() => expect(a.store.sessions.get(ticket(), worktree)).toBe(SESSION));
+    await a.send(ticket(), 'and also this');
+    await vi.waitFor(() => expect(steered().map((c) => c.text)).toEqual(['and also this']));
+    release();
+    await build;
+    expect(claude.spawns()).toHaveLength(1);
   });
 
   it.each([

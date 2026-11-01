@@ -44,8 +44,6 @@ const inEpic = (app: AppState, project: string, id: string) =>
 export interface ReplyStart {
   since: string;
   text: string;
-  // Setup's agent step, when this turn ran it.
-  setupStep?: string;
 }
 
 // Made during this turn. An older ticket (from a terminal, or from before the project was

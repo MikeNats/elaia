@@ -20,11 +20,7 @@ const ticket = makeTicket({
   prUrl: 'https://github.com/o/r/pull/7',
   step: 'build',
   criteria: [{ id: 'AC-1', text: 'export works' }],
-  qa: {
-    state: 'passed',
-    results: [{ id: 'AC-1', result: 'pass', evidence: 'ok' }],
-    notes: ['check the logs'],
-  },
+  qa: { state: 'passed', results: [{ id: 'AC-1', result: 'pass', evidence: 'ok' }] },
 });
 
 const project: ProjectState = {
@@ -67,26 +63,25 @@ const titles = () =>
 const foldButton = (name: string) => screen.getByRole('button', { name: new RegExp(name) });
 
 describe('the right panel', () => {
-  it('goes Ticket, Tokens, Steps, Activity, QA, QA notes, Pull request', () => {
+  it('goes Ticket, Tokens, Steps, Activity, How to test, Pull request', () => {
     facts();
     expect(titles()).toEqual([
       'Ticket',
       '▸ Tokens',
       'Steps',
       '▸ Activity',
-      '▾ QA 1/1 pass',
-      'QA notes',
+      '▾ How to test it by hand',
       'Pull request',
     ]);
   });
 
-  it('Tokens and Activity start folded, QA starts open', () => {
+  it('Tokens and Activity start folded, the test list starts open', () => {
     facts();
     expect(screen.queryByText('2.5M')).toBeNull();
     expect(screen.queryByText(/Coder started/)).toBeNull();
     expect(screen.getByText('AC-1', { exact: false })).toBeTruthy();
     expect(foldButton('Tokens').getAttribute('aria-expanded')).toBe('false');
-    expect(foldButton('QA').getAttribute('aria-expanded')).toBe('true');
+    expect(foldButton('How to test').getAttribute('aria-expanded')).toBe('true');
   });
 
   it('a click on a title opens or folds its section', () => {
@@ -96,9 +91,9 @@ describe('the right panel', () => {
     expect(foldButton('Tokens').textContent).toContain('▾');
     fireEvent.click(foldButton('Activity'));
     expect(screen.getByText(/Coder started/)).toBeTruthy();
-    fireEvent.click(foldButton('QA'));
+    fireEvent.click(foldButton('How to test'));
     expect(screen.queryByText('AC-1', { exact: false })).toBeNull();
-    expect(foldButton('QA').textContent).toContain('▸');
+    expect(foldButton('How to test').textContent).toContain('▸');
   });
 
   it('keeps your choice in the same chat, and goes back to the defaults in another chat', () => {

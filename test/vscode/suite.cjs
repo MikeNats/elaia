@@ -93,20 +93,11 @@ exports.run = async function run() {
   await until(() => api.isPanelOpen(), 'the Elaia panel to open');
 
   const dir = repo();
+  // A plugin saved on this machine: it says it is set up in the project, so Elaia finds it.
+  const plugin = { id: 'faketool', command: NODE, args: [FAKE, '--dir', answers()], env: {} };
+  writeFileSync(path.join(api.app.store.root, 'plugins.json'), JSON.stringify([plugin]));
   await api.app.addProject(dir);
-  // A new project: the card asks for the default workflow or your own; you may type its command.
-  const main = api.app.store.threads.read({ project: dir, thread: 'project' });
-  const card = main.find((e) => (e.actions ?? []).some((a) => a.kind === 'use-default'));
-  assert.ok(card && card.text.includes('Which workflow'), 'Elaia asks for a workflow tool');
-  // Type the plugin command in the main chat, as you would. Nothing runs until Run it.
-  const line = `"${NODE}" "${FAKE}" --dir "${answers()}"`;
-  await api.app.send({ project: dir, thread: 'project' }, line);
-  const asked = api.app.store.threads.read({ project: dir, thread: 'project' }).at(-1);
-  const run = (asked?.actions ?? []).find((a) => a.kind === 'run-plugin');
-  assert.ok(run, 'Elaia asks before it runs the typed line');
-  assert.equal(api.app.store.projects.get(dir)?.tool, null, 'nothing ran yet');
-  await api.app.runPlugin(dir, run.value);
-  assert.equal(api.app.store.projects.get(dir)?.tool, 'faketool', 'the typed plugin is used');
+  assert.equal(api.app.store.projects.get(dir)?.tool, 'faketool', 'the plugin is found');
   await until(() => api.app.ticket({ project: dir, thread: ID }), 'the ticket to show in Elaia');
-  console.log('Elaia smoke test passed: panel opened, project added, tool given, ticket listed.');
+  console.log('Elaia smoke test passed: panel opened, project added, tool found, ticket listed.');
 };

@@ -21,8 +21,8 @@ const entry = (kind: ChatLine['kind'], text: string, extra = {}): ChatLine => ({
 const merge = entry('approval', 'Merge it?', {
   actions: [{ kind: 'merge', label: 'M', value: 'h' }],
 });
-const setup = entry('approval', 'Set up?', {
-  actions: [{ kind: 'setup', label: 'S', value: '/p' }],
+const setup = entry('approval', 'Close it?', {
+  actions: [{ kind: 'close', label: 'S', value: 'p' }],
 });
 const asked = entry('question', 'Go on?', {
   actions: [{ kind: 'reply', label: 'Yes', value: 'y' }],
@@ -46,6 +46,19 @@ describe('old buttons Elaia no longer has', () => {
     expect(isCard(old)).toBe(false);
     expect(liveActions(old)).toEqual([]);
     expect(cardLine([old, setup])).toEqual({ open: 1, waiting: [], dropped: [] });
+  });
+
+  it('an old Allow card shows no No button either, and never holds the line', () => {
+    const allow = entry('approval', 'Claude needs your OK', {
+      actions: [
+        { kind: 'allow', label: 'Allow and retry', value: 'Write' },
+        { kind: 'reply', label: 'No', value: 'No' },
+      ],
+    });
+    expect(ChatLineSchema.parse(allow).actions).toEqual(allow.actions);
+    expect(isCard(allow)).toBe(false);
+    expect(liveActions(allow)).toEqual([]);
+    expect(cardLine([allow, setup])).toEqual({ open: 1, waiting: [], dropped: [] });
   });
 
   it("an old 'needs-you' line still loads", () => {

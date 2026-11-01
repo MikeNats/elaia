@@ -5,7 +5,6 @@ import {
   readdirSync,
   readFileSync,
   statSync,
-  symlinkSync,
   writeFileSync,
   mkdirSync,
 } from 'node:fs';
@@ -13,7 +12,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStore, type Store } from '@/server/store/saved';
-import { ALL_CHATS, type ChatLine } from '@/shared';
+import { ALL_CHATS, chatKey, type ChatLine } from '@/shared';
 
 let root: string;
 let store: Store;
@@ -33,7 +32,7 @@ describe('projects', () => {
     store.projects.add('/repos/frontline');
     store.projects.add('/repos/frontline');
     expect(createStore(root).projects.list()).toEqual([
-      { path: '/repos/frontline', name: 'frontline', tool: null, docsDir: null, ask: true },
+      { path: '/repos/frontline', name: 'frontline', tool: null, docsDir: null },
     ]);
     store.projects.remove('/repos/frontline');
     expect(store.projects.list()).toEqual([]);
@@ -56,11 +55,6 @@ describe('threads', () => {
     expect(store.threads.read(ref).map((e) => e.text)).toEqual(['one', 'two']);
   });
 
-  it('tail returns the last shown entries only', () => {
-    store.threads.append(ref, [entry('a'), entry('hidden', false), entry('b'), entry('c')]);
-    expect(store.threads.tail(ref, 2).map((e) => e.text)).toEqual(['b', 'c']);
-  });
-
   it('skips a broken line instead of losing the whole thread', () => {
     store.threads.append(ref, [entry('kept')]);
     const file = store.threads.file(ref);
@@ -78,35 +72,21 @@ describe('sessions', () => {
     expect(store.sessions.get(ref, '/repos/frontline/.worktrees/x')).toBe('s2');
   });
 
-  it('remembers allowed tools per thread, once each', () => {
-    store.sessions.allow(ref, 'Write');
-    store.sessions.allow(ref, 'Write');
-    expect(store.sessions.allowed(ref)).toEqual(['Write']);
+  it('reads an old file that also lists allowed tools', () => {
+    const old = { [chatKey(ref)]: { byFolder: { '/repo': 's1' }, allowed: ['Write'] } };
+    writeFileSync(path.join(root, 'sessions.json'), JSON.stringify(old));
+    expect(store.sessions.get(ref, '/repo')).toBe('s1');
   });
 });
 
 describe('runs', () => {
-  it('copies a finished run log once', () => {
-    const src = path.join(root, 'log');
-    writeFileSync(src, 'line\n');
-    expect(store.runs.copy(ref, 'coder-1700000000000', src)).toBe(true);
-    expect(store.runs.copy(ref, 'coder-1700000000000', src)).toBe(false);
-    const copied = path.join(store.runs.dir(ref), 'coder-1700000000000.log');
-    expect(readFileSync(copied, 'utf8')).toBe('line\n');
-  });
-
-  it('copies no symlink and no folder: a short note takes the place of each log', () => {
-    const secret = path.join(root, 'secret');
-    writeFileSync(secret, 'my secret\n');
-    const link = path.join(root, 'link.log');
-    symlinkSync(secret, link);
-    expect(store.runs.copy(ref, 'qa-1', link)).toBe(true);
-    expect(store.runs.copy(ref, 'qa-2', root)).toBe(true);
-    const read = (key: string) =>
-      readFileSync(path.join(store.runs.dir(ref), `${key}.log`), 'utf8');
-    expect(read('qa-1')).toBe(`Elaia did not copy ${link}: it is not a plain file.\n`);
-    expect(read('qa-2')).toBe(`Elaia did not copy ${root}: it is not a plain file.\n`);
-    expect(store.runs.copy(ref, 'qa-1', link)).toBe(false);
+  it('marks a run once, and an old log copy counts as a mark', () => {
+    expect(store.runs.mark(ref, 'coder-1700000000000')).toBe(true);
+    expect(store.runs.mark(ref, 'coder-1700000000000')).toBe(false);
+    writeFileSync(path.join(store.runs.dir(ref), 'qa-1.log'), 'an old copy\n');
+    writeFileSync(path.join(store.runs.dir(ref), 'chat.log'), 'an old chat log\n');
+    expect(store.runs.keys(ref).sort()).toEqual(['coder-1700000000000', 'qa-1']);
+    expect(store.runs.mark(ref, 'qa-1')).toBe(false);
   });
 });
 

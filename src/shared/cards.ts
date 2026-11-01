@@ -4,17 +4,17 @@ import { isOldButton, type LineAction, type ChatLine } from './chatLine';
 export const isLink = (a: LineAction) =>
   a.kind === 'open' || a.kind === 'open-app' || a.kind === 'open-file';
 
-// The buttons a line shows: not the old ones, which do nothing now.
+// The buttons a line shows. A card with a button Elaia no longer has is over: none of its buttons
+// show (an old Allow card's No too), so it never holds the line.
 export const liveActions = (e: ChatLine): LineAction[] =>
-  (e.actions ?? []).filter((a) => !isOldButton(a));
+  (e.actions ?? []).some(isOldButton) ? [] : (e.actions ?? []);
 
 // A card asks you something: it has a live button that is more than a link.
 export const isCard = (e: ChatLine): boolean =>
   e.kind !== 'intro' && liveActions(e).some((a) => !isLink(a));
 
-// The agent's own question or refused tool: your next message answers it too.
-const answeredByMessage = (e: ChatLine) =>
-  (e.actions ?? []).every((a) => a.kind === 'reply' || a.kind === 'allow');
+// The agent's own question: your next message answers it too.
+const answeredByMessage = (e: ChatLine) => (e.actions ?? []).every((a) => a.kind === 'reply');
 
 // Names a card in its chat: when it was made, and a short hash of its text and buttons.
 export function cardKey(e: ChatLine): string {

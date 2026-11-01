@@ -1,5 +1,5 @@
 import { openProcess, type OpenProcess, type OpenTurn, type SpawnSpec } from './openProcess';
-export type { OpenTurn, SpawnSpec, TurnEnd } from './openProcess';
+export type { SpawnSpec } from './openProcess';
 
 // One open claude per chat in this window. `fixed` = what must match to reuse it.
 export interface OpenChats {

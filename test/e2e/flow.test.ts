@@ -18,16 +18,18 @@ import {
 import { createStore } from '@/server/store/saved';
 import { tinyShop } from './tinyShop';
 
-// The whole flow a person goes through, with no VS Code: add a project, the default workflow,
-// setup, a feature, its ticket, plan, coder, review, QA, the Done card. Real workflow tool, real
-// plugin, real agent: it costs tokens and takes 30–60 minutes. It presses cards like a person,
-// answers one card in words, and fails on silence (2 minutes with no card and nothing working).
+// The whole flow a person goes through, with no VS Code: add a project, tell its chat to set it up,
+// a feature, its ticket, plan, coder, review, QA, the Done card. Real workflow tool, real plugin
+// (it must be on your PATH), real agent: it costs tokens and takes 30–60 minutes. It presses cards
+// like a person, answers one card in words, and fails on silence (2 minutes with no card and
+// nothing working).
 // Run: `npm run test:e2e`. ELAIA_E2E_DIR=<folder> keeps the files, and a second run goes on.
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const DIR = process.env.ELAIA_E2E_DIR ?? mkdtempSync(path.join(tmpdir(), 'elaia-e2e-'));
 const FEATURE =
   'Add a function farewell(name) to src/greet.js that returns "Goodbye, <name>!", with a test. Keep it tiny.';
+const SET_UP = 'set up this project';
 const SILENCE_MS = 120_000;
 const LIMIT_MS = 100 * 60_000;
 const TICK_MS = 8_000;
@@ -43,15 +45,14 @@ function defaultSettings() {
   }[])
     for (const [key, v] of Object.entries(part.properties))
       all[key.replace(/^elaia\./, '')] = v.default;
-  return settingsFrom({ get: (k) => all[k], inspect: (k) => ({ defaultValue: all[k] }) });
+  return settingsFrom({ inspect: (k) => ({ defaultValue: all[k] }) });
 }
 
 // What a person would press. Null: a card the run does not press.
 function choose(card: ChatLine): string | null {
   const labels = (card.actions ?? []).map((x) => x.label);
-  const want = ['Use the default workflow', 'Set up', 'dyslexic'];
   return (
-    [...want, 'Skip', 'Build'].find((w) => labels.includes(w)) ??
+    ['Build'].find((w) => labels.includes(w)) ??
     labels.find((l) => !/^(No|Not now|Cancel|None|Change.*|Try again)$/.test(l)) ??
     null
   );
@@ -79,8 +80,7 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
       };
       let snap: ScreenState | null = null;
       const settings = defaultSettings();
-      // ELAIA_E2E_WORKFLOW = {"plugin":…,"install":…}: a local build of the tool, not the default
-      // install from GitHub (it would replace your own global copy).
+      // ELAIA_E2E_WORKFLOW = {"plugin":…,"install":…}: a local build of the tool.
       const local = process.env.ELAIA_E2E_WORKFLOW;
       if (local)
         settings.defaultWorkflow = JSON.parse(local) as { plugin: string; install: string };
@@ -133,19 +133,9 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
         }
       }
 
-      // Two cards are answered in words, as a person may: the guardrails card by its button's
-      // name, and the first Build card first by a bare "ok", which must start nothing.
+      // One card is answered in words, as a person may: the first Build card first by a bare "ok",
+      // which must start nothing.
       async function act(ref: ChatRef, card: ChatLine, label: string) {
-        if (card.text.includes('Guardrails')) {
-          log(`  >>> TYPE "No guardrails" in ${short(ref.thread)}`);
-          await a.send(ref, 'No guardrails');
-          const said = onScreen(ref)
-            .filter((e) => e.kind === 'you')
-            .at(-1)?.text;
-          if (said !== 'No guardrails')
-            problem(`typed "No guardrails" did not press it (last line: ${said})`);
-          return;
-        }
         let now = card;
         if (label === 'Build' && !typedOk) {
           typedOk = true;
@@ -161,7 +151,6 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
         if (!action) return;
         log(`  >>> PRESS [${label}] in ${short(ref.thread)}`);
         if (action.kind === 'reply') return a.send(ref, action.value);
-        if (action.kind === 'allow') return a.allow(ref, action.value);
         await a.press(ref, now, action);
       }
 
@@ -189,11 +178,13 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
 
       const pressed = new Set<string>();
       let typedOk = false;
+      let setupAsked = onScreen(main).some((e) => e.kind === 'you' && e.text === SET_UP);
       let featureSent = onScreen(main).some((e) => e.kind === 'you' && e.text === FEATURE);
       let quietSince: number | null = null;
       let done = false;
 
-      // One pass: act on each chat's open card, send the feature once setup ends, watch silence.
+      // One pass: act on each chat's open card, send the feature once the tool is found, watch
+      // silence.
       async function tick() {
         await a.refresh(repo);
         report();
@@ -217,7 +208,13 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
           else await act(ref, card, label);
           report();
         }
-        if (!featureSent && onScreen(main).some((e) => e.text.startsWith('Setup is complete'))) {
+        if (!setupAsked && onScreen(main).some((e) => e.text.includes(SET_UP))) {
+          setupAsked = true;
+          log('  >>> SEND "set up this project" to the main chat');
+          await a.send(main, SET_UP);
+          report();
+        }
+        if (!featureSent && a.store.projects.get(repo)?.tool) {
           featureSent = true;
           log('  >>> SEND the feature to the main chat');
           await a.send(main, FEATURE);

@@ -4,10 +4,7 @@ import { epicViews } from '../epics/card';
 import { addGitHook } from '../setup/gitHook';
 import { postScreenState } from '../chats/addLines';
 import { refresh } from './refresh';
-import { offerSetup } from '../setup/steps';
 import { loadAttention } from './newDots';
-import { offerPick } from '../setup/pickTool';
-import { waitsForTool } from '../setup/projectTool';
 import type { AppState } from '../../store/types';
 
 function stateFor(app: AppState, projectPath: string): ProjectState {
@@ -38,17 +35,13 @@ export function loadProjects(app: AppState): void {
   postScreenState(app);
 }
 
-// Adds a project and shows what it still needs. Nothing is installed until you press Set up.
+// Adds a project and shows what it still needs. Elaia installs nothing.
 export async function addProject(app: AppState, projectPath: string): Promise<void> {
   app.deps.store.projects.add(projectPath);
   app.projects.set(projectPath, stateFor(app, projectPath));
   void addGitHook(app, projectPath);
   postScreenState(app);
-  // No tool saved yet: it waits for your pick of a workflow tool. Set up comes after it.
-  if (waitsForTool(app, projectPath)) return offerPick(app, projectPath);
   await refresh(app, projectPath);
-  // In any window: you added it here.
-  await offerSetup(app, projectPath);
 }
 
 // Projects added or removed in another VS Code window: they share one list, not one memory.
@@ -71,6 +64,7 @@ export function syncProjects(app: AppState): void {
 export function removeProject(app: AppState, projectPath: string): void {
   app.deps.store.projects.remove(projectPath);
   app.projects.delete(projectPath);
+  app.offeredTools.delete(projectPath);
   void app.turns.closeProject(projectPath);
   postScreenState(app);
 }

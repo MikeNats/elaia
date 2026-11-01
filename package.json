@@ -123,10 +123,10 @@
             },
             "install": {
               "type": "string",
-              "description": "How to install it when this machine does not have the plugin command. It runs in Elaia's own tools folder."
+              "description": "How to install it when this machine does not have the plugin command. Elaia never runs it: a project's main chat shows it when no tool is found."
             }
           },
-          "markdownDescription": "What **Use the default workflow** uses, on a new project's first card."
+          "markdownDescription": "The workflow tool a project gets when no other plugin says it is installed there."
         },
         "elaia.plugins": {
           "type": "array",
@@ -162,53 +162,13 @@
               }
             }
           },
-          "description": "Workflow tool plugins you add. You can also type a plugin command in a project's main chat. How to build one: https://github.com/MikeNats/elaia/blob/main/docs/build-a-plugin.md"
-        },
-        "elaia.platform": {
-          "type": "string",
-          "enum": [
-            "claude",
-            "cursor",
-            "gemini",
-            "kimi",
-            "opencode",
-            "github"
-          ],
-          "default": "claude",
-          "description": "The agent platform the workflow tool sets up when you add a project."
-        },
-        "elaia.agent": {
-          "type": "string",
-          "scope": "machine",
-          "enum": [
-            "claude",
-            "command"
-          ],
-          "default": "claude",
-          "description": "claude = Claude Code with resumable sessions. command = any agent CLI that reads the prompt on stdin."
+          "description": "Workflow tool plugins you add. How to build one: https://github.com/MikeNats/elaia/blob/main/docs/build-a-plugin.md"
         },
         "elaia.claudePath": {
           "type": "string",
           "scope": "machine",
           "default": "claude",
           "description": "The Claude Code command."
-        },
-        "elaia.agentCommand": {
-          "type": "string",
-          "scope": "machine",
-          "default": "",
-          "description": "Shell command for `command` agents. Empty = the workflow tool's default agent."
-        },
-        "elaia.permissionMode": {
-          "type": "string",
-          "scope": "machine",
-          "enum": [
-            "default",
-            "acceptEdits",
-            "plan"
-          ],
-          "default": "acceptEdits",
-          "description": "Claude permission mode for chat turns."
         },
         "elaia.allowedTools": {
           "type": "array",
@@ -225,17 +185,7 @@
             "Bash(git log:*)",
             "Bash(git diff:*)"
           ],
-          "description": "Tools Claude may use in chat turns without asking."
-        },
-        "elaia.permissions": {
-          "type": "string",
-          "scope": "machine",
-          "enum": [
-            "ask",
-            "auto"
-          ],
-          "default": "auto",
-          "description": "ask: a card for commands outside your allow list. auto: agents run commands without asking. The usual forms of rm -r, sudo, curl, wget and npm publish are blocked. This is not a sandbox: a command written another way, for example inside sh -c, can still run."
+          "description": "Tools Claude may use in chat turns without asking. While a coder works, a read-only chat may run only these."
         }
       }
     }

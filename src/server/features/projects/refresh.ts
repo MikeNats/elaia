@@ -1,18 +1,14 @@
 import { ignoreElaiaDocs } from '@/server/services/memory';
-import type { Ticket } from '@/shared';
 import { epicViews, offerCuts } from '../epics/card';
 import { runEpics } from '../epics/runner';
 import { messageOf, postScreenState, workflowOf } from '../chats/addLines';
 import { showCards } from '../cards/show';
 import { track } from '../tickets/close/whileAway';
 import { tellStops } from '../tickets/stopped';
-import { offerPickIfMissing } from '../setup/pickTool';
-import { dropCards } from '../cards/line';
 import { handOffNewTickets } from '../tickets/plan/start';
-import { offerSetup } from '../setup/steps';
-import { settingUp } from '../setup/askTool';
-import { projectRef } from '../setup/buttons';
-import { toolOf, toolReady, waitsForTool } from '../setup/projectTool';
+import { NO_TOOL } from '../setup/noTool';
+import { toolReady } from '../setup/projectTool';
+import { sayNoTool, sayNotSetUp } from '../setup/toolLines';
 import { takeTickets, withLeftOut } from '../tickets/close/closed';
 import type { AppState } from '../../store/types';
 
@@ -66,28 +62,23 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   // Its plugin may still be starting, or be due another try: wait for it, so the tickets come
   // from the tool itself.
   await toolReady(app, projectPath);
-  // Waiting for a workflow tool (new here, not known on this machine, or its plugin failed):
-  // only its card.
-  const main = projectRef(projectPath);
-  if (waitsForTool(app, projectPath)) {
-    // Set up comes after the tool, so its old cards no longer fit.
-    if (app.deps.isLeader()) dropCards(app, main, ['setup', 'setup-step']);
-    if (app.deps.isLeader()) await offerPickIfMissing(app, projectPath);
-    const { problem } = toolOf(app, projectPath);
-    return problem ? keepTickets(app, projectPath, problem) : noTickets(app, projectPath, null);
-  }
-  // The project has its tool now: a card that asks for one no longer fits.
-  if (app.deps.isLeader()) dropCards(app, main, ['use-tool', 'run-plugin']);
-  // Setup under way and nothing open or running: it goes on (a card that held it may be gone).
-  if (app.deps.isLeader() && settingUp(app, projectPath)) await offerSetup(app, projectPath);
   const workflow = workflowOf(app, projectPath);
   // Its plugin is gone or will not start: say why, and keep the tickets it knew.
   if (workflow.problem) return keepTickets(app, projectPath, workflow.problem);
-  // Not set up yet: no tickets to read. The setup card in the project chat says what to do.
-  if (!(await workflow.isInstalled(projectPath))) return noTickets(app, projectPath, null);
-  let tickets: Ticket[];
+  // No tool at all: the main chat says how to get one. An old pick of None says nothing.
+  if (workflow.id === NO_TOOL) {
+    const saved = app.deps.store.projects.get(projectPath)?.tool;
+    if (app.deps.isLeader() && saved !== NO_TOOL) sayNoTool(app, projectPath);
+    return noTickets(app, projectPath, null);
+  }
+  // Not set up yet: no tickets to read. The main chat says what to do.
+  if (!(await workflow.isInstalled(projectPath))) {
+    if (app.deps.isLeader()) sayNotSetUp(app, projectPath);
+    return noTickets(app, projectPath, null);
+  }
+  let found: Awaited<ReturnType<typeof withLeftOut>>;
   try {
-    tickets = await withLeftOut(app, projectPath, await workflow.tickets(projectPath));
+    found = await withLeftOut(app, projectPath, await workflow.tickets(projectPath));
   } catch (err) {
     state.error = messageOf(err);
     postScreenState(app);
@@ -95,9 +86,9 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   }
   // Only one VS Code window keeps the threads and runs epics; the others just show the state.
   const leader = app.deps.isLeader();
-  // A ticket the list left out but the tool still reads open stays in the list.
-  if (leader) tickets = await track(app, projectPath, tickets);
+  const tickets = found.open;
   if (leader) {
+    await track(app, projectPath, tickets, found.ended);
     offerCuts(app, projectPath);
     await runEpics(app, projectPath, new Set(tickets.map((t) => t.id)));
   }

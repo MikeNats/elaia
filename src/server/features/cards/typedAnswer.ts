@@ -3,7 +3,7 @@ import { cardsInLine } from './line';
 import { press, pressable } from './press';
 import type { AppState } from '../../store/types';
 
-// You may answer a card in words: a button's own name presses it (a setup choice's id too).
+// You may answer a card in words: a button's own name presses it.
 // Any other line, "yes" and "ok" too, is a message for the chat. No guess, no model.
 
 // A Yes / No button also takes y or n, in any case.
@@ -15,17 +15,12 @@ const plain = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 
-// A setup button's choice id, in plain form. Other buttons have none.
-const choiceOf = (b: LineAction) =>
-  b.kind === 'setup-step' ? plain(b.value.split(':')[1] ?? '') : null;
-
-// Your words are a button's own name, or a setup choice's id: that button. A line of only
-// signs ("?", "👍") names nothing.
+// Your words are a button's own name: that button. A line of only signs ("?", "👍") names nothing.
 function byName(buttons: LineAction[], text: string): LineAction | null {
   const typed = plain(text);
   if (!typed) return null;
   const said = SHORT[typed] ?? typed;
-  const named = buttons.filter((b) => plain(b.label) === said || choiceOf(b) === said);
+  const named = buttons.filter((b) => plain(b.label) === said);
   return named.length === 1 ? named[0]! : null;
 }
 

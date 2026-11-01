@@ -6,7 +6,6 @@ import { createApp, type App } from '@/server/app';
 import { installCli } from '@/server/services/memory';
 import { createStore } from '@/server/store/saved';
 import { addCoAuthorHook } from './vscode/git/coAuthorHook';
-import { openReview } from './vscode/git/review';
 import { BASE_SCHEME, baseContent } from './vscode/git/oldFiles';
 import { followElaiaTab, registerTree } from './vscode/panels/sidebar';
 import { createLeader } from './vscode/leader';
@@ -61,10 +60,6 @@ export function activate(context: vscode.ExtensionContext): ElaiaApi {
       },
     }),
     vscode.workspace.registerTextDocumentContentProvider(BASE_SCHEME, baseContent(app)),
-    // Not in the menu: the same as the "Open diff" link in the right panel's Ticket section.
-    vscode.commands.registerCommand('elaia.openReview', (project: string, ticket: string) =>
-      openReview(app, { project, thread: ticket }),
-    ),
     watchForUpdate(context),
     // The sidebar tree; opening it opens the panel. It follows the Elaia tab, so the
     // left-bar icon looks selected exactly while Elaia is the tab you are on.

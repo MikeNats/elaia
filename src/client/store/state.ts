@@ -21,7 +21,7 @@ export interface ViewState {
 export type ViewAction = ToWebview | { type: 'select'; ref: ChatRef } | { type: 'dismiss-error' };
 
 export const initialState: ViewState = {
-  snapshot: { projects: [], agentName: 'Claude', busy: [] },
+  snapshot: { projects: [], busy: [] },
   threads: {},
   selected: null,
   error: null,

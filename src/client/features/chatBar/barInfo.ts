@@ -11,7 +11,7 @@ export interface Choice {
   label: string;
 }
 
-// What the bar under a chat's input shows. An empty list: the agent has no such thing.
+// What the bar under a chat's input shows.
 export interface ChatBarInfo {
   models: Choice[];
   efforts: Choice[];
@@ -24,22 +24,9 @@ export interface ChatBarInfo {
   commands: string[] | null;
   // Helper agents this chat runs now.
   agents: LiveAgent[];
-  // Ask or Auto, for every chat; and whether this chat's agent may commit.
-  permissions: 'ask' | 'auto';
+  // Whether this chat's agent may commit.
   commit: CommitChoice;
 }
-
-export const NO_BAR: ChatBarInfo = {
-  models: [],
-  efforts: [],
-  model: 'default',
-  effort: 'default',
-  modelName: null,
-  commands: null,
-  agents: [],
-  permissions: 'auto',
-  commit: 'commit',
-};
 
 export function barOf(snapshot: ScreenState, ref: ChatRef): ChatBarInfo {
   const key = chatKey(ref);
@@ -51,7 +38,6 @@ export function barOf(snapshot: ScreenState, ref: ChatRef): ChatBarInfo {
     modelName: snapshot.modelNames?.[key] ?? null,
     commands: snapshot.slashCommands?.[ref.project] ?? null,
     agents: snapshot.agents?.[key] ?? [],
-    permissions: snapshot.permissions ?? 'auto',
     commit: snapshot.chosenCommits?.[key] ?? 'commit',
   };
 }

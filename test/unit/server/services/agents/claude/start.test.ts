@@ -46,9 +46,28 @@ describe('claude adapter', () => {
     });
   });
 
-  it('reports each denied tool once, with a rule that allows it', () => {
-    const done = run('deny').at(-1);
-    expect(done).toMatchObject({ kind: 'done', denied: [{ tool: 'Write', allow: 'Write' }] });
+  it('a refused tool brings no card: the words are the agent own', () => {
+    const events = run('deny');
+    expect(events.at(-1)).toMatchObject({ kind: 'done', isError: false });
+    expect(events.at(-2)).toMatchObject({ kind: 'text' });
+  });
+
+  it('a refused pop-up question is not lost: it comes as words, with its options', () => {
+    const [text] = claudeRunner(base).parseLine(
+      JSON.stringify({
+        type: 'result',
+        subtype: 'success',
+        permission_denials: [
+          {
+            tool_name: 'AskUserQuestion',
+            tool_input: {
+              questions: [{ question: 'Which one?', options: [{ label: 'A' }, { label: 'B' }] }],
+            },
+          },
+        ],
+      }),
+    );
+    expect(text).toEqual({ kind: 'text', text: 'Which one?\n\n- A\n- B' });
   });
 
   it('ignores lines that are not JSON', () => {
@@ -197,39 +216,6 @@ describe('claude lines from subagents and errors', () => {
       kind: 'done',
       isError: true,
       error: 'Invalid API key · Please run /login',
-    });
-  });
-
-  it('builds allow rules from every real command in a chain', () => {
-    const [done] = line({
-      type: 'result',
-      subtype: 'success',
-      permission_denials: [
-        {
-          tool_name: 'Bash',
-          tool_input: { command: 'cd /repo && NODE_ENV=test npm test | tee out.txt' },
-        },
-      ],
-    });
-    expect(done).toMatchObject({
-      denied: [
-        { tool: 'Bash', allow: 'Bash(cd /repo),Bash(NODE_ENV=test npm test),Bash(tee out.txt)' },
-      ],
-    });
-  });
-
-  it('builds allow rules from the full command, not the short summary', () => {
-    const command =
-      'cd /repo && npm run build && npm test -- --coverage && git add -A && ' +
-      'git commit -m "feat: block other spellings of risky commands in auto mode!" && ' +
-      'node scripts/check.mjs && make lint';
-    const [done] = line({
-      type: 'result',
-      subtype: 'success',
-      permission_denials: [{ tool_name: 'Bash', tool_input: { command } }],
-    });
-    expect(done).toMatchObject({
-      denied: [{ tool: 'Bash', allow: expect.stringContaining('Bash(make lint:*)') }],
     });
   });
 });

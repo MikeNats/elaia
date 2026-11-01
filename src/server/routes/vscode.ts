@@ -13,14 +13,14 @@ async function pickProject(ctx: MessageContext): Promise<void> {
   });
   const folder = picked?.[0]?.fsPath;
   if (!folder) return;
-  // Its main chat opens at once: the first card (which workflow?) comes there.
+  // Its main chat opens at once: what the project still needs is said there.
   const adding = ctx.app.addProject(folder);
   ctx.focusThread({ project: folder, thread: MAIN_CHAT });
   await adding;
   ctx.projectsChanged();
 }
 
-// Messages only VS Code itself can answer: pick a folder, open a worktree, save a setting.
+// Messages only VS Code itself can answer: pick a folder, open a file or a worktree.
 // Returns true when the message was one of them.
 export async function vscodeAction(msg: ToHost, ctx: MessageContext): Promise<boolean> {
   switch (msg.type) {
@@ -35,12 +35,6 @@ export async function vscodeAction(msg: ToHost, ctx: MessageContext): Promise<bo
       if (file) await vscode.window.showTextDocument(vscode.Uri.file(file), { preview: true });
       return true;
     }
-    case 'set-permissions':
-      await vscode.workspace
-        .getConfiguration('elaia')
-        .update('permissions', msg.mode, vscode.ConfigurationTarget.Global);
-      ctx.app.snapshot();
-      return true;
     case 'toggle-terminal':
       await toggleTerminal(msg.project, msg.ownWindow);
       return true;

@@ -49,11 +49,7 @@ beforeEach(() => {
   claude.slow(300);
   settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
 });
@@ -62,7 +58,6 @@ describe('a message sent while a turn is still starting', { timeout: 20_000 }, (
   it('waits its turn and runs after the first one, in order, with no error', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const one = a.send(main(), 'one');
     await new Promise((r) => setTimeout(r, 40));
     const two = a.send(main(), 'two');
@@ -80,7 +75,6 @@ describe('Stop while a turn is still starting', { timeout: 20_000 }, () => {
     const ticket = { project, thread: '2026-10-13-add-csv-export' };
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     // Asking the tool for the chat's rules takes a while: the turn is starting.
     fake.slow('ticket-rules', 400);
     const one = a.send(ticket, 'one');
@@ -103,7 +97,6 @@ describe('Stop while a turn is still starting', { timeout: 20_000 }, () => {
     const ticket = { project, thread: '2026-10-13-add-csv-export' };
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     fake.slow('ticket-rules', 400);
     const one = a.send(ticket, 'one');
     await vi.waitFor(() => expect(fake.calls().at(-1)?.tool).toBe('ticket-rules'));
@@ -118,7 +111,6 @@ describe('Stop while a turn is still starting', { timeout: 20_000 }, () => {
     const ticket = { project, thread: '2026-10-13-add-csv-export' };
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     fake.slow('ticket-rules', 400);
     const one = a.send(ticket, 'one');
     await vi.waitFor(() => {

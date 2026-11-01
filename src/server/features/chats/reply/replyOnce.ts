@@ -1,6 +1,6 @@
 import type { Photo, ChatRef } from '@/shared';
 import { folderFor } from './whichAgent';
-import { replyAgent } from '../permissions/askOrAuto';
+import { replyAgent } from '../permissions/risky';
 import { noteAgent } from './liveAgents';
 import { noteFirstLine } from './firstLine';
 import { promptAndAgent } from './prompt';
@@ -9,8 +9,8 @@ import { stoppedNow } from '../stop';
 import { plainTurn, turnRules } from '../send/steer';
 import type { AppState, ReplyRights } from '../../../store/types';
 
-// What a turn asks of the agent, beyond what you typed. Only the Push button's turn may push,
-// and only Commit all now may commit in a chat with No commit.
+// What a turn asks of the agent, beyond what you typed. Only Commit all now may commit in a chat
+// with No commit.
 export interface ReplyOptions extends ReplyRights {
   // What the agent gets when it is not what you see (a button's command, say).
   prompt: string | null;
@@ -18,8 +18,6 @@ export interface ReplyOptions extends ReplyRights {
   queued?: boolean;
   // Photos you sent with your message.
   photos?: Photo[];
-  // Setup's agent step this turn runs.
-  setupStep?: string;
 }
 
 // One agent turn. `shown` is what appears as your message; `text` is what you meant.
@@ -35,13 +33,9 @@ export async function replyOnce(
   const typed = opts.prompt === null ? text : '';
   // Read before the agent is made: a rule changed while the tool answers then fails the match.
   const rules = plainTurn(ref, text, opts) ? turnRules(app, ref) : undefined;
-  const chosen = await replyAgent(app, ref, typed, {
-    push: opts.push,
-    commitNow: opts.commitNow,
-    build: opts.build,
-  });
+  const chosen = await replyAgent(app, ref, typed, { commitNow: opts.commitNow });
   // Stopped, or VS Code began closing, while the agent was made ready: it never starts.
-  if (stoppedNow(app, ref) || app.disposed) return { resumeFailed: false, context: null };
+  if (stoppedNow(app, ref) || app.disposed) return { resumeFailed: false };
   const { prompt, agent } = promptAndAgent(app, ref, folder, chosen, opts.prompt ?? text);
   const turn = app.turns.run(
     {
@@ -57,8 +51,6 @@ export async function replyOnce(
       prompt,
       agent,
       photos: opts.photos,
-      // A Build turn runs on a claude of its own, never the chat's open one.
-      ...(opts.build ? { oneShot: true } : {}),
       ...(rules !== undefined ? { plainRules: rules } : {}),
     },
   );

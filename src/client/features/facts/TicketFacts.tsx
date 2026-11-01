@@ -13,8 +13,7 @@ import { useFolds } from '../../components/Fold';
 import type { Post } from '../../services/toServer';
 import { LiveAgents } from './LiveAgents';
 import { PullRequest } from '../cards/PullRequest';
-import { Qa } from '../cards/Qa';
-import { QaNotes } from '../cards/QaNotes';
+import { HowToTest } from '../cards/HowToTest';
 import { Steps } from '../cards/Steps';
 import { TokenTable } from './TokenTable';
 
@@ -68,7 +67,7 @@ function About({ project, ticket, post }: Pick<FactsProps, 'project' | 'ticket' 
   );
 }
 
-// The right column: the facts about this chat. Tokens and Activity start folded, QA open.
+// The right column: the facts about this chat. Tokens and Activity start folded, the test list open.
 export function TicketFacts({ project, ticket, threadRef, post, ...live }: FactsProps) {
   const fold = useFolds(chatKey(threadRef));
   return (
@@ -93,8 +92,7 @@ export function TicketFacts({ project, ticket, threadRef, post, ...live }: Facts
             working={ticket.builder === 'running'}
             {...fold('activity', false)}
           />
-          <Qa ticket={ticket} {...fold('qa', true)} />
-          <QaNotes ticket={ticket} />
+          <HowToTest ticket={ticket} {...fold('qa', true)} />
           <PullRequest ticket={ticket} />
         </>
       )}

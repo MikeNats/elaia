@@ -1,5 +1,3 @@
-export { describeRequest, plainRule } from './claude/rules/plainWords';
-
 // One short line that says what a tool call did, for "show details".
 export function summarizeInput(name: string, input: unknown): string {
   const fields =

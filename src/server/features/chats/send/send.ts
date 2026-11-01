@@ -1,11 +1,10 @@
 import type { Image, ChatRef } from '@/shared';
-import { takeToolLine } from '../../setup/addTool';
 import { wordsOnCard } from '../../cards/typedAnswer';
 import { toAgent } from './toAgent';
 import { planOnFirstLine } from '../../tickets/plan/start';
 import type { AppState } from '../../../store/types';
 
-// Photos always go to the agent: they never press a card's button or name a tool.
+// Photos always go to the agent: they never press a card's button.
 function sendPhotos(app: AppState, ref: ChatRef, text: string, images: Image[]) {
   const photos = app.deps.store.uploads.save(ref, images);
   const words = text.trim() ? text : photos.length === 1 ? 'See the photo.' : 'See the photos.';
@@ -28,8 +27,6 @@ export async function send(
   if (button) return toAgent(app, ref, text, [], false);
   // The open card's button, by its own name. Any other words are a message for the chat.
   if (await wordsOnCard(app, ref, text)) return;
-  // A project waiting for its tool: your line is the tool's plugin command, for Elaia only.
-  if (await takeToolLine(app, ref, text)) return;
   if (planOnFirstLine(app, ref, text)) return;
   await toAgent(app, ref, text);
 }

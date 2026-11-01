@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { ChatRef, ToWebview } from '@/shared';
+import type { ToWebview } from '@/shared';
 import { buildHtml, makeNonce } from './html';
 import { handleMessage, type MessageContext } from '../../routes/fromClient';
 
@@ -37,11 +37,11 @@ export function createPanel(
   return adoptPanel(context, panel, ctx, onClose);
 }
 
-// Our page in any webview: the main panel, a ticket chat, or the sidebar tree.
+// Our page in any webview: the main panel or the sidebar tree.
 export function setPage(
   context: vscode.ExtensionContext,
   webview: vscode.Webview,
-  mode: { thread?: ChatRef; tree?: boolean },
+  mode: { tree?: boolean },
 ): void {
   webview.options = options(context);
   const root = webviewRoot(context);
@@ -61,7 +61,6 @@ export function adoptPanel(
   panel: vscode.WebviewPanel,
   ctx: Omit<MessageContext, 'post'>,
   onClose: () => void,
-  thread?: ChatRef,
 ): PanelHost {
   // The tab icon. VS Code picks the file that matches the theme.
   panel.iconPath = {
@@ -69,7 +68,7 @@ export function adoptPanel(
     dark: vscode.Uri.joinPath(context.extensionUri, 'media', 'logo-dark-theme.svg'),
   };
   const { webview } = panel;
-  setPage(context, webview, { thread });
+  setPage(context, webview, {});
   const post = (message: ToWebview) => void webview.postMessage(message);
   const listener = webview.onDidReceiveMessage((raw) => handleMessage(raw, { ...ctx, post }));
   panel.onDidChangeViewState(() => {

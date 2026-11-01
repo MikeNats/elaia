@@ -3,11 +3,11 @@ import { isSafeName } from '@/shared';
 
 // What a plugin says about itself, once: names, folders, rules. Paths are relative to a project.
 // An older plugin sends more (its block rules): extra fields are dropped, and it still loads.
-// A plugin's id. Never `none`: a project saves that when you pick no workflow tool.
+// A plugin's id. Never `none`: an older Elaia saved that for a project with no workflow tool.
 export const PluginIdSchema = z
   .string()
   .refine(isSafeName, 'not a safe id: use letters, digits, dots, dashes and underscores')
-  .refine((id) => id !== 'none', 'none is kept for the pick of no workflow tool');
+  .refine((id) => id !== 'none', 'none is kept for a project with no workflow tool');
 
 export const DescribeSchema = z.object({
   id: PluginIdSchema,

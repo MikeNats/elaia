@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { RISKY } from '@/server/features/chats/permissions/askOrAuto';
+import { RISKY } from '@/server/features/chats/permissions/risky';
 import { blockedBy } from '../../../../../support/claudeRules';
 
-describe('Auto mode', () => {
+describe('the risky commands', () => {
   it.each([
     'rm -rf build',
     'rm -fr build',
@@ -42,17 +41,5 @@ describe('Auto mode', () => {
     'npm run publish-docs',
   ])('lets %s run', (command) => {
     expect(blockedBy(RISKY, command)).toBe(false);
-  });
-
-  it('says it blocks the usual forms and is not a sandbox', () => {
-    const pkg = JSON.parse(
-      readFileSync(new URL('../../../../../../package.json', import.meta.url), 'utf8'),
-    );
-    const text: string = pkg.contributes.configuration.properties['elaia.permissions'].description;
-    expect(text).toContain(
-      'The usual forms of rm -r, sudo, curl, wget and npm publish are blocked',
-    );
-    expect(text).toContain('This is not a sandbox');
-    expect(text).not.toContain('stay blocked');
   });
 });

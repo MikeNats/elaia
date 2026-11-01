@@ -2,7 +2,6 @@ import type { App } from '@/server/app';
 import { ToHostSchema, type ChatRef, type ToHost, type ToWebview } from '@/shared';
 import { chatChoice } from './chatChoices';
 import { openReview } from '../vscode/git/review';
-import { setupAction } from './setup';
 import { epicAction } from './epic';
 import { vscodeAction } from './vscode';
 
@@ -22,7 +21,6 @@ export interface MessageContext {
 async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
   const { app } = ctx;
   if (await vscodeAction(msg, ctx)) return;
-  if (await setupAction(msg, ctx)) return;
   if (await epicAction(msg, app)) return;
   if (await chatChoice(msg, app)) return;
   switch (msg.type) {
@@ -37,8 +35,6 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
       return app.openThread(msg);
     case 'viewing':
       return app.viewing({ project: msg.project, thread: msg.thread }, msg.atBottom);
-    case 'refresh-usage':
-      return app.refreshUsage();
     case 'show-thread':
       return ctx.focusThread({ project: msg.project, thread: msg.thread });
     case 'send':
@@ -54,8 +50,6 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
       return app.stop(msg);
     case 'clear-chat':
       return app.clearChat(msg);
-    case 'allow':
-      return app.allow(msg, msg.tool);
     case 'card-done':
       return app.cardDone({ project: msg.project, thread: msg.thread }, msg.card);
     case 'push':

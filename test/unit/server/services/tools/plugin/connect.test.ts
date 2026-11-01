@@ -77,7 +77,7 @@ describe('a plugin over MCP', () => {
   );
 
   it.each([
-    ['none', /none is kept for the pick of no workflow tool/],
+    ['none', /none is kept for a project with no workflow tool/],
     ['my tool', /not a safe id/],
     ['../x', /not a safe id/],
   ])('refuses a plugin that calls itself %s, and says why', async (id, why) => {

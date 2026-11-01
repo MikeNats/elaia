@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import type { LimitWindow, ProviderLimits, ScreenState } from '@/shared';
-import type { Post } from '../../services/toServer';
 
 const MINUTE = 60_000;
 
@@ -67,29 +66,14 @@ function Provider({ p, now }: { p: ProviderLimits; now: number }) {
 }
 
 // Your plan's limits, as each provider last reported them. Hover for what Elaia itself spent.
-// The ↻ at the far right of the title asks for new numbers now; it spins while an ask runs.
-export function UsageBar({ usage, post }: { usage?: ScreenState['usage']; post: Post }) {
+export function UsageBar({ usage }: { usage?: ScreenState['usage'] }) {
   const now = useNow();
   if (!usage) return null;
   const { session, week } = usage.spent;
   const spent = `Elaia spent $${session.toFixed(2)} in 5 hours, $${week.toFixed(2)} in 7 days (API prices).`;
   return (
     <section className="usage" title={spent}>
-      <div className="usage-title">
-        <h3>Usage</h3>
-        <button
-          className={`link usage-refresh${usage.refreshing ? ' spinning' : ''}`}
-          aria-label="Refresh usage"
-          title="Refresh usage"
-          disabled={usage.refreshing}
-          onClick={() => post({ type: 'refresh-usage' })}
-        >
-          ↻
-        </button>
-      </div>
-      {usage.failed && !usage.refreshing && (
-        <div className="usage-reset">Could not refresh. Try again.</div>
-      )}
+      <h3>Usage</h3>
       {usage.limits.length === 0 ? (
         <div className="usage-reset">No limits reported yet. They show after the next reply.</div>
       ) : (

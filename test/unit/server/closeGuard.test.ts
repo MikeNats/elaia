@@ -62,7 +62,6 @@ function otherWindow(): void {
 }
 async function ready(a: App) {
   await a.addProject(project);
-  await a.useTool(project, 'faketool');
 }
 const PR = 'https://github.com/x/shop/pull/47';
 const DISK_FULL = 'ENOSPC: no space left on device';
@@ -89,14 +88,10 @@ beforeEach(() => {
   fake = fakePlugin();
   fake.answer('detect', { installed: true });
   // The tool shows it working: no card, so your words go straight to the chat.
-  fake.answer('tickets', [started({ stage: 'pushed', working: true })]);
+  fake.answer('tickets', [started({ stage: 'pushed' })]);
   settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
 });
@@ -121,6 +116,26 @@ describe('Close and Cancel wait while an agent works in the ticket', { timeout: 
     release();
     await talk;
   });
+
+  it.each(['close', 'cancel'] as const)(
+    'a coder works in the ticket, outside the chat: %s is refused; it works once the coder ended',
+    async (how) => {
+      fakeClaude('turn');
+      fake.answer('tickets', [started({ working: true, builder: 'running' })]);
+      const a = app();
+      await ready(a);
+      const press = () => (how === 'close' ? a.closeTicket(ref()) : a.cancelTicket(ref()));
+      await press();
+      expect(errors(a).at(-1)).toBe(
+        `The coder or its review is still working. Wait for it, then ${how} the ticket.`,
+      );
+      expect(ran(how)).toBe(false);
+      fake.answer('tickets', [started({})]);
+      await a.refresh(project);
+      await press();
+      expect(ran(how)).toBe(true);
+    },
+  );
 
   it('another VS Code window runs this chat (its Build, say): refused; Close works once it ends', async () => {
     fakeClaude('turn');

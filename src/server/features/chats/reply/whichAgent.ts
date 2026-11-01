@@ -1,5 +1,4 @@
 import { existsSync } from 'node:fs';
-import { safeToAllow, WINDOW_ONLY_TOOLS } from '@/server/services/agents';
 import type { AgentChoice } from '@/server/services/agents/run';
 import { MEMORY_TOOLS } from '@/server/services/memory';
 import { epicSlugOf, MAIN_CHAT, type ChatRef, type Ticket } from '@/shared';
@@ -8,7 +7,6 @@ import { CHAT_RULES, EPIC_RULES, TICKET_RULES } from './agentRules';
 import { epicChatRules, epicLive } from '../../epics/chatContext';
 import { chatRulesFor } from '../permissions/blockRules';
 import { ticketList } from '../../tickets/list';
-import { commandAgent } from './otherAgent';
 import { liveTicket } from '../../tickets/whereNow';
 import type { AppState, ReplyRights } from '../../../store/types';
 
@@ -52,36 +50,20 @@ async function ticketChat(app: AppState, ref: ChatRef) {
   };
 }
 
-// `push` is set only for the turn the Push button starts, `commitNow` only for Commit all now.
+// `commitNow` is set only for Commit all now.
 export async function agentFor(
   app: AppState,
   ref: ChatRef,
   turn: ReplyRights = {},
 ): Promise<AgentChoice> {
   const s = app.deps.settings();
-  // A Build turn's own coder writes the files: it is never read-only.
-  const readOnly = !turn.build && coderWorking(app, ref);
-  if (s.agent === 'command') {
-    // Its open claude, from before you picked another agent, ends.
-    await app.turns.close(ref);
-    return commandAgent(app, ref, readOnly);
-  }
-  // Tools you allowed in this thread could still edit (a Bash rule, say), so they wait too.
-  // An old "Allow AskUserQuestion" from before it was blocked must not come back in, nor an old
-  // rule Claude reads as more rules (a bare `Bash` hidden after a `)`).
-  const fromThread = app.deps.store.sessions
-    .allowed(ref)
-    .filter((rule) => !(WINDOW_ONLY_TOOLS as readonly string[]).includes(rule))
-    .filter(safeToAllow);
+  const readOnly = coderWorking(app, ref);
   const toolRules = [...workflowOf(app, ref.project).allowedTools, ...MEMORY_TOOLS];
-  const allowed = readOnly
-    ? [...s.allowedTools, ...toolRules]
-    : [...s.allowedTools, ...toolRules, ...fromThread];
   const claude = {
-    kind: 'claude' as const,
     bin: s.claudePath,
-    permissionMode: s.permissionMode,
-    allowedTools: allowed,
+    // risky.ts decides it; this one never runs.
+    permissionMode: 'default',
+    allowedTools: [...s.allowedTools, ...toolRules],
     readOnly,
     denyRules: chatRulesFor(app, ref, turn),
   };

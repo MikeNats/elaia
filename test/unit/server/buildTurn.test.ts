@@ -85,7 +85,6 @@ const started = (over: Partial<Ticket> = {}) =>
 
 async function ready(a: App) {
   await a.addProject(project);
-  await a.useTool(project, 'faketool');
 }
 
 beforeEach(() => {
@@ -100,11 +99,7 @@ beforeEach(() => {
   claude = fakeClaude('turn');
   settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
 });
@@ -116,7 +111,7 @@ afterEach(() => {
 });
 
 describe('one Build press', { timeout: 20_000 }, () => {
-  it('makes the worktree, then the ticket chat runs the Build words there, with the build right', async () => {
+  it('makes the worktree, then the ticket chat runs the Build words there', async () => {
     const a = app();
     await ready(a);
     // What the tool says once the worktree is made.
@@ -240,50 +235,25 @@ describe('one Build press', { timeout: 20_000 }, () => {
     expect(builds()).toBe(1);
   });
 
-  it('while it runs: Close waits, a second Build does nothing, a message waits its turn', async () => {
+  it('while it runs: Close waits; once the turn ended, Close works', async () => {
     const a = app();
     await ready(a);
     fake.answer('tickets', [started({ stage: 'planned' })]);
     const release = claude.hold();
     const build = a.startTicket(ref(), T);
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
-    await a.closeTicket(ref());
-    expect(fake.calls().some((c) => c.tool === 'close')).toBe(false);
-    expect(lines(a, 'error').at(-1)).toContain('The build is still running');
-    await a.startTicket(ref(), T);
-    await a.send(ref(), 'how is it going?');
-    release();
-    await build;
-    await vi.waitFor(() => expect(claude.calls()).toHaveLength(2));
-    expect(claude.calls()[1]?.text).toContain('how is it going?');
-    // You tell the chat what to do: a message is not kept from the tool's steps.
-    expect(denied(1)).toContain(ALWAYS_DENIED);
-    expect(denied(1)).not.toContain(BUILD_RULE);
-  });
-
-  it('once the Build ends, the message that waited runs; Close waits for that message, not a build', async () => {
-    const a = app();
-    await ready(a);
-    fake.answer('tickets', [started({ stage: 'planned' })]);
-    const release = claude.hold();
-    const build = a.startTicket(ref(), T);
-    await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
-    await a.send(ref(), 'how is it going?');
-    // The message's agent answers late, so Close is pressed while it runs.
-    claude.slow(1500);
-    release();
-    await vi.waitFor(() => expect(claude.calls()).toHaveLength(2));
     await a.closeTicket(ref());
     expect(fake.calls().some((c) => c.tool === 'close')).toBe(false);
     expect(lines(a, 'error').at(-1)).toBe(
       'The chat is still answering. Wait for it, or press Stop, then close the ticket.',
     );
+    release();
     await build;
     await a.closeTicket(ref());
     expect(fake.calls().some((c) => c.tool === 'close')).toBe(true);
   });
 
-  it('pressed while the chat answers: it waits its turn, keeps its right, and Close still waits', async () => {
+  it('pressed while the chat answers: it waits its turn, and Close still waits', async () => {
     // The tool shows its coder working: no Continue card, so `send` goes straight to the chat.
     fake.answer('tickets', [started({ stage: 'building', working: true })]);
     const a = app();
@@ -291,8 +261,6 @@ describe('one Build press', { timeout: 20_000 }, () => {
     const release = claude.hold();
     const talk = a.send(ref(), 'hello');
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
-    await a.startTicket(ref(), T);
-    // Pressed again while it waits: still one Build.
     await a.startTicket(ref(), T);
     await a.closeTicket(ref());
     expect(fake.calls().some((c) => c.tool === 'close')).toBe(false);
@@ -305,7 +273,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     expect(builds()).toBe(1);
   });
 
-  it('Stop while a Build waits its turn: the Build goes too, so one Stop is enough', async () => {
+  it('Stop while a Build waits its turn: the running turn stops, and the Build runs next', async () => {
     fake.answer('tickets', [started({ stage: 'building', working: true })]);
     const a = app();
     await ready(a);
@@ -316,8 +284,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     a.stop(ref());
     release();
     await talk;
-    expect(builds()).toBe(0);
-    expect(claude.calls()).toHaveLength(1);
+    await vi.waitFor(() => expect(builds()).toBe(1));
   });
 
   it('Close while the worktree is being made: it says to wait, and nothing closes', async () => {
@@ -370,14 +337,6 @@ describe('one Build press', { timeout: 20_000 }, () => {
     await a.startTicket(main(), T);
     expect(buildButton(a)?.label).toBe('Build');
   });
-
-  it('is never read-only, even while the tool still shows a coder running', async () => {
-    fake.answer('tickets', [started({ stage: 'building', builder: 'running', working: true })]);
-    const a = app();
-    await ready(a);
-    await a.startTicket(ref(), T);
-    expect(claude.calls()[0]?.env.ELAIA_READ_ONLY).toBe('0');
-  });
 });
 
 describe('while a Build runs', { timeout: 20_000 }, () => {
@@ -402,20 +361,6 @@ describe('while a Build runs', { timeout: 20_000 }, () => {
     await first;
   });
 
-  it('typed words wait for the Build', async () => {
-    fake.answer('tickets', [started()]);
-    const a = app();
-    await ready(a);
-    const release = claude.hold();
-    const build = a.startTicket(ref(), T);
-    await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
-    await a.send(ref(), 'why a map?');
-    expect(claude.calls()).toHaveLength(1);
-    release();
-    await build;
-    await vi.waitFor(() => expect(claude.calls()).toHaveLength(2));
-  });
-
   it('close typed while the Build runs is still the step', async () => {
     fake.answer('tickets', [started()]);
     const a = app();
@@ -424,7 +369,7 @@ describe('while a Build runs', { timeout: 20_000 }, () => {
     const build = a.startTicket(ref(), T);
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
     await a.send(ref(), 'close');
-    expect(lines(a, 'error').at(-1)).toContain('The build is still running');
+    expect(lines(a, 'error').at(-1)).toContain('The chat is still answering');
     expect(claude.calls()).toHaveLength(1);
     release();
     await build;

@@ -36,11 +36,7 @@ vi.mock('vscode', () => ({
 
 const settings: Settings = {
   plugins: [],
-  platform: 'claude',
-  agent: 'claude',
   claudePath: FAKE_CLAUDE,
-  agentCommand: '',
-  permissionMode: 'acceptEdits',
   allowedTools: [],
 };
 
@@ -98,6 +94,7 @@ describe('handleMessage: the project', () => {
     const approve = vi.spyOn(app, 'approveEpic');
     const msg = {
       type: 'approve-epic',
+      plan: 'h',
       project: stranger,
       epic: 'publish-polish',
       approval: 'epic',
@@ -191,7 +188,10 @@ describe('handleMessage: the commit choice', () => {
 describe('handleMessage: names', () => {
   it('refuses epic ../../y and writes no file', async () => {
     const approve = vi.spyOn(app, 'approveEpic');
-    await handleMessage({ type: 'approve-epic', project, epic: '../../y', approval: 'epic' }, ctx);
+    await handleMessage(
+      { type: 'approve-epic', project, epic: '../../y', approval: 'epic', plan: 'h' },
+      ctx,
+    );
     expect(errors()).toHaveLength(1);
     expect(errors()[0]).toContain('Elaia got a message it does not understand');
     expect(approve).not.toHaveBeenCalled();
@@ -260,14 +260,5 @@ describe('handleMessage: the old terminal step is gone', () => {
     await handleMessage({ type: 'terminal', project, ticket, command: 'tool skip AC-4' }, ctx);
     expect(createTerminal).not.toHaveBeenCalled();
     expect(errors()[0]).toMatch(/does not understand/);
-  });
-
-  it('refuses the tool buttons of an unknown project', async () => {
-    await handleMessage({ type: 'use-tool', project: stranger, tool: 'faketool' }, ctx);
-    await handleMessage({ type: 'run-plugin', project: stranger, id: 'c1' }, ctx);
-    expect(errors()).toEqual([
-      `Elaia does not know the project ${stranger}.`,
-      `Elaia does not know the project ${stranger}.`,
-    ]);
   });
 });

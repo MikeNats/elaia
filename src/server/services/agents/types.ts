@@ -1,16 +1,5 @@
 import type { ChatTokens, LimitWindow } from '@/shared';
 
-// A tool the agent asked for and was not allowed. `allow` is the rule that would permit it.
-export interface Denial {
-  tool: string;
-  summary: string;
-  // What the agent wanted, in plain words, for the person deciding.
-  wants: string;
-  // The whole command or path, not cut short: what deny rules are checked against.
-  target?: string;
-  allow: string;
-}
-
 export type AgentEvent =
   | { kind: 'session'; sessionId: string }
   // The turn's first line: the real model in use and the slash commands it knows.
@@ -23,12 +12,7 @@ export type AgentEvent =
       sessionId: string | null;
       isError: boolean;
       tokens: ChatTokens | null;
-      denied: Denial[];
       error: string | null;
-      // How full the context was at the end, in tokens. Claude only.
-      context?: { used: number; window: number };
-      // Refused, but the agent went on and found another way: shown in the details only.
-      workedAround?: Denial[];
     }
   // The turn's tokens so far, before it ends and reports the real total.
   | { kind: 'tokens'; tokens: Omit<ChatTokens, 'costUsd'> }
@@ -56,5 +40,5 @@ export interface AgentRunner {
 export function failed(exitCode: number | null, stderr: string, who: string): AgentEvent {
   const tail = stderr.trim().slice(-500);
   const error = `${who} exited with code ${exitCode ?? 'none'}${tail ? `: ${tail}` : ''}`;
-  return { kind: 'done', sessionId: null, isError: true, tokens: null, denied: [], error };
+  return { kind: 'done', sessionId: null, isError: true, tokens: null, error };
 }

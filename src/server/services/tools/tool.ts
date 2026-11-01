@@ -1,22 +1,13 @@
 import type {
   CommandResult,
   FinishedRun,
-  SetupReply,
   Ticket,
   TicketBrief,
   TicketPlace,
   TokenRow,
 } from '@/shared';
 
-export type { CommandResult, SetupReply, SetupStep, TicketBrief, TicketPlace } from '@/shared';
-
-// What a setup call sends: your answers so far by step id, whether you already said yes to
-// setting up (go), and the agent platform. The tool keeps no memory of its own.
-export interface SetupAsk {
-  answers: Record<string, string>;
-  go: boolean;
-  platform: string;
-}
+export type { CommandResult, TicketBrief, TicketPlace } from '@/shared';
 
 // What Elaia needs from a workflow tool. Each tool plugs in by answering the same questions.
 // Elaia's core never names a tool.
@@ -25,7 +16,7 @@ export interface Workflow {
   name: string;
   // Set when this tool cannot be used now (its plugin is missing or will not start): why.
   problem?: string;
-  // Where it lives in a project.
+  // Whether it is set up in this project.
   isInstalled(project: string): Promise<boolean>;
   // The folder to watch for ticket changes, or null when the tool names none.
   stateDir(project: string): string | null;
@@ -34,11 +25,6 @@ export interface Workflow {
   allowedTools: string[];
   docsDir(project: string): string;
   baseRef(project: string): Promise<string>;
-  // The tool's own default agent command, for agents that are not Claude.
-  agentCommand(project: string): Promise<string | null>;
-  // Setting a project up: the tool leads. What comes next, and your answer to a setup card.
-  setupNext(project: string, ask: SetupAsk): Promise<SetupReply>;
-  setupAnswer(project: string, ask: SetupAsk & { id: string; choice: string }): Promise<SetupReply>;
   // The tool's own steps, in order, with plain labels. Empty: the tool gives none.
   stages: { id: string; label: string }[];
   // Tickets.
@@ -48,7 +34,7 @@ export interface Workflow {
   create(project: string, idea: string): Promise<string>;
   // Where the planning chat writes a ticket's plan, relative to the project.
   planFile(id: string): string;
-  // A planned ticket gets its worktree; then its chat builds it.
+  // A planned ticket gets its worktree; then its chat starts the build.
   startWork(project: string, id: string): Promise<CommandResult>;
   // Close a ticket: its worktree goes; the tool may refuse and say why.
   close(project: string, id: string): Promise<CommandResult>;
@@ -74,6 +60,6 @@ export interface Workflow {
   // A ticket chat: which ticket and worktree it belongs to, and that it keeps to them.
   ticketRules(project: string, ticket: TicketPlace): Promise<string>;
   pushPrompt(project: string, id: string): Promise<string>;
-  // The Build turn's words: the chat runs the tool's build step and waits for its end.
+  // The Build turn's words: the chat starts the tool's build step, which runs outside the chat.
   buildPrompt(project: string, id: string): Promise<string>;
 }

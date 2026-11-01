@@ -29,7 +29,7 @@ export function ElaiaTab() {
           ) : (
             <div className="empty">
               <h2>Pick a project chat or a ticket on the left.</h2>
-              <p className="muted">Or add a project. Elaia sets up a workflow tool in it.</p>
+              <p className="muted">Or add a project.</p>
             </div>
           )}
         </main>

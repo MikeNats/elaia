@@ -11,7 +11,7 @@ import {
 } from './reply';
 
 // Which threads have a turn running. One at a time per thread, so answers never interleave.
-// Each chat's plain turns go to one claude that stays open between them.
+// Each chat's turns go to one claude that stays open between them.
 export function createReplies() {
   const running = new Map<string, Reply>();
   const open = openChats();

@@ -1,10 +1,9 @@
-import type { AgentEvent, Denial } from '../types';
+import type { AgentEvent } from '../types';
 import { askedQuestions, ASK_TOOL } from './askQuestion';
 import { initOf } from './firstLine';
 import { limitsOf } from './limits';
 import { Line } from './lineShape';
-import { allowRule } from './rules/allowRule';
-import { clip, describeRequest, summarizeInput } from '../summary';
+import { clip, summarizeInput } from '../summary';
 
 export function readLine(raw: string): Line | null {
   if (!raw.trim().startsWith('{')) return null;
@@ -26,10 +25,9 @@ export function eventsOf(line: Line): AgentEvent[] {
   if (line.type === 'system' && line.subtype === 'compact_boundary') return [{ kind: 'compacted' }];
   if (line.type === 'rate_limit_event') return limitsOf(line);
   if (line.type === 'result') {
-    const all = line.permission_denials ?? [];
-    const asked = all.filter((d) => d.tool_name === ASK_TOOL).map((d) => d.tool_input);
-    const rest = { ...line, permission_denials: all.filter((d) => d.tool_name !== ASK_TOOL) };
-    return [...askedQuestions(asked), resultEvent(rest)];
+    const refused = line.permission_denials ?? [];
+    const asked = refused.filter((d) => d.tool_name === ASK_TOOL).map((d) => d.tool_input);
+    return [...askedQuestions(asked), resultEvent(line)];
   }
   // Only the main agent's own work. A subagent's lines and its Task prompt are not words for you.
   if (line.parent_tool_use_id) return [];
@@ -67,37 +65,11 @@ function resultEvent(line: Line): AgentEvent {
       cacheWrite: num('cache_creation_input_tokens'),
       costUsd: line.total_cost_usd ?? 0,
     },
-    denied: denials(line),
     // An error result carries its reason in `result` (a login or API failure, say).
     error: isError
       ? line.result?.trim() || `the turn ended with ${line.subtype ?? 'an error'}`
       : null,
   };
-}
-
-// The same refusal repeats when the agent retries. Show each request once.
-function denials(line: Line): Denial[] {
-  const seen = new Map<string, Denial>();
-  for (const d of line.permission_denials ?? []) {
-    const wants = describeRequest(d.tool_name, d.tool_input);
-    if (seen.has(wants)) continue;
-    const summary = summarizeInput(d.tool_name, d.tool_input);
-    seen.set(wants, {
-      target: targetOf(d.tool_input),
-      tool: d.tool_name,
-      summary,
-      wants,
-      allow: allowRule(d.tool_name, d.tool_input),
-    });
-  }
-  return [...seen.values()];
-}
-
-function targetOf(input: unknown): string {
-  const fields =
-    typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : {};
-  const main = fields.command ?? fields.file_path ?? fields.notebook_path;
-  return typeof main === 'string' ? main : '';
 }
 
 function resultText(content: unknown): string {

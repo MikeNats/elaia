@@ -54,7 +54,6 @@ async function leaderWritesALine(a: Window) {
 async function twoWindows() {
   const a = windowOn(true);
   await a.app.addProject(project);
-  await a.app.useTool(project, 'faketool');
   const b = windowOn(false);
   b.app.load();
   return { a, b };
@@ -68,11 +67,7 @@ beforeEach(() => {
   fake.answer('tickets', [makeTicket()]);
   settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
 });

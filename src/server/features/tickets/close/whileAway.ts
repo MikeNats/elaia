@@ -1,19 +1,19 @@
 import type { FinishedRun, Ticket } from '@/shared';
-import { closeTicket } from './closed';
+import { noteEnded } from './closed';
 import { onTool, updateNotebook } from '../notebook';
-import { copyRuns } from '../runs/copy';
+import { noteEndedRuns } from '../runs/ended';
 import { workflowOf } from '../../chats/addLines';
 import { offerGoneWorktrees } from '../worktreeGone';
 import type { AppState } from '../../../store/types';
 
-// Writes each listed ticket into its notebook and its run ends into its chat, and closes the
-// tickets the list left. Returns the open ones: the listed, and any it left out that the tool
-// still reads open.
+// Writes each open ticket into its notebook and its run ends into its chat, and closes the tickets
+// the tool says ended (`ended`: its last word on each).
 export async function track(
   app: AppState,
   projectPath: string,
   tickets: Ticket[],
-): Promise<Ticket[]> {
+  ended: ReadonlyMap<string, Ticket | null>,
+): Promise<void> {
   const { store, now } = app.deps;
   const refOf = (id: string) => ({ project: projectPath, thread: id });
   // One ask for every ticket's ended runs. Not now (a close running, say): the next look again.
@@ -25,18 +25,12 @@ export async function track(
   for (const ticket of tickets) {
     const ref = refOf(ticket.id);
     const seen = store.notebooks.read(ref) !== null;
-    // The first look copies old runs quietly: they are history, not news.
-    copyRuns(app, ref, runs[ticket.id] ?? [], seen, ticket);
+    // The first look marks old runs quietly: they are history, not news.
+    noteEndedRuns(app, ref, runs[ticket.id] ?? [], seen, ticket);
     updateNotebook(app, ref, (book) => onTool(book, ticket, now()));
   }
   const listed = new Set(ids);
-  const open = [...tickets];
-  // One the list left out that the tool still reads open stays in the list.
-  const stays = (t: Ticket | null) => {
-    if (t) open.push(t);
-  };
   for (const old of store.notebooks.openTickets(projectPath))
-    if (!listed.has(old.id)) stays(await closeTicket(app, projectPath, old));
+    if (!listed.has(old.id)) noteEnded(app, projectPath, old, ended.get(old.id) ?? null);
   offerGoneWorktrees(app, projectPath, tickets);
-  return open;
 }

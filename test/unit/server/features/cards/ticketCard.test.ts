@@ -34,7 +34,7 @@ describe('the one card a ticket chat shows, from its notebook', () => {
   it('ready, no PR: the Done card, word for word (H17)', () => {
     const ready = makeTicket({
       stage: 'ready',
-      qa: { state: 'passed', results: [], notes: ['A share over 100% may be a bug.'] },
+      qa: { state: 'passed', results: [] },
       appUrl: 'http://localhost:4170',
       criteria: [
         { id: 'AC-1', text: 'Open Layers → type 603550 on Ukraine → it shows 603550 km²' },
@@ -52,8 +52,6 @@ describe('the one card a ticket chat shows, from its notebook', () => {
         'How to test it by hand:',
         '1. Open Layers → type 603550 on Ukraine → it shows 603550 km²',
         '2. Type an area on a subcategory → the server says no',
-        '',
-        'QA notes: 1 — see the right panel',
       ].join('\n'),
     );
     expect(card?.actions).toEqual([
@@ -86,7 +84,7 @@ describe('the one card a ticket chat shows, from its notebook', () => {
         '- 1 task',
         `- Written ${written}`,
         '',
-        'Build it? The coder builds the plan, then the review and the test run. This chat waits and tells you the result.',
+        'Build it? The coder builds the plan outside this chat, then the review and the test run. You can go on talking here.',
       ].join('\n'),
     );
     expect(card?.actions?.map((a) => a.label)).toEqual(['Build', 'Change it', 'Open the plan']);

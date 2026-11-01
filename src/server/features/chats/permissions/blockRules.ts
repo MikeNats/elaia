@@ -11,9 +11,8 @@ const NO_COMMIT = [
   'Bash(*&& git commit*)',
   'Bash(*; git commit*)',
 ];
-// The Build turn's coder commits each step: the tool's review reads the commits.
 const noCommit = (app: AppState, ref: ChatRef, turn: ReplyRights) =>
-  !turn.commitNow && !turn.build && app.deps.store.commits.get(ref) === 'no-commit';
+  !turn.commitNow && app.deps.store.commits.get(ref) === 'no-commit';
 
 // The store's last two path parts (globalStorage/<publisher>.<name>): they have no space, so a
 // command finds them however it spells the home folder (~, $HOME, `Application\ Support`).

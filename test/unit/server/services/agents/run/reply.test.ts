@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
+import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,7 +20,6 @@ const createReplies = () => {
 const ref: ChatRef = { project: '/repos/frontline', thread: '2026-10-13-x' };
 
 const agent = {
-  kind: 'claude' as const,
   bin: FAKE_CLAUDE,
   permissionMode: 'acceptEdits',
   allowedTools: ['Bash(mytool:*)'],
@@ -68,9 +67,6 @@ describe('chat turns', { timeout: 20_000 }, () => {
     expect(store.threads.read(ref)).toHaveLength(4);
     expect(store.sessions.get(ref, folder)).toBe('1e0376de-5fc4-4e2e-afa9-cdf0da31174e');
     expect(store.tokens.read(ref.project)[ref.thread]?.cacheRead).toBe(27951);
-    expect(readFileSync(path.join(store.runs.dir(ref), 'chat.log'), 'utf8')).toContain(
-      '"type":"result"',
-    );
 
     const [call] = fake.calls();
     expect(call?.cwd).toBe(folder);
@@ -180,17 +176,6 @@ describe('chat turns that go wrong', { timeout: 20_000 }, () => {
       kind: 'error',
       text: expect.stringContaining('does not exist'),
     });
-  });
-
-  it('stops the whole command, child processes too', async () => {
-    const turns = createReplies();
-    const shell = { kind: 'command' as const, command: 'sleep 30 | cat' };
-    const running = turns.run(deps(), { ref, folder, text: 'hi', prompt: 'hi', agent: shell });
-    await vi.waitFor(() => expect(turns.isBusy(ref)).toBe(true));
-    turns.stop(ref);
-    await running;
-    expect(turns.isBusy(ref)).toBe(false);
-    expect(emitted.at(-1)).toMatchObject({ kind: 'progress', text: 'Stopped.' });
   });
 });
 

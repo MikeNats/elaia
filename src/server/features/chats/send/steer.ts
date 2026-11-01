@@ -6,24 +6,25 @@ import { addLines, youLine } from '../addLines';
 import type { ReplyOptions } from '../reply/replyOnce';
 import type { AppState } from '../../../store/types';
 
-type Ask = Pick<ReplyOptions, 'prompt' | 'push' | 'commitNow' | 'build' | 'setupStep'>;
+type Ask = Pick<ReplyOptions, 'prompt' | 'commitNow' | 'takesWords'>;
 
-// Only your own words: no button's rights or command, no skill command (it works only as the
-// first words of a turn), and no epic ask (its turn gets other tools).
+// Your own words, or a turn that takes them (Build): no button's rights or other command, no skill
+// command (it works only as the first words of a turn), and no epic ask (it gets other tools).
 export function plainTurn(ref: ChatRef, text: string, ask: Ask): boolean {
-  const rights = [ask.push, ask.commitNow, ask.build, ask.setupStep];
-  if (rights.some(Boolean) || (ask.prompt !== null && ask.prompt !== text)) return false;
+  if (ask.commitNow) return false;
+  if (ask.takesWords) return true;
+  if (ask.prompt !== null && ask.prompt !== text) return false;
   return !text.startsWith('/') && !asksForEpic(ref, text);
 }
 
-// What a chat turn's claude is started with that can change while it runs (No commit, Ask or
-// Auto, a coder, an allowed tool, the model, the folder): the same, or your words wait.
+// What a chat turn's claude is started with that can change while it runs (No commit, a coder,
+// the model, the folder): the same, or your words wait.
 export function turnRules(app: AppState, ref: ChatRef): string {
   const s = app.deps.settings();
   const { store } = app.deps;
   return JSON.stringify([
-    [s.agent, s.claudePath, s.permissionMode, s.permissions, s.allowedTools],
-    [store.sessions.allowed(ref), chatRulesFor(app, ref, {}), coderWorking(app, ref)],
+    [s.claudePath, s.allowedTools],
+    [chatRulesFor(app, ref, {}), coderWorking(app, ref)],
     [store.models.get(ref), store.efforts.get(ref), folderFor(app, ref)],
   ]);
 }

@@ -40,11 +40,7 @@ async function ready(): Promise<App> {
   fake.answer('tickets', [makeTicket()]);
   const settings: Settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
   const a = createApp({
@@ -56,7 +52,6 @@ async function ready(): Promise<App> {
     now: () => '2026-10-22T10:00:00Z',
   });
   await a.addProject(project);
-  await a.useTool(project, 'faketool');
   return a;
 }
 

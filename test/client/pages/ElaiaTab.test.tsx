@@ -43,7 +43,7 @@ describe('App', () => {
             error: null,
           },
         ],
-        agentName: 'Claude',
+
         busy: [],
       },
     });

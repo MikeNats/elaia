@@ -1,6 +1,6 @@
 import { chatKey, type ChatRef } from '@/shared';
 import { ticketOf } from '../../chats/reply/whichAgent';
-import { buildKey, buildOn } from '../build';
+import { buildKey } from '../start';
 import { cleanUpClosed } from './cleanUp';
 import { chatBusy, endingWhy } from '../../chats/send/queue';
 import { chatLineNow, messageOf, note, addLines, workflowOf } from '../../chats/addLines';
@@ -31,8 +31,9 @@ function busyWhy(app: AppState, ref: ChatRef, how: How): string | null {
   // Its worktree is being made: no turn runs yet, so there is no Stop to press.
   if (app.starting.has(buildKey(ref.project, ref.thread)))
     return `The worktree is still being made. Wait for it, then ${how} the ticket.`;
-  if (buildOn(app, ref))
-    return `The build is still running. Press Stop first, then ${how} the ticket.`;
+  // Its coder or review runs outside the chat, in the worktree that would go.
+  if (ticketOf(app, ref)?.working)
+    return `The coder or its review is still working. Wait for it, then ${how} the ticket.`;
   if (chatBusy(app, ref))
     return `The chat is still answering. Wait for it, or press Stop, then ${how} the ticket.`;
   // Another VS Code window runs this chat (its Build, say): the chat's lock there says so.

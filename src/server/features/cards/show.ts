@@ -1,23 +1,22 @@
 import { answeredMark, isEnded, chatKey, type ChatLine, type ChatRef, type Ticket } from '@/shared';
-import { buildOn } from '../tickets/build';
 import { cardFor, type Card } from './ticketCard';
 import { isPlanCard } from './names';
 import { cardsInLine } from './line';
 import { lastCard, onCard, toolLines, updateNotebook } from '../tickets/notebook';
 import { planOf, plannerOf } from '../tickets/plan/card';
 import { addLines } from '../chats/addLines';
-import { startTicket } from '../tickets/start';
+import { buildKey, startTicket } from '../tickets/start';
 import type { AppState } from '../../store/types';
 
 // Something runs for this chat now: a turn here or in another window, one waiting its turn, a
-// Build, or a step you pressed. Its card waits for the end.
+// worktree being made for its Build, or a step you pressed. Its card waits for the end.
 export function running(app: AppState, ref: ChatRef): boolean {
   const key = chatKey(ref);
   return (
     app.turns.isBusy(ref) ||
     app.queued.has(key) ||
     app.pressing.has(key) ||
-    buildOn(app, ref) ||
+    app.starting.has(buildKey(ref.project, ref.thread)) ||
     app.deps.store.locks.running(key)
   );
 }

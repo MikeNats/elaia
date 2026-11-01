@@ -27,14 +27,7 @@ const claude: ChatBarInfo = {
   modelName: null,
   commands: ['review', 'compact', 'context'],
   agents: [],
-  permissions: 'auto',
   commit: 'commit',
-};
-const commandAgent: ChatBarInfo = {
-  ...claude,
-  models: [],
-  efforts: [],
-  commands: null,
 };
 const agent = (about: string): LiveAgent => ({
   about,
@@ -66,14 +59,6 @@ describe('the chat bar', () => {
     expect(screen.queryByText(/^Model$/)).toBeNull();
     expect(fileInput().accept).toBe('image/png,image/jpeg,image/gif,image/webp');
     expect(fileInput().multiple).toBe(true);
-  });
-
-  it('for a command agent: no / and no model pill', () => {
-    box(commandAgent);
-    expect(screen.getByRole('button', { name: 'Add photos' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Commands' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Default' })).toBeNull();
-    expect(pill().textContent).toBe('● 0 agents');
   });
 
   it('counts the agents of this chat, the dot lit when some run, their names on hover', () => {
@@ -229,14 +214,7 @@ describe('your message with photos', () => {
       images: ['uploads/p-1/project/1-0.png', 'uploads/p-1/project/1-1.jpg'],
     };
     render(
-      <Chat
-        title="t"
-        threadRef={ref}
-        entries={[entry]}
-        agentName="Claude"
-        busy={false}
-        post={vi.fn()}
-      />,
+      <Chat bar={claude} title="t" threadRef={ref} entries={[entry]} busy={false} post={vi.fn()} />,
     );
     const imgs = [...document.querySelectorAll('.message-photos img')].map((i) =>
       i.getAttribute('src'),
@@ -245,34 +223,6 @@ describe('your message with photos', () => {
       'https://webview.test/store/uploads/p-1/project/1-0.png',
       'https://webview.test/store/uploads/p-1/project/1-1.jpg',
     ]);
-  });
-});
-
-describe('the permissions pill', () => {
-  it('shows Auto or Ask, says what each means, and a pick sets it for every chat', () => {
-    const post = vi.fn();
-    const { rerender } = render(
-      <MessageBox threadRef={ref} busy={false} bar={claude} post={post} />,
-    );
-    const pill = screen.getByRole('button', { name: 'Auto' });
-    expect(pill.getAttribute('title')).toContain('Agents run commands without asking.');
-    expect(pill.getAttribute('title')).toContain('This is not a sandbox.');
-    expect(pill.getAttribute('title')).toContain(
-      'A card asks you before a command outside your allow list.',
-    );
-    fireEvent.click(pill);
-    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitemradio', { name: 'Ask' }));
-    expect(post).toHaveBeenCalledWith({ type: 'set-permissions', mode: 'ask' });
-    expect(screen.queryByRole('menu')).toBeNull();
-    rerender(
-      <MessageBox
-        threadRef={ref}
-        busy={false}
-        bar={{ ...claude, permissions: 'ask' }}
-        post={post}
-      />,
-    );
-    expect(screen.getByRole('button', { name: 'Ask' })).toBeTruthy();
   });
 });
 
@@ -292,25 +242,14 @@ describe('the commit pill', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Commit all now' }));
     expect(post).toHaveBeenCalledWith({ type: 'commit-now', ...ref });
   });
-
-  it('shows for every agent, the permissions pill too', () => {
-    box({ ...commandAgent, commit: 'no-commit' });
-    expect(screen.getByRole('button', { name: 'No commit' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Commit all now' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Auto' })).toBeTruthy();
-  });
 });
 
 describe('the bar info', () => {
-  it('takes permissions from the snapshot and the commit choice per chat', () => {
-    const snapshot = { projects: [], agentName: 'Claude', busy: [] };
-    expect(barOf(snapshot, ref)).toMatchObject({ permissions: 'auto', commit: 'commit' });
-    const picked = {
-      ...snapshot,
-      permissions: 'ask' as const,
-      chosenCommits: { '/p::project': 'no-commit' as const },
-    };
-    expect(barOf(picked, ref)).toMatchObject({ permissions: 'ask', commit: 'no-commit' });
+  it('takes the commit choice per chat', () => {
+    const snapshot = { projects: [], busy: [] };
+    expect(barOf(snapshot, ref).commit).toBe('commit');
+    const picked = { ...snapshot, chosenCommits: { '/p::project': 'no-commit' as const } };
+    expect(barOf(picked, ref).commit).toBe('no-commit');
     expect(barOf(picked, { project: '/p', thread: 't1' }).commit).toBe('commit');
   });
 });

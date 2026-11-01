@@ -48,7 +48,6 @@ export function ChatColumn(p: { state: ViewState; threadRef: ChatRef; post: Post
       title={titleOf(state, ref)}
       threadRef={ref}
       entries={entries}
-      agentName={state.snapshot.agentName}
       busy={state.snapshot.busy.includes(key)}
       queued={state.snapshot.queued?.[key]}
       bar={barOf(state.snapshot, ref)}

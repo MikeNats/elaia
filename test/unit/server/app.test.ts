@@ -73,11 +73,7 @@ beforeEach(() => {
   fake.answer('tickets', [makeTicket()]);
   settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
 });
@@ -87,7 +83,6 @@ describe('app', { timeout: 30_000 }, () => {
     fake.answer('tickets', [makeTicket(building)]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const snap = lastSnapshot();
     expect(snap?.type === 'snapshot' && snap.snapshot.projects[0]?.tickets[0]?.id).toBe(
       '2026-10-13-add-csv-export',
@@ -100,7 +95,6 @@ describe('app', { timeout: 30_000 }, () => {
     fake.answer('tickets', [makeTicket(building)]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     expect(threadTexts(a, '2026-10-13-add-csv-export')).toEqual([]);
     // From now on it tracks as usual.
     fake.answer('tickets', [makeTicket({ ...building, commits: ['task 1'] })]);
@@ -109,49 +103,9 @@ describe('app', { timeout: 30_000 }, () => {
     expect(a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' })).toEqual([]);
   });
 
-  it("shows the tool's setup question as one card, and sends your answer back", async () => {
-    const bare = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-bare-')));
-    fake.answer('detect', { installed: false });
-    const choices = [
-      { id: 'yes', label: 'Set up' },
-      { id: 'skip', label: 'Skip' },
-    ];
-    fake.answer('setup-next', {
-      said: [],
-      step: { kind: 'ask', id: 'start', text: '**Set up?**', choices },
-    });
-    fake.answer('setup-answer', { said: ['Fake installed.'], step: { kind: 'done' } });
-    const a = app();
-    await a.addProject(bare);
-    await a.useTool(bare, 'faketool');
-    const main = { project: bare, thread: 'project' };
-    const card = a.store.threads.read(main).at(-1);
-    expect(card?.text).toBe('**Set up?**');
-    expect(card?.actions?.map((x) => x.label)).toEqual(['Set up', 'Skip']);
-    expect(fake.calls().some((c) => c.tool === 'setup-answer')).toBe(false);
-
-    await a.setupStep(bare, 'start', 'yes');
-    expect(fake.calls()).toContainEqual({
-      tool: 'setup-answer',
-      project: bare,
-      args: {
-        answers: { start: 'yes' },
-        go: false,
-        platform: 'claude',
-        id: 'start',
-        choice: 'yes',
-      },
-    });
-    const said = a.store.threads.read(main).map((e) => e.text);
-    expect(said).toContain('Set up');
-    expect(said).toContain('Fake installed.');
-    expect(said.at(-1)).toBe('Setup is complete. Tell me the next feature or epic.');
-  });
-
   it('notices a finished run by its exit code and shows its summary', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const log = path.join(project, 'coder.log');
     writeFileSync(log, '{"type":"result","result":"All tasks done."}\n');
     fake.answer('runs', {
@@ -170,7 +124,6 @@ describe('app', { timeout: 30_000 }, () => {
   it('shows the same run line once when two runs end alike', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const log = path.join(project, 'review.log');
     writeFileSync(log, '{"type":"result","result":"clean"}\n');
     const clean = makeTicket({ review: { state: 'clean', findings: [] } });
@@ -187,7 +140,6 @@ describe('app', { timeout: 30_000 }, () => {
   it('keeps a failed run as a finding', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const log = path.join(project, 'coder.log');
     writeFileSync(log, 'crashed early\n');
     fake.answer('runs', { '2026-10-13-add-csv-export': [run('build', log, 1, null)] });
@@ -204,7 +156,6 @@ describe('app', { timeout: 30_000 }, () => {
   it('still shows a finished run when another run cannot be read', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     // The coder's log is gone: copying it throws, like a log the tool just deleted at close.
     const gone = path.join(project, 'gone.log');
     const log = path.join(project, 'reviewer.log');
@@ -230,7 +181,6 @@ describe('app', { timeout: 30_000 }, () => {
     fake.answer('tickets', [makeTicket({ waitsForYou: 'checks failed' })]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     expect(notified).toEqual([]);
     const entries = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
     expect(entries.some((e) => e.kind === 'needs-you')).toBe(false);
@@ -241,7 +191,6 @@ describe('app', { timeout: 30_000 }, () => {
     leader = false;
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const snap = lastSnapshot();
     expect(snap?.type === 'snapshot' && snap.snapshot.projects[0]?.tickets).toHaveLength(1);
     expect(a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' })).toEqual([]);
@@ -251,7 +200,6 @@ describe('app', { timeout: 30_000 }, () => {
   it("writes the shown thread into the repo's .elaia/ (ignored by git) when the ticket closes", async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     fake.answer('tickets', []);
     await a.refresh(project);
     expect(readFileSync(path.join(project, '.elaia', '.gitignore'), 'utf8')).toContain('*');
@@ -264,7 +212,6 @@ describe('app', { timeout: 30_000 }, () => {
     const claude = fakeClaude('turn');
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     await a.send({ project, thread: 'project' }, 'hello');
     expect(claude.calls()[0]?.cwd).toBe(project);
     expect(threadTexts(a, 'project').slice(-2)).toEqual(['hello', 'It says hello from file "a".']);
@@ -277,7 +224,6 @@ describe('app', { timeout: 30_000 }, () => {
     fake.answer('tickets', [makeTicket({ worktree, ...building })]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     await a.send({ project, thread: '2026-10-13-add-csv-export' }, 'how far?');
     const [call] = claude.calls();
     expect(call?.cwd).toBe(worktree);
@@ -295,7 +241,6 @@ describe('app', { timeout: 30_000 }, () => {
     claude.resumeFails();
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     const ref = { project, thread: 'project' };
     a.store.threads.append(ref, [
       { at: 'x', kind: 'agent', text: 'Earlier answer.', shown: true, source: 'chat' },
@@ -312,59 +257,14 @@ describe('app', { timeout: 30_000 }, () => {
     expect(threadTexts(a, 'project')).toContain('It says hello from file "a".');
   });
 
-  it('keeps edits blocked while the coder works', async () => {
+  it('only reads while the coder works', async () => {
     const claude = fakeClaude('turn');
     fake.answer('tickets', [makeTicket(building)]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    const ref = { project, thread: '2026-10-13-add-csv-export' };
-    a.store.sessions.allow(ref, 'Bash(rm:*)');
-    await a.allow(ref, 'Write');
-    expect(threadTexts(a, ref.thread).at(-1)).toContain('Edits stay blocked');
-    await a.send(ref, 'status?');
-    expect(claude.calls()[0]?.args.join(' ')).not.toContain('Bash(rm:*)');
-
-    settings = { ...settings, agent: 'command', agentCommand: 'cat' };
-    await a.send(ref, 'and now?');
-    expect(threadTexts(a, ref.thread).at(-1)).toContain('waits until the coder finishes');
-  });
-
-  it("sees the edit rule in Bash(echo it's),Edit while the coder works", async () => {
-    fakeClaude('turn');
-    fake.answer('tickets', [makeTicket(building)]);
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    const ref = { project, thread: '2026-10-13-add-csv-export' };
-    await a.allow(ref, "Bash(echo it's),Edit");
-    expect(threadTexts(a, ref.thread).at(-1)).toContain('Edits stay blocked');
-  });
-
-  // `Bash(echo x),Edit,y))` comes from the command `echo x),Edit,y)`: Claude reads a bare Edit.
-  it.each(['Bash(echo x),Edit,y))', 'Bash(echo x),Edit(*),y))', 'Bash(ls $(pwd) Bash .)'])(
-    'never keeps %s, which Claude reads as more rules',
-    async (rule) => {
-      fakeClaude('turn');
-      const a = app();
-      await a.addProject(project);
-      await a.useTool(project, 'faketool');
-      const ref = { project, thread: '2026-10-13-add-csv-export' };
-      await a.allow(ref, rule);
-      expect(threadTexts(a, ref.thread).at(-1)).toContain("can't allow");
-      expect(a.store.sessions.allowed(ref)).toEqual([]);
-    },
-  );
-
-  it('saves rules with no edit in them while the coder works', async () => {
-    fakeClaude('turn');
-    fake.answer('tickets', [makeTicket(building)]);
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    const ref = { project, thread: '2026-10-13-add-csv-export' };
-    await a.allow(ref, 'Bash(npm test:*),Bash(echo "Edit, done"),Read');
-    expect(threadTexts(a, ref.thread).at(-1)).toContain('Saved.');
+    await a.send({ project, thread: '2026-10-13-add-csv-export' }, 'status?');
+    const args = claude.calls()[0]?.args ?? [];
+    expect(args[args.indexOf('--permission-mode') + 1]).toBe('default');
   });
 
   // A ticket the main chat could have made: open, no spec, nothing said in its own chat.
@@ -385,7 +285,6 @@ describe('app', { timeout: 30_000 }, () => {
     fakeClaude('turn');
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     fake.answer('tickets', [newIdea('2026-10-13T10:00:05Z')]);
     await a.send({ project, thread: 'project' }, 'add a new idea');
     expect(threadTexts(a, 'project')).toContain(handedOff);
@@ -403,7 +302,6 @@ describe('app', { timeout: 30_000 }, () => {
     fakeClaude('turn');
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     fake.fail('tickets', 'the plugin is still starting');
     await a.send({ project, thread: 'project' }, 'add a new idea');
     expect(threadTexts(a, 'project')).not.toContain(handedOff);
@@ -421,7 +319,6 @@ describe('app', { timeout: 30_000 }, () => {
     fake.answer('tickets', [newIdea('2026-10-13T09:00:00Z')]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     await a.send({ project, thread: '2026-10-13-new-idea' }, 'make it say goodbye');
     await vi.waitFor(() => expect(fake.calls().some((c) => c.tool === 'plan-prompt')).toBe(true));
     expect(threadTexts(a, '2026-10-13-new-idea')).toContain('make it say goodbye');
@@ -435,7 +332,6 @@ describe('app', { timeout: 30_000 }, () => {
     fake.answer('tickets', [newIdea('2026-10-13T09:00:00Z')]);
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     await a.send({ project, thread: 'project' }, 'hi');
     expect(threadTexts(a, 'project')).not.toContain(handedOff);
     expect(posted).not.toContainEqual({
@@ -448,7 +344,6 @@ describe('app', { timeout: 30_000 }, () => {
     fakeClaude('turn');
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     fake.answer('tickets', [newIdea()]);
     await a.send({ project, thread: 'project' }, 'hi');
     expect(threadTexts(a, 'project')).not.toContain(handedOff);
@@ -459,7 +354,6 @@ describe('app', { timeout: 30_000 }, () => {
     const release = claude.hold();
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     fake.answer('tickets', [newIdea('2026-10-13T10:00:05Z')]);
     const main = { project, thread: 'project' };
     const first = a.send(main, 'add a new idea');

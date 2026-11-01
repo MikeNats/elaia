@@ -104,23 +104,8 @@ export function startHandshake(plugin: PluginCommand): Promise<Handshake> | null
   return runningOf(plugin, key);
 }
 
-// The last handshake failed and no new one runs: the plugin is broken, not starting.
-export function handshakeFailed(plugin: PluginCommand): boolean {
-  const key = keyOf(plugin);
-  return failed.has(key) && !running.has(key);
-}
-
 // Your plugin list changed: every plugin no longer in it (by command and env) stops. Not one
-// still in its handshake: a plugin you typed is saved only after it answers.
+// still in its handshake.
 export function closePluginsBut(plugins: PluginCommand[]): Promise<void> {
   return closeClientsBut(new Set([...plugins.map(keyOf), ...running.keys()]));
-}
-
-// A plugin given a new command: what Elaia kept of the old one goes, and its process stops.
-export function forgetHandshake(plugin: PluginCommand): void {
-  const key = keyOf(plugin);
-  kept.delete(key);
-  running.delete(key);
-  failed.delete(key);
-  void dropClient(plugin);
 }

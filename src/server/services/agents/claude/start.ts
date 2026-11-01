@@ -1,11 +1,10 @@
 import type { AgentRunner, AgentEvent } from '../types';
 import { failed } from '../types';
 import { eventsOf, readLine } from './readLine';
-import { contextUsed, contextWindow, tokensSoFar } from './contextUsed';
-import { blockedOnPurpose } from './rules/blocked';
+import { tokensSoFar } from './tokensSoFar';
 import { agentsOf } from './helpers';
 import { userLine, type ClaudeImage } from './photos';
-import { EDIT_TOOLS, SETTINGS } from './settings';
+import { SETTINGS } from './settings';
 export { liveTextOf } from './liveText';
 export { userLine } from './photos';
 
@@ -17,8 +16,6 @@ export interface ClaudeReply {
   allowedTools: string[];
   // Edits are blocked: a background coder owns the files.
   readOnly: boolean;
-  // Tell the agent a coder works in these files (the read-only note). Left out: when read-only.
-  coderNote?: boolean;
   // More tools to deny, as Claude permission rules (e.g. `Edit(.worktrees/**)`).
   denyRules?: string[];
   // Added to Claude's system prompt. Only text that rarely changes: a changed system prompt makes
@@ -42,7 +39,7 @@ export interface ClaudeReply {
 }
 
 // Tools that need Claude Code's own window. In a chat panel they can only fail, again and again.
-export const WINDOW_ONLY_TOOLS = ['AskUserQuestion'] as const;
+const WINDOW_ONLY_TOOLS = ['AskUserQuestion'] as const;
 
 export function claudeArgs(turn: ClaudeReply): string[] {
   // The coder's own words come too, on lines with its parent id: the chat skips them.
@@ -65,13 +62,8 @@ export function claudeArgs(turn: ClaudeReply): string[] {
   return args;
 }
 
-// Claude's usual context size, when a result line does not say.
-const DEFAULT_WINDOW = 200_000;
-// A Build's coder waits for the tool's review in one long command. Claude's own cap is 10 min.
+// A tool's command may run long in a chat turn (its checks, say). Claude's own cap is 10 min.
 const BASH_MAX_MS = String(30 * 60_000);
-
-// A tool result that is a permission refusal, not a real error.
-const REFUSED = /requires approval|requested permissions|haven't granted/;
 
 // What this turn tells the hooks (read-only, pause, live lines).
 const turnEnv = (turn: ClaudeReply) => ({
@@ -82,15 +74,8 @@ const turnEnv = (turn: ClaudeReply) => ({
 
 export function claudeRunner(turn: ClaudeReply): AgentRunner {
   let sawResult = false;
-  let used = 0;
-  // Did a tool work after the last refusal? Then the agent was not stuck.
-  let lastRefused = -1;
-  let lastWorked = -1;
-  let results = 0;
   const running = new Set<string>();
   const calls = new Map<string, Record<string, unknown>>();
-  // An edit the read-only hook blocked is on purpose: an Allow button could not undo it.
-  const onPurpose = [...(turn.denyRules ?? []), ...(turn.readOnly ? EDIT_TOOLS : [])];
   return {
     command: turn.bin,
     args: claudeArgs(turn),
@@ -99,25 +84,10 @@ export function claudeRunner(turn: ClaudeReply): AgentRunner {
     parseLine(raw: string): AgentEvent[] {
       const line = readLine(raw);
       if (!line) return [];
-      used = contextUsed(line) ?? used;
-      const window = contextWindow(line) ?? DEFAULT_WINDOW;
       const spent = tokensSoFar(line, calls);
       const live = [...agentsOf(line, running), ...(spent ? [spent] : [])];
-      const events = eventsOf(line).map((e): AgentEvent => {
-        if (e.kind === 'tool-result') {
-          results += 1;
-          if (e.isError && REFUSED.test(e.text)) lastRefused = results;
-          else if (!e.isError) lastWorked = results;
-        }
-        if (e.kind !== 'done') return e;
-        sawResult = true;
-        const denied = e.denied.filter((d) => !blockedOnPurpose(d, onPurpose));
-        // Not stuck: a tool worked after the main agent's last refusal, or only a subagent was
-        // refused (the main agent never was) and went on. No tool results at all: unknown, so ask.
-        const around = results > 0 && (lastRefused < 0 || lastWorked > lastRefused);
-        const done = around ? { ...e, denied: [], workedAround: denied } : { ...e, denied };
-        return used > 0 ? { ...done, context: { used, window } } : done;
-      });
+      const events = eventsOf(line);
+      sawResult ||= events.some((e) => e.kind === 'done');
       return [...live, ...events];
     },
     finish(exitCode, stderr) {

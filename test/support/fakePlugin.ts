@@ -65,11 +65,12 @@ export function fakePlugin(id = 'faketool') {
   };
 }
 
-// A store with this plugin already given to Elaia, as if you typed its command in a chat.
-export function withPlugin<S extends { plugins: { add(p: PluginCommand): void } }>(
+// A store with this plugin saved on this machine, as an older Elaia saved one you typed.
+export function withPlugin<S extends { root: string; plugins: { list(): unknown[] } }>(
   store: S,
   plugin: PluginCommand,
 ): S {
-  store.plugins.add(plugin);
+  const all = [...store.plugins.list(), plugin];
+  writeFileSync(path.join(store.root, 'plugins.json'), JSON.stringify(all));
   return store;
 }

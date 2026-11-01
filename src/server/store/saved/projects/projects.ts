@@ -5,11 +5,9 @@ import { readJson, writeJson } from '../jsonFiles';
 const ProjectEntrySchema = z.object({
   path: z.string(),
   name: z.string(),
-  // The workflow tool plugin this project uses, and its docs folder (relative), once known.
+  // The workflow tool plugin this project uses, and its docs folder (relative), once found.
   tool: z.string().nullable().default(null),
   docsDir: z.string().nullable().default(null),
-  // Elaia waits for your pick: set when you add a project. An entry with no tool waits too.
-  ask: z.boolean().default(false),
 });
 export type ProjectEntry = z.infer<typeof ProjectEntrySchema>;
 const ListSchema = z.array(ProjectEntrySchema);
@@ -26,15 +24,15 @@ export function projectsStore(root: string) {
       const known = current.find((p) => p.path === projectPath);
       if (known) return known;
       const name = path.basename(projectPath);
-      const entry = { path: projectPath, name, tool: null, docsDir: null, ask: true };
+      const entry = { path: projectPath, name, tool: null, docsDir: null };
       writeJson(file, [...current, entry]);
       return entry;
     },
-    // The tool you picked for a project, with its docs folder (for the `elaia` command).
+    // The tool found for a project, with its docs folder (for the `elaia` command).
     setTool(projectPath: string, tool: string, docsDir: string | null): void {
       writeJson(
         file,
-        list().map((p) => (p.path === projectPath ? { ...p, tool, docsDir, ask: false } : p)),
+        list().map((p) => (p.path === projectPath ? { ...p, tool, docsDir } : p)),
       );
     },
     remove(projectPath: string): void {

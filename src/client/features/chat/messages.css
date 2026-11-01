@@ -99,12 +99,6 @@
 }
 
 /* A ticket chat panel under a review fills its panel. */
-.thread-only {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
 /* The input box: 2 rows, the photo chips, then the bar, all inside one border. */
 .composer {
   display: flex;
@@ -127,7 +121,7 @@
   outline: none;
 }
 
-/* The bar: + / ● N agents (model effort) Auto Commit on the left, Clear Stop Send on the right.
+/* The bar: + / ● N agents (model effort) Commit on the left, Clear Stop Send on the right.
    A narrow panel wraps it onto two lines. */
 .chat-bar {
   display: flex;

@@ -1,7 +1,6 @@
 import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App, type Settings } from '@/server/app';
 import { pluginList } from '@/server/services/tools/plugin';
@@ -45,43 +44,24 @@ beforeEach(() => {
   fake.answer('tickets', [makeTicket()]);
   settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
 });
 
 describe('a plugin that will not start never stops Elaia', { timeout: 20_000 }, () => {
-  it('still lets you add a project: the card offers the tools that work and says which do not', async () => {
+  it('still lets you add a project: the plugin that works is found', async () => {
     settings.plugins = [GONE];
     const a = app();
     await a.addProject(project);
-    const card = a.store.threads
-      .read({ project, thread: MAIN_CHAT })
-      .findLast((e) => e.actions?.some((x) => x.kind === 'use-tool'));
-    expect(card?.actions?.map((x) => x.label)).toEqual(['Use Fake tool', 'Pick another']);
-    expect(card?.text).toContain('The mytool plugin could not start');
-  });
-
-  it('says why an entry of yours with no command and an unknown id is not used', async () => {
-    settings.plugins = [{ id: 'othertool', args: [], env: { TOOL_BIN: '/x' } }];
-    const a = app();
-    await a.addProject(project);
-    const card = a.store.threads
-      .read({ project, thread: MAIN_CHAT })
-      .findLast((e) => e.actions?.some((x) => x.kind === 'use-tool'));
-    expect(card?.text).toContain(
-      'The plugin "othertool" in your settings has no command, and no plugin you added has this id',
-    );
+    expect(a.store.projects.get(project)?.tool).toBe('faketool');
+    expect(lastProject()?.tickets.map((t) => t.id)).toEqual([T]);
   });
 
   it('a project whose tool is gone shows why, keeps its tickets, and closes none', async () => {
     writeFileSync(
       path.join(root, 'projects.json'),
-      JSON.stringify([{ path: project, name: 'p', tool: 'mytool', docsDir: 'docs', ask: false }]),
+      JSON.stringify([{ path: project, name: 'p', tool: 'mytool', docsDir: 'docs' }]),
     );
     const a = app();
     a.store.notebooks.write(
@@ -100,7 +80,6 @@ describe('a plugin that will not start never stops Elaia', { timeout: 20_000 }, 
   it('a tool that breaks after it worked keeps its tickets: no "Ticket closed"', async () => {
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     expect(lastProject()?.tickets.map((t) => t.id)).toEqual([T]);
     // Your settings now give it a command that does not start.
     settings.plugins = [{ ...GONE, id: 'faketool' }];
@@ -114,7 +93,7 @@ describe('a plugin that will not start never stops Elaia', { timeout: 20_000 }, 
     settings.plugins = [GONE];
     writeFileSync(
       path.join(root, 'projects.json'),
-      JSON.stringify([{ path: project, name: 'p', tool: 'mytool', docsDir: 'docs', ask: false }]),
+      JSON.stringify([{ path: project, name: 'p', tool: 'mytool', docsDir: 'docs' }]),
     );
     const a = app();
     expect(() => a.load()).not.toThrow();
@@ -127,7 +106,7 @@ describe('a plugin that is still starting', { timeout: 20_000 }, () => {
   const savedTool = () =>
     writeFileSync(
       path.join(root, 'projects.json'),
-      JSON.stringify([{ path: project, name: 'p', tool: 'faketool', docsDir: 'docs', ask: false }]),
+      JSON.stringify([{ path: project, name: 'p', tool: 'faketool', docsDir: 'docs' }]),
     );
 
   it('gives a stand-in with no tickets at once, then refreshes the project when it answers', async () => {
@@ -154,19 +133,12 @@ describe('a plugin that is still starting', { timeout: 20_000 }, () => {
 });
 
 describe('no agent turns while the project has no working tool', { timeout: 20_000 }, () => {
-  const FAKE = fileURLToPath(new URL('../../fixtures/fake-mcp-plugin.mjs', import.meta.url));
   const ID = '2026-10-13-add-csv-export';
   const WAITS = 'No chat in this project starts an agent until the tool works.';
-  const TYPE_AGAIN = 'Type its plugin command again in the main chat, or pick another tool.';
-  const typed = (dir: string) => `${process.execPath} ${FAKE} --dir ${dir}`;
-  const lastCard = (a: App, kind: string) =>
-    a.store.threads
-      .read({ project, thread: MAIN_CHAT })
-      .findLast((e) => e.actions?.some((x) => x.kind === kind));
   const saved = (tool: string) =>
     writeFileSync(
       path.join(root, 'projects.json'),
-      JSON.stringify([{ path: project, name: 'p', tool, docsDir: 'docs', ask: false }]),
+      JSON.stringify([{ path: project, name: 'p', tool, docsDir: 'docs' }]),
     );
   const lines = (a: App, thread: string) =>
     a.store.threads.read({ project, thread }).map((e) => `${e.kind}: ${e.text}`);
@@ -179,12 +151,12 @@ describe('no agent turns while the project has no working tool', { timeout: 20_0
     await a.send({ project, thread: ID }, 'how far?');
     await a.send({ project, thread: 'epic-publish-polish' }, 'plan it');
     expect(claude.calls()).toEqual([]);
-    const why = `error: The workflow tool "mytool" is not known on this machine. Type its plugin command in the main chat. ${WAITS}`;
+    const why = `error: The workflow tool "mytool" is not known on this machine. Add its plugin to elaia.plugins in your User settings. ${WAITS}`;
     expect(lines(a, ID)).toEqual(['you: how far?', why]);
     expect(lines(a, 'epic-publish-polish')).toEqual(['you: plan it', why]);
   });
 
-  it('a broken plugin: a main-chat line is asked about as its command, a button turn waits', async () => {
+  it('a broken plugin: no turn runs, and each chat says why', async () => {
     const claude = fakeClaude('turn');
     settings.plugins = [GONE];
     saved('mytool');
@@ -194,93 +166,19 @@ describe('no agent turns while the project has no working tool', { timeout: 20_0
     await a.send({ project, thread: MAIN_CHAT }, 'hello');
     await a.push({ project, thread: ID });
     expect(claude.calls()).toEqual([]);
-    expect(lines(a, MAIN_CHAT).slice(-2)).toEqual([
-      'you: hello',
-      'approval: **Run this as the workflow tool plugin?**\n\n`hello`',
-    ]);
-    const said = lines(a, ID).at(-1);
-    expect(said).toMatch(/^error: The mytool plugin could not start/);
-    expect(said).toContain(`${WAITS} ${TYPE_AGAIN}`);
+    for (const thread of [MAIN_CHAT, ID]) {
+      const said = lines(a, thread).at(-1);
+      expect(said).toMatch(/^error: The mytool plugin could not start/);
+      expect(said).toContain(WAITS);
+    }
   });
 
-  it('a saved plugin that failed: the pick card, then your typed command takes its place', async () => {
-    const claude = fakeClaude('turn');
-    fake.answer('detect', { installed: false });
-    saved('mytool');
-    const a = app();
-    a.store.plugins.add({ ...GONE, command: '/moved/away/mytool-plugin' });
-    a.load();
-    await a.refresh(project);
-    const card = lastCard(a, 'use-tool');
-    expect(card?.text).toContain('uses the workflow tool "mytool", whose plugin cannot start now.');
-    expect(card?.text).toContain('- The mytool plugin could not start');
-    expect(card?.actions?.map((x) => x.label)).toEqual(['Fake tool', 'None']);
-    const again = fakePlugin('mytool');
-    await a.send({ project, thread: MAIN_CHAT }, typed(again.dir));
-    await a.runPlugin(project, lastCard(a, 'run-plugin')?.actions?.[0]?.value ?? '');
-    const mine = a.store.plugins.list().filter((p) => p.id === 'mytool');
-    expect(mine).toEqual([
-      { id: 'mytool', command: process.execPath, args: [FAKE, '--dir', again.dir], env: {} },
-    ]);
-    expect(a.store.projects.get(project)?.tool).toBe('mytool');
-    expect(lines(a, MAIN_CHAT)).toContain('progress: Workflow tool: Fake tool.');
-    expect(claude.calls()).toEqual([]);
-    await a.send({ project, thread: MAIN_CHAT }, 'hello');
-    expect(claude.calls()).toHaveLength(1);
-  });
-
-  it('a tool you picked whose plugin fails later: the card shows again', async () => {
-    fake.answer('detect', { installed: false });
-    const a = app();
-    await a.addProject(project);
-    await a.useTool(project, 'faketool');
-    // Your settings now give it a command that does not start, and they come first.
-    settings.plugins = [{ ...GONE, id: 'faketool' }];
-    await a.refresh(project);
-    const cards = a.store.threads
-      .read({ project, thread: MAIN_CHAT })
-      .filter((e) => e.actions?.some((x) => x.kind === 'use-tool'));
-    expect(cards).toHaveLength(2);
-    expect(cards[1]?.text).toContain('"faketool", whose plugin cannot start now.');
-    // A typed command for it cannot win over your settings: Elaia says so.
-    await a.send({ project, thread: MAIN_CHAT }, typed(fakePlugin('faketool').dir));
-    await a.runPlugin(project, lastCard(a, 'run-plugin')?.actions?.[0]?.value ?? '');
-    expect(lines(a, MAIN_CHAT).at(-1)).toBe(
-      'error: Your User settings give the plugin "faketool" another command, and they come first. Change or remove it there (elaia.plugins).',
-    );
-  });
-
-  it('a plugin still starting is not a failed one: no card, and the turn waits for it', async () => {
+  it('a plugin still starting is not a failed one: the turn waits for it', async () => {
     const claude = fakeClaude('turn');
     fake.slow('describe', 1_000);
     saved('faketool');
     const a = app();
     a.load();
-    await a.send({ project, thread: MAIN_CHAT }, 'hello');
-    expect(claude.calls()).toHaveLength(1);
-    expect(lastCard(a, 'run-plugin')).toBeUndefined();
-    expect(lastCard(a, 'use-tool')).toBeUndefined();
-  });
-
-  it('still takes the plugin command you type for a tool not known here, then chats', async () => {
-    const claude = fakeClaude('turn');
-    saved('faketool');
-    const a = createApp({
-      store: createStore(root),
-      settings: () => settings,
-      post: () => undefined,
-      notify: () => undefined,
-      isLeader: () => true,
-      now: () => '2026-10-17T10:00:00Z',
-    });
-    a.load();
-    await a.send({ project, thread: MAIN_CHAT }, `${process.execPath} ${FAKE} --dir ${fake.dir}`);
-    const card = a.store.threads
-      .read({ project, thread: MAIN_CHAT })
-      .findLast((e) => e.actions?.some((x) => x.kind === 'run-plugin'));
-    await a.runPlugin(project, card?.actions?.[0]?.value ?? '');
-    expect(a.store.plugins.list().map((p) => p.id)).toEqual(['faketool']);
-    expect(claude.calls()).toEqual([]);
     await a.send({ project, thread: MAIN_CHAT }, 'hello');
     expect(claude.calls()).toHaveLength(1);
   });

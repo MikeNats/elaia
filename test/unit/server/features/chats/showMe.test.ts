@@ -23,11 +23,7 @@ async function ready(): Promise<App> {
   fake.answer('tickets', [makeTicket()]);
   const settings: Settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
   const a = createApp({
@@ -39,7 +35,6 @@ async function ready(): Promise<App> {
     now: () => '2026-10-31T10:00:00Z',
   });
   await a.addProject(project);
-  await a.useTool(project, 'faketool');
   // A first turn: the chat learns the agent's / commands.
   await a.send(main(), 'hello');
   return a;

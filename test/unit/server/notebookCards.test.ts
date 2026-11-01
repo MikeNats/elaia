@@ -61,7 +61,6 @@ const closedPosts = (id: string) =>
   posted.filter((m) => m.type === 'closed' && m.ref.thread === id);
 async function ready(a: App) {
   await a.addProject(project);
-  await a.useTool(project, 'faketool');
 }
 
 // The ticket's plan on disk, written at `at`.
@@ -81,11 +80,7 @@ beforeEach(() => {
   posted = [];
   settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
 });
@@ -256,18 +251,16 @@ describe('the card comes from the notebook', { timeout: 20_000 }, () => {
     says(open);
     const a = app();
     await ready(a);
-    // The list leaves it out and the first read fails (its file half written, say); the read in
-    // the close comes after, and says it is still open.
+    // The list leaves it out and the read fails (its file half written, say): one ask, and a
+    // read that failed says nothing, so it stays as it was.
     says();
     fake.fail('ticket', 'the state file is half written');
-    fake.slow('ticket', 600);
     const reads = () => fake.calls().filter((c) => c.tool === 'ticket').length;
     const before = reads();
-    const looking = a.refresh(project);
-    await vi.waitFor(() => expect(reads()).toBe(before + 2), { timeout: 5_000 });
+    await a.refresh(project);
+    expect(reads()).toBe(before + 1);
     rmSync(path.join(fake.dir, 'ticket.error'));
     fake.answer('ticket', open);
-    await looking;
     expect(shown(a)).not.toContain('Ticket closed');
     expect(a.store.notebooks.read(chat())?.stage).toBe('pushed');
     expect(a.store.published.has(chat())).toBe(false);
@@ -275,7 +268,6 @@ describe('the card comes from the notebook', { timeout: 20_000 }, () => {
     expect(a.ticket(chat())?.stage).toBe('pushed');
     expect(closedPosts(T)).toEqual([]);
     // The next look lists it again: it stays, with its one card.
-    rmSync(path.join(fake.dir, 'ticket.delay'));
     says(open);
     await a.refresh(project);
     expect(names(a)).toEqual(['pr-open']);

@@ -10,11 +10,7 @@ import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 
 const settings: Settings = {
   plugins: [],
-  platform: 'claude',
-  agent: 'claude',
   claudePath: FAKE_CLAUDE,
-  agentCommand: '',
-  permissionMode: 'acceptEdits',
   allowedTools: [],
 };
 
@@ -39,7 +35,6 @@ describe('slash commands', { timeout: 20_000 }, () => {
       });
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     await a.send({ project, thread: MAIN_CHAT }, 'hello');
     const learned = (snap as ScreenState | null)?.slashCommands?.[project] ?? [];
     expect(learned.length).toBeGreaterThan(0);
@@ -67,7 +62,6 @@ describe('slash commands', { timeout: 20_000 }, () => {
       now: () => '2026-10-23T10:00:00Z',
     });
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     a.openThread({ project, thread: MAIN_CHAT });
     await vi.waitFor(() =>
       expect((snap as ScreenState | null)?.slashCommands?.[project]?.length).toBeGreaterThan(0),

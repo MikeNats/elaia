@@ -1,5 +1,4 @@
-// Told to Claude on every Elaia turn. There is no pop-up here, so questions come as text,
-// and a fixed set of answers comes as one line that Elaia turns into buttons.
+// Told to Claude on every Elaia turn. There is no pop-up here, so questions come as text.
 export const CHAT_RULES = [
   'You are running inside Elaia, a chat panel with no pop-ups. Never use AskUserQuestion.',
   'Ask questions as plain text, one question per message. I answer in my own words.',

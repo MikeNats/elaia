@@ -1,5 +1,5 @@
 import type { ChatRef } from '@/shared';
-import { NO_BAR, type ChatBarInfo } from '../chatBar/barInfo';
+import type { ChatBarInfo } from '../chatBar/barInfo';
 import { ChatBar } from '../chatBar/ChatBar';
 import type { Post } from '../../services/toServer';
 import { PhotoChips } from './PhotoChips';
@@ -19,10 +19,10 @@ export function MessageBox(p: {
   busy: boolean;
   queued?: number;
   canClear?: boolean;
-  bar?: ChatBarInfo;
+  bar: ChatBarInfo;
   post: Post;
 }) {
-  const { threadRef, busy, queued = 0, canClear = false, bar = NO_BAR, post } = p;
+  const { threadRef, busy, queued = 0, canClear = false, bar, post } = p;
   const m = useMessage(threadRef, post);
   const waiting = queued === 1 ? '1 message waits' : `${queued} messages wait`;
   // A / at the start, no space yet: you are picking a command.

@@ -59,7 +59,7 @@ describe('ProjectTree', () => {
 });
 
 describe('TicketFacts', () => {
-  it('shows stage, QA per criterion and tokens including cache', () => {
+  it('shows stage, how to test each criterion and tokens including cache', () => {
     const ticket = makeTicket({
       id: 't-ready',
       criteria: [
@@ -80,7 +80,7 @@ describe('TicketFacts', () => {
       />,
     );
     expect(screen.getByText('planned')).toBeTruthy();
-    expect(screen.getByText(/AC-1/).textContent).toContain('✅');
+    expect(screen.getByText(/AC-1/).textContent).toContain('○');
     expect(screen.getByText(/AC-2/).textContent).toContain('○');
     fireEvent.click(screen.getByRole('button', { name: /Tokens/ }));
     expect(screen.getByText('2.5M')).toBeTruthy();

@@ -18,8 +18,8 @@ const file = (name) => path.join(dir, name);
 const read = (name) => JSON.parse(readFileSync(file(name), 'utf8'));
 const ALL = [
   'describe', 'detect', 'tickets', 'ticket', 'tokens', 'runs', 'live-lines', 'create', 'start-work',
-  'close', 'cancel', 'base-branch', 'agent-command', 'cannot-run-alone',
-  'setup-next', 'setup-answer', 'plan-prompt', 'ticket-rules', 'push-prompt', 'build-prompt',
+  'close', 'cancel', 'base-branch', 'cannot-run-alone',
+  'plan-prompt', 'ticket-rules', 'push-prompt', 'build-prompt',
 ];
 appendFileSync(file('starts.log'), `${JSON.stringify({ pid: process.pid, cwd: process.cwd() })}\n`);
 if (existsSync(file('crash'))) {
@@ -34,8 +34,7 @@ const ok = { code: 0, stdout: '', stderr: '' };
 const DEFAULTS = {
   detect: { installed: false }, tickets: [], ticket: null, tokens: [], runs: {},
   create: { id: 'new-ticket' }, 'start-work': ok, close: ok, cancel: ok,
-  'base-branch': 'main', 'agent-command': null, 'cannot-run-alone': null,
-  'setup-next': { said: [], step: { kind: 'done' } }, 'setup-answer': { said: [], step: { kind: 'done' } },
+  'base-branch': 'main', 'cannot-run-alone': null,
   'plan-prompt': 'Plan it.', 'ticket-rules': '', 'push-prompt': 'Push it.', 'build-prompt': 'Build it.',
 };
 const server = new McpServer({ name: 'fake', version: '1.0.0' });

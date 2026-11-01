@@ -13,11 +13,7 @@ let fake: ReturnType<typeof fakePlugin>;
 let snap: ScreenState | null;
 const settings: Settings = {
   plugins: [],
-  platform: 'claude',
-  agent: 'claude',
   claudePath: FAKE_CLAUDE,
-  agentCommand: '',
-  permissionMode: 'acceptEdits',
   allowedTools: [],
 };
 const app = () =>
@@ -48,7 +44,6 @@ describe('Clear', { timeout: 20_000 }, () => {
     const claude = fakeClaude('turn');
     const a = app();
     await a.addProject(project);
-    await a.useTool(project, 'faketool');
     await a.send(main(), 'hello');
     expect(a.store.tokens.read(project)[MAIN_CHAT]).toBeDefined();
     const logged = a.store.usage.since('').length;

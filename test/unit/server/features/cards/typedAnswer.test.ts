@@ -41,11 +41,6 @@ const openCard = (a: App, ref: ChatRef): ChatLine | null => {
   return all[cardLine(all).open] ?? null;
 };
 const tools = () => fake.calls().map((c) => c.tool);
-const answered = () =>
-  fake
-    .calls()
-    .filter((c) => c.tool === 'setup-answer')
-    .map((c) => c.args.choice);
 // No small model runs: every Claude call is a chat turn, never Haiku with no tools.
 const noPicker = () =>
   expect(claude.calls().map((c) => c.args)).not.toContainEqual(expect.arrayContaining(['haiku']));
@@ -54,7 +49,6 @@ async function ready(tickets: Ticket[] = []): Promise<App> {
   fake.answer('tickets', tickets);
   const a = app();
   await a.addProject(project);
-  await a.useTool(project, 'faketool');
   return a;
 }
 
@@ -84,22 +78,6 @@ async function prOpenCard(): Promise<App> {
   return a;
 }
 
-// A setup card with two buttons: Keep and Change it.
-async function setupCard(): Promise<App> {
-  const choices = [
-    { id: 'keep', label: 'Keep' },
-    { id: 'change', label: 'Change it' },
-  ];
-  fake.answer('setup-next', {
-    said: [],
-    step: { kind: 'ask', id: 'guardrails', text: 'Guardrails?', choices },
-  });
-  fake.answer('setup-answer', { said: [], step: { kind: 'done' } });
-  const a = await ready();
-  expect(openCard(a, main())).not.toBeNull();
-  return a;
-}
-
 beforeEach(() => {
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-words-project-')));
   fake = fakePlugin();
@@ -107,40 +85,29 @@ beforeEach(() => {
   claude = fakeClaude('turn');
   settings = {
     plugins: [],
-    platform: 'claude',
-    agent: 'claude',
     claudePath: FAKE_CLAUDE,
-    agentCommand: '',
-    permissionMode: 'acceptEdits',
     allowedTools: [],
   };
 });
 
 describe('your words on an open card', { timeout: 20_000 }, () => {
   it("a button's own name presses it, with no agent asked", async () => {
-    const a = await setupCard();
-    await a.send(main(), 'keep!');
-    expect(answered()).toEqual(['keep']);
+    const a = await prOpenCard();
+    await a.send(ticketChat(), 'close ticket!');
+    expect(tools()).toContain('close');
     expect(claude.calls()).toHaveLength(0);
-    expect(yours(a)).toEqual(['Keep']);
-  });
-
-  it("a setup choice's own id presses it too", async () => {
-    const a = await setupCard();
-    await a.send(main(), 'change');
-    expect(answered()).toEqual(['change']);
-    expect(claude.calls()).toHaveLength(0);
+    expect(yours(a, ticketChat())).toEqual(['Close ticket']);
   });
 
   it('other words are a message for the chat: shown once, one turn, the card stays', async () => {
-    const a = await setupCard();
-    await a.send(main(), 'zero guardrails please');
-    expect(answered()).toEqual([]);
-    expect(yours(a)).toEqual(['zero guardrails please']);
+    const a = await readyCard();
+    await a.send(ticketChat(), 'not this one please');
+    expect(tools()).not.toContain('push-prompt');
+    expect(yours(a, ticketChat())).toEqual(['not this one please']);
     expect(claude.calls()).toHaveLength(1);
-    expect(claude.calls()[0]?.text).toContain('zero guardrails please');
+    expect(claude.calls()[0]?.text).toContain('not this one please');
     noPicker();
-    expect(openCard(a, main())).not.toBeNull();
+    expect(openCard(a, ticketChat())).not.toBeNull();
   });
 
   it.each(['yes', 'ok', 'go', 'ναι', 'Yes!', 'OK.'])(

@@ -51,7 +51,6 @@ function notChecked(t: Ticket): string[] {
 
 // Ready: where to try it, how to test it by hand, then the PR.
 function doneCard(t: Ticket): Card {
-  const notes = t.qa.notes?.length ?? 0;
   const text = [
     '**Ready for you to test**',
     '',
@@ -59,7 +58,6 @@ function doneCard(t: Ticket): Card {
     '',
     ...howToTest(t),
     ...notChecked(t),
-    ...(notes > 0 ? ['', `QA notes: ${notes} — see the right panel`] : []),
   ].join('\n');
   const open: LineAction[] = t.appUrl
     ? [{ kind: 'open-app', label: 'Open the app', value: t.appUrl }]

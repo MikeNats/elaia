@@ -78,26 +78,4 @@ describe('a coder working in the files', () => {
       /^Ticket live\.\n\n.*coder is working/s,
     );
   });
-
-  it('offers no Allow card for an edit the hook blocked', () => {
-    const [done] = busy.parseLine(
-      JSON.stringify({
-        type: 'result',
-        subtype: 'success',
-        permission_denials: [{ tool_name: 'Write', tool_input: { file_path: '/repo/a.txt' } }],
-      }),
-    );
-    expect(done).toMatchObject({ kind: 'done', denied: [] });
-  });
-
-  it('still offers one for an edit refused when no coder works', () => {
-    const [done] = free.parseLine(
-      JSON.stringify({
-        type: 'result',
-        subtype: 'success',
-        permission_denials: [{ tool_name: 'Write', tool_input: { file_path: '/repo/a.txt' } }],
-      }),
-    );
-    expect(done).toMatchObject({ kind: 'done', denied: [{ tool: 'Write' }] });
-  });
 });

@@ -1,6 +1,5 @@
 import { chatKey, type Image, type ChatRef } from '@/shared';
 import { folderFor } from './reply/whichAgent';
-import { allow } from './permissions/allow';
 import { commitNow } from './send/commitNow';
 import { send } from './send/send';
 import { keepSoon } from './saveToRepo';
@@ -42,12 +41,10 @@ function setModel(app: AppState, ref: ChatRef, model: string): void {
   postScreenState(app);
 }
 
-// What you do in a chat: send, allow a refused tool, stop, clear, pick a model, commit now, and
-// Show me.
+// What you do in a chat: send, stop, clear, pick a model, commit now, and Show me.
 export const chatActions = (app: AppState) => ({
   send: (ref: ChatRef, text: string, images: Image[] = [], button = false) =>
     send(app, ref, text, images, button),
-  allow: (ref: ChatRef, rule: string) => allow(app, ref, rule),
   stop: (ref: ChatRef) => stopChat(app, ref),
   clearChat: (ref: ChatRef) => clearChat(app, ref),
   setModel: (ref: ChatRef, model: string) => setModel(app, ref, model),

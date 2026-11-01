@@ -12,8 +12,8 @@ const shortOf = (text: string): string => {
   return line.length > 60 ? `${line.slice(0, 60)}…` : line;
 };
 
-// Show me on a message or a card: the chat draws it as a picture, in the chat. An agent with a
-// show-me command asks through it; any other agent gets the same plain words.
+// Show me on a message or a card: the chat draws it as a picture, in the chat. With a show-me
+// command it asks through that; else the same plain words.
 export function showMe(app: AppState, ref: ChatRef, text: string): Promise<void> {
   const quoted = text.split('\n').map((line) => `> ${line}`);
   const ask = [ASK, '', ...quoted].join('\n');
