@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChatButtons, ProjectState, ChatLine, LineAction } from '@/shared';
-import { TicketFacts } from '@/client/features/facts/TicketFacts';
+import { RightColumn } from '@/client/features/rightColumn/RightColumn';
 import { makeTicket } from '../../../support/ticket';
 
 afterEach(cleanup);
@@ -48,7 +48,7 @@ const project: ProjectState = {
 
 function facts(thread = 't1') {
   return render(
-    <TicketFacts
+    <RightColumn
       project={project}
       ticket={ticket}
       threadRef={{ project: project.path, thread }}
@@ -100,7 +100,7 @@ describe('the right panel', () => {
     const { rerender } = facts();
     fireEvent.click(foldButton('Tokens'));
     const again = (thread: string) => (
-      <TicketFacts
+      <RightColumn
         project={project}
         ticket={ticket}
         threadRef={{ project: project.path, thread }}
@@ -125,7 +125,7 @@ describe('the right panel', () => {
   it('the Ticket section ends with Open diff and Open worktree, only with a worktree', () => {
     const post = vi.fn();
     const show = (worktree: string | null) => (
-      <TicketFacts
+      <RightColumn
         project={project}
         ticket={{ ...ticket, worktree }}
         threadRef={{ project: project.path, thread: 't1' }}
@@ -147,7 +147,7 @@ describe('the right panel', () => {
 
   it('a project chat shows the project and its folded Tokens', () => {
     render(
-      <TicketFacts
+      <RightColumn
         project={project}
         ticket={null}
         threadRef={{ project: project.path, thread: 'project' }}
@@ -164,7 +164,7 @@ describe('the coder lines', () => {
   const lines = (n: number) => Array.from({ length: n }, (_, i) => `line ${i + 1}`);
   const show = (coderLines?: string[], t = working) =>
     render(
-      <TicketFacts
+      <RightColumn
         project={{ ...project, tickets: [t] }}
         ticket={t}
         threadRef={{ project: project.path, thread: t.id }}
@@ -211,7 +211,7 @@ describe('the top of the right column: what you can do now', () => {
   });
   const top = (buttons: ChatButtons | undefined, t = ticket, post = vi.fn()) => {
     render(
-      <TicketFacts project={project} ticket={t} threadRef={ref} post={post} buttons={buttons} />,
+      <RightColumn project={project} ticket={t} threadRef={ref} post={post} buttons={buttons} />,
     );
     return post;
   };
@@ -234,7 +234,7 @@ describe('the top of the right column: what you can do now', () => {
   it.each<[LineAction, object]>([
     [
       { kind: 'start', label: 'Build', value: 't1' },
-      { type: 'start-ticket', project: project.path, thread: 't1', ticket: 't1' },
+      { type: 'start-ticket', project: project.path, ticket: 't1' },
     ],
     [
       { kind: 'push', label: 'Create the PR', value: 't1' },
@@ -291,7 +291,7 @@ describe('the top of the right column: what you can do now', () => {
 
   it('an epic chat, with no ticket, shows its buttons too', () => {
     render(
-      <TicketFacts
+      <RightColumn
         project={project}
         ticket={null}
         threadRef={{ project: project.path, thread: 'epic-polish' }}

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { claudeRunner, liveTextOf } from '@/server/services/agents';
+import { claudeRunner, liveTextOf } from '@/server/services/claude/startClaude';
 
 // A coder starting or ending must not change Claude's tool list: a changed list makes Claude load
 // the whole chat again at full price (the API says "tools_changed"; 2026-10-23).

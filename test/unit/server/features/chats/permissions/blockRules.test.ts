@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { chatRulesFor } from '@/server/features/chats/permissions/blockRules';
-import type { AppState } from '@/server/store/types';
+import { chatRulesFor } from '@/server/features/chats/chatLimits';
+import type { AppState } from '@/server/store/inMemory';
 import { MAIN_CHAT } from '@/shared';
 import { blockedBy } from '../../../../../support/claudeRules';
 

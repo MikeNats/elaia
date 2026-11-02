@@ -3,8 +3,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { onTool, prLink, updateNotebook } from '@/server/features/tickets/notebook';
-import type { AppState } from '@/server/store/types';
-import { createStore, type Notebook } from '@/server/store/saved';
+import type { AppState } from '@/server/store/inMemory';
+import { createStore } from '@/server/store/saved';
+import type { Notebook } from '@/server/store/saved/tickets';
 import { makeTicket } from '../../../../support/ticket';
 
 const AT = '2026-10-29T10:00:00Z';

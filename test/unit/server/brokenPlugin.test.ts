@@ -2,9 +2,10 @@ import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, type App, type Settings } from '@/server/app';
-import { pluginList } from '@/server/services/tools/plugin';
-import { MAIN_CHAT, type ToWebview } from '@/shared';
+import { createApp, type App } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
+import { pluginList } from '@/server/services/workflow/pluginWorkflow';
+import { MAIN_CHAT, type ToClient } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
@@ -13,7 +14,7 @@ import { makeTicket } from '../../support/ticket';
 let project: string;
 let root: string;
 let settings: Settings;
-let posted: ToWebview[];
+let posted: ToClient[];
 let fake: ReturnType<typeof fakePlugin>;
 
 const app = () =>

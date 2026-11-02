@@ -1,13 +1,14 @@
+import path from 'node:path';
+import { realpathSync } from 'node:fs';
+import * as vscode from 'vscode';
 import type { App } from '@/server/app';
-import { ToHostSchema, type ChatRef, type ToHost, type ToWebview } from '@/shared';
-import { chatChoice } from './chatChoices';
-import { openReview } from '../vscode/git/review';
-import { epicAction } from './epic';
-import { vscodeAction } from './vscode';
+import { toggleTerminal } from '@/server/vscode/terminal';
+import { ToServerSchema, type ChatRef, type ToServer, type ToClient, MAIN_CHAT } from '@/shared';
+import { openReview } from '@/server/vscode/openDiff';
 
 export interface MessageContext {
   app: App;
-  post(message: ToWebview): void;
+  post(message: ToClient): void;
   // Projects were added or removed: the host re-syncs its file watchers.
   projectsChanged(): void;
   // The webview loaded and is listening. A focus asked for before that is sent now.
@@ -18,15 +19,14 @@ export interface MessageContext {
   opened(ref: ChatRef): void;
 }
 
-async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
+async function route(msg: ToServer, ctx: MessageContext): Promise<void> {
   const { app } = ctx;
-  if (await vscodeAction(msg, ctx)) return;
-  if (await epicAction(msg, app)) return;
-  if (await chatChoice(msg, app)) return;
   switch (msg.type) {
     case 'ready':
       app.snapshot();
       return ctx.ready();
+    case 'add-project':
+      return pickProject(ctx);
     case 'remove-project':
       app.removeProject(msg.project);
       return ctx.projectsChanged();
@@ -44,6 +44,18 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
       return app.stop(msg);
     case 'clear-chat':
       return app.clearChat(msg);
+    case 'set-model':
+      return app.setModel({ project: msg.project, thread: msg.thread }, msg.model);
+    case 'set-effort':
+      app.store.efforts.set({ project: msg.project, thread: msg.thread }, msg.effort);
+      return app.snapshot();
+    case 'set-commit':
+      app.store.commits.set({ project: msg.project, thread: msg.thread }, msg.commit);
+      return app.snapshot();
+    case 'commit-now':
+      return app.commitNow({ project: msg.project, thread: msg.thread });
+    case 'show-me':
+      return app.showMe({ project: msg.project, thread: msg.thread }, msg.text);
     case 'push':
       return app.push({ project: msg.project, thread: msg.ticket });
     case 'close-ticket':
@@ -51,18 +63,31 @@ async function route(msg: ToHost, ctx: MessageContext): Promise<void> {
     case 'cancel-ticket':
       return app.cancelTicket({ project: msg.project, thread: msg.ticket });
     case 'start-ticket':
-      return app.startTicket({ project: msg.project, thread: msg.thread }, msg.ticket);
+      return app.startTicket({ project: msg.project, thread: msg.ticket });
+    case 'cut-epic':
+      return app.cutTickets(msg.project, msg.slug);
+    case 'approve-epic':
+      return app.approveEpic(msg.project, msg.epic, msg.approval, msg.plan);
     case 'drop-files':
       return app.saveInbox(msg.project, msg.files);
     case 'open-diff':
       return openReview(app, { project: msg.project, thread: msg.ticket });
+    case 'open-app':
+      return void (await vscode.env.openExternal(vscode.Uri.parse(msg.url)));
+    case 'open-file':
+      return showFile(msg.project, msg.path);
+    case 'toggle-terminal':
+      await toggleTerminal(msg.project, msg.ownWindow);
+      return;
+    case 'open-folder':
+      return openWorktree(msg.project, msg.ticket, ctx);
   }
 }
 
 // Every webview message is checked before anything acts on it: its shape and names by the
 // schema, its project against the projects you added.
 export async function handleMessage(raw: unknown, ctx: MessageContext): Promise<void> {
-  const parsed = ToHostSchema.safeParse(raw);
+  const parsed = ToServerSchema.safeParse(raw);
   if (!parsed.success) {
     ctx.post({
       type: 'error',
@@ -79,5 +104,53 @@ export async function handleMessage(raw: unknown, ctx: MessageContext): Promise<
     await route(msg, ctx);
   } catch (err) {
     ctx.post({ type: 'error', text: err instanceof Error ? err.message : String(err) });
+  }
+}
+
+export async function pickProject(ctx: MessageContext): Promise<void> {
+  const picked = await vscode.window.showOpenDialog({
+    canSelectFolders: true,
+    canSelectFiles: false,
+    canSelectMany: false,
+    openLabel: 'Add to Elaia',
+  });
+  const folder = picked?.[0]?.fsPath;
+  if (!folder) return;
+  // Its main chat opens at once: what the project still needs is said there.
+  const adding = ctx.app.addProject(folder);
+  ctx.focusThread({ project: folder, thread: MAIN_CHAT });
+  await adding;
+  ctx.projectsChanged();
+}
+
+export async function showFile(project: string, rel: string): Promise<void> {
+  const file = projectFile(project, rel);
+  if (file) await vscode.window.showTextDocument(vscode.Uri.file(file), { preview: true });
+}
+
+export async function openWorktree(
+  project: string,
+  ticket: string,
+  ctx: MessageContext,
+): Promise<void> {
+  const worktree = ctx.app.ticket({ project, thread: ticket })?.worktree;
+  if (!worktree) {
+    ctx.post({ type: 'error', text: `Ticket ${ticket} has no worktree yet.` });
+    return;
+  }
+  await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(worktree), {
+    forceNewWindow: true,
+  });
+}
+
+// A file inside the project folder, or null: a button may open only the project's own files.
+export function projectFile(project: string, rel: string): string | null {
+  if (path.isAbsolute(rel)) return null;
+  try {
+    const root = realpathSync(project);
+    const full = realpathSync(path.join(root, rel));
+    return full.startsWith(root + path.sep) ? full : null;
+  } catch {
+    return null;
   }
 }

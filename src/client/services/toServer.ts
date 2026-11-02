@@ -1,4 +1,4 @@
-import type { ToHost } from '@/shared';
+import type { ToServer } from '@/shared';
 
 interface VsCodeApi {
   postMessage(message: unknown): void;
@@ -28,6 +28,6 @@ export function saveState(part: Record<string, unknown>): void {
   api.setState({ ...(api.getState() as Record<string, unknown> | null), ...part });
 }
 
-export type Post = (message: ToHost) => void;
+export type Post = (message: ToServer) => void;
 
 export const post: Post = (message) => vscodeApi().postMessage(message);

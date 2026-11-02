@@ -9,9 +9,10 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, type App, type Settings } from '@/server/app';
+import { createApp, type App } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
 import { handleMessage, type MessageContext } from '@/server/routes/fromClient';
-import type { ToWebview } from '@/shared';
+import type { ToClient } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { FAKE_CLAUDE } from '../../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../../support/fakePlugin';
@@ -47,7 +48,7 @@ const file = { name: 'notes.md', data: Buffer.from('# notes\n').toString('base64
 let project: string;
 let stranger: string;
 let app: App;
-let posted: ToWebview[];
+let posted: ToClient[];
 let ctx: MessageContext;
 const errors = () => posted.flatMap((m) => (m.type === 'error' ? [m.text] : []));
 
@@ -114,7 +115,7 @@ describe('handleMessage: the project', () => {
 
 describe('handleMessage: model and effort', () => {
   it('saves the effort picked for a chat and says so in the snapshot', async () => {
-    const seen: ToWebview[] = [];
+    const seen: ToClient[] = [];
     const store = createStore(newDir('elaia-msg-effort-'));
     store.projects.add(project);
     const own = createApp({
@@ -145,7 +146,7 @@ describe('handleMessage: model and effort', () => {
 
 describe('handleMessage: the commit choice', () => {
   it('saves No commit for this chat only, and says so in the snapshot', async () => {
-    const seen: ToWebview[] = [];
+    const seen: ToClient[] = [];
     const store = createStore(newDir('elaia-msg-commit-'));
     store.projects.add(project);
     const own = createApp({

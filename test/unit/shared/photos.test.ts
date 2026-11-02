@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ToHostSchema } from '@/shared';
+import { ToServerSchema } from '@/shared';
 
 const ref = { project: '/repos/x', thread: 'project' };
 const photo = (over: object = {}) => ({
@@ -9,7 +9,7 @@ const photo = (over: object = {}) => ({
   ...over,
 });
 const send = (text: string, images?: object[]) =>
-  ToHostSchema.safeParse({ type: 'send', ...ref, text, ...(images ? { images } : {}) }).success;
+  ToServerSchema.safeParse({ type: 'send', ...ref, text, ...(images ? { images } : {}) }).success;
 
 describe('a message with photos', () => {
   it('takes up to 5 photos, with or without words', () => {

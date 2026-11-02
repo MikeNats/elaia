@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { watchFolder } from '@/server/utils/watchFolder';
+import { watchFolder } from '@/server/vscode/watchers';
 
 describe('watchFolder', () => {
   it('calls back after changes settle', async () => {

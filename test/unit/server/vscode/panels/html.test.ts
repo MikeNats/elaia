@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { buildHtml, elsewhereHtml, makeNonce } from '@/server/vscode/panels/html';
+import { describe, expect, it, vi } from 'vitest';
+import { buildHtml, elsewhereHtml, makeNonce } from '@/server/vscode/elaiaTab';
+
+vi.mock('vscode', () => ({}));
 
 describe('panel html', () => {
   it('lets only our nonce-tagged bundle run', () => {

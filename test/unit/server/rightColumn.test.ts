@@ -10,9 +10,10 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, type App, type Settings } from '@/server/app';
+import { createApp, type App } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
 import { EpicSchema, planHash } from '@/server/store/epics';
-import { type ChatLine, type LineAction, type Ticket, type ToWebview } from '@/shared';
+import type { ChatLine, LineAction, Ticket, ToClient } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { buttonLabels, shownButtons } from '../../support/buttons';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
@@ -26,7 +27,7 @@ let root: string;
 let settings: Settings;
 let fake: ReturnType<typeof fakePlugin>;
 let rang: string[];
-let posted: ToWebview[];
+let posted: ToClient[];
 
 const app = () => {
   const mine = rang;

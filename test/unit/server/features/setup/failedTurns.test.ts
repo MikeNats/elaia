@@ -2,23 +2,26 @@ import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, type App, type Settings } from '@/server/app';
-import { afterReply } from '@/server/features/chats/reply/afterReply';
+// First: the two files import each other, and this order gives chatTurn the mocked afterReply.
+import '@/server/features/chats/chatTurn';
+import { createApp, type App } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
+import { afterReply } from '@/server/features/tickets/planTicket';
 import { createStore } from '@/server/store/saved';
-import { chatKey, type ChatRef, type ToWebview } from '@/shared';
+import { chatKey, type ChatRef, type ToClient } from '@/shared';
 import { FAKE_CLAUDE, fakeClaude } from '../../../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../../../support/fakePlugin';
 import { makeTicket } from '../../../../support/ticket';
 
 // afterTurn runs for real unless a test makes one call fail.
-vi.mock('@/server/features/chats/reply/afterReply', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/server/features/chats/reply/afterReply')>();
+vi.mock('@/server/features/tickets/planTicket', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/server/features/tickets/planTicket')>();
   return { ...real, afterReply: vi.fn(real.afterReply) };
 });
 
 const TICKET = '2026-10-13-add-csv-export';
 let project: string;
-let posted: ToWebview[];
+let posted: ToClient[];
 let settings: Settings;
 let fake: ReturnType<typeof fakePlugin>;
 let claude: ReturnType<typeof fakeClaude>;

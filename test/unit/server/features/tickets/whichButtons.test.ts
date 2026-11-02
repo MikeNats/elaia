@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { onTool } from '@/server/features/tickets/notebook';
-import { ticketButtons } from '@/server/features/tickets/whichButtons';
+import { ticketButtons } from '@/server/features/tickets/ticketButtons';
 import { NO_BUTTONS, type Stage, type Ticket } from '@/shared';
-import type { Notebook } from '@/server/store/saved';
+import type { Notebook } from '@/server/store/saved/tickets';
 import { makeTicket } from '../../../../support/ticket';
 
 const AT = '2026-10-29T10:00:00Z';

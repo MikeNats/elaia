@@ -11,10 +11,12 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createApp, type App, type Settings } from '@/server/app';
-import { readChat } from '@/server/services/memory';
-import { MAIN_CHAT, chatKey, type ChatRef, type ToWebview } from '@/shared';
-import { createStore, projectKey } from '@/server/store/saved';
+import { createApp, type App } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
+import { readChat } from '@/server/services/memory/search';
+import { MAIN_CHAT, chatKey, type ChatRef, type ToClient } from '@/shared';
+import { createStore } from '@/server/store/saved';
+import { projectKey } from '@/server/store/saved/files';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
@@ -32,7 +34,7 @@ let store: ReturnType<typeof createStore>;
 let settings: Settings;
 let fake: ReturnType<typeof fakePlugin>;
 let made: App[] = [];
-let posts: ToWebview[] = [];
+let posts: ToClient[] = [];
 
 const app = () => {
   const a = createApp({

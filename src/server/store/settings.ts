@@ -1,4 +1,4 @@
-import { SettingsSchema, type Settings } from './types';
+import { SettingsSchema, type Settings } from './inMemory';
 
 // The part of a VS Code configuration that settingsFrom reads. Tests pass a fake.
 export interface ConfigSource {

@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { chatFile, prepareElaiaDir } from '@/server/services/memory';
+import { chatFile, prepareElaiaDir } from '@/server/services/memory/elaiaFolder';
 import { chatKey, ChatLineSchema, type ChatLine, type ChatRef } from '@/shared';
-import type { AppState } from '../../store/types';
+import type { AppState } from '@/server/store/inMemory';
 
 const QUIET_MS = 1500;
 

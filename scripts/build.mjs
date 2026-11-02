@@ -20,7 +20,7 @@ const host = await build({
 // The `elaia` command agents run to search what Elaia remembers. Plain Node, no VS Code.
 const cli = await build({
   ...common,
-  entryPoints: ['src/server/services/memory/command.ts'],
+  entryPoints: ['src/server/services/memory/elaiaCommand.ts'],
   outfile: 'dist/elaia-cli.cjs',
   platform: 'node',
   format: 'cjs',

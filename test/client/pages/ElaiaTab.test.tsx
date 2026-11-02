@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { chatKey, type ToWebview } from '@/shared';
+import { chatKey, type ToClient } from '@/shared';
 import { makeTicket } from '../../support/ticket';
 
 const postMessage = vi.fn();
@@ -17,7 +17,7 @@ beforeAll(async () => {
 });
 afterEach(cleanup);
 
-function fromHost(message: ToWebview) {
+function fromHost(message: ToClient) {
   act(() => {
     window.dispatchEvent(new MessageEvent('message', { data: message }));
   });
@@ -95,7 +95,6 @@ describe('App', () => {
     expect(postMessage).toHaveBeenCalledWith({
       type: 'start-ticket',
       project: ref.project,
-      thread: 't1',
       ticket: 't1',
     });
     // The chat in the middle holds no button of it.

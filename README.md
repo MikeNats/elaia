@@ -230,7 +230,7 @@ workflow tool  ◄──  its plugin  ◄── MCP ──  Elaia
 - **Setup is the chat's work:** the plugin's `chatRules` say what to do when you ask the main chat
   to set the project up. Elaia has no setup steps of its own.
 - **Build one:** [docs/build-a-plugin.md](docs/build-a-plugin.md) says every tool, shape and rule.
-- The shape of every answer: `src/server/services/tools/calls/` (zod schemas). A ticket's `stage` is one of: new,
+- The shape of every answer: `src/server/services/workflow/pluginCalls.ts` (zod schemas). A ticket's `stage` is one of: new,
   planning, planned, building, checking, reviewing, testing, ready, pushed, closed, cancelled.
   **ready** means review clean and QA done.
 - One connection per plugin stays open while Elaia runs.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RISKY } from '@/server/features/chats/permissions/risky';
+import { RISKY } from '@/server/features/chats/howClaudeStarts';
 import { blockedBy } from '../../../../../support/claudeRules';
 
 describe('the risky commands', () => {

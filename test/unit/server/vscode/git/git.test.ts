@@ -1,9 +1,11 @@
 import { readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { baseQuery, baseText, changesSince } from '@/server/vscode/git/git';
+import { baseQuery, baseText, changesSince } from '@/server/vscode/openDiff';
 import type { ChatRef } from '@/shared';
 import { git, makeRepo } from '../../../../support/gitRepo';
+
+vi.mock('vscode', () => ({}));
 
 // No global or system git config: a user's core.quotePath=false must not hide the bug.
 beforeAll(() => {

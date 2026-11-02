@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ALL_CHATS, MAIN_CHAT, type ProjectState } from '@/shared';
-import { TokenTable } from '@/client/features/facts/TokenTable';
+import { TokenTable } from '@/client/features/rightColumn/RightExtras';
 
 afterEach(cleanup);
 

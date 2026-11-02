@@ -1,16 +1,20 @@
-import { ignoreElaiaDocs } from '@/server/services/memory';
-import { epicViews, lookAtNewEpics } from '../epics/list';
-import { buildApproved, runEpics } from '../epics/runner';
-import { messageOf, postScreenState, workflowOf } from '../chats/addLines';
-import { updateButtons } from './buttons';
-import { track } from '../tickets/close/whileAway';
-import { tellStops } from '../tickets/stopped';
-import { handOffNewTickets } from '../tickets/plan/start';
-import { NO_TOOL } from '../setup/noTool';
-import { toolReady } from '../setup/projectTool';
-import { sayNoTool, sayNotSetUp } from '../setup/toolLines';
-import { takeTickets, withLeftOut } from '../tickets/close/closed';
-import type { AppState } from '../../store/types';
+import { ignoreElaiaDocs } from '@/server/services/memory/elaiaFolder';
+import { epicViews, lookAtNewEpics } from '@/server/features/epics/epicChat';
+import { buildApproved, runEpics } from '@/server/features/epics/moveEpicsOn';
+import { messageOf } from '@/server/features/chats/chatLines';
+import { postScreenState } from '@/server/features/chats/screen';
+import {
+  workflowOf,
+  NO_TOOL,
+  toolReady,
+  sayNoTool,
+  sayNotSetUp,
+} from '@/server/features/setup/projectTool';
+import { updateButtons } from './projectList';
+import { track, takeTickets, withLeftOut } from '@/server/features/tickets/followTickets';
+import { tellStops } from '@/server/features/tickets/stopped';
+import { handOffNewTickets } from '@/server/features/tickets/planTicket';
+import type { AppState } from '@/server/store/inMemory';
 
 // One refresh per project at a time. A request that lands mid-refresh runs once more after.
 export function refresh(app: AppState, projectPath: string): Promise<void> {

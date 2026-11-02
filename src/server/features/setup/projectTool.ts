@@ -1,16 +1,14 @@
 import path from 'node:path';
-import {
-  handshakeNow,
-  pluginList,
-  startHandshake,
-  workflowOfPlugin,
-  type PluginCommand,
-} from '@/server/services/tools/plugin';
-import type { Workflow } from '@/server/services/tools';
-import { NO_TOOL, noTool } from './noTool';
-import { refresh } from '../projects/refresh';
-import { oneAtATime } from '../../utils/oneAtATime';
-import type { AppState } from '../../store/types';
+import { handshakeNow, startHandshake } from '@/server/services/workflow/pluginInfo';
+import { pluginList, workflowOfPlugin } from '@/server/services/workflow/pluginWorkflow';
+import type { PluginCommand } from '@/server/services/workflow/connect';
+import type { Workflow } from '@/server/services/workflow/workflow';
+import { refresh } from '@/server/features/projects/refresh';
+import { oneAtATime } from '@/server/utils/oneAtATime';
+import type { AppState } from '@/server/store/inMemory';
+import type { CommandResult } from '@/server/services/workflow/pluginCalls';
+import { MAIN_CHAT } from '@/shared';
+import { note } from '@/server/features/chats/chatLines';
 
 const starting = (id: string) => `The ${id} plugin is still starting.`;
 const notKnown = (id: string) =>
@@ -114,7 +112,7 @@ export async function toolReady(app: AppState, project: string): Promise<void> {
 
 // The workflow tool a project uses: the one saved for it, else the one on offer, else none. A saved
 // tool that is gone is an error, never another tool. `none` is an old pick of no tool.
-export function toolOf(app: AppState, project: string): Workflow {
+export function workflowOf(app: AppState, project: string): Workflow {
   const saved = app.deps.store.projects.get(project)?.tool;
   if (saved === NO_TOOL) return noTool;
   const wanted = saved ?? app.offeredTools.get(project);
@@ -122,3 +120,63 @@ export function toolOf(app: AppState, project: string): Workflow {
   const plugin = pluginsOf(app).find((p) => p.id === wanted);
   return plugin ? workflowSafe(app, plugin) : broken(wanted, notKnown(wanted));
 }
+
+export const NO_TOOL = 'none';
+const NOT_HERE = 'This project has no workflow tool, so it has no tickets.';
+const refused = async (): Promise<CommandResult> => ({ code: 1, stdout: '', stderr: NOT_HERE });
+const nothing = async () => [];
+const empty = async () => '';
+
+// A project with no workflow tool (none found, or an old pick of None): no tickets, nothing of a
+// tool's to run. Its chat still works.
+export const noTool: Workflow = {
+  id: NO_TOOL,
+  name: 'no workflow tool',
+  isInstalled: async () => false,
+  stateDir: () => null,
+  isTicketChange: () => false,
+  allowedTools: [],
+  docsDir: (project) => `${project}/docs`,
+  baseRef: async () => 'main',
+  tickets: nothing,
+  ticket: async () => null,
+  tokens: nothing,
+  create: async () => Promise.reject(new Error(NOT_HERE)),
+  planFile: () => '',
+  startWork: refused,
+  close: refused,
+  cancel: refused,
+  finishedRuns: async () => ({}),
+  liveLines: async () => ({ lines: [], next: 0 }),
+  cannotRunAlone: async () => NOT_HERE,
+  chatRules: '',
+  newTicketRules: `${NOT_HERE} Help with the code itself; do not plan tickets.`,
+  planPrompt: empty,
+  ticketRules: empty,
+  pushPrompt: empty,
+  buildPrompt: empty,
+  stages: [],
+};
+
+const NOT_SET_UP =
+  'This project is not set up yet. To set it up, tell this chat: set up this project';
+const NO_TOOL_FOUND =
+  'No workflow tool was found, so this project has no tickets. This chat still helps with the code. Add a tool in your User settings: elaia.plugins or elaia.defaultWorkflow.';
+
+// One plain line in the main chat. Once per chat, until your next Clear hides it.
+function sayOnce(app: AppState, project: string, text: string): void {
+  const ref = { project, thread: MAIN_CHAT };
+  const all = app.deps.store.threads.read(ref);
+  const shown = all.slice(all.findLastIndex((e) => e.kind === 'cleared') + 1);
+  if (!shown.some((e) => e.text === text)) note(app, ref, 'progress', text);
+}
+
+// No tool found: which settings to use, and how to install the default one. Elaia runs nothing.
+export function sayNoTool(app: AppState, project: string): void {
+  const install = app.deps.settings().defaultWorkflow?.install;
+  const how = install ? ` To install the default one, run: ${install}` : '';
+  sayOnce(app, project, `${NO_TOOL_FOUND}${how}`);
+}
+
+// The project's tool says it is not installed here. You start the setup; Elaia never does.
+export const sayNotSetUp = (app: AppState, project: string) => sayOnce(app, project, NOT_SET_UP);

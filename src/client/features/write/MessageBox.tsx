@@ -1,9 +1,7 @@
-import type { ChatRef } from '@/shared';
-import type { ChatBarInfo } from '../chatBar/barInfo';
-import { ChatBar } from '../chatBar/ChatBar';
-import type { Post } from '../../services/toServer';
-import { PhotoChips } from './PhotoChips';
-import { useMessage } from './useMessage';
+import { useRef, useState, type ClipboardEvent, type KeyboardEvent, type DragEvent } from 'react';
+import { type ChatRef, type Image, PHOTO_TYPES, MAX_PHOTO_BYTES, MAX_PHOTOS } from '@/shared';
+import { type ChatBarInfo, ChatBar } from '@/client/features/chatBar/ChatBar';
+import type { Post } from '@/client/services/toServer';
 
 const placeholder = (busy: boolean, canClear: boolean) =>
   busy
@@ -70,4 +68,183 @@ function ClearLink({ threadRef, busy, post }: { threadRef: ChatRef; busy: boolea
       Clear
     </button>
   );
+}
+
+// The photos waiting to go with your message: a small picture, the name, and ✕ to take it away.
+export function PhotoChips({ photos, onRemove }: { photos: Image[]; onRemove(at: number): void }) {
+  if (photos.length === 0) return null;
+  return (
+    <div className="photo-chips">
+      {photos.map((photo, i) => (
+        <span key={i} className="photo-chip">
+          <img src={dataUrl(photo)} alt="" />
+          <span>{photo.name}</span>
+          <button aria-label={`Remove ${photo.name}`} onClick={() => onRemove(i)}>
+            ✕
+          </button>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// + : pick photos (png, jpeg, gif, webp), several at once.
+export function PlusButton({ onFiles }: { onFiles(files: File[]): void }) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button
+        className="bar-icon"
+        aria-label="Add photos"
+        title="Add photos"
+        onClick={() => input.current?.click()}
+      >
+        +
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept={PHOTO_TYPES.join(',')}
+        multiple
+        hidden
+        onChange={(e) => {
+          onFiles([...(e.target.files ?? [])]);
+          // The same file picked again must still count as a change.
+          e.target.value = '';
+        }}
+      />
+    </>
+  );
+}
+
+const TYPES: readonly string[] = PHOTO_TYPES;
+
+function readPhoto(file: File): Promise<Image> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    const mediaType = file.type as Image['mediaType'];
+    const data = () => String(reader.result).split(',')[1] ?? '';
+    reader.onload = () => resolve({ name: file.name.slice(0, 200), mediaType, data: data() });
+    reader.onerror = () => reject(reader.error ?? new Error(`could not read ${file.name}`));
+    reader.readAsDataURL(file);
+  });
+}
+
+// Adds the files that can be photos; the last one that cannot says why.
+async function addPhotos(have: Image[], files: File[]) {
+  let photos = have;
+  let problem: string | null = null;
+  for (const file of files) {
+    if (!TYPES.includes(file.type)) problem = `${file.name} is not a png, jpeg, gif or webp image.`;
+    else if (file.size > MAX_PHOTO_BYTES) problem = `${file.name} is over 5 MB.`;
+    else if (photos.length >= MAX_PHOTOS) problem = `At most ${MAX_PHOTOS} photos in one message.`;
+    else {
+      const photo = await readPhoto(file).catch(() => null);
+      if (photo) photos = [...photos, photo];
+      else problem = `Could not read ${file.name}.`;
+    }
+  }
+  return { photos, problem };
+}
+
+// The photos waiting in a message box. Adds run one after another, so the limit always holds.
+export function usePhotos() {
+  const list = useRef<Image[]>([]);
+  const chain = useRef(Promise.resolve());
+  const [photos, setPhotos] = useState<Image[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
+  const put = (next: Image[], why: string | null) => {
+    list.current = next;
+    setPhotos(next);
+    setProblem(why);
+  };
+  const add = (files: File[]) => {
+    chain.current = chain.current.then(async () => {
+      const done = await addPhotos(list.current, files);
+      put(done.photos, done.problem);
+    });
+  };
+  const remove = (at: number) =>
+    put(
+      list.current.filter((_, i) => i !== at),
+      null,
+    );
+  return { photos, problem, add, remove, clear: () => put([], null) };
+}
+
+// The image files among what you pasted.
+export const pastedPhotos = (data: DataTransfer | null): File[] =>
+  [...(data?.files ?? [])].filter((f) => f.type.startsWith('image/'));
+
+// A saved photo's link: the host puts the store's uploads folder on the page's root element.
+export function photoUrl(file: string): string {
+  const base = document.getElementById('root')?.dataset.uploads ?? '';
+  return `${base}/${file.replace(/^uploads\//, '')}`;
+}
+
+export const dataUrl = (photo: Image) => `data:${photo.mediaType};base64,${photo.data}`;
+
+// What you are writing in a chat: the words, the photos, and how they are sent.
+export function useMessage(threadRef: ChatRef, post: Post) {
+  const [text, setText] = useState('');
+  const box = useRef<HTMLTextAreaElement>(null);
+  const photos = usePhotos();
+  const empty = !text.trim() && photos.photos.length === 0;
+  const send = () => {
+    if (empty) return;
+    const images = photos.photos.length > 0 ? { images: photos.photos } : {};
+    post({ type: 'send', ...threadRef, text: text.trim(), ...images });
+    setText('');
+    photos.clear();
+  };
+  // Enter sends, Shift+Enter is a new line.
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      send();
+    }
+  };
+  // A pasted image becomes a photo; pasted text stays text.
+  const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    const files = pastedPhotos(event.clipboardData);
+    if (files.length === 0) return;
+    event.preventDefault();
+    photos.add(files);
+  };
+  // A command from the / menu goes first; a command already there gives way to it.
+  const command = (name: string) => {
+    setText((old) => `/${name} ${old.replace(/^\/\S*\s*/, '')}`);
+    box.current?.focus();
+  };
+  return { text, setText, box, photos, empty, send, onKeyDown, onPaste, command };
+}
+
+function readAsBase64(file: File): Promise<{ name: string; data: string }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () =>
+      resolve({ name: file.name, data: String(reader.result).split(',')[1] ?? '' });
+    reader.onerror = () => reject(reader.error ?? new Error(`could not read ${file.name}`));
+    reader.readAsDataURL(file);
+  });
+}
+
+// Files dropped on the main chat go to the host, which saves them in the repo's inbox.
+export function useFileDrop(threadRef: ChatRef, enabled: boolean, post: Post) {
+  const [dropping, setDropping] = useState(false);
+  if (!enabled) return { dropping: false, handlers: {} };
+  const handlers = {
+    onDragOver: (e: DragEvent) => {
+      e.preventDefault();
+      setDropping(true);
+    },
+    onDragLeave: () => setDropping(false),
+    onDrop: async (e: DragEvent) => {
+      e.preventDefault();
+      setDropping(false);
+      const files = await Promise.all([...e.dataTransfer.files].map(readAsBase64));
+      if (files.length > 0) post({ type: 'drop-files', project: threadRef.project, files });
+    },
+  };
+  return { dropping, handlers };
 }

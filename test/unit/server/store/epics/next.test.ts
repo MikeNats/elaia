@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EpicSchema, readyToStart, waitingOnCancelled, type Epic } from '@/server/store/epics';
+import { EpicSchema, type Epic, readyToStart, waitingOnCancelled } from '@/server/store/epics';
 
 const epic = (tickets: object[], ordered = false): Epic =>
   EpicSchema.parse({ title: 'Epic', status: 'approved', ordered, tickets });

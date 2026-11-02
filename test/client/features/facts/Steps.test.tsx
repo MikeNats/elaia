@@ -1,8 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ChatLine } from '@/shared';
-import { Activity } from '@/client/features/facts/Activity';
-import { Steps } from '@/client/features/facts/Steps';
+import { Activity, Steps } from '@/client/features/rightColumn/RightColumn';
 
 afterEach(cleanup);
 

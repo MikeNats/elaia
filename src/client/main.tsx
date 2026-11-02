@@ -1,9 +1,7 @@
 import { createRoot } from 'react-dom/client';
-import { ElaiaTab } from './pages/ElaiaTab';
-import { Sidebar } from './pages/Sidebar';
+import { ElaiaTab } from '@/client/pages/ElaiaTab';
+import { Sidebar } from '@/client/pages/Sidebar';
 import './styles/styles.css';
-import './styles/parts.css';
-import './features/chat/messages.css';
 
 // One bundle for the main panel and the sidebar tree; the host says which.
 const root = document.getElementById('root');

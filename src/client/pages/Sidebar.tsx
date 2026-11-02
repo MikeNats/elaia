@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useReducer } from 'react';
-import type { ChatRef, ToWebview } from '@/shared';
-import { post } from '../services/toServer';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { ProjectTree } from '../features/tree/ProjectTree';
-import { UsageBar } from '../features/chatBar/UsageBar';
-import { initialState, reduce } from '../store/state';
+import type { ChatRef, ToClient } from '@/shared';
+import { post } from '@/client/services/toServer';
+import { ErrorBanner } from './ElaiaTab';
+import { ProjectTree } from '@/client/features/tree/Tree';
+import { UsageBar } from '@/client/features/chatBar/Usage';
+import { initialState, reduce } from '@/client/store/state';
 
 // What the sidebar needs from the host: the projects, and which thread the panel shows.
-const WANTED = new Set<ToWebview['type']>(['snapshot', 'focus', 'error']);
+const WANTED = new Set<ToClient['type']>(['snapshot', 'focus', 'error']);
 
 // The sidebar: projects, epics and tickets. A click shows that thread in the Elaia panel.
 export function Sidebar() {
   const [state, dispatch] = useReducer(reduce, initialState);
   useEffect(() => {
     document.body.classList.add('in-sidebar');
-    const onMessage = (event: MessageEvent<ToWebview>) => {
+    const onMessage = (event: MessageEvent<ToClient>) => {
       if (WANTED.has(event.data.type)) dispatch(event.data);
     };
     window.addEventListener('message', onMessage);

@@ -2,8 +2,9 @@ import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, type App, type Settings } from '@/server/app';
-import { MAIN_CHAT, chatKey, type ScreenState, type ToWebview } from '@/shared';
+import { createApp, type App } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
+import { MAIN_CHAT, chatKey, type ScreenState, type ToClient } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
@@ -11,7 +12,7 @@ import { makeTicket } from '../../support/ticket';
 
 let project: string;
 let settings: Settings;
-let posted: ToWebview[];
+let posted: ToClient[];
 let fake: ReturnType<typeof fakePlugin>;
 let claude: ReturnType<typeof fakeClaude>;
 

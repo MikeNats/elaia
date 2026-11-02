@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ChatRef } from '@/shared';
-import { createStore, forgetChat, projectKey } from '@/server/store/saved';
+import { createStore } from '@/server/store/saved';
+import { forgetChat } from '@/server/store/saved/chats';
+import { projectKey } from '@/server/store/saved/files';
 import { makeTicket } from '../../../../../support/ticket';
 
 const project = '/repo/shop';

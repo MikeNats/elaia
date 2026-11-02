@@ -2,8 +2,9 @@ import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createApp, type App, type Settings } from '@/server/app';
-import { MAIN_CHAT, chatKey, type ScreenState, type ToWebview } from '@/shared';
+import { createApp, type App } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
+import { MAIN_CHAT, chatKey, type ScreenState, type ToClient } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { FAKE_CLAUDE, fakeClaude } from '../../../../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../../../../support/fakePlugin';
@@ -20,7 +21,7 @@ const PROMPT =
   'Commit all the work in this folder now: one commit with a short, plain message. Do not add a co-author line.';
 
 let project: string;
-let posted: ToWebview[];
+let posted: ToClient[];
 let claude: ReturnType<typeof fakeClaude>;
 
 const main = () => ({ project, thread: MAIN_CHAT });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runLine } from '@/server/features/tickets/runs/name';
+import { runLine } from '@/server/features/tickets/followTickets';
 import { makeTicket } from '../../../../../support/ticket';
 
 const run = (role: string, exitCode: number | null = 0) => ({

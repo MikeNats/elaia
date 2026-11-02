@@ -1,9 +1,8 @@
 import path from 'node:path';
 import * as vscode from 'vscode';
 
-// The Terminal bar's terminal is VS Code's own. In the main window it sits in VS Code's panel,
-// right under the Elaia tab, and a click opens or hides the panel. Elaia's own window has no
-// panel: there it is a tab under Elaia, and the next click closes it (its shell ends).
+// VS Code's own terminal. In the main window it sits in VS Code's panel, and a click opens or hides
+// that. Elaia's own window has no panel: it is a tab there, and the next click closes it.
 let inPanel: vscode.Terminal | null = null;
 let inTab: vscode.Terminal | null = null;
 

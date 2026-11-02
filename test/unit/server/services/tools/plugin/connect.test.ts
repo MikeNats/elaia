@@ -2,14 +2,10 @@ import { homedir } from 'node:os';
 import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LONG_CALLS } from '@/server/services/tools/calls';
-import {
-  callPlugin,
-  closePluginsBut,
-  handshake,
-  PluginEntrySchema,
-  pluginWorkflow,
-} from '@/server/services/tools/plugin';
+import { LONG_CALLS } from '@/server/services/workflow/pluginCalls';
+import { callPlugin } from '@/server/services/workflow/connect';
+import { closePluginsBut, handshake } from '@/server/services/workflow/pluginInfo';
+import { PluginEntrySchema, pluginWorkflow } from '@/server/services/workflow/pluginWorkflow';
 import { fakePlugin } from '../../../../../support/fakePlugin';
 
 describe('a plugin over MCP', () => {

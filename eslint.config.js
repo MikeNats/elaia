@@ -2,35 +2,6 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
 
-// Module boundaries: a folder's index.ts is its only public surface. An area inside an area
-// (agents/run in agents) is let through by its parent, as an index.
-const AREAS = [
-  'shared',
-  'services/agents',
-  'services/agents/run',
-  'services/agents/read',
-  'services/tools',
-  'services/tools/plugin',
-  'services/tools/calls',
-  'services/memory',
-  'services/memory/search',
-  'store/saved',
-  'store/epics',
-];
-
-const inner = (name) =>
-  AREAS.filter((a) => a.startsWith(`${name}/`) && !a.slice(name.length + 1).includes('/'));
-
-const boundaries = AREAS.map((name) => ({
-  group: [
-    `**/${name}/*`,
-    `!**/${name}/index`,
-    `!**/${name}/index.js`,
-    ...inner(name).map((a) => `!**/${a}`),
-  ],
-  message: `import from the ${name} folder's index — the internals are not the public surface`,
-}));
-
 // Only the VS Code side may touch VS Code. Everything else stays testable in plain Node.
 const NO_VSCODE = {
   name: 'vscode',
@@ -43,16 +14,10 @@ const VSCODE_SIDE = {
   message: 'the VS Code side starts the app: nothing imports it',
 };
 
-// The app's parts. The VS Code side and the lower folders reach them only through @/server/app.
-const APP_PARTS = {
-  group: [
-    '**/features/*',
-    '**/store/state',
-    '**/store/types',
-    '**/store/settings',
-    '**/utils/oneAtATime',
-  ],
-  message: 'import @/server/app, not its parts',
+// Services and the saved store sit below the features: they never reach up.
+const NO_FEATURES = {
+  group: ['**/features/*'],
+  message: 'services and the saved store do not know the features: pass it in instead',
 };
 
 // The client and shared types run in a browser too, so no Node built-ins.
@@ -90,12 +55,13 @@ export default [
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'error',
-      // Mandatory, not advisory. Over the limit? Split into a folder with an index.
-      'max-lines': ['error', { max: 100, skipBlankLines: true, skipComments: true }],
-      'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
+      // Mandatory, not advisory. Over the limit? Split by a real job, with a plain name.
+      'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
+      // The one long function is the one switch over every message from the client.
+      'max-lines-per-function': ['error', { max: 65, skipBlankLines: true, skipComments: true }],
       'no-restricted-imports': [
         'error',
-        { paths: [NO_VSCODE], patterns: [...boundaries, VSCODE_SIDE, NO_CLIENT] },
+        { paths: [NO_VSCODE], patterns: [VSCODE_SIDE, NO_CLIENT] },
       ],
     },
   },
@@ -103,20 +69,16 @@ export default [
   {
     files: ['src/server/main.ts', 'src/server/routes/**/*.ts', 'src/server/vscode/**/*.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [...boundaries, APP_PARTS, NO_CLIENT] }],
+      'no-restricted-imports': ['error', { patterns: [NO_CLIENT] }],
     },
   },
 
   {
-    files: [
-      'src/server/services/**/*.ts',
-      'src/server/store/saved/**/*.ts',
-      'src/server/store/epics/**/*.ts',
-    ],
+    files: ['src/server/services/**/*.ts', 'src/server/store/saved/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: [NO_VSCODE], patterns: [...boundaries, VSCODE_SIDE, APP_PARTS, NO_CLIENT] },
+        { paths: [NO_VSCODE], patterns: [VSCODE_SIDE, NO_FEATURES, NO_CLIENT] },
       ],
     },
   },
@@ -124,10 +86,7 @@ export default [
   {
     files: ['src/client/**/*.ts', 'src/client/**/*.tsx'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        { paths: [NO_VSCODE], patterns: [...boundaries, NO_NODE, NO_SERVER] },
-      ],
+      'no-restricted-imports': ['error', { paths: [NO_VSCODE], patterns: [NO_NODE, NO_SERVER] }],
     },
   },
 
@@ -136,7 +95,7 @@ export default [
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: [NO_VSCODE], patterns: [...boundaries, NO_NODE, NO_SERVER, NO_CLIENT] },
+        { paths: [NO_VSCODE], patterns: [NO_NODE, NO_SERVER, NO_CLIENT] },
       ],
     },
   },

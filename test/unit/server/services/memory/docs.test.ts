@@ -2,8 +2,7 @@ import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { recall } from '@/server/services/memory/recall';
-import { show } from '@/server/services/memory/show';
+import { recall, show } from '@/server/services/memory/elaiaCommand';
 import { insideProject } from '@/server/services/memory/search';
 import { createStore } from '@/server/store/saved';
 

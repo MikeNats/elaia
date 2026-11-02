@@ -1,0 +1,81 @@
+import {
+  planHash,
+  readEpic,
+  updateEpic,
+  readEpics,
+  type EpicRead,
+  type Approval,
+  type Epic,
+  allMerged,
+} from '@/server/store/epics';
+import { epicChat } from '@/shared';
+import { note, addLines } from '@/server/features/chats/chatLines';
+import { refresh } from '@/server/features/projects/refresh';
+import type { AppState } from '@/server/store/inMemory';
+
+const PLAN_CHANGED = 'The plan changed after you last saw it. Read the new one, then approve.';
+
+export async function approveEpic(
+  app: AppState,
+  project: string,
+  slug: string,
+  approval: Approval,
+  // The hash of the plan the button stood for.
+  plan: string,
+): Promise<void> {
+  const ref = { project, thread: epicChat(slug) };
+  const epic = readEpic(project, slug).epic;
+  if (!epic) return note(app, ref, 'error', `Epic "${slug}" was not found or is not valid.`);
+  if (trusted(app, project, slug, epic).status !== 'proposed')
+    return note(app, ref, 'progress', `Epic "${epic.title}" is already approved.`);
+  // The file changed after you saw it: approve nothing, and show the plan as it is now.
+  if (plan !== planHash(epic)) {
+    note(app, ref, 'progress', PLAN_CHANGED);
+    return refresh(app, project);
+  }
+  // The store holds the approval; the file only shows it to people and the planner.
+  app.deps.store.approvals.set(project, slug, {
+    approval,
+    plan: planHash(epic),
+    at: app.deps.now(),
+  });
+  updateEpic(project, slug, (e) => ({ ...e, status: 'approved', approval }));
+  const said = approval === 'epic' ? 'Approve whole epic' : 'Approve tickets';
+  addLines(app, ref, [
+    { at: app.deps.now(), kind: 'you', text: said, shown: true, source: 'chat' },
+  ]);
+  const how = approval === 'epic' ? 'whole epic' : 'ticket by ticket';
+  const where = 'Starting the tickets that are ready.';
+  note(app, ref, 'progress', `Epic "${epic.title}" approved (${how}). ${where}`);
+  // Through refresh: one run per project at a time.
+  await refresh(app, project);
+}
+
+// The file says what to build; only Elaia's store says you approved it. A `status` or
+// `approval` written into epic.json by hand, by an agent or by a commit counts for nothing.
+export function trusted(app: AppState, project: string, slug: string, epic: Epic): Epic {
+  const saved = app.deps.store.approvals.get(project, slug);
+  if (!saved || saved.plan !== planHash(epic))
+    return { ...epic, status: 'proposed', approval: null };
+  return { ...epic, status: allMerged(epic) ? 'done' : 'approved', approval: saved.approval };
+}
+
+// You approved this epic once, and its plan changed since.
+export function changedSinceApproved(
+  app: AppState,
+  project: string,
+  slug: string,
+  epic: Epic,
+): boolean {
+  const saved = app.deps.store.approvals.get(project, slug);
+  return saved !== null && saved.plan !== planHash(epic);
+}
+
+const trustedRead = (app: AppState, project: string, read: EpicRead): EpicRead =>
+  read.epic ? { ...read, epic: trusted(app, project, read.slug, read.epic) } : read;
+
+export const trustedEpics = (app: AppState, project: string): EpicRead[] =>
+  readEpics(project).map((read) => trustedRead(app, project, read));
+
+export const trustedEpic = (app: AppState, project: string, slug: string): Epic | null =>
+  trustedRead(app, project, readEpic(project, slug)).epic;

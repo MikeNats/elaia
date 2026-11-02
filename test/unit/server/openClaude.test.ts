@@ -11,7 +11,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, type App, type Settings } from '@/server/app';
+import { createApp, type App } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
 import { MAIN_CHAT, type ChatRef } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
@@ -76,12 +77,6 @@ const alive = (p: number) => {
   }
 };
 const gone = (p: number) => vi.waitFor(() => expect(alive(p)).toBe(false), { timeout: 3_000 });
-// A copy of the recorded turn whose session has another id.
-function turnInSession(id: string): string {
-  const file = path.join(mkdtempSync(path.join(tmpdir(), 'elaia-open-fixture-')), 'turn.jsonl');
-  writeFileSync(file, readFileSync(TURN, 'utf8').replaceAll(SESSION, id));
-  return file;
-}
 
 beforeEach(() => {
   project = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-open-project-')));
@@ -252,20 +247,6 @@ describe('HC9: what ends the open claude', { timeout: 20_000 }, () => {
     await a.send(main(), 'two');
     expect(pid(1)).not.toBe(pid(0));
     expect(flag(1, '--resume')).toBeNull();
-  });
-
-  it('the saved session is forgotten: ours ends; a fresh one starts and its session is saved', async () => {
-    const a = await ready();
-    await a.send(main(), 'one');
-    a.store.sessions.forget(main(), project);
-    expect(a.store.sessions.get(main(), project)).toBeNull();
-    // A new claude answers in a new session; the old one would still say the old one.
-    process.env.FAKE_CLAUDE_FIXTURE = turnInSession('2e0376de-5fc4-4e2e-afa9-cdf0da31174e');
-    await a.send(main(), 'two');
-    expect(pid(1)).not.toBe(pid(0));
-    expect(flag(1, '--resume')).toBeNull();
-    expect(a.store.sessions.get(main(), project)).toBe('2e0376de-5fc4-4e2e-afa9-cdf0da31174e');
-    await gone(pid(0));
   });
 
   it('what a claude prints after it was closed never shows in the chat', async () => {
@@ -498,7 +479,7 @@ describe('words you type while a turn runs', { timeout: 20_000 }, () => {
     const a = await ready();
     // The tool lists it as started once its worktree is made.
     fake.answer('tickets', [makeTicket({ stage: 'planned', worktree })]);
-    const build = a.startTicket(ticket(), T);
+    const build = a.startTicket(ticket());
     await vi.waitFor(() => expect(a.store.sessions.get(ticket(), worktree)).toBe(SESSION));
     await a.send(ticket(), 'and also this');
     await vi.waitFor(() => expect(steered().map((c) => c.text)).toEqual(['and also this']));

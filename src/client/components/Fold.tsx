@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { saveState, vscodeApi } from '../services/toServer';
+import { saveState, vscodeApi } from '@/client/services/toServer';
 
 export interface FoldState {
   open: boolean;
@@ -39,5 +39,15 @@ export function Fold(p: FoldState & { title: ReactNode; children: ReactNode }) {
       </h3>
       {p.open && p.children}
     </section>
+  );
+}
+
+// One fact: a label and its value, both left-aligned.
+export function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="fact">
+      <span className="fact-label">{label}</span>
+      <span className="fact-value">{value}</span>
+    </div>
   );
 }

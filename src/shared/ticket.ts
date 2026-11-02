@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isReservedChat, isSafeName } from './chatLine';
+import { isReservedChat, isSafeName } from './chat';
 
 // Where a ticket is, in plain software words. Every workflow tool's plugin maps to these.
 export const STAGES = [
@@ -88,3 +88,46 @@ export const FinishedRunSchema = z.object({
   lastWords: z.string().nullable(),
 });
 export type FinishedRun = z.infer<typeof FinishedRunSchema>;
+
+// One limit window of an agent's plan, as its provider reported it: how much is used (0 to 1)
+// and when it resets. Any provider fits this shape; each agent adapter fills it in its own way.
+export const LimitWindowSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  used: z.number(),
+  resetsAt: z.string().nullable(),
+});
+export type LimitWindow = z.infer<typeof LimitWindowSchema>;
+
+// The latest limits one provider reported, and when.
+export const ProviderLimitsSchema = z.object({
+  provider: z.string(),
+  at: z.string(),
+  windows: z.array(LimitWindowSchema),
+});
+export type ProviderLimits = z.infer<typeof ProviderLimitsSchema>;
+
+// Tokens the tool's background runs spent on one ticket.
+export const TokenRowSchema = z.object({
+  ticket: z.string(),
+  runs: z.number(),
+  durationMs: z.number().nullable(),
+  tokensIn: z.number().nullable(),
+  tokensOut: z.number().nullable(),
+  tokensCacheRead: z.number().nullable().optional(),
+  tokensCacheWrite: z.number().nullable().optional(),
+});
+export type TokenRow = z.infer<typeof TokenRowSchema>;
+
+// Tokens one chat thread spent, summed over its turns.
+export interface ChatTokens {
+  in: number;
+  out: number;
+  cacheRead: number;
+  cacheWrite: number;
+  costUsd: number;
+}
+
+// The key of the project's all-time total of every chat, in the same token file. No chat can
+// have this name, and Clear never resets it.
+export const ALL_CHATS = '*';

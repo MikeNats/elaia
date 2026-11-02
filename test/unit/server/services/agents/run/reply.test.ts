@@ -2,7 +2,8 @@ import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createReplies as newReplies, contextPrompt } from '@/server/services/agents/run';
+import { createReplies as newReplies } from '@/server/services/turns/runTurn';
+import { contextPrompt } from '@/server/features/chats/prompt';
 import { createStore, type Store } from '@/server/store/saved';
 import type { ChatLine, ChatRef } from '@/shared';
 import { FAKE_CLAUDE, fakeClaude } from '../../../../../support/fakeClaude';
@@ -30,7 +31,11 @@ function deps() {
   return {
     store,
     now: () => '2026-10-13T10:00:00Z',
-    emit: (_: ChatRef, e: ChatLine[]) => emitted.push(...e),
+    addLines: (r: ChatRef, e: ChatLine[]) => {
+      if (e.length === 0) return;
+      store.threads.append(r, e);
+      emitted.push(...e);
+    },
   };
 }
 

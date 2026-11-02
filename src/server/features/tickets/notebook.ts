@@ -1,6 +1,6 @@
 import type { ChatRef, Ticket } from '@/shared';
-import type { Notebook, NotebookLine } from '@/server/store/saved';
-import type { AppState } from '../../store/types';
+import type { Notebook, NotebookLine } from '@/server/store/saved/tickets';
+import type { AppState } from '@/server/store/inMemory';
 
 type ToolLine = Extract<NotebookLine, { kind: 'tool' }>;
 const isTool = (l: NotebookLine): l is ToolLine => l.kind === 'tool';

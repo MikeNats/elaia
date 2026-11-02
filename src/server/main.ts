@@ -1,20 +1,18 @@
-import { windowCommands } from './vscode/panels/ownWindow';
+import { windowCommands } from '@/server/vscode/ownWindow';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import * as vscode from 'vscode';
-import { createApp, type App } from '@/server/app';
-import { installCli } from '@/server/services/memory';
+import { createApp, type App } from './app';
+import { installCli } from '@/server/services/memory/installElaiaCommand';
 import { createStore } from '@/server/store/saved';
-import { addCoAuthorHook } from './vscode/git/coAuthorHook';
-import { BASE_SCHEME, baseContent } from './vscode/git/oldFiles';
-import { followElaiaTab, registerTree } from './vscode/panels/sidebar';
-import { createLease, type Lease } from './vscode/lease';
-import { PANEL_TYPE } from './vscode/panels/panel';
-import { createPanelSlot, type PanelSlot } from './vscode/panels/panelSlot';
-import { readSettings } from './vscode/settings';
-import { startProblem } from './vscode/windowsCheck';
-import { watchForUpdate } from './vscode/updated';
-import { createWatchers } from './vscode/watchers';
+import { addCoAuthorHook } from '@/server/vscode/coAuthorHook';
+import { BASE_SCHEME, baseContent } from '@/server/vscode/openDiff';
+import { followElaiaTab, registerTree } from '@/server/vscode/sidebar';
+import { createLease, type Lease } from '@/server/vscode/lease';
+import { PANEL_TYPE, createPanelSlot, type PanelSlot } from '@/server/vscode/elaiaTab';
+import { readSettings, startProblem } from '@/server/vscode/startCheck';
+import { watchForUpdate } from '@/server/vscode/reloadAfterUpdate';
+import { createWatchers } from '@/server/vscode/watchers';
 
 // A window that does not hold Elaia looks again this often.
 const TRY_AGAIN_MS = 60_000;

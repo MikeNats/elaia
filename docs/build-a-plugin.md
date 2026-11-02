@@ -25,22 +25,18 @@ A plugin sits between Elaia and one tool, and turns Elaia's questions into the t
 
 The contract lives in this repo:
 
-| File                                          | What it holds                                               |
-| --------------------------------------------- | ----------------------------------------------------------- |
-| `src/server/services/tools/calls/calls.ts`    | `CONTRACT = 4`, the 17 tool names                           |
-| `src/server/services/tools/calls/describe.ts` | what `describe` must answer                                 |
-| `src/server/services/tools/calls/answers.ts`  | the answer shape of every tool, and which tools are long    |
-| `src/shared/ticket.ts`                        | the ticket shape, stages, finished runs                     |
-| `src/shared/tool.ts`                          | ticket briefs and places, command results                   |
-| `src/shared/chatLine.ts`                      | `isSafeName` and the reserved names that `ticket.ts` checks |
+| File                                          | What it holds                                                                                                                                                      |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/server/services/workflow/pluginCalls.ts` | `CONTRACT = 4`, the 17 tool names, what `describe` must answer, the answer shape of every tool and which tools are long, ticket briefs and places, command results |
+| `src/shared/ticket.ts`                        | the ticket shape, stages, finished runs                                                                                                                            |
+| `src/shared/chat.ts`                          | `isSafeName` and the reserved names that `ticket.ts` checks                                                                                                        |
 
-A TypeScript plugin can copy these 6 files into its own folder. They need only `zod`
+A TypeScript plugin can copy these 3 files into its own folder. They need only `zod`
 (Elaia uses zod 4). Fix their imports after you copy them:
 
-- They import with Elaia's `@/` path alias. Change it to relative paths.
-- `results.ts` imports `@/shared`, Elaia's index file, which pulls in more files.
-  Point it at your copies of `ticket.ts` and `tool.ts` instead.
-- `ticket.ts` imports `./thread`, so keep `thread.ts` next to it.
+- `pluginCalls.ts` imports `@/shared`, Elaia's index file, which pulls in more files.
+  Point it at your copies of `ticket.ts` and `chat.ts` instead.
+- `ticket.ts` imports `./chat`, so keep `chat.ts` next to it.
 
 Or write the shapes yourself from these files. Either way, Elaia checks every answer against
 **its own** copy, so keep yours in step with it.
@@ -326,7 +322,7 @@ agent must do for that request:
 
 ### Other shapes
 
-From `src/shared/tool.ts` and `src/shared/ticket.ts`:
+From `src/server/services/workflow/pluginCalls.ts` and `src/shared/ticket.ts`:
 
 ```ts
 TicketBrief  = { id, title, brief, epic: { title, file, sources: string[] } | null }
@@ -475,7 +471,7 @@ and `ticket-rules`, point to a button, or say in your `waitsForYou` words what t
    after that. That is fine: press Ctrl-C. The exit code does not matter.
 
 2. **Shapes.** Check your answers against Elaia's schemas in your tests: parse each answer with
-   `RESULTS[tool]` from `src/server/services/tools/calls/answers.ts`.
+   `RESULTS[tool]` from `src/server/services/workflow/pluginCalls.ts`.
 3. **A real repo.** Call `detect` and `tickets` with a real project path. Check the stages look
    right.
 4. **In Elaia.** Add your plugin to `elaia.plugins`, add a project, and walk one ticket through

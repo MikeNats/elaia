@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { App } from '@/server/app';
-import { openReview } from '@/server/vscode/git/review';
+import { openReview } from '@/server/vscode/openDiff';
 import { makeRepo } from '../../../../support/gitRepo';
 import { makeTicket } from '../../../../support/ticket';
 

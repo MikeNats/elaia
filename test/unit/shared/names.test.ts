@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSafeName, isChatName, TicketSchema, ToHostSchema } from '@/shared';
+import { isSafeName, isChatName, TicketSchema, ToServerSchema } from '@/shared';
 import { makeTicket } from '../../support/ticket';
 
 describe('safe names', () => {
@@ -26,9 +26,9 @@ describe('thread names', () => {
   );
 });
 
-describe('ToHostSchema names', () => {
+describe('ToServerSchema names', () => {
   const project = '/p';
-  const ok = (msg: unknown) => ToHostSchema.safeParse(msg).success;
+  const ok = (msg: unknown) => ToServerSchema.safeParse(msg).success;
 
   it.each(['push', 'close-ticket', 'cancel-ticket', 'open-diff'] as const)(
     '%s refuses ticket --force',
@@ -39,7 +39,7 @@ describe('ToHostSchema names', () => {
     expect(
       ok({ type: 'approve-epic', project, epic: '../../y', approval: 'epic', plan: 'h' }),
     ).toBe(false);
-    expect(ok({ type: 'start-ticket', project, thread: 'project', ticket: '-x' })).toBe(false);
+    expect(ok({ type: 'start-ticket', project, ticket: '-x' })).toBe(false);
     expect(ok({ type: 'send', project, thread: 'epic-../../y', text: 'hi' })).toBe(false);
   });
 

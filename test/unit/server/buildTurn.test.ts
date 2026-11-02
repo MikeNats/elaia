@@ -2,15 +2,9 @@ import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, type App, type Settings } from '@/server/app';
-import {
-  MAIN_CHAT,
-  type Stage,
-  type ChatLine,
-  type ChatRef,
-  type Ticket,
-  type ToWebview,
-} from '@/shared';
+import { createApp, type App } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
+import type { Stage, ChatLine, ChatRef, Ticket, ToClient } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { buttonLabels } from '../../support/buttons';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
@@ -29,7 +23,7 @@ let settings: Settings;
 let claude: ReturnType<typeof fakeClaude>;
 let fake: ReturnType<typeof fakePlugin>;
 let made: App[] = [];
-let posted: ToWebview[] = [];
+let posted: ToClient[] = [];
 
 const app = () => {
   const a = createApp({
@@ -43,7 +37,6 @@ const app = () => {
   return a;
 };
 const ref = (): ChatRef => ({ project, thread: T });
-const main = (): ChatRef => ({ project, thread: MAIN_CHAT });
 const lines = (a: App, kind: ChatLine['kind']) =>
   a.store.threads
     .read(ref())
@@ -101,7 +94,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     await ready(a);
     // What the tool says once the worktree is made.
     fake.answer('tickets', [started({ stage: 'planned' })]);
-    await a.startTicket(ref(), T);
+    await a.startTicket(ref());
     const tools = fake.calls().map((c) => c.tool);
     expect(tools).toContain('start-work');
     expect(claude.calls()).toHaveLength(1);
@@ -119,7 +112,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     fake.answer('tickets', [
       started({ stage: 'reviewing', waitsForYou: 'the review found 2 problems' }),
     ]);
-    await a.startTicket(ref(), T);
+    await a.startTicket(ref());
     expect(builds()).toBe(1);
     expect(buttons()).toEqual([]);
   });
@@ -129,7 +122,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     await ready(a);
     fake.answer('tickets', [started({ stage: 'building' })]);
     claude.hang();
-    const build = a.startTicket(ref(), T);
+    const build = a.startTicket(ref());
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
     a.stop(ref());
     await build;
@@ -179,7 +172,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     fake.answer('tickets', [started({ stage: 'building' })]);
     const a = app();
     await ready(a);
-    await a.startTicket(ref(), T);
+    await a.startTicket(ref());
     expect(lines(a, 'error').at(-1)).toBe('"add csv export" has started. Tell this chat to go on.');
     expect(builds()).toBe(0);
   });
@@ -191,8 +184,8 @@ describe('one Build press', { timeout: 20_000 }, () => {
     expect(buttons()).toEqual(['Build']);
     fake.answer('tickets', [started({ stage: 'planned' })]);
     fake.slow('start-work', 300);
-    const first = a.startTicket(ref(), T);
-    const second = a.startTicket(ref(), T);
+    const first = a.startTicket(ref());
+    const second = a.startTicket(ref());
     // No Build shows from the press on, while the worktree is made.
     expect(buttons()).toEqual([]);
     await Promise.all([first, second]);
@@ -206,7 +199,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     fake.answer('tickets', [started({ stage: 'ready' })]);
     const a = app();
     await ready(a);
-    await a.startTicket(ref(), T);
+    await a.startTicket(ref());
     expect(lines(a, 'error')).toContain('"add csv export" is built already.');
     expect(fake.calls().map((c) => c.tool)).not.toContain('build-prompt');
     expect(claude.calls()).toHaveLength(0);
@@ -217,8 +210,8 @@ describe('one Build press', { timeout: 20_000 }, () => {
     await ready(a);
     fake.answer('tickets', []);
     await a.refresh(project);
-    await a.startTicket(main(), T);
-    const said = a.store.threads.read(main()).map((e) => e.text);
+    await a.startTicket(ref());
+    const said = a.store.threads.read(ref()).map((e) => e.text);
     expect(said).toContain(`"${T}" is not in the ticket list any more.`);
     expect(fake.calls().map((c) => c.tool)).not.toContain('start-work');
     expect(claude.calls()).toHaveLength(0);
@@ -228,19 +221,10 @@ describe('one Build press', { timeout: 20_000 }, () => {
     const a = app();
     await ready(a);
     // The tool still lists the ticket as not started.
-    await a.startTicket(ref(), T);
+    await a.startTicket(ref());
     expect(fake.calls().map((c) => c.tool)).toContain('start-work');
     expect(claude.calls()).toHaveLength(0);
     expect(lines(a, 'error').at(-1)).toContain('is not ready yet');
-  });
-
-  it('pressed in the main chat: the ticket chat shows your Build line too', async () => {
-    const a = app();
-    await ready(a);
-    fake.answer('tickets', [started({ stage: 'planned' })]);
-    await a.startTicket(main(), T);
-    expect(lines(a, 'you')).toEqual(['Build: add csv export']);
-    expect(builds()).toBe(1);
   });
 
   it('while it runs: Close waits; once the turn ended, Close works', async () => {
@@ -248,7 +232,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     await ready(a);
     fake.answer('tickets', [started({ stage: 'planned' })]);
     const release = claude.hold();
-    const build = a.startTicket(ref(), T);
+    const build = a.startTicket(ref());
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
     await a.closeTicket(ref());
     expect(fake.calls().some((c) => c.tool === 'close')).toBe(false);
@@ -268,7 +252,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     const talk = a.send(ref(), 'hello');
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
     fake.answer('tickets', [started({ stage: 'planned' })]);
-    await a.startTicket(ref(), T);
+    await a.startTicket(ref());
     await a.closeTicket(ref());
     expect(fake.calls().some((c) => c.tool === 'close')).toBe(false);
     release();
@@ -287,7 +271,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     const talk = a.send(ref(), 'hello');
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
     fake.answer('tickets', [started({ stage: 'planned' })]);
-    await a.startTicket(ref(), T);
+    await a.startTicket(ref());
     a.stop(ref());
     release();
     await talk;
@@ -298,7 +282,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     const a = app();
     await ready(a);
     fake.slow('start-work', 1500);
-    const build = a.startTicket(ref(), T);
+    const build = a.startTicket(ref());
     await vi.waitFor(() => expect(fake.calls().map((c) => c.tool)).toContain('start-work'));
     await a.closeTicket(ref());
     expect(fake.calls().some((c) => c.tool === 'close')).toBe(false);
@@ -312,7 +296,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     fake.offer(['describe', 'detect', 'tickets', 'ticket', 'start-work']);
     const a = app();
     await ready(a);
-    await a.startTicket(ref(), T);
+    await a.startTicket(ref());
     expect(fake.calls().map((c) => c.tool)).not.toContain('start-work');
     expect(claude.calls()).toHaveLength(0);
     expect(lines(a, 'error')).toContain(
@@ -325,7 +309,7 @@ describe('one Build press', { timeout: 20_000 }, () => {
     fake.answer('cannot-run-alone', 'No coder agent is set.');
     const a = app();
     await ready(a);
-    await a.startTicket(ref(), T);
+    await a.startTicket(ref());
     expect(lines(a, 'error')).toContain('No coder agent is set.');
     expect(fake.calls().map((c) => c.tool)).not.toContain('start-work');
     expect(buttons()).toEqual(['Build']);
@@ -335,17 +319,8 @@ describe('one Build press', { timeout: 20_000 }, () => {
     fake.answer('cannot-run-alone', null);
     // Pressed again, it builds.
     fake.answer('tickets', [started({ stage: 'planned' })]);
-    await a.startTicket(ref(), T);
+    await a.startTicket(ref());
     expect(builds()).toBe(1);
-  });
-
-  it('refused when pressed in the main chat: the ticket chat keeps its Build button', async () => {
-    planOnDisk();
-    fake.answer('cannot-run-alone', 'No coder agent is set.');
-    const a = app();
-    await ready(a);
-    await a.startTicket(main(), T);
-    expect(buttons()).toEqual(['Build']);
   });
 });
 
@@ -355,7 +330,7 @@ describe('while a Build runs', { timeout: 20_000 }, () => {
     await ready(a);
     fake.answer('tickets', [started({ stage: 'planned' })]);
     const release = claude.hold();
-    const build = a.startTicket(ref(), T);
+    const build = a.startTicket(ref());
     await vi.waitFor(() => expect(claude.calls()).toHaveLength(1));
     await a.send(ref(), 'close');
     expect(lines(a, 'error').at(-1)).toContain('The chat is still answering');

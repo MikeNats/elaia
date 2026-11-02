@@ -1,4 +1,4 @@
-import type { AppState } from '../store/types';
+import type { AppState } from '@/server/store/inMemory';
 
 const chains = new WeakMap<AppState, Map<string, Promise<unknown>>>();
 

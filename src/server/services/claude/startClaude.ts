@@ -1,0 +1,148 @@
+import { type AgentRunner, type AgentEvent, failed } from './claudeEvents';
+import { eventsOf, readLine, tokensSoFar } from './readClaudeLine';
+import { agentsOf } from './subagents';
+
+export interface ClaudeReply {
+  bin: string;
+  // Null starts a new session. Sessions belong to one folder; they do not resume elsewhere.
+  sessionId: string | null;
+  permissionMode: string;
+  allowedTools: string[];
+  // Edits are blocked: a background coder owns the files.
+  readOnly: boolean;
+  // More tools to deny, as Claude permission rules (e.g. `Edit(.worktrees/**)`).
+  denyRules?: string[];
+  // Added to Claude's system prompt. Only text that rarely changes: a changed system prompt makes
+  // Claude read the whole chat again, so changing text goes in liveText.
+  extraSystemPrompt?: string;
+  // What changes from turn to turn. Sent with the message, so the system prompt stays the same.
+  liveText?: string;
+  // The file the live hook prints. Written by the caller before the turn starts.
+  liveFile?: string;
+  // More folders Claude may use, outside the one it runs in (the spec and plan, say).
+  addDirs?: string[];
+  // The only built-in tools this turn has. Left out: all of them.
+  tools?: string[];
+  // The model you picked for this chat; "default" or none leaves it to Claude.
+  model?: string;
+  // The effort you picked for this chat; "default" or none leaves it to Claude.
+  effort?: string;
+  prompt: string;
+  // Photos sent with your words, as real images.
+  images?: ClaudeImage[];
+}
+
+// Tools that need Claude Code's own window. In a chat panel they can only fail, again and again.
+const WINDOW_ONLY_TOOLS = ['AskUserQuestion'] as const;
+
+export function claudeArgs(turn: ClaudeReply): string[] {
+  // The coder's own words come too, on lines with its parent id: the chat skips them.
+  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--forward-subagent-text'];
+  args.push('--settings', SETTINGS);
+  // Each message is one JSON line on stdin, with its photos: so a claude can stay open for more.
+  args.push('--input-format', 'stream-json');
+  args.push('--permission-mode', turn.permissionMode);
+  if (turn.sessionId) args.push('--resume', turn.sessionId);
+  if (turn.allowedTools.length > 0) args.push('--allowedTools', turn.allowedTools.join(','));
+  const denied = [...WINDOW_ONLY_TOOLS, ...(turn.denyRules ?? [])];
+  if (denied.length > 0) args.push('--disallowedTools', denied.join(','));
+  if (turn.extraSystemPrompt) args.push('--append-system-prompt', turn.extraSystemPrompt);
+  // Rendered fresh each turn, so new rules reach old chats too (cache kept; tested 2026-10-31).
+  args.push('--system-prompt-snapshot', 'off');
+  if (turn.addDirs && turn.addDirs.length > 0) args.push('--add-dir', ...turn.addDirs);
+  if (turn.tools) args.push('--tools', turn.tools.join(','));
+  if (turn.model && turn.model !== 'default') args.push('--model', turn.model);
+  if (turn.effort && turn.effort !== 'default') args.push('--effort', turn.effort);
+  return args;
+}
+
+// A tool's command may run long in a chat turn (its checks, say). Claude's own cap is 10 min.
+const BASH_MAX_MS = String(30 * 60_000);
+
+// What this turn tells the hooks (read-only, pause, live lines).
+const turnEnv = (turn: ClaudeReply) => ({
+  ELAIA_READ_ONLY: turn.readOnly ? '1' : '0',
+  BASH_MAX_TIMEOUT_MS: BASH_MAX_MS,
+  ELAIA_LIVE_FILE: turn.liveFile ?? '',
+});
+
+export function claudeRunner(turn: ClaudeReply): AgentRunner {
+  let sawResult = false;
+  const running = new Set<string>();
+  const calls = new Map<string, Record<string, unknown>>();
+  return {
+    command: turn.bin,
+    args: claudeArgs(turn),
+    env: turnEnv(turn),
+    input: userLine(turn.prompt, turn.images),
+    parseLine(raw: string): AgentEvent[] {
+      const line = readLine(raw);
+      if (!line) return [];
+      const spent = tokensSoFar(line, calls);
+      const live = [...agentsOf(line, running), ...(spent ? [spent] : [])];
+      const events = eventsOf(line);
+      sawResult ||= events.some((e) => e.kind === 'done');
+      return [...live, ...events];
+    },
+    finish(exitCode, stderr) {
+      return sawResult ? [] : [failed(exitCode, stderr, 'claude')];
+    },
+  };
+}
+
+// What every Claude turn gets in --settings. The same text every turn, so Claude never loads the
+// chat again; what one turn needs differently goes in its env.
+
+// The tools that change files. Blocked while a background coder owns the worktree.
+export const EDIT_TOOLS = ['Edit', 'Write', 'NotebookEdit'] as const;
+
+// Blocks the edit tools when this turn's ELAIA_READ_ONLY is 1. A hook, not a removed tool: a
+// changed tool list makes Claude load the whole chat again at full price.
+const READ_ONLY_HOOK =
+  '[ "$ELAIA_READ_ONLY" = 1 ] && { echo "A coder is working in these files, so they cannot be ' +
+  'changed now. Try again once it finishes." >&2; exit 2; }; exit 0';
+
+// The chat's live lines go in with each message, so they are never old. No file, no lines.
+const LIVE_HOOK = 'f="$ELAIA_LIVE_FILE"; [ -n "$f" ] && [ -s "$f" ] && cat "$f"; exit 0';
+
+// Elaia's own turns never add a co-author line to a commit.
+export const SETTINGS = JSON.stringify({
+  includeCoAuthoredBy: false,
+  hooks: {
+    UserPromptSubmit: [{ hooks: [{ type: 'command', command: LIVE_HOOK }] }],
+    PreToolUse: [
+      { matcher: EDIT_TOOLS.join('|'), hooks: [{ type: 'command', command: READ_ONLY_HOOK }] },
+    ],
+  },
+});
+
+// A photo for Claude: its type and its base64 data.
+export interface ClaudeImage {
+  mediaType: string;
+  data: string;
+}
+
+// Your words, then one block per photo.
+const content = (text: string, images: ClaudeImage[]) => [
+  { type: 'text', text },
+  ...images.map((i) => ({
+    type: 'image',
+    source: { type: 'base64', media_type: i.mediaType, data: i.data },
+  })),
+];
+
+// One message on stdin (--input-format stream-json), with or without photos: the shape Claude's
+// own SDK sends.
+export function userLine(text: string, images: ClaudeImage[] = []): string {
+  const message = { role: 'user', content: content(text, images) };
+  return `${JSON.stringify({ type: 'user', message, parent_tool_use_id: null, session_id: '' })}\n`;
+}
+
+const READ_ONLY_NOTE =
+  'Elaia: a coder is working in these files right now. Do not change any file in this turn; ' +
+  'the edit tools are blocked until it finishes.';
+
+// This turn's live lines: the caller's, and the read-only note while a coder owns the files.
+export function liveTextOf(turn: Pick<ClaudeReply, 'liveText' | 'readOnly'>): string {
+  return [turn.liveText, turn.readOnly ? READ_ONLY_NOTE : null].filter(Boolean).join('\n\n');
+}

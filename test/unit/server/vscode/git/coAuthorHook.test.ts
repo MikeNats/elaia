@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'n
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { addCoAuthorHook } from '@/server/vscode/git/coAuthorHook';
+import { addCoAuthorHook } from '@/server/vscode/coAuthorHook';
 import { git, makeRepo } from '../../../../support/gitRepo';
 
 // Only temp repos, and no global or system git config: a core.hooksPath set there would send

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { barOf } from '@/client/features/chatBar/barInfo';
+import { barOf } from '@/client/features/chatBar/ChatBar';
 import { Chat } from '@/client/features/chat/Chat';
 import { MessageBox } from '@/client/features/write/MessageBox';
 import { ChatLineSchema, type ChatLine } from '@/shared';

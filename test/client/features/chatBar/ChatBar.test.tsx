@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LiveAgent, ChatLine } from '@/shared';
 import { MessageBox } from '@/client/features/write/MessageBox';
 import { Chat } from '@/client/features/chat/Chat';
-import { barOf, type ChatBarInfo } from '@/client/features/chatBar/barInfo';
+import { barOf, type ChatBarInfo } from '@/client/features/chatBar/ChatBar';
 
 afterEach(() => {
   cleanup();

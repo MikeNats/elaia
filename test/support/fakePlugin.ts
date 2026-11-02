@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { PluginCommand } from '@/server/services/tools/plugin';
+import type { PluginCommand } from '@/server/services/workflow/connect';
 
 const FAKE = fileURLToPath(new URL('../fixtures/fake-mcp-plugin.mjs', import.meta.url));
 

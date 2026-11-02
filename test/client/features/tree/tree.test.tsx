@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ProjectTree } from '@/client/features/tree/ProjectTree';
-import { TicketFacts } from '@/client/features/facts/TicketFacts';
+import { ProjectTree } from '@/client/features/tree/Tree';
+import { RightColumn } from '@/client/features/rightColumn/RightColumn';
 import type { ProjectState } from '@/shared';
 import { makeTicket } from '../../../support/ticket';
 
@@ -58,7 +58,7 @@ describe('ProjectTree', () => {
   });
 });
 
-describe('TicketFacts', () => {
+describe('RightColumn', () => {
   it('shows stage, how to test each criterion and tokens including cache', () => {
     const ticket = makeTicket({
       id: 't-ready',
@@ -72,7 +72,7 @@ describe('TicketFacts', () => {
       },
     });
     render(
-      <TicketFacts
+      <RightColumn
         project={project}
         ticket={ticket}
         threadRef={{ project: project.path, thread: 't-ready' }}
@@ -88,7 +88,7 @@ describe('TicketFacts', () => {
 
   it('has no Next step button: the chat holds every button', () => {
     render(
-      <TicketFacts
+      <RightColumn
         project={project}
         ticket={makeTicket({ id: 't-ready', worktree: '/wt/t-ready' })}
         threadRef={{ project: project.path, thread: 't-ready' }}

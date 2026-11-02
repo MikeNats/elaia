@@ -1,16 +1,12 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { chatKey, MAIN_CHAT, todoOf, type ChatLine, type ChatRef } from '@/shared';
-import { useAtBottom } from './atBottom';
-import { useFileDrop } from '../write/dropFiles';
-import type { ChatBarInfo } from '../chatBar/barInfo';
-import { Line } from './Line';
-import { Message, speakerOf } from './Message';
-import type { Post } from '../../services/toServer';
-import { MessageBox } from '../write/MessageBox';
-import { ChatHeader } from './ChatHeader';
-import { latestStep } from './latestStep';
-import { onScreen } from './onScreen';
-import { useStickToBottom } from './stickToBottom';
+import { useFileDrop, MessageBox, photoUrl } from '@/client/features/write/MessageBox';
+import type { ChatBarInfo } from '@/client/features/chatBar/ChatBar';
+import type { Post } from '@/client/services/toServer';
+import { ENTRY_ICONS, time } from '@/client/utils/format';
+import { Markdown } from '@/client/components/Markdown';
+import { useAtBottom, useStickToBottom } from './scroll';
+import { latestStep, onScreen } from './whatShows';
 
 interface ThreadProps {
   title: string;
@@ -84,5 +80,154 @@ export function Chat(props: ThreadProps) {
         />
       )}
     </section>
+  );
+}
+
+// The chat's title, and Show details.
+export function ChatHeader(p: {
+  title: string;
+  hidden: number;
+  details: boolean;
+  onToggle(): void;
+}) {
+  return (
+    <header className="thread-header">
+      <h2>{p.title}</h2>
+      <div className="thread-tools">
+        {p.hidden > 0 && (
+          <button className="link" onClick={p.onToggle}>
+            {p.details ? 'Hide details' : `Show details (${p.hidden} hidden)`}
+          </button>
+        )}
+      </div>
+    </header>
+  );
+}
+
+// Run reports are Markdown; one-line events are plain text.
+const needsMarkdown = (entry: ChatLine) => entry.source === 'tool' && entry.text.includes('\n');
+
+// A workflow tool event, a tool call, an error: a short line with its icon.
+// What the ticket is, at the top of its chat: its own box, not an event line.
+function Intro({ entry }: { entry: ChatLine }) {
+  return (
+    <div className="ticket-intro">
+      <Markdown text={entry.text} />
+    </div>
+  );
+}
+
+export function Line({
+  entry,
+  threadRef,
+  post,
+}: {
+  entry: ChatLine;
+  threadRef: ChatRef;
+  post: Post;
+}) {
+  if (entry.kind === 'intro') return <Intro entry={entry} />;
+  return (
+    <div className={`entry entry-${entry.kind}${entry.shown ? '' : ' entry-detail'}`}>
+      <span className="entry-icon" aria-hidden="true">
+        {ENTRY_ICONS[entry.kind]}
+      </span>
+      <div className="entry-body">
+        {needsMarkdown(entry) ? (
+          <Markdown text={entry.text} />
+        ) : (
+          <div className="entry-text">
+            {entry.text} <span className="entry-time">{time(entry.at)}</span>
+          </div>
+        )}
+        <Links entry={entry} threadRef={threadRef} post={post} />
+      </div>
+    </div>
+  );
+}
+
+export type Speaker = 'you' | 'agent';
+
+// You and the agent talk in messages. Everything else (the tool, tool calls, errors) is an Entry.
+export function speakerOf(entry: ChatLine): Speaker | null {
+  if (entry.kind === 'you') return 'you';
+  if (entry.source !== 'chat') return null;
+  return entry.kind === 'agent' || entry.kind === 'question' ? 'agent' : null;
+}
+
+interface MessageProps {
+  entry: ChatLine;
+  speaker: Speaker;
+  // Same speaker as the message above: no name line again.
+  continued: boolean;
+  threadRef: ChatRef;
+  post: Post;
+}
+
+export function Message({ entry, speaker, continued, threadRef, post }: MessageProps) {
+  return (
+    <div className={`message message-${speaker}${continued ? ' continued' : ''}`}>
+      {!continued && (
+        <div className="message-head">
+          <span className="message-name">{speaker === 'you' ? 'You' : 'Claude'}</span>
+          <span className="message-time">{time(entry.at)}</span>
+        </div>
+      )}
+      {speaker === 'agent' ? (
+        <Markdown text={entry.text} />
+      ) : (
+        <div className="entry-text">{entry.text}</div>
+      )}
+      {entry.images && entry.images.length > 0 && (
+        <div className="message-photos">
+          {entry.images.map((file) => (
+            <img key={file} src={photoUrl(file)} alt="" />
+          ))}
+        </div>
+      )}
+      {speaker === 'agent' && <ShowMe entry={entry} threadRef={threadRef} post={post} />}
+    </div>
+  );
+}
+
+// What still opens from a chat line: another chat. It holds nothing. Any other saved button is
+// from an old chat, and never shows.
+export function Links(p: { entry: ChatLine; threadRef: ChatRef; post: Post }) {
+  const links = (p.entry.actions ?? []).filter((a) => a.kind === 'open');
+  if (links.length === 0) return null;
+  return (
+    <div className="entry-actions">
+      {links.map((a) => (
+        <button
+          key={a.value}
+          onClick={() =>
+            p.post({ type: 'show-thread', project: p.threadRef.project, thread: a.value })
+          }
+        >
+          {a.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Show me: the chat draws this message as a picture. On the agent's words only.
+export function ShowMe({
+  entry,
+  threadRef,
+  post,
+}: {
+  entry: ChatLine;
+  threadRef: ChatRef;
+  post: Post;
+}) {
+  return (
+    <button
+      className="link show-me"
+      title="Draw this as a picture in the chat"
+      onClick={() => post({ type: 'show-me', ...threadRef, text: entry.text })}
+    >
+      Show me
+    </button>
   );
 }

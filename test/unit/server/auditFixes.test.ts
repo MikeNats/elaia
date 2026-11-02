@@ -2,10 +2,11 @@ import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createApp, type Settings } from '@/server/app';
+import { createApp } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
 import { planHash, readEpic } from '@/server/store/epics';
 import { createStore } from '@/server/store/saved';
-import type { ToWebview } from '@/shared';
+import type { ToClient } from '@/shared';
 import { shownButtons } from '../../support/buttons';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
@@ -17,7 +18,7 @@ const ok = { code: 0, stdout: '', stderr: '' };
 const TICKET = '2026-10-13-add-csv-export';
 
 let project: string;
-let posted: ToWebview[];
+let posted: ToClient[];
 let fake: ReturnType<typeof fakePlugin>;
 let settings: Settings;
 

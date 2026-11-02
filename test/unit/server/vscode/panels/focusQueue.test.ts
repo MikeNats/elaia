@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { focusQueue } from '@/server/vscode/panels/focusQueue';
+import { focusQueue } from '@/server/vscode/elaiaTab';
+
+vi.mock('vscode', () => ({}));
 
 const A = { project: '/repo', thread: 'A' };
 const B = { project: '/repo', thread: 'B' };

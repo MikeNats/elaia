@@ -14,7 +14,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { epicFile } from '@/server/store/epics';
-import { chatsDir, elaiaDir, ignoreElaiaDocs, prepareElaiaDir } from '@/server/services/memory';
+import {
+  chatsDir,
+  elaiaDir,
+  ignoreElaiaDocs,
+  prepareElaiaDir,
+} from '@/server/services/memory/elaiaFolder';
 
 const IGNORE = '# Elaia keeps chats here, on this machine only.\n*\n';
 let project: string;

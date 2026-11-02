@@ -1,0 +1,140 @@
+import { existsSync } from 'node:fs';
+import type { AgentChoice } from '@/server/services/turns/runTurn';
+import { MEMORY_TOOLS } from '@/server/services/memory/installElaiaCommand';
+import { epicSlugOf, MAIN_CHAT, type ChatRef } from '@/shared';
+import { workflowOf } from '@/server/features/setup/projectTool';
+import { epicChatRules, epicLive } from '@/server/features/epics/epicChat';
+import { ticketList, liveTicket } from '@/server/features/tickets/toldToClaude';
+import { ticketOf, type AppState, type ReplyRights } from '@/server/store/inMemory';
+import { headsOf, spellings } from '@/server/services/workflow/pluginCalls';
+import { CHAT_RULES, EPIC_RULES, TICKET_RULES } from './rulesForClaude';
+import { chatRulesFor } from './chatLimits';
+
+// paused: the tool's coder waits, and its files are still its own.
+const ACTIVE = new Set(['running', 'stalled', 'paused']);
+
+// The ticket's worktree once it exists, else the main checkout.
+export function folderFor(app: AppState, ref: ChatRef): string {
+  const worktree = ticketOf(app, ref)?.worktree;
+  return worktree && existsSync(worktree) ? worktree : ref.project;
+}
+
+// While a background coder owns the files, the chat may read but not edit.
+export function coderWorking(app: AppState, ref: ChatRef): boolean {
+  return ACTIVE.has(ticketOf(app, ref)?.builder ?? '');
+}
+
+// A ticket's chat: its worktree, and rules that keep it to this one ticket. In its worktree it
+// still needs the spec and plan, which live in the main checkout.
+async function ticketChat(app: AppState, ref: ChatRef) {
+  const workflow = workflowOf(app, ref.project);
+  const inWorktree = folderFor(app, ref) !== ref.project;
+  const ticket = ticketOf(app, ref);
+  const place = {
+    id: ref.thread,
+    title: ticket?.title ?? ref.thread,
+    worktree: inWorktree ? (ticket?.worktree ?? null) : null,
+    branch: ticket?.branch ?? null,
+  };
+  const own = await workflow.ticketRules(ref.project, place);
+  const rules = [CHAT_RULES, workflow.chatRules, own, TICKET_RULES];
+  return {
+    addDirs: inWorktree ? [workflow.docsDir(ref.project)] : [],
+    extraSystemPrompt: rules.join('\n\n'),
+    liveText: liveTicket(app, ref),
+  };
+}
+
+// `commitNow` is set only for Commit all now.
+export async function agentFor(
+  app: AppState,
+  ref: ChatRef,
+  turn: ReplyRights = {},
+): Promise<AgentChoice> {
+  const s = app.deps.settings();
+  const readOnly = coderWorking(app, ref);
+  const toolRules = [...workflowOf(app, ref.project).allowedTools, ...MEMORY_TOOLS];
+  const claude = {
+    bin: s.claudePath,
+    // replyAgent decides it; this one never runs.
+    permissionMode: 'default',
+    allowedTools: [...s.allowedTools, ...toolRules],
+    readOnly,
+    denyRules: chatRulesFor(app, ref, turn),
+  };
+  const workflow = workflowOf(app, ref.project);
+  const slug = epicSlugOf(ref.thread);
+  // An epic's chat: the repo, worktrees read-only, and the epic with each ticket's place.
+  if (slug) {
+    const rules = [CHAT_RULES, workflow.chatRules, epicChatRules(app, ref.project, slug)];
+    return {
+      ...claude,
+      extraSystemPrompt: rules.filter(Boolean).join('\n\n'),
+      liveText: epicLive(app, ref.project, slug),
+    };
+  }
+  if (ref.thread !== MAIN_CHAT) return { ...claude, ...(await ticketChat(app, ref)) };
+  // The main chat: the whole repo, worktrees read-only, and today's ticket list. It plans one
+  // ticket itself, or writes an epic for more.
+  const rules = [CHAT_RULES, workflow.chatRules, workflow.newTicketRules, EPIC_RULES];
+  return {
+    ...claude,
+    extraSystemPrompt: rules.join('\n\n'),
+    liveText: ticketList(app, ref.project),
+  };
+}
+
+// Each head (git, /usr/bin/git, env git, xargs -n1 git) with each rest, as `X` and `X *`:
+// a rule with two `*` misses the bare command, and a bare `git push` still pushes.
+const risky = (program: string, rests: string[]) =>
+  rests.flatMap((rest) => [
+    ...spellings(headsOf(program), rest),
+    ...(rest.endsWith('*') ? [] : spellings(headsOf(program), rest === '' ? '*' : `${rest} *`)),
+  ]);
+
+// Always blocked: they reach outside the repo, or cannot be undone. Matched as text, so they stop
+// the usual spellings only. git push is not here: you tell the chat when to push.
+export const RISKY = [
+  // Every recursive delete: an agent has no terminal, so `rm -r` asks nothing, like `rm -rf`.
+  ...risky('rm', ['-r*', '-R*', '-fr*', '-fR*', '* -r*', '* -R*', '*--recursive*']),
+  ...risky('sudo', ['']),
+  ...risky('curl', ['']),
+  ...risky('wget', ['']),
+  ...risky('npm', ['publish']),
+];
+
+// The agent runs commands without asking; deny rules still hold in bypassPermissions (checked). A
+// refused command is the agent saying so. No sandbox: a command written another way can still run.
+function withPermissions(agent: AgentChoice): AgentChoice {
+  // While a coder works the chat only reads. Bypass would still let Bash write (`cat > file`), and
+  // so would accepted edits: in default mode a command outside your allow list is refused.
+  if (agent.readOnly) return { ...agent, permissionMode: 'default' };
+  const denyRules = [...(agent.denyRules ?? []), ...RISKY];
+  return { ...agent, permissionMode: 'bypassPermissions', denyRules };
+}
+
+// The agent for one turn: who runs it, an epic hand-off's limits, its permissions, and the model
+// and effort you picked for the chat.
+export async function replyAgent(app: AppState, ref: ChatRef, typed: string, turn: ReplyRights) {
+  const agent = withPermissions(forEpicHandOff(ref, typed, await agentFor(app, ref, turn)));
+  const model = app.deps.store.models.get(ref);
+  const effort = app.deps.store.efforts.get(ref);
+  return { ...agent, ...(model ? { model } : {}), ...(effort ? { effort } : {}) };
+}
+
+const EPIC = /\bepics?\b/i;
+
+// You asked the main chat for an epic: that turn gets only the tools to write it.
+export const asksForEpic = (ref: ChatRef, typed: string) =>
+  ref.thread === MAIN_CHAT && EPIC.test(typed);
+
+// You asked the main chat for an epic: its job is to write the epic file. Words did not stop it
+// exploring, so it gets only Write, and Bash within your allow rules (plus mv for the inbox).
+export function forEpicHandOff(ref: ChatRef, typed: string, agent: AgentChoice): AgentChoice {
+  if (!asksForEpic(ref, typed)) return agent;
+  return {
+    ...agent,
+    tools: ['Write', 'Bash'],
+    allowedTools: [...agent.allowedTools, 'Bash(mv:*)'],
+  };
+}

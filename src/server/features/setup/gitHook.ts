@@ -1,6 +1,6 @@
 import { MAIN_CHAT } from '@/shared';
-import { chatLineNow, addLines } from '../chats/addLines';
-import type { AppState } from '../../store/types';
+import { chatLineNow, addLines } from '@/server/features/chats/chatLines';
+import type { AppState } from '@/server/store/inMemory';
 
 const theirs = (file: string) =>
   `Elaia could not add its git hook that removes AI co-author lines: this repo already has its own commit-msg hook (${file}).`;

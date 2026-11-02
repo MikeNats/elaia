@@ -2,9 +2,10 @@ import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createApp, type App, type Settings } from '@/server/app';
+import { createApp, type App } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
 import { createStore } from '@/server/store/saved';
-import { chatKey, type ToWebview } from '@/shared';
+import { chatKey, type ToClient } from '@/shared';
 import { fakePlugin, withPlugin } from '../../../../../support/fakePlugin';
 import { makeTicket } from '../../../../../support/ticket';
 
@@ -13,7 +14,7 @@ const ID = '2026-10-13-add-csv-export';
 describe('live coder lines', { timeout: 20_000 }, () => {
   let project: string;
   let fake: ReturnType<typeof fakePlugin>;
-  let posted: ToWebview[];
+  let posted: ToClient[];
   let made: App[] = [];
   const settings: Settings = {
     plugins: [],

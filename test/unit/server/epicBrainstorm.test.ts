@@ -2,8 +2,9 @@ import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, type Settings } from '@/server/app';
-import { epicChat, MAIN_CHAT, type ToWebview } from '@/shared';
+import { createApp } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
+import { epicChat, MAIN_CHAT, type ToClient } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { buttonLabels } from '../../support/buttons';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
@@ -12,7 +13,7 @@ import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 let project: string;
 let fake: ReturnType<typeof fakePlugin>;
 let claude: ReturnType<typeof fakeClaude>;
-let posted: ToWebview[];
+let posted: ToClient[];
 const settings: Settings = {
   plugins: [],
   claudePath: FAKE_CLAUDE,

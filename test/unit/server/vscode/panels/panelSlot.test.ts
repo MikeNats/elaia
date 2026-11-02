@@ -1,54 +1,65 @@
 import type * as vscode from 'vscode';
 import { describe, expect, it, vi } from 'vitest';
-import type { ChatRef, ToWebview } from '@/shared';
+import type { ToClient } from '@/shared';
 
-interface PageCtx {
-  ready(): void;
-  focusThread(ref: ChatRef): void;
-}
-
-// The fake panel: what it was sent, whether it is on screen, and the context it was given.
+// The fake panel's page: what it was sent, whether it is on screen, and who hears what it says.
 const page = vi.hoisted(() => ({
   sent: [] as unknown[],
   visible: true,
-  ctx: null as PageCtx | null,
+  says: null as ((message: unknown) => void) | null,
 }));
 
-vi.mock('vscode', () => ({ window: {}, commands: {} }));
-vi.mock('@/server/vscode/panels/panel', () => ({
-  createPanel: (_context: unknown, ctx: () => PageCtx) => {
-    page.ctx = ctx();
-    return {
-      post: (message: unknown) => page.sent.push(message),
-      reveal: () => undefined,
-      visible: () => page.visible,
-      load: () => undefined,
-    };
-  },
-  adoptPanel: vi.fn(),
-  options: vi.fn(),
-}));
+vi.mock('vscode', () => {
+  const none = () => ({ dispose: () => undefined });
+  return {
+    ViewColumn: { One: 1 },
+    Uri: { joinPath: () => ({ toString: () => 'uri' }) },
+    commands: { executeCommand: async () => undefined },
+    window: {
+      createWebviewPanel: () => ({
+        get visible() {
+          return page.visible;
+        },
+        reveal: () => undefined,
+        onDidChangeViewState: none,
+        onDidDispose: none,
+        webview: {
+          asWebviewUri: (uri: unknown) => uri,
+          postMessage: async (message: unknown) => page.sent.push(message),
+          onDidReceiveMessage: (listener: (message: unknown) => void) => {
+            page.says = listener;
+            return none();
+          },
+        },
+      }),
+    },
+  };
+});
 
-import { createPanelSlot } from '@/server/vscode/panels/panelSlot';
+import { createPanelSlot } from '@/server/vscode/elaiaTab';
 
 const A = { project: '/repo', thread: 'A' };
 
-// Opens the main panel and returns the context its page talks to.
-function openPanel(): PageCtx {
+// Opens the main panel. The page says it is ready; the tree asks for a thread.
+function openPanel() {
   page.sent = [];
   page.visible = true;
-  page.ctx = null;
+  page.says = null;
   const context = {
+    extensionUri: {},
+    globalStorageUri: {},
     workspaceState: { get: () => undefined, update: async () => undefined },
   } as unknown as vscode.ExtensionContext;
   const slot = createPanelSlot(context);
-  slot.bind({ app: {} as never, projectsChanged: () => undefined });
+  const app = { snapshot: () => undefined } as never;
+  slot.bind({ app, projectsChanged: () => undefined });
   slot.show();
-  if (!page.ctx) throw new Error('the panel was not created');
-  return page.ctx;
+  const asked = slot.treeContext();
+  if (!asked) throw new Error('the slot was not bound');
+  return { ready: () => page.says?.({ type: 'ready' }), focusThread: asked.focusThread };
 }
 
-const focusSent = () => page.sent.filter((m) => (m as ToWebview).type === 'focus');
+const focusSent = () => page.sent.filter((m) => (m as ToClient).type === 'focus');
 
 describe('panel slot focus', () => {
   it('does not jump back to an old thread after a tab switch', () => {

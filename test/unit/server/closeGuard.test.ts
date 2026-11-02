@@ -2,8 +2,9 @@ import { mkdirSync, mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, type App, type Settings } from '@/server/app';
-import type { Ticket, ChatRef, ToWebview } from '@/shared';
+import { createApp, type App } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
+import type { Ticket, ChatRef, ToClient } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { buttonLabels } from '../../support/buttons';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
@@ -17,7 +18,7 @@ let store: ReturnType<typeof createStore>;
 let settings: Settings;
 let fake: ReturnType<typeof fakePlugin>;
 let made: App[] = [];
-let posted: ToWebview[] = [];
+let posted: ToClient[] = [];
 
 const app = () => {
   const a = createApp({
@@ -165,7 +166,7 @@ describe('while Close or Cancel runs, no agent starts in the ticket', { timeout:
     fake.slow('cancel', 1000);
     const cancelling = a.cancelTicket(ref());
     await vi.waitFor(() => expect(ran('cancel')).toBe(true));
-    await a.startTicket(ref(), T);
+    await a.startTicket(ref());
     expect(errors(a).at(-1)).toBe('This ticket is being cancelled. Wait for it to finish.');
     await cancelling;
     expect(ran('start-work')).toBe(false);

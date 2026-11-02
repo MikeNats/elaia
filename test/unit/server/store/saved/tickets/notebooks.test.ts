@@ -2,7 +2,9 @@ import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createStore, projectKey, type Notebook } from '@/server/store/saved';
+import { createStore } from '@/server/store/saved';
+import { projectKey } from '@/server/store/saved/files';
+import type { Notebook } from '@/server/store/saved/tickets';
 import { makeTicket } from '../../../../../support/ticket';
 
 let store: ReturnType<typeof createStore>;

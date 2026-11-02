@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { epicButtons } from '@/server/features/epics/whichButtons';
+import { epicButtons } from '@/server/features/epics/epicChat';
 import { EpicSchema, planHash } from '@/server/store/epics';
 import { NO_BUTTONS } from '@/shared';
 

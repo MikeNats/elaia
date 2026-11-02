@@ -22,7 +22,7 @@ const fake = vi.hoisted(() => ({
   serializer: null as null | { deserializeWebviewPanel(panel: unknown): Promise<void> },
   spawn: vi.fn(),
   execFile: vi.fn(),
-  watchFolder: vi.fn(() => () => undefined),
+  watch: vi.fn(() => ({ on: () => undefined, close: () => undefined })),
 }));
 
 vi.mock('vscode', () => {
@@ -100,7 +100,10 @@ vi.mock('node:child_process', async (importOriginal) => ({
   spawn: fake.spawn,
   execFile: fake.execFile,
 }));
-vi.mock('@/server/utils/watchFolder', () => ({ watchFolder: fake.watchFolder }));
+vi.mock('node:fs', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  watch: fake.watch,
+}));
 
 import { activate } from '@/server/main';
 
@@ -158,7 +161,7 @@ beforeEach(() => {
   fake.panels.length = 0;
   fake.spawn.mockClear();
   fake.execFile.mockClear();
-  fake.watchFolder.mockClear();
+  fake.watch.mockClear();
   context = {
     subscriptions: [],
     globalStorageUri: { fsPath: root },
@@ -210,7 +213,7 @@ describe('a second window', () => {
     expect(storeNow()).toEqual(before);
     expect(fake.spawn).not.toHaveBeenCalled();
     expect(fake.execFile).not.toHaveBeenCalled();
-    expect(fake.watchFolder).not.toHaveBeenCalled();
+    expect(fake.watch).not.toHaveBeenCalled();
   });
 
   it('shows the one line in the Elaia tab and in the sidebar', async () => {

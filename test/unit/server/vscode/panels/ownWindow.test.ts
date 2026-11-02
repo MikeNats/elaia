@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type * as vscode from 'vscode';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ToWebview } from '@/shared';
+import type { ToClient } from '@/shared';
 
 // One list for everything that happens, in order: VS Code commands and the panel's reveal.
 const { done } = vi.hoisted(() => ({ done: [] as unknown[][] }));
@@ -13,11 +13,11 @@ vi.mock('vscode', () => ({
   },
 }));
 
-import { ownWindowState } from '@/server/vscode/panels/ownWindow';
+import { ownWindowState } from '@/server/vscode/ownWindow';
 
 let saved: boolean | undefined;
 let sidebarShowsElaia: boolean;
-let posted: ToWebview[];
+let posted: ToClient[];
 const context = {
   workspaceState: {
     get: () => saved,
@@ -27,7 +27,7 @@ const context = {
   },
 } as unknown as vscode.ExtensionContext;
 const panel = {
-  post: (m: ToWebview) => posted.push(m),
+  post: (m: ToClient) => posted.push(m),
   reveal: () => done.push(['reveal']),
   visible: () => true,
   load: () => undefined,

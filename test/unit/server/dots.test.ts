@@ -2,9 +2,10 @@ import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createApp, type Settings } from '@/server/app';
+import { createApp } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
 import { createStore } from '@/server/store/saved';
-import { chatKey, type ChatRef, type ToWebview } from '@/shared';
+import { chatKey, type ChatRef, type ToClient } from '@/shared';
 import { FAKE_CLAUDE } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
@@ -19,7 +20,7 @@ let settings: Settings;
 let clock: string;
 
 function start() {
-  const posts: ToWebview[] = [];
+  const posts: ToClient[] = [];
   const app = createApp({
     store: withPlugin(createStore(root), fake.plugin),
     settings: () => settings,

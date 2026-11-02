@@ -2,8 +2,9 @@ import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { createApp, type Settings } from '@/server/app';
-import { MAIN_CHAT, type ScreenState, type ToWebview } from '@/shared';
+import { createApp } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
+import { MAIN_CHAT, type ScreenState, type ToClient } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
@@ -26,7 +27,7 @@ describe('slash commands', { timeout: 20_000 }, () => {
       createApp({
         store: withPlugin(createStore(root), fake.plugin),
         settings: () => settings,
-        post: (m: ToWebview) => {
+        post: (m: ToClient) => {
           if (m.type === 'snapshot') snap = m.snapshot;
         },
         notify: () => undefined,
@@ -53,7 +54,7 @@ describe('slash commands', { timeout: 20_000 }, () => {
     const a = createApp({
       store: withPlugin(createStore(root), fake.plugin),
       settings: () => settings,
-      post: (m: ToWebview) => {
+      post: (m: ToClient) => {
         if (m.type === 'snapshot') snap = m.snapshot;
       },
       notify: () => undefined,

@@ -1,10 +1,10 @@
 import { isEnded, type ChatLine, type Ticket } from '@/shared';
-import type { Notebook } from '@/server/store/saved';
-import { workflowOf } from '../chats/addLines';
-import { running } from '../chats/send/queue';
-import { chatReply } from '../chats/reply/reply';
+import type { Notebook } from '@/server/store/saved/tickets';
+import { workflowOf } from '@/server/features/setup/projectTool';
+import { running } from '@/server/features/chats/send';
+import { chatReply } from '@/server/features/chats/chatTurn';
 import { onTell, updateNotebook } from './notebook';
-import type { AppState } from '../../store/types';
+import type { AppState } from '@/server/store/inMemory';
 
 const MINUTE_MS = 60_000;
 const TRIES = 3;

@@ -1,27 +1,20 @@
 import type { ChatRef } from '@/shared';
-import { chatActions } from './features/chats/clear';
-import { ticketActions } from './features/tickets/buttons';
-import { addProject, loadProjects, removeProject } from './features/projects/load';
-import { postScreenState, workflowOf } from './features/chats/addLines';
-import { approveEpic } from './features/epics/approve';
-import { cutTickets } from './features/epics/plan';
-import { saveInbox } from './features/chats/send/droppedFiles';
+import { chatActions, openChat } from '@/server/features/chats/chatActions';
+import { ticketActions } from '@/server/features/tickets/ticketButtons';
+import { addProject, loadProjects, removeProject } from '@/server/features/projects/projectList';
+import { postScreenState } from '@/server/features/chats/screen';
+import { workflowOf, pluginsOf } from '@/server/features/setup/projectTool';
+import { approveEpic } from '@/server/features/epics/approval';
+import { cutTickets } from '@/server/features/epics/epicChat';
+import { saveInbox, dropQueued } from '@/server/features/chats/send';
 import type { Approval } from '@/server/store/epics';
-import { keepAllNow } from './features/chats/saveToRepo';
-import { dropQueued } from './features/chats/send/queue';
-import { setViewing } from './features/projects/newDots';
-import { refresh } from './features/projects/refresh';
-import { lookAtCoders } from './features/tickets/runs/live';
-import { newState } from './store/state';
-import { closePlugins, closePluginsBut } from '@/server/services/tools/plugin';
-import { pluginsOf } from './features/setup/projectTool';
-import type { AppDeps } from './store/types';
-
-export type { AppDeps, Settings, HookResult } from './store/types';
-export { SettingsSchema } from './store/types';
-export { settingsFrom, type ConfigSource } from './store/settings';
-
-import { openChat } from './features/chats/open';
+import { keepAllNow } from '@/server/features/chats/saveToRepo';
+import { setViewing } from '@/server/features/projects/dots';
+import { refresh } from '@/server/features/projects/refresh';
+import { lookAtCoders } from '@/server/features/tickets/coderLines';
+import { newState, ticketOf, type AppDeps } from '@/server/store/inMemory';
+import { closePlugins } from '@/server/services/workflow/connect';
+import { closePluginsBut } from '@/server/services/workflow/pluginInfo';
 
 // The core of Elaia, with no VS Code in it: the host feeds it messages and settings.
 export function createApp(deps: AppDeps) {
@@ -54,8 +47,7 @@ export function createApp(deps: AppDeps) {
     ...ticketActions(app),
     workflowFor: (p: string) => workflowOf(app, p),
     ...chatActions(app),
-    ticket: (ref: ChatRef) =>
-      app.projects.get(ref.project)?.tickets.find((t) => t.id === ref.thread) ?? null,
+    ticket: (ref: ChatRef) => ticketOf(app, ref),
     // Done once every chat's open claude has exited.
     dispose: (): Promise<void> => {
       // Nothing new may start now; waiting messages are dropped, and their chats say so.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CALLS } from '@/server/services/tools/calls';
-import { pluginWorkflow } from '@/server/services/tools/plugin';
+import { CALLS } from '@/server/services/workflow/pluginCalls';
+import { pluginWorkflow } from '@/server/services/workflow/pluginWorkflow';
 import { FAKE_INFO } from '../../../../../support/fakePlugin';
 
 // A plugin that is not there: a call that got through would fail with "was not found".

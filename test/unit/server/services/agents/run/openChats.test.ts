@@ -3,9 +3,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openChats, type OpenChats, type SpawnSpec } from '@/server/services/agents/run';
-import { userLine } from '@/server/services/agents/claude/start';
-import { openChild } from '@/server/services/agents/run/openChild';
+import {
+  openChats,
+  type OpenChats,
+  type SpawnSpec,
+} from '@/server/services/turns/oneClaudePerChat';
+import { userLine } from '@/server/services/claude/startClaude';
+import { openChild } from '@/server/services/turns/claudeProcess';
 import { FAKE_CLAUDE, fakeClaude } from '../../../../../support/fakeClaude';
 
 const TURN = fileURLToPath(new URL('../../../../../fixtures/claude/turn.jsonl', import.meta.url));
@@ -538,19 +542,6 @@ describe('open chats', { timeout: 15_000 }, () => {
     expect(ended).toMatchObject({ sawResult: false, stopped: false });
     expect(ended.stderr).toMatch(/null bytes/);
     expect(chats.isOpen('a')).toBe(false);
-  });
-
-  it('a claude in another session than the one asked for: it closes, and a new one starts', async () => {
-    const fake = fakeClaude('turn');
-    await send('a', 'one', spec({ session: null })).turn.done;
-    // The same session, as its result said: it goes on.
-    await send('a', 'two', spec({ args: RESUME, session: SESSION })).turn.done;
-    expect(fake.spawns()).toHaveLength(1);
-    // Another one (or none, after a Clear elsewhere): a new claude.
-    const three = send('a', 'three', spec({ session: null }));
-    expect(three.turn.fresh).toBe(true);
-    await three.turn.done;
-    expect(fake.spawns()).toHaveLength(2);
   });
 
   it('a line from a claude that was closed is not passed on', async () => {

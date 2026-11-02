@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { headsOf, spellings } from '@/server/services/tools/calls';
+import { headsOf, spellings } from '@/server/services/workflow/pluginCalls';
 
 describe('spellings', () => {
   it('names a program by name, by a path, after env and after xargs', () => {

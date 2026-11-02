@@ -12,9 +12,10 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, type Settings } from '@/server/app';
+import { createApp } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
 import { createStore } from '@/server/store/saved';
-import type { ToWebview } from '@/shared';
+import type { ToClient } from '@/shared';
 import { FAKE_CLAUDE, fakeClaude } from '../../../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../../../support/fakePlugin';
 import { makeTicket } from '../../../../support/ticket';
@@ -22,7 +23,7 @@ import { makeTicket } from '../../../../support/ticket';
 const NOW = '2026-10-13T10:00:00Z';
 let project: string;
 let storeRoot: string;
-let posted: ToWebview[];
+let posted: ToClient[];
 let settings: Settings;
 let fake: ReturnType<typeof fakePlugin>;
 

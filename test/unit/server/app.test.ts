@@ -10,15 +10,16 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, type Settings } from '@/server/app';
+import { createApp } from '@/server/app';
+import type { Settings } from '@/server/store/inMemory';
 import { createStore } from '@/server/store/saved';
-import type { ToWebview } from '@/shared';
+import type { ToClient } from '@/shared';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
 
 let project: string;
-let posted: ToWebview[];
+let posted: ToClient[];
 let notified: string[];
 let fake: ReturnType<typeof fakePlugin>;
 let settings: Settings;
