@@ -11,6 +11,7 @@ import {
 import { epicViews, epicButtons } from '@/server/features/epics/epicChat';
 import { addGitHook } from '@/server/features/setup/gitHook';
 import { postScreenState } from '@/server/features/chats/screen';
+import { plainChatsOf } from '@/server/features/chats/plainChats';
 import type { AppState } from '@/server/store/inMemory';
 import { chatBusy, running } from '@/server/features/chats/send';
 import { changedSinceApproved, trustedEpics } from '@/server/features/epics/approval';
@@ -30,6 +31,7 @@ function stateFor(app: AppState, projectPath: string): ProjectState {
     tokens: [],
     chatTokens: store.tokens.read(projectPath),
     epics: epicViews(app, projectPath),
+    chats: plainChatsOf(app, projectPath),
     error: null,
   };
 }

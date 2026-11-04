@@ -21,7 +21,7 @@ export type AgentEvent =
   // The provider said how much of your plan's limits is used (Claude: rate_limit_event).
   | { kind: 'limits'; provider: string; windows: LimitWindow[] }
   // Agents the chat started, live: one began, did a step, ended.
-  | { kind: 'agent-start'; id: string; about: string; task?: string }
+  | { kind: 'agent-start'; id: string; about: string }
   | { kind: 'agent-step'; id: string; doing: string }
   | { kind: 'agent-end'; id: string };
 

@@ -37,13 +37,36 @@ describe('claude adapter', () => {
     expect(events[4]).toMatchObject({ kind: 'text', text: 'It says hello from file "a".' });
   });
 
-  it('counts cached tokens, not only input_tokens', () => {
-    const done = run('turn').at(-1);
+  it('counts cached tokens and every model of the session, helper agents too', () => {
+    const [done] = claudeRunner(base).parseLine(
+      JSON.stringify({
+        type: 'result',
+        subtype: 'success',
+        session_id: 'one',
+        total_cost_usd: 1.5,
+        // This turn's main agent only: not what counts.
+        usage: { input_tokens: 999 },
+        modelUsage: {
+          'claude-opus-5-5': {
+            inputTokens: 4,
+            outputTokens: 124,
+            cacheReadInputTokens: 27951,
+            cacheCreationInputTokens: 28168,
+          },
+          'claude-haiku-5-5': {
+            inputTokens: 1,
+            outputTokens: 2,
+            cacheReadInputTokens: 3,
+            cacheCreationInputTokens: 4,
+          },
+        },
+      }),
+    );
     expect(done).toMatchObject({
       kind: 'done',
       isError: false,
-      sessionId: '1e0376de-5fc4-4e2e-afa9-cdf0da31174e',
-      tokens: { in: 4, out: 124, cacheRead: 27951, cacheWrite: 28168 },
+      sessionId: 'one',
+      tokens: { in: 5, out: 126, cacheRead: 27954, cacheWrite: 28172, costUsd: 1.5 },
     });
   });
 

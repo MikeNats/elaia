@@ -56,7 +56,16 @@ export const DescribeSchema = z.object({
   // Where the planning chat writes a ticket's plan; {id} stands for the ticket.
   planFile: z.string(),
   // The tool's own steps, in order, with plain labels: the right panel draws them. Optional.
-  stages: z.array(z.object({ id: z.string().min(1), label: z.string().min(1) })).default([]),
+  // `shows`: what that step lists when opened. Elaia reads these facts from the ticket.
+  stages: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        label: z.string().min(1),
+        shows: z.enum(['commits', 'checks', 'review']).optional(),
+      }),
+    )
+    .default([]),
 });
 export type PluginInfo = z.infer<typeof DescribeSchema>;
 
@@ -86,6 +95,8 @@ export const RESULTS = {
   'push-prompt': text,
   // The words Elaia sends the ticket's chat for one Build: the build then runs outside the chat.
   'build-prompt': text,
+  // How the tool wants this project's chats to write. Empty: no wish.
+  'chat-style': text,
 } satisfies Record<CallName, z.ZodType>;
 
 export type ResultOf<C extends CallName> = z.infer<(typeof RESULTS)[C]>;
@@ -117,6 +128,7 @@ export const CALLS = [
   'ticket-rules',
   'push-prompt',
   'build-prompt',
+  'chat-style',
 ] as const;
 export type CallName = (typeof CALLS)[number];
 

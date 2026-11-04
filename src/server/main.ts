@@ -88,8 +88,7 @@ export function activate(context: vscode.ExtensionContext): ElaiaApi {
         slot.adopt(restored);
       },
     }),
-    // The sidebar tree; opening it opens the panel. It follows the Elaia tab, so the
-    // left-bar icon looks selected exactly while Elaia is the tab you are on.
+    // The sidebar tree; opening it opens the panel. When Elaia comes on screen, the tree comes too.
     registerTree(context, slot.treeContext, {
       adopt: slot.adoptTree,
       current: slot.current,

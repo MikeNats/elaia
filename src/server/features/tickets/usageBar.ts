@@ -1,5 +1,9 @@
 import { closeSync, lstatSync, openSync, readSync } from 'node:fs';
-import { parseClaudeLine } from '@/server/services/claude/readClaudeLine';
+import {
+  parseClaudeLine,
+  totalsOf,
+  type ClaudeLine,
+} from '@/server/services/claude/readClaudeLine';
 import type { ProviderLimits, ChatRef } from '@/shared';
 import type { AppState } from '@/server/store/inMemory';
 
@@ -24,19 +28,13 @@ function logTail(log: string): string[] {
 }
 
 // A background run's own report: the last result line of its log has its cost and tokens.
-function runCost(lines: string[]): { cost: number; tokens: number } | null {
+function runCost(app: AppState, lines: string[]): { cost: number; tokens: number } | null {
   try {
     const line = lines.find((l) => l.includes('"type":"result"'));
-    const result = line ? (JSON.parse(line) as Record<string, unknown>) : null;
+    const result = line ? (JSON.parse(line) as ClaudeLine) : null;
     if (!result) return null;
-    const u = (result.usage ?? {}) as Record<string, number>;
-    const tokens = [
-      'input_tokens',
-      'output_tokens',
-      'cache_read_input_tokens',
-      'cache_creation_input_tokens',
-    ].reduce((sum, key) => sum + (u[key] ?? 0), 0);
-    return { cost: Number(result.total_cost_usd ?? 0), tokens };
+    const t = app.deps.store.sessionTotals.newPart(result.session_id ?? null, totalsOf(result));
+    return { cost: t.costUsd, tokens: t.in + t.out + t.cacheRead + t.cacheWrite };
   } catch {
     return null;
   }
@@ -55,7 +53,7 @@ function runLimits(lines: string[], at: string): ProviderLimits | null {
 export function noteRun(app: AppState, ref: ChatRef, log: string): void {
   const lines = logTail(log);
   const at = app.deps.now();
-  const used = runCost(lines);
+  const used = runCost(app, lines);
   if (used) app.deps.store.usage.add({ at, ...ref, ...used, source: 'run' });
   const limits = runLimits(lines, at);
   if (limits) app.deps.store.limits.set(limits);

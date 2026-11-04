@@ -50,13 +50,12 @@ const threadTexts = (a: ReturnType<typeof app>, thread: string) =>
     .map((e) => e.text);
 
 // A background run that ended, as the plugin reports it.
-const run = (role: string, log: string, exitCode: number, lastWords: string | null) => ({
+const run = (role: string, log: string, exitCode: number) => ({
   role,
   key: `${role}-1700000000000`,
   startedAt: '1700000000000',
   log,
   exitCode,
-  lastWords,
 });
 // A ticket whose coder works now.
 const building = { builder: 'running', working: true, stage: 'building' } as const;
@@ -107,31 +106,28 @@ describe('app', { timeout: 30_000 }, () => {
     const log = path.join(project, 'coder.log');
     writeFileSync(log, '{"type":"result","result":"All tasks done."}\n');
     fake.answer('runs', {
-      '2026-10-13-add-csv-export': [run('build', log, 0, 'All tasks done.')],
+      '2026-10-13-add-csv-export': [run('build', log, 0)],
     });
     await a.refresh(project);
     const entries = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
     expect(entries).toContainEqual(
       expect.objectContaining({ text: 'Build done: 0 commits.', shown: true }),
     );
-    expect(entries).toContainEqual(
-      expect.objectContaining({ kind: 'report', text: 'All tasks done.', shown: false }),
-    );
   });
 
   it('shows the same run line once when two runs end alike', async () => {
     const a = app();
     await a.addProject(project);
-    const log = path.join(project, 'review.log');
-    writeFileSync(log, '{"type":"result","result":"clean"}\n');
-    const clean = makeTicket({ review: { state: 'clean', findings: [] } });
-    fake.answer('tickets', [clean]);
-    const second = { ...run('review', log, 0, null), key: 'review-1700000000001' };
-    fake.answer('runs', { [clean.id]: [run('review', log, 0, null), second] });
+    const log = path.join(project, 'qa.log');
+    writeFileSync(log, '{"type":"result","result":"done"}\n');
+    const ticket = makeTicket();
+    fake.answer('tickets', [ticket]);
+    const second = { ...run('qa', log, 0), key: 'qa-1700000000001' };
+    fake.answer('runs', { [ticket.id]: [run('qa', log, 0), second] });
     await a.refresh(project);
     const shown = a.store.threads
-      .read({ project, thread: clean.id })
-      .filter((e) => e.shown && e.text === 'Review done: clean.');
+      .read({ project, thread: ticket.id })
+      .filter((e) => e.shown && e.text === 'QA finished.');
     expect(shown).toHaveLength(1);
   });
 
@@ -140,13 +136,13 @@ describe('app', { timeout: 30_000 }, () => {
     await a.addProject(project);
     const log = path.join(project, 'coder.log');
     writeFileSync(log, 'crashed early\n');
-    fake.answer('runs', { '2026-10-13-add-csv-export': [run('build', log, 1, null)] });
+    fake.answer('runs', { '2026-10-13-add-csv-export': [run('build', log, 1)] });
     await a.refresh(project);
     const entries = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
     expect(entries).toContainEqual(
       expect.objectContaining({
         kind: 'finding',
-        text: 'Build stopped with an error (exit 1). Details on the right.',
+        text: 'Build stopped with an error (exit 1).',
       }),
     );
   });
@@ -156,22 +152,14 @@ describe('app', { timeout: 30_000 }, () => {
     await a.addProject(project);
     // The coder's log is gone: copying it throws, like a log the tool just deleted at close.
     const gone = path.join(project, 'gone.log');
-    const log = path.join(project, 'reviewer.log');
+    const log = path.join(project, 'tester.log');
     writeFileSync(log, '{"type":"result","result":"No findings."}\n');
     fake.answer('runs', {
-      '2026-10-13-add-csv-export': [
-        run('build', gone, 0, null),
-        run('review', log, 0, 'No findings.'),
-      ],
+      '2026-10-13-add-csv-export': [run('build', gone, 0), run('qa', log, 0)],
     });
     await a.refresh(project);
     const entries = a.store.threads.read({ project, thread: '2026-10-13-add-csv-export' });
-    expect(entries).toContainEqual(
-      expect.objectContaining({ text: 'Review finished.', shown: true }),
-    );
-    expect(entries).toContainEqual(
-      expect.objectContaining({ kind: 'report', text: 'No findings.', shown: false }),
-    );
+    expect(entries).toContainEqual(expect.objectContaining({ text: 'QA finished.', shown: true }));
     expect(entries.filter((e) => e.kind === 'error')).toEqual([]);
   });
 

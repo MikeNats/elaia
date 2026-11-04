@@ -47,7 +47,6 @@ async function aLineComes({ app }: Running) {
     startedAt: clock,
     log,
     exitCode: 0,
-    lastWords: null,
   };
   fake.answer('runs', { [T]: [run] });
   await app.refresh(project);

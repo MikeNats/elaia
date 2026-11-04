@@ -8,7 +8,6 @@ const run = (role: string, exitCode: number | null = 0) => ({
   startedAt: '1',
   log: '/x.log',
   exitCode,
-  lastWords: null,
 });
 
 describe('the short line for a run that ended', () => {
@@ -25,14 +24,10 @@ describe('the short line for a run that ended', () => {
     expect(runLine(run('build'), stopped)).toBe('Build stopped: it needs you.');
   });
 
-  it('review: clean, or how many problems', () => {
-    const clean = makeTicket({ review: { state: 'clean', findings: [] } });
-    expect(runLine(run('review'), clean)).toBe('Review done: clean.');
-    const blocking = makeTicket({ review: { state: 'blocking', findings: ['a', 'b'] } });
-    expect(runLine(run('review'), blocking)).toBe(
-      'Review done: 2 problems — the coder fixes them.',
-    );
-    expect(runLine(run('review'), makeTicket())).toBe('Review finished.');
+  it("review: one reviewer's end says nothing; a failed one says so", () => {
+    expect(runLine(run('review'), makeTicket())).toBeNull();
+    expect(runLine(run('review'), undefined)).toBeNull();
+    expect(runLine(run('review', 1), makeTicket())).toBe('Review stopped with an error (exit 1).');
   });
 
   it('QA: how many checks pass', () => {
@@ -48,13 +43,8 @@ describe('the short line for a run that ended', () => {
   });
 
   it('a failed run, a role of its own, no ticket', () => {
-    expect(runLine(run('build', 1), makeTicket())).toBe(
-      'Build stopped with an error (exit 1). Details on the right.',
-    );
-    expect(runLine(run('qa', null), makeTicket())).toBe(
-      'QA stopped with an error (exit ?). Details on the right.',
-    );
+    expect(runLine(run('build', 1), makeTicket())).toBe('Build stopped with an error (exit 1).');
+    expect(runLine(run('qa', null), makeTicket())).toBe('QA stopped with an error (exit ?).');
     expect(runLine(run('docs'), makeTicket())).toBe('docs finished.');
-    expect(runLine(run('review'), undefined)).toBe('Review finished.');
   });
 });

@@ -34,7 +34,7 @@ function spawnChild(spec: SpawnSpec, seen: Seen, line: OnLine, gone: Exit) {
   });
   child.stdin.on('error', () => undefined);
   createInterface({ input: child.stdout }).on('line', (raw) => {
-    const out = seen.killed ? null : passOn(raw, seen);
+    const out = seen.killed ? null : passOn(raw);
     if (out) line(out.raw, out.kind);
   });
   child.on('error', (err: NodeJS.ErrnoException) => gone(null, err));
@@ -48,7 +48,7 @@ export function openChild(
   on: { line: OnLine; exit: Exit },
   after?: Promise<void>,
 ): Child {
-  const seen: Seen = { stderr: '', written: 0, total: 0, killed: false };
+  const seen: Seen = { stderr: '', written: 0, killed: false };
   const io = { alive: true, ended: false, asks: 0, queue: [] as string[] };
   let child: ChildProcessWithoutNullStreams | null = null;
   let exit: () => void = () => undefined;
@@ -107,8 +107,6 @@ export interface Seen {
   stderr: string;
   // Every stderr character ever, not just the tail kept.
   written: number;
-  // The running cost on its last result line.
-  total: number;
   // Set once its group got SIGTERM.
   killed: boolean;
 }
@@ -119,9 +117,8 @@ const WATCHED = /"type":\s*"(result|control_response)"|"subtype":\s*"init"/;
 // A result ends a claude turn; an init line begins one.
 export type RawLineKind = 'result' | 'init' | 'other';
 
-// A line as it is passed on, or null to drop it. An interrupt's answer is not the agent's words;
-// a result says the process's running cost, so it goes on with this turn's part only.
-export function passOn(raw: string, seen: Seen): { raw: string; kind: RawLineKind } | null {
+// A line as it is passed on, or null to drop it. An interrupt's answer is not the agent's words.
+export function passOn(raw: string): { raw: string; kind: RawLineKind } | null {
   const plain = { raw, kind: 'other' as const };
   if (!WATCHED.test(raw)) return plain;
   let line: Record<string, unknown>;
@@ -132,12 +129,7 @@ export function passOn(raw: string, seen: Seen): { raw: string; kind: RawLineKin
   }
   if (line.type === 'control_response') return null;
   if (line.type === 'system' && line.subtype === 'init') return { raw, kind: 'init' };
-  if (line.type !== 'result') return plain;
-  const total = line.total_cost_usd;
-  if (typeof total !== 'number') return { raw, kind: 'result' };
-  const before = seen.total;
-  seen.total = total;
-  return { raw: JSON.stringify({ ...line, total_cost_usd: total - before }), kind: 'result' };
+  return { raw, kind: line.type === 'result' ? 'result' : 'other' };
 }
 
 // Claude's own way to stop its turn: a control request on its input.

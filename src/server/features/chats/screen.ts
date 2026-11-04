@@ -17,7 +17,9 @@ export function screenState(app: AppState): ScreenState {
     busy: [...new Set([...app.turns.busyKeys(), ...startingNow(app)])],
     attention: attentionView(app),
     agents: liveView(app),
-    coderLines: Object.fromEntries([...app.coderLines].map(([key, c]) => [key, c.lines])),
+    coderNow: Object.fromEntries(
+      [...app.coderNow].flatMap(([key, c]) => (c.line ? [[key, c.line]] : [])),
+    ),
     queued: queuedView(app),
     buttons: buttonsView(app),
     models: CLAUDE_MODELS,

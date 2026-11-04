@@ -20,7 +20,7 @@ export interface FakeCall {
 }
 
 // Points the fake at a recorded turn and returns how it was called.
-export function fakeClaude(fixture: 'turn' | 'deny' | 'resume-fail' | 'limits' | 'showme') {
+export function fakeClaude(fixture: 'turn' | 'deny' | 'resume-fail' | 'limits') {
   const dir = mkdtempSync(path.join(tmpdir(), 'elaia-fake-claude-'));
   const log = path.join(dir, 'calls.jsonl');
   process.env.FAKE_CLAUDE_LOG = log;

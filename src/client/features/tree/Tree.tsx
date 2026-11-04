@@ -15,7 +15,9 @@ import type { Post } from '@/client/services/toServer';
 import { IDLE, ticketStatus } from '@/client/utils/format';
 import type { ViewState } from '@/client/store/state';
 import { UsageBar } from '@/client/features/chatBar/Usage';
+import { useEpicFold } from './epicFold';
 import mainChat from '../../../../media/icon-main-chat.svg';
+import chatBubble from '../../../../media/icon-chat.svg';
 import epic from '../../../../media/icon-epic.svg';
 import ticket from '../../../../media/icon-ticket.svg';
 
@@ -29,6 +31,11 @@ const MainChat = () => (
   />
 );
 
+// A chat from the + button: the speech bubble from media/icon-chat.svg, in the text colour.
+const PlainChat = () => (
+  <span className="mask-icon sprig" style={maskOf(chatBubble)} role="img" aria-label="chat" />
+);
+
 interface TreeProps {
   projects: ProjectState[];
   selected: ChatRef | null;
@@ -38,10 +45,7 @@ interface TreeProps {
   onSelect(ref: ChatRef): void;
 }
 
-function ProjectNode({
-  project,
-  ...rest
-}: Omit<TreeProps, 'projects'> & { project: ProjectState }) {
+function ProjectNode({ project, ...rest }: Props) {
   return (
     <div className="tree-project">
       <div className="tree-project-header">
@@ -55,14 +59,57 @@ function ProjectNode({
         </button>
       </div>
       {project.error && <p className="tree-error">{project.error}</p>}
-      <Row
-        {...rest}
-        refValue={{ project: project.path, thread: MAIN_CHAT }}
-        icon={<MainChat />}
-        label="Project chat"
-        title="project chat"
-      />
+      <div className="tree-chat">
+        <Row
+          {...rest}
+          refValue={{ project: project.path, thread: MAIN_CHAT }}
+          icon={<MainChat />}
+          label="Project chat"
+          title="project chat"
+        />
+      </div>
       <EpicTickets project={project} {...rest} />
+    </div>
+  );
+}
+
+// Your own chats, above the projects. A chat still runs in a project's folder: a new one takes
+// the project of the chat you are on, else the first project.
+function OwnChats({ projects, ...rest }: TreeProps) {
+  const home = projects.find((p) => p.path === rest.selected?.project) ?? projects[0];
+  if (!home) return null;
+  return (
+    <div className="tree-chats">
+      <button
+        className="link tree-add"
+        onClick={() => rest.post({ type: 'new-chat', project: home.path })}
+      >
+        + New chat
+      </button>
+      {projects.flatMap((project) =>
+        (project.chats ?? []).map((chat) => {
+          const refValue = { project: project.path, thread: chat.thread };
+          return (
+            <div key={chatKey(refValue)} className="tree-chat">
+              <Row
+                {...rest}
+                refValue={refValue}
+                icon={<PlainChat />}
+                label={`Chat: ${chat.title}`}
+                title={`Chat in ${project.name}`}
+              />
+              <button
+                className="link tree-remove"
+                title="Delete this chat"
+                aria-label="Delete this chat"
+                onClick={() => rest.post({ type: 'delete-chat', ...refValue })}
+              >
+                ×
+              </button>
+            </div>
+          );
+        }),
+      )}
     </div>
   );
 }
@@ -71,6 +118,7 @@ export function ProjectTree({ projects, ...rest }: TreeProps) {
   return (
     <nav className="tree">
       {projects.length === 0 && <p className="muted">No projects yet.</p>}
+      <OwnChats projects={projects} {...rest} />
       {projects.map((project) => (
         <ProjectNode key={project.path} project={project} {...rest} />
       ))}
@@ -81,14 +129,7 @@ export function ProjectTree({ projects, ...rest }: TreeProps) {
   );
 }
 
-interface Props {
-  project: ProjectState;
-  selected: ChatRef | null;
-  attention?: Record<string, Attention>;
-  working?: string[];
-  post: Post;
-  onSelect(ref: ChatRef): void;
-}
+type Props = Omit<TreeProps, 'projects'> & { project: ProjectState };
 
 function Epic({
   epic,
@@ -102,29 +143,53 @@ function Epic({
   const ticketWaits = epic.tickets.some(
     (t) => t.ticketId && rest.attention?.[keyOf(t.ticketId)] === 'waiting',
   );
+  const { folded, toggle } = useEpicFold(keyOf(epicChat(epic.slug)));
   return (
     <div className="tree-epic">
-      <Row
-        {...rest}
-        refValue={{ project: project.path, thread: epicChat(epic.slug) }}
-        icon={<EpicIcon />}
-        label={epic.title}
-        title={`Epic chat · ${epic.status}`}
-        dot={ticketWaits ? 'waiting' : own}
-        extra={
-          epic.tickets.length === 0
-            ? 'planning…'
-            : `${done}/${epic.tickets.length}${epic.status === 'proposed' ? ' · needs your OK' : ''}`
-        }
-      />
-      {epic.tickets.map((t) => {
-        const live = project.tickets.find((x) => x.id === t.ticketId);
-        if (live)
+      <div className="tree-epic-head">
+        {epic.tickets.length > 0 ? (
+          <button
+            className="link tree-fold"
+            aria-label={`Show or hide the tickets of ${epic.title}`}
+            aria-expanded={!folded}
+            onClick={toggle}
+          >
+            {folded ? '▸' : '▾'}
+          </button>
+        ) : (
+          <span className="tree-fold" />
+        )}
+        <Row
+          {...rest}
+          refValue={{ project: project.path, thread: epicChat(epic.slug) }}
+          icon={<EpicIcon />}
+          label={`Epic: ${epic.title}`}
+          title={`Epic chat · ${epic.status}`}
+          dot={ticketWaits ? 'waiting' : own}
+          extra={
+            epic.tickets.length === 0
+              ? 'planning…'
+              : `${done}/${epic.tickets.length}${epic.status === 'proposed' ? ' · needs your OK' : ''}`
+          }
+        />
+      </div>
+      {!folded &&
+        epic.tickets.map((t) => {
+          const live = project.tickets.find((x) => x.id === t.ticketId);
+          if (live)
+            return (
+              <TicketRow
+                key={t.key}
+                ticket={live}
+                name={t.title}
+                project={project.path}
+                {...rest}
+              />
+            );
           return (
-            <TicketRow key={t.key} ticket={live} name={t.title} project={project.path} {...rest} />
+            <TodoRow key={t.key} {...rest} project={project.path} slug={epic.slug} ticket={t} />
           );
-        return <TodoRow key={t.key} {...rest} project={project.path} slug={epic.slug} ticket={t} />;
-      })}
+        })}
     </div>
   );
 }
@@ -140,9 +205,7 @@ export function EpicTickets({ project, ...rest }: Props) {
         <Epic key={epic.slug} epic={epic} project={project} {...rest} />
       ))}
       {other.map((ticket) => (
-        <div key={ticket.id} className="tree-loose">
-          <TicketRow ticket={ticket} project={project.path} {...rest} />
-        </div>
+        <TicketRow key={ticket.id} ticket={ticket} project={project.path} {...rest} />
       ))}
     </>
   );
@@ -171,7 +234,7 @@ export function TicketRow({
       {...rest}
       refValue={{ project: rest.project, thread: ticket.id }}
       icon={working ? '⏳' : status.icon === IDLE ? <TicketIcon /> : status.icon}
-      label={ticket.title ?? name ?? ticket.id}
+      label={`Ticket: ${ticket.title ?? name ?? ticket.id}`}
       title={working ? 'working' : status.label}
     />
   );
@@ -188,7 +251,7 @@ export function TodoRow({
       {...rest}
       refValue={{ project: rest.project, thread: todoChat(slug, ticket.key) }}
       icon={STATE_ICONS[ticket.state] ?? <TicketIcon />}
-      label={ticket.title}
+      label={`Ticket: ${ticket.title}`}
       title={ticket.state === 'waiting' ? 'Not started yet' : ticket.state}
       dim
     />

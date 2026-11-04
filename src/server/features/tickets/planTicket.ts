@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { readFileSync, statSync } from 'node:fs';
-import { isEnded, MAIN_CHAT, type Ticket, type ChatRef } from '@/shared';
+import { isEnded, isProjectChat, MAIN_CHAT, type Ticket, type ChatRef } from '@/shared';
 import type { TicketBrief } from '@/server/services/workflow/pluginCalls';
 import { chatReply } from '@/server/features/chats/chatTurn';
 import { trustedEpics } from '@/server/features/epics/approval';
@@ -48,6 +48,8 @@ const inEpic = (app: AppState, project: string, id: string) =>
 export interface ReplyStart {
   since: string;
   text: string;
+  // The chat that made the ticket, when it is not the main chat.
+  from?: string;
 }
 
 // Made during this turn. An older ticket (from a terminal, or from before the project was
@@ -63,7 +65,7 @@ export function handOffNewTickets(app: AppState, project: string, turn: ReplySta
     return;
   }
   app.pendingHandOffs.delete(project);
-  const main = { project, thread: MAIN_CHAT };
+  const chat = { project, thread: turn.from ?? MAIN_CHAT };
   for (const t of app.projects.get(project)?.tickets ?? []) {
     if (!madeSince(t, turn.since)) continue;
     if (isEnded(t) || t.started || t.specPath || inEpic(app, project, t.id)) continue;
@@ -73,7 +75,7 @@ export function handOffNewTickets(app: AppState, project: string, turn: ReplySta
     startTicketPlan(app, project, { id: t.id, title, brief: turn.text || title, epic: null });
     const open = { kind: 'open' as const, label: 'Open ticket chat', value: t.id };
     const text = `"${title}" goes on in its own chat: its questions, spec and plan come there.`;
-    addLines(app, main, [{ ...chatLineNow(app, 'progress', text), actions: [open] }]);
+    addLines(app, chat, [{ ...chatLineNow(app, 'progress', text), actions: [open] }]);
     app.deps.post({ type: 'focus', ref });
   }
 }
@@ -133,5 +135,5 @@ export function planOf(app: AppState, project: string, t: Ticket): Plan | null {
 // in its own chat, not here.
 export async function afterReply(app: AppState, ref: ChatRef, turn: ReplyStart): Promise<void> {
   await refresh(app, ref.project);
-  if (ref.thread === MAIN_CHAT) handOffNewTickets(app, ref.project, turn);
+  if (isProjectChat(ref.thread)) handOffNewTickets(app, ref.project, { ...turn, from: ref.thread });
 }

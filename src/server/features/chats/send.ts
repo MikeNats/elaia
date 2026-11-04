@@ -7,6 +7,7 @@ import {
   chatKey,
   epicSlugOf,
   MAIN_CHAT,
+  isProjectChat,
   todoOf,
 } from '@/shared';
 import { planOnFirstLine } from '@/server/features/tickets/planTicket';
@@ -195,7 +196,7 @@ export async function notNow(
   text: string,
   photos: Photo[] = [],
 ): Promise<boolean> {
-  const ticketChat = ref.thread !== MAIN_CHAT && !epicSlugOf(ref.thread) && !todoOf(ref.thread);
+  const ticketChat = !isProjectChat(ref.thread) && !epicSlugOf(ref.thread) && !todoOf(ref.thread);
   const step = ticketChat && photos.length === 0 ? typedStep(app, ref, text) : null;
   if (step) return step.then(() => true);
   // A plain turn of yours runs on the chat's open claude: your words go in now.

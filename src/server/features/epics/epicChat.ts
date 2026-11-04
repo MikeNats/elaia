@@ -166,13 +166,9 @@ const BRAINSTORM =
   'Brainstorm first. Ask and answer in the chat. The tickets are cut only when you press Cut the tickets.';
 
 function cutText(epic: Epic, changed: boolean): string[] {
-  const number = new Map(epic.tickets.map((t, i) => [t.key, i + 1]));
-  const after = (deps: string[]) =>
-    deps.length > 0 ? ` (after ${deps.map((k) => number.get(k)).join(', ')})` : '';
   return [
     `Epic: ${epic.title} — ${epic.tickets.length} tickets`,
     epic.goal,
-    ...epic.tickets.map((t, i) => `${i + 1}. ${t.title}${after(t.dependsOn)}`),
     epic.ordered ? 'Runs in your order, one after another.' : 'Runs in parallel where it can.',
     ...(changed ? ['The plan changed after you approved it. Approve it again to go on.'] : []),
   ];

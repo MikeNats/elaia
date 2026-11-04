@@ -28,15 +28,14 @@ export async function track(
   const refOf = (id: string) => ({ project: projectPath, thread: id });
   // One ask for every ticket's ended runs. Not now (a close running, say): the next look again.
   const ids = tickets.map((t) => t.id);
-  const copied = ids.flatMap((id) => store.runs.keys(refOf(id)));
   const runs = await workflowOf(app, projectPath)
-    .finishedRuns(projectPath, ids, copied)
+    .finishedRuns(projectPath, ids)
     .catch(() => ({}) as Record<string, FinishedRun[]>);
   for (const ticket of tickets) {
     const ref = refOf(ticket.id);
     const before = store.notebooks.read(ref);
     // The first look marks old runs quietly: they are history, not news.
-    noteEndedRuns(app, ref, runs[ticket.id] ?? [], before !== null, ticket);
+    tellNews(app, ref, ticket, runs[ticket.id] ?? [], before !== null);
     updateNotebook(app, ref, (book) => onTool(book, ticket, now()));
     ringWhenReady(app, ref, before, ticket);
   }
@@ -52,6 +51,8 @@ export function noteEnded(app: AppState, projectPath: string, old: Ticket, now: 
   const ref = { project: projectPath, thread: old.id };
   const last = now ?? { ...old, stage: 'closed' as const };
   updateNotebook(app, ref, (book) => onTool(book, last, app.deps.now()));
+  // A change that came in the same look as the close is still told, before it.
+  for (const move of now?.moves ?? []) noteMove(app, ref, move, true);
   note(app, ref, 'progress', last.stage === 'cancelled' ? 'Ticket cancelled' : 'Ticket closed');
   publishChat(app, ref);
 }
@@ -98,33 +99,22 @@ export async function withLeftOut(app: AppState, projectPath: string, tickets: T
   return { open: [...tickets, ...stays], ended };
 }
 
-const REPORT_MAX = 6000;
-
-// The chat gets one short line; the run's own report waits on the right, one click away.
-function endEntries(run: FinishedRun, t: Ticket | undefined, at: string): ChatLine[] {
+// The chat gets one short line for a run that ended.
+function endLine(run: FinishedRun, t: Ticket | undefined, at: string): ChatLine | null {
+  const text = runLine(run, t);
+  if (!text) return null;
   // A run the tool paused ended on purpose: no error.
   const ok = run.exitCode === 0 || t?.builder === 'paused';
-  const line: ChatLine = {
-    at,
-    kind: ok ? 'progress' : 'finding',
-    text: runLine(run, t),
-    shown: true,
-    source: 'tool',
-  };
-  const report = run.lastWords?.trim().slice(0, REPORT_MAX) ?? '';
-  if (!report) return [line];
-  return [line, { at, kind: 'report', text: report, shown: false, source: 'tool' }];
+  return { at, kind: ok ? 'progress' : 'finding', text, shown: true, source: 'tool' };
 }
 
 // The same line twice in a row (two reviewers, both clean) shows once.
-function notTwice(app: AppState, ref: ChatRef, entries: ChatLine[]): ChatLine[] {
+function notTwice(app: AppState, ref: ChatRef, line: ChatLine): ChatLine {
   const last = app.deps.store.threads
     .read(ref)
     .filter((e) => e.shown)
     .at(-1);
-  const [line, ...rest] = entries;
-  if (!line || last?.text !== line.text) return entries;
-  return [{ ...line, shown: false }, ...rest];
+  return last?.text === line.text ? { ...line, shown: false } : line;
 }
 
 // A read that may find the file gone: the tool may delete its runs at close.
@@ -148,9 +138,38 @@ export function noteEndedRuns(
     if (!orNull(() => app.deps.store.runs.mark(ref, run.key))) continue;
     // The first look at a ticket marks old runs quietly; they are history, not news.
     if (!announce) continue;
-    addLines(app, ref, notTwice(app, ref, endEntries(run, ticket, app.deps.now())));
+    const line = endLine(run, ticket, app.deps.now());
+    if (line) addLines(app, ref, [notTwice(app, ref, line)]);
     orNull(() => noteRun(app, ref, run.log));
   }
+}
+
+// Marks one change once, and says it unless it is old news. It keeps the time it happened.
+function noteMove(app: AppState, ref: ChatRef, move: Ticket['moves'][number], tell: boolean): void {
+  if (!orNull(() => app.deps.store.runs.mark(ref, `move-${move.key}`))) return;
+  if (!tell) return;
+  const line = { at: move.at, kind: 'progress', text: move.text, shown: true, source: 'tool' };
+  addLines(app, ref, [line as ChatLine]);
+}
+
+// Every change and every run's end, in the order they happened. Each is marked once, on disk, so
+// a reload repeats nothing and loses nothing. Before a ticket's first look, its moves are old news.
+function tellNews(
+  app: AppState,
+  ref: ChatRef,
+  ticket: Ticket,
+  runs: FinishedRun[],
+  announceRuns: boolean,
+): void {
+  const tellMoves = !orNull(() => app.deps.store.runs.mark(ref, 'moves-first-look'));
+  const news = [
+    ...ticket.moves.map((m) => ({ at: m.at, tell: () => noteMove(app, ref, m, tellMoves) })),
+    ...runs.map((r) => ({
+      at: r.endedAt ?? app.deps.now(),
+      tell: () => noteEndedRuns(app, ref, [r], announceRuns, ticket),
+    })),
+  ];
+  for (const one of news.sort((a, b) => a.at.localeCompare(b.at))) one.tell();
 }
 
 const NAMES: Record<string, string> = { build: 'Build', review: 'Review', qa: 'QA' };
@@ -159,24 +178,19 @@ const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 // A run's name in plain words: Build, Review, QA, or the tool's own role.
 export const runName = (role: string) => NAMES[role] ?? role;
 
-function reviewLine(t: Ticket): string {
-  if (t.review.state === 'clean') return 'Review done: clean.';
-  if (t.review.state !== 'blocking') return 'Review finished.';
-  return `Review done: ${count(t.review.findings.length, 'problem')} — the coder fixes them.`;
-}
-
 function qaLine(t: Ticket): string {
   const all = t.qa.results.length;
   const passed = t.qa.results.filter((r) => r.result === 'pass').length;
   return all > 0 ? `QA done: ${passed} of ${all} checks pass.` : 'QA finished.';
 }
 
-// One short line for a run that ended, from the ticket's own data: no tool words in it.
-export function runLine(run: FinishedRun, t: Ticket | undefined): string {
+// One short line for a run that ended, from the ticket's own data: no tool words in it. Null: none.
+export function runLine(run: FinishedRun, t: Ticket | undefined): string | null {
   const name = runName(run.role);
   if (t?.builder === 'paused') return `${name} paused.`;
-  if (run.exitCode !== 0)
-    return `${name} stopped with an error (exit ${run.exitCode ?? '?'}). Details on the right.`;
+  if (run.exitCode !== 0) return `${name} stopped with an error (exit ${run.exitCode ?? '?'}).`;
+  // One reviewer's end says nothing about the round: the result comes with the ticket's moves.
+  if (run.role === 'review') return null;
   if (!t) return `${name} finished.`;
   if (run.role === 'build') {
     if (t.waitsForYou) return 'Build stopped: it needs you.';
@@ -184,7 +198,6 @@ export function runLine(run: FinishedRun, t: Ticket | undefined): string {
       t.checks === 'passed' ? ', all checks pass' : t.checks === 'failed' ? ', checks failed' : '';
     return `Build done: ${count(t.commits.length, 'commit')}${checks}.`;
   }
-  if (run.role === 'review') return reviewLine(t);
   if (run.role === 'qa') return qaLine(t);
   return `${name} finished.`;
 }

@@ -12,6 +12,8 @@ import { keepAllNow } from '@/server/features/chats/saveToRepo';
 import { setViewing } from '@/server/features/projects/dots';
 import { refresh } from '@/server/features/projects/refresh';
 import { lookAtCoders } from '@/server/features/tickets/coderLines';
+import { deletePlainChat } from '@/server/features/tickets/closeTicket';
+import { newPlainChat } from '@/server/features/chats/plainChats';
 import { newState, ticketOf, type AppDeps } from '@/server/store/inMemory';
 import { closePlugins } from '@/server/services/workflow/connect';
 import { closePluginsBut } from '@/server/services/workflow/pluginInfo';
@@ -35,6 +37,8 @@ export function createApp(deps: AppDeps) {
     },
     // What the tickets' coders said since the last look. No model runs.
     lookAtCoders: () => lookAtCoders(app),
+    newChat: (p: string) => newPlainChat(app, p),
+    deleteChat: (ref: ChatRef) => deletePlainChat(app, ref),
     openThread: (ref: ChatRef) => openChat(app, ref),
     // The webview says which thread is on screen and whether it is scrolled to the bottom.
     viewing: (ref: ChatRef | null, atBottom: boolean) => {

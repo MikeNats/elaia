@@ -50,8 +50,8 @@ export function ElaiaTab() {
                 ticket={ticket}
                 threadRef={ref}
                 agents={state.snapshot.agents?.[key]}
-                coderLines={state.snapshot.coderLines?.[key]}
-                entries={state.threads[key] ?? []}
+                coderNow={state.snapshot.coderNow?.[key]}
+                busy={state.snapshot.busy.includes(key)}
                 buttons={buttons}
                 post={post}
               />
@@ -67,16 +67,18 @@ export function ElaiaTab() {
 function titleOf(state: ViewState, ref: ChatRef): string {
   const project = state.snapshot.projects.find((p) => p.path === ref.project);
   if (ref.thread === MAIN_CHAT) return `${project?.name ?? ref.project} › Project chat`;
+  const plain = project?.chats?.find((c) => c.thread === ref.thread);
+  if (plain) return `Chat: ${plain.title}`;
   const todo = todoOf(ref.thread);
   const planned = project?.epics
     .find((e) => e.slug === todo?.slug)
     ?.tickets.find((t) => t.key === todo?.key);
-  if (todo) return `${project?.name ?? ''} › ${planned?.title ?? todo.key} (not started)`;
+  if (todo) return `${project?.name ?? ''} › Ticket: ${planned?.title ?? todo.key} (not started)`;
   const slug = epicSlugOf(ref.thread);
   const epic = project?.epics.find((e) => e.slug === slug);
   if (slug) return `${project?.name ?? ''} › Epic: ${epic?.title ?? slug}`;
   const ticket = project?.tickets.find((t) => t.id === ref.thread);
-  return `${project?.name ?? ''} › ${ticket?.title ?? ref.thread}`;
+  return `${project?.name ?? ''} › Ticket: ${ticket?.title ?? ref.thread}`;
 }
 
 // An epic ticket that has not started: what it waits for, in plain words.

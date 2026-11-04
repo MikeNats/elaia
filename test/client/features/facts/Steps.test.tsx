@@ -1,94 +1,181 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import type { ChatLine } from '@/shared';
-import { Activity, Steps } from '@/client/features/rightColumn/RightColumn';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ProjectState, Ticket } from '@/shared';
+import { RightColumn } from '@/client/features/rightColumn/RightColumn';
+import { makeTicket } from '../../../support/ticket';
 
 afterEach(cleanup);
 
-const STAGES = [
+const STAGES: NonNullable<ProjectState['stages']> = [
   { id: 'plan', label: 'Plan' },
-  { id: 'build', label: 'Build' },
-  { id: 'review', label: 'Review' },
-  { id: 'qa', label: 'QA' },
+  { id: 'build', label: 'Build', shows: 'commits' },
+  { id: 'checks', label: 'Checks', shows: 'checks' },
+  { id: 'review', label: 'Review', shows: 'review' },
+  { id: 'close', label: 'Close' },
 ];
-const line = (text: string, over: Partial<ChatLine> = {}): ChatLine => ({
-  at: '2026-10-20T10:05:00Z',
-  kind: 'progress',
-  text,
-  shown: false,
-  source: 'tool',
-  ...over,
-});
+
+// Each test its own chat: the page keeps what was opened per chat.
+let chats = 0;
+
+function show(over: Partial<Ticket>, coderNow?: string, stages = STAGES) {
+  const ticket = makeTicket({ id: 't1', ...over });
+  const project: ProjectState = {
+    path: '/repos/shop',
+    name: 'shop',
+    tickets: [ticket],
+    tokens: [],
+    chatTokens: {},
+    epics: [],
+    error: null,
+    stages,
+  };
+  render(
+    <RightColumn
+      project={project}
+      ticket={ticket}
+      threadRef={{ project: project.path, thread: `chat-${++chats}` }}
+      coderNow={coderNow}
+      post={vi.fn()}
+    />,
+  );
+}
+
+const row = (label: string) => screen.getByText(label).closest('li') as HTMLElement;
+const lines = (label: string) =>
+  [...row(label).querySelectorAll('.step-lines li')].map((li) => li.textContent);
 
 describe("Steps: the tool's own steps", () => {
   it('marks the steps before as done, this one as now, the rest as to come', () => {
-    render(<Steps stages={STAGES} step="review" />);
-    expect(screen.getByText('Plan').closest('li')?.className).toContain('done');
-    expect(screen.getByText('Build').closest('li')?.className).toContain('done');
-    expect(screen.getByText('Review').closest('li')?.className).toContain('now');
-    expect(screen.getByText('QA').closest('li')?.className).toContain('next');
+    show({ step: 'review' });
+    expect(row('Plan').className).toContain('done');
+    expect(row('Build').className).toContain('done');
+    expect(row('Review').className).toContain('now');
+    expect(row('Close').className).toContain('next');
   });
 
   it('marks the step now with a filled blue dot; done ✓, to come ○', () => {
-    render(<Steps stages={STAGES} step="review" />);
-    const mark = (label: string) =>
-      screen.getByText(label).closest('li')?.querySelector('.step-mark');
+    show({ step: 'review' });
+    const mark = (label: string) => row(label).querySelector('.step-mark');
     expect(mark('Review')?.className).toContain('step-dot');
     expect(mark('Review')?.textContent).toBe('●');
     expect(mark('Plan')?.textContent).toBe('✓');
     expect(mark('Plan')?.className).not.toContain('step-dot');
-    expect(mark('QA')?.textContent).toBe('○');
+    expect(mark('Close')?.textContent).toBe('○');
   });
 
-  it('no steps from the tool: nothing', () => {
-    const { container } = render(<Steps stages={[]} step={null} />);
-    expect(container.textContent).toBe('');
+  it('comes before everything else in the right column', () => {
+    show({ step: 'build' });
+    const first = document.querySelector('.facts')?.firstElementChild;
+    expect(first?.querySelector('.steps')).not.toBeNull();
+  });
+
+  it('no steps from the tool: no section', () => {
+    show({ step: null }, undefined, []);
+    expect(document.querySelector('.steps')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Steps' })).toBeNull();
   });
 });
 
-describe('Activity: what happened, from the status lines', () => {
-  it('lists only the hidden status lines, oldest first', () => {
-    const entries = [
-      line('Coder started'),
-      line('All tasks done.', { shown: true }),
-      line('a tool call', { source: 'chat' }),
-      line('Review: a.ts:3 — bug', { kind: 'finding' }),
-    ];
-    render(<Activity entries={entries} open onToggle={() => undefined} />);
-    const items = screen.getAllByRole('listitem').map((li) => li.textContent);
-    expect(items).toHaveLength(2);
-    expect(items[0]).toContain('Coder started');
-    expect(items[1]).toContain('Review: a.ts:3 — bug');
+describe('Steps: each one opens and folds', () => {
+  const built = { commits: ['first', 'second'], checks: 'passed' as const };
+
+  it('only the step now starts open', () => {
+    show({ ...built, step: 'build', builder: 'running' });
+    expect(lines('Build')).toEqual(['Working…', 'second', 'first']);
+    show({ ...built, step: 'review', review: { state: 'running', findings: [] } });
+    expect(screen.getAllByText('reviewing')).toHaveLength(1);
+    expect(screen.queryAllByText('first')).toHaveLength(1);
   });
 
-  it('lists a run report under its line, opened with one click', () => {
-    const entries = [
-      line('Build done: 2 commits.', { shown: true }),
-      line('**Status:** done.', { kind: 'report' }),
-    ];
-    render(<Activity entries={entries} open onToggle={() => undefined} />);
-    const summary = screen.getByText('Build done: 2 commits.');
-    expect(summary.closest('details')).not.toBeNull();
-    expect(screen.getByText('done.', { exact: false })).toBeTruthy();
+  it('a finished step opens with a click, and folds again', () => {
+    show({ ...built, step: 'review' });
+    expect(lines('Build')).toEqual([]);
+    const open = () => screen.getByRole('button', { name: /Build/ });
+    expect(open().getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(open());
+    expect(lines('Build')).toEqual(['second', 'first']);
+    fireEvent.click(open());
+    expect(lines('Build')).toEqual([]);
   });
 
-  it('nothing yet: says so', () => {
-    render(<Activity entries={[]} open onToggle={() => undefined} />);
-    expect(screen.getByText('Nothing yet.')).toBeTruthy();
+  it('a step still to come is locked, even with something to say', () => {
+    show({ commits: ['first'], checks: 'failed', step: 'plan' });
+    expect(screen.queryByRole('button', { name: /Build/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Checks/ })).toBeNull();
+    expect(lines('Build')).toEqual([]);
+    expect(lines('Checks')).toEqual([]);
   });
 
-  // 2026-10-31: a coder made 6 commits and Activity stayed empty. It reads them from the ticket,
-  // newest first; while the coder works, a live dot says so.
-  it("lists the ticket's commits, newest first; a live line while the coder works", () => {
-    const { rerender } = render(
-      <Activity entries={[]} commits={['first', 'second']} open onToggle={() => undefined} />,
+  it('every row keeps the same place for its arrow, so all the steps line up', () => {
+    show({ ...built, step: 'review', review: { state: 'running', findings: [] } });
+    const arrows = [...document.querySelectorAll('.step')].map(
+      (row) => row.querySelector('.fold-mark')?.textContent,
     );
-    expect(screen.getByText('Commits')).toBeTruthy();
-    expect(screen.getByText('2')).toBeTruthy();
-    const items = screen.getAllByRole('listitem').map((li) => li.textContent);
-    expect(items).toEqual(['second', 'first']);
-    expect(screen.queryByText('Nothing yet.')).toBeNull();
-    rerender(<Activity entries={[]} commits={['first']} working open onToggle={() => undefined} />);
-    expect(screen.getByText('Coder working')).toBeTruthy();
+    expect(arrows).toEqual(['', '▸', '▸', '▾', '']);
+  });
+
+  it('a step with nothing to say has no button', () => {
+    show({ ...built, step: 'build' });
+    expect(screen.queryByRole('button', { name: /Plan/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Close/ })).toBeNull();
+  });
+});
+
+describe('Steps: every row shows', () => {
+  const commits = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'];
+
+  it('a long list shows in full, newest first', () => {
+    show({ step: 'build', commits });
+    expect(lines('Build')).toEqual(['c7', 'c6', 'c5', 'c4', 'c3', 'c2', 'c1']);
+  });
+});
+
+describe('Steps: what each one says', () => {
+  it('Build while the coder works: what it does now, then its commits, newest first', () => {
+    show({ step: 'build', builder: 'running', commits: ['first', 'second'] }, '→ Commit Task 4');
+    expect(lines('Build')).toEqual(['Working on: Commit Task 4', 'second', 'first']);
+  });
+
+  it('Build after the coder ended: its commits only', () => {
+    show({ step: 'build', builder: 'done', commits: ['first'] }, 'old words');
+    expect(lines('Build')).toEqual(['first']);
+  });
+
+  it('Checks: passed or failed', () => {
+    show({ step: 'checks', checks: 'passed' });
+    expect(lines('Checks')).toEqual(['all checks pass']);
+    cleanup();
+    show({ step: 'checks', checks: 'failed' });
+    expect(lines('Checks')).toEqual(['checks failed']);
+  });
+
+  it('Review: running, clean, or each problem', () => {
+    show({ step: 'review', review: { state: 'running', findings: [] } });
+    expect(lines('Review')).toEqual(['reviewing']);
+    cleanup();
+    show({ step: 'review', review: { state: 'clean', findings: [] } });
+    expect(lines('Review')).toEqual(['clean']);
+    cleanup();
+    show({ step: 'review', review: { state: 'blocking', findings: ['no test', 'a bug'] } });
+    expect(lines('Review')).toEqual(['problem: no test', 'problem: a bug']);
+  });
+
+  it('a commit row has its own check mark; other lines do not', () => {
+    show({ step: 'build', builder: 'running', commits: ['first'] }, 'words');
+    expect(screen.getByText('first').className).toBe('step-commit');
+    expect(screen.getByText('Working on: words').className).toBe('step-working');
+  });
+
+  it('Checks and Review lines have no check mark, because they can be bad news', () => {
+    show({ step: 'review', review: { state: 'blocking', findings: ['no test'] } });
+    expect(screen.getByText('problem: no test').className).not.toBe('step-commit');
+  });
+});
+
+describe('The right column has less in it now', () => {
+  it('no Activity and no coder section', () => {
+    show({ step: 'build', builder: 'running', worktree: '/wt/t1' }, 'words');
+    expect(screen.queryByRole('button', { name: /Activity/ })).toBeNull();
+    expect(screen.queryByText('Coder now')).toBeNull();
   });
 });

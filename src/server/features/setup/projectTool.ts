@@ -155,6 +155,7 @@ export const noTool: Workflow = {
   ticketRules: empty,
   pushPrompt: empty,
   buildPrompt: empty,
+  chatStyle: empty,
   stages: [],
 };
 

@@ -36,13 +36,14 @@ interface ButtonsProps {
   shown?: ChatButtons;
   threadRef: ChatRef;
   post: Post;
-  // What belongs with them: a ready ticket's test list.
+  // More links for the row under the buttons.
   children?: ReactNode;
 }
 
-// The top of the right column: what you can do in this chat now. Never folded.
+// What you can do in this chat now, then one small row of links. Never folded.
 export function Buttons({ shown, threadRef, post, children }: ButtonsProps) {
   if (!shown && !children) return null;
+  const links = shown?.links ?? [];
   const press = (a: LineAction) => {
     const message = pressMessage(a, threadRef);
     if (message) post(message);
@@ -63,8 +64,12 @@ export function Buttons({ shown, threadRef, post, children }: ButtonsProps) {
       {shown && shown.buttons.length > 0 && (
         <div className="now-buttons">{row(shown.buttons, false)}</div>
       )}
-      {shown && shown.links.length > 0 && <div className="now-links">{row(shown.links, true)}</div>}
-      {children}
+      {(links.length > 0 || children) && (
+        <div className="now-links">
+          {row(links, true)}
+          {children}
+        </div>
+      )}
     </section>
   );
 }

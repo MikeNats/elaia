@@ -2,26 +2,24 @@
 
 ## Unreleased
 
-- **Any workflow tool, through a plugin.** A plugin is an MCP server; each of Elaia's calls is
-  one of its tools. Elaia lists them once and turns off what a plugin does not offer.
-- **Give Elaia a plugin in the chat:** add a project and type the plugin's command in its main
-  chat. A card asks first: **Run it** or **Cancel**. Nothing runs before you press Run it.
-  Elaia saves it on this machine. Elaia ships no plugin, names no tool, and never picks one
-  for you.
-- **How to build a plugin:** `docs/build-a-plugin.md` explains the whole contract, with a small
-  example that works.
-- **Safer:** chats cannot write Elaia's own store. While a project's workflow tool is starting,
-  broken or unknown, no chat of it starts an agent. An `elaia tell` note counts only with its
-  turn's secret. Steps only a person may do are checked: no new lines, and only while still a
-  step of that ticket.
-- **Push it waits for QA:** a ticket is ready only when the review is clean and QA is done.
-- **A next-step bar** at the bottom of every ticket chat, with the button for what you do
-  next. Steps only a person may do open a terminal with the command typed.
-- Ticket chats know the ticket's live state: `?` gets the real answer and "Your next step".
-- **`elaia tell`:** the main chat or an epic chat passes your words to the chats you name.
-- The epic chat no longer gets a copy of every ticket question.
-- Plain words everywhere: typed `push`, `close` or `next` press that button.
-- Settings: `elaia.plugins` replaces `elaia.workflow` and the tool path setting.
+- A workflow tool connects through a plugin: an MCP server you list in `elaia.plugins`.
+  `elaia.defaultWorkflow` names the one tried last. How to build one: `docs/build-a-plugin.md`.
+- Buttons moved from chat cards to the top of the right column. They show only when they fit, and
+  never while the chat answers or a coder works.
+- Each chat keeps one open `claude`, so words you type go into the running turn.
+- `Build` makes the worktree, then the coder, review and tests run in the background. While a coder
+  works, its ticket's chat only reads.
+- `+ New chat` above the projects opens a chat with no ticket.
+- Only one VS Code window runs Elaia. Others wait, and take over when it closes.
+- `Close ticket` saves the chat in the repo's `.elaia/chats/`, then deletes Elaia's own copies for
+  that ticket.
+- VS Code shows a notification when a ticket is ready. When the tool stops for you, the ticket's
+  chat says why.
+- The sidebar shows your plan's limits, as the agent last reported them.
+- The bar under the box picks the model, the effort, and if this chat's agent may commit.
+- Elaia adds a git hook to each project that removes AI co-author lines from commits.
+- Removed: Ask mode and the Allow button, the setup wizard, the Trust card, plugins typed in a chat,
+  the next-step bar, `elaia tell` and Inspect.
 
 ## 0.1.0
 

@@ -1,4 +1,5 @@
-import { chatKey, type ChatRef, MAIN_CHAT } from '@/shared';
+import { chatKey, isPlainChat, type ChatRef, MAIN_CHAT } from '@/shared';
+import { showPlainChats } from '@/server/features/chats/plainChats';
 import { ticketOf, type AppState } from '@/server/store/inMemory';
 import { chatBusy, endingWhy, stepKey } from '@/server/features/chats/send';
 import { chatLineNow, messageOf, note, addLines } from '@/server/features/chats/chatLines';
@@ -92,7 +93,7 @@ function forgetHere(app: AppState, ref: ChatRef): void {
   clearTimeout(app.keeping.get(key)?.timer);
   app.keeping.delete(key);
   app.attention.delete(key);
-  app.coderLines.delete(key);
+  app.coderNow.delete(key);
   app.modelNames.delete(key);
   void app.turns.close(ref);
 }
@@ -107,6 +108,21 @@ function forgetAll(app: AppState, ref: ChatRef): boolean {
     // Core keeps no log outside the chats: the plain line in the main chat is what shows.
     return false;
   }
+}
+
+// Your × on a chat from +. Its words go into the repo first, so elaia recall still finds them.
+export async function deletePlainChat(app: AppState, ref: ChatRef): Promise<void> {
+  if (!isPlainChat(ref.thread)) return;
+  if (chatBusy(app, ref))
+    return note(app, ref, 'error', 'The chat is still answering. Press Stop, then delete it.');
+  const said = app.deps.store.threads.read(ref).some((e) => e.shown);
+  if (said && !keepNow(app, ref))
+    return note(app, ref, 'error', 'This chat could not be saved in the repo, so Elaia kept it.');
+  await app.turns.close(ref);
+  if (!forgetAll(app, ref) && !forgetAll(app, ref))
+    return note(app, ref, 'error', 'Elaia could not remove this chat. Try again.');
+  app.deps.post({ type: 'closed', ref });
+  showPlainChats(app, ref.project);
 }
 
 // Your Close went through: the chat goes into the repo first; only if that worked do Elaia's

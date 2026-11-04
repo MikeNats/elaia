@@ -25,6 +25,8 @@ export const ToServerSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('ready') }),
   z.strictObject({ type: z.literal('add-project') }),
   z.strictObject({ type: z.literal('remove-project'), project: z.string() }),
+  z.strictObject({ type: z.literal('new-chat'), project: z.string() }),
+  z.strictObject({ type: z.literal('delete-chat'), ...ref }),
   z.strictObject({ type: z.literal('open-thread'), ...ref }),
   // Switch the panel to another thread (a button that says "Open epic chat").
   z.strictObject({ type: z.literal('show-thread'), ...ref }),
@@ -46,8 +48,6 @@ export const ToServerSchema = z.discriminatedUnion('type', [
     .refine((m) => m.text.length > 0 || (m.images ?? []).length > 0, 'no words and no photos'),
   z.strictObject({ type: z.literal('stop'), ...ref }),
   z.strictObject({ type: z.literal('clear-chat'), ...ref }),
-  // Show me on a message: the chat draws its text as a picture.
-  z.strictObject({ type: z.literal('show-me'), ...ref, text: z.string().min(1).max(20_000) }),
   z.strictObject({ type: z.literal('push'), project: z.string(), ticket: name }),
   z.strictObject({ type: z.literal('close-ticket'), project: z.string(), ticket: name }),
   z.strictObject({ type: z.literal('cancel-ticket'), project: z.string(), ticket: name }),
@@ -116,7 +116,9 @@ export interface ProjectState {
   epics: EpicView[];
   error: string | null;
   // The workflow tool's own steps, with plain labels. Empty: it gives none.
-  stages?: { id: string; label: string }[];
+  stages?: { id: string; label: string; shows?: 'commits' | 'checks' | 'review' }[];
+  // The chats you opened with +, oldest first.
+  chats?: { thread: string; title: string }[];
 }
 
 // A dot in the tree: a question waits for your answer, or there is something new.
@@ -124,8 +126,8 @@ export type Attention = 'waiting' | 'new';
 
 export interface ScreenState {
   projects: ProjectState[];
-  // What each ticket's coder said lately, oldest first, by thread key.
-  coderLines?: Record<string, string[]>;
+  // What each ticket's coder said last, by thread key.
+  coderNow?: Record<string, string>;
   // By thread key. Threads with nothing to say are left out.
   attention?: Record<string, Attention>;
   // The models a chat can pick, and the one picked per thread key.
@@ -159,13 +161,10 @@ export interface SearchHit {
   snippet: string;
 }
 
-// An agent a chat has running: what it was asked, its latest step, and every step so far.
+// An agent a chat has running: what it was asked, and its latest step.
 export interface LiveAgent {
   about: string;
-  task: string;
   doing: string;
-  steps: string[];
-  startedAt: string;
 }
 
 // What the right column's top shows for a chat. A button is not a chat line: it shows when the

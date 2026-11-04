@@ -30,6 +30,11 @@ async function route(msg: ToServer, ctx: MessageContext): Promise<void> {
     case 'remove-project':
       app.removeProject(msg.project);
       return ctx.projectsChanged();
+    case 'new-chat':
+      if (app.projectPaths().includes(msg.project)) ctx.focusThread(app.newChat(msg.project));
+      return;
+    case 'delete-chat':
+      return app.deleteChat({ project: msg.project, thread: msg.thread });
     case 'open-thread':
       ctx.opened({ project: msg.project, thread: msg.thread });
       return app.openThread(msg);
@@ -54,8 +59,6 @@ async function route(msg: ToServer, ctx: MessageContext): Promise<void> {
       return app.snapshot();
     case 'commit-now':
       return app.commitNow({ project: msg.project, thread: msg.thread });
-    case 'show-me':
-      return app.showMe({ project: msg.project, thread: msg.thread }, msg.text);
     case 'push':
       return app.push({ project: msg.project, thread: msg.ticket });
     case 'close-ticket':

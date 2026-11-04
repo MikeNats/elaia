@@ -36,7 +36,7 @@ export function Chat(props: ThreadProps) {
   const [details, setDetails] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const { hidden, visible } = onScreen(entries, details, busy);
+  const { hidden, visible } = onScreen(entries, details);
   const step = busy ? latestStep(entries, details) : null;
 
   // The main chat takes spec files: drop them here (VS Code wants Shift held while dropping).
@@ -57,7 +57,7 @@ export function Chat(props: ThreadProps) {
           if (!speaker) return <Line key={key} entry={entry} threadRef={threadRef} post={post} />;
           const before = visible[i - 1];
           const continued = before !== undefined && speakerOf(before) === speaker;
-          return <Message key={key} {...{ entry, speaker, continued, threadRef, post }} />;
+          return <Message key={key} {...{ entry, speaker, continued }} />;
         })}
         {busy && (
           <p className="muted working">
@@ -160,11 +160,9 @@ interface MessageProps {
   speaker: Speaker;
   // Same speaker as the message above: no name line again.
   continued: boolean;
-  threadRef: ChatRef;
-  post: Post;
 }
 
-export function Message({ entry, speaker, continued, threadRef, post }: MessageProps) {
+export function Message({ entry, speaker, continued }: MessageProps) {
   return (
     <div className={`message message-${speaker}${continued ? ' continued' : ''}`}>
       {!continued && (
@@ -185,7 +183,6 @@ export function Message({ entry, speaker, continued, threadRef, post }: MessageP
           ))}
         </div>
       )}
-      {speaker === 'agent' && <ShowMe entry={entry} threadRef={threadRef} post={post} />}
     </div>
   );
 }
@@ -208,26 +205,5 @@ export function Links(p: { entry: ChatLine; threadRef: ChatRef; post: Post }) {
         </button>
       ))}
     </div>
-  );
-}
-
-// Show me: the chat draws this message as a picture. On the agent's words only.
-export function ShowMe({
-  entry,
-  threadRef,
-  post,
-}: {
-  entry: ChatLine;
-  threadRef: ChatRef;
-  post: Post;
-}) {
-  return (
-    <button
-      className="link show-me"
-      title="Draw this as a picture in the chat"
-      onClick={() => post({ type: 'show-me', ...threadRef, text: entry.text })}
-    >
-      Show me
-    </button>
   );
 }

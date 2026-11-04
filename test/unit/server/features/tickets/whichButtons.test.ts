@@ -53,17 +53,13 @@ describe('the buttons of a ticket chat, from its notebook', () => {
       criteria: [{ id: 'AC-1', text: 'a' }],
     });
     expect(ticketButtons(seen(ready), null, false)).toEqual({
-      says: ['Ready for you to test.'],
+      says: [],
       buttons: [{ kind: 'push', label: 'Create the PR', value: T }],
       links: [{ kind: 'open-app', label: 'Open the app', value: 'http://localhost:4170' }],
     });
     const noApp = ticketButtons(seen(makeTicket({ stage: 'ready' })), null, false);
     expect(noApp.links).toEqual([]);
-    expect(noApp.says).toEqual([
-      'Ready for you to test.',
-      'Start the app to try it.',
-      'No checks were written for this ticket.',
-    ]);
+    expect(noApp.says).toEqual([]);
   });
 
   it('ready with a PR open: Close ticket and the PR link, never Create the PR', () => {
@@ -119,39 +115,4 @@ describe('the buttons of a ticket chat, from its notebook', () => {
       expect(ticketButtons(stopped, PLAN, false)).toEqual(NO_BUTTONS);
     },
   );
-});
-
-describe('ready: what QA did not check', () => {
-  const criteria = [
-    { id: 'AC-1', text: 'a' },
-    { id: 'AC-2', text: 'b' },
-    { id: 'AC-3', text: 'c' },
-  ];
-  const says = (unchecked?: string[]) =>
-    ticketButtons(
-      seen(
-        makeTicket({
-          stage: 'ready',
-          criteria,
-          qa: { state: 'passed', results: [], ...(unchecked ? { unchecked } : {}) },
-        }),
-      ),
-      null,
-      false,
-    ).says;
-
-  it('names the one step to test yourself, by its number in the list', () => {
-    expect(says(['AC-2'])).toContain('QA did not check step 2. Test it yourself.');
-  });
-
-  it('names every step when no QA tester ran', () => {
-    expect(says(['AC-1', 'AC-2', 'AC-3'])).toContain(
-      'QA did not check steps 1, 2, 3. Test them yourself.',
-    );
-  });
-
-  it('says nothing when QA checked all, or an older plugin sends no list', () => {
-    expect(says([]).join(' ')).not.toContain('did not check');
-    expect(says().join(' ')).not.toContain('did not check');
-  });
 });

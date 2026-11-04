@@ -108,9 +108,9 @@ export interface AppState {
   modelNames: Map<string, string>;
   // Agents each chat has running now, by thread key (and the timer that shows their steps).
   live: Map<string, Map<string, LiveAgent>>;
-  // What each ticket's coder said lately, by thread key: where to read on, and if it still worked
+  // What each ticket's coder said last, by thread key: where to read on, and if it still worked
   // at the last look. Kept in memory: a reload reads the log again.
-  coderLines: Map<string, { lines: string[]; next: number; working: boolean }>;
+  coderNow: Map<string, { line: string | null; next: number; working: boolean }>;
   lookingAtCoders: boolean;
   // Tokens each running turn used so far, by thread key. Gone when the turn ends.
   liveTokens: Map<string, { ref: ChatRef; tokens: Omit<ChatTokens, 'costUsd'> }>;
@@ -141,7 +141,7 @@ export function newState(deps: AppDeps): AppState {
     keeping: new Map(),
     attention: new Map(),
     live: new Map(),
-    coderLines: new Map(),
+    coderNow: new Map(),
     lookingAtCoders: false,
     slashCommands: new Map(),
     learningCommands: new Set(),

@@ -1,5 +1,6 @@
 import { ignoreElaiaDocs } from '@/server/services/memory/elaiaFolder';
 import { epicViews, lookAtNewEpics } from '@/server/features/epics/epicChat';
+import { plainChatsOf } from '@/server/features/chats/plainChats';
 import { buildApproved, runEpics } from '@/server/features/epics/moveEpicsOn';
 import { messageOf } from '@/server/features/chats/chatLines';
 import { postScreenState } from '@/server/features/chats/screen';
@@ -105,6 +106,7 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   updateButtons(app, projectPath, tickets);
   tellStops(app, projectPath, tickets);
   state.epics = epicViews(app, projectPath);
+  state.chats = plainChatsOf(app, projectPath);
   state.tokens = await workflow.tokens(projectPath).catch(() => state.tokens);
   state.chatTokens = app.deps.store.tokens.read(projectPath);
   postScreenState(app);

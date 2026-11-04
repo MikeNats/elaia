@@ -122,6 +122,30 @@ describe('one open claude per chat', { timeout: 20_000 }, () => {
     expect(costs[1]).toBeCloseTo(COST, 10);
   });
 
+  it('a resumed claude goes on from its old totals: only the new part counts', async () => {
+    const first = await ready();
+    await first.send(main(), 'one');
+    await first.dispose();
+    // Its first result after a resume holds the whole session so far.
+    const lines = readFileSync(TURN, 'utf8').trim().split('\n');
+    const result = JSON.parse(lines.at(-1) ?? '{}') as { usage: { input_tokens: number } };
+    result.usage.input_tokens += 3;
+    const resumed = [
+      ...lines.slice(0, -1),
+      JSON.stringify({ ...result, total_cost_usd: COST + 0.05 }),
+    ];
+    const file = path.join(storeRoot, 'resumed.jsonl');
+    writeFileSync(file, `${resumed.join('\n')}\n`);
+    process.env.FAKE_CLAUDE_FIXTURE = file;
+    const a = await ready();
+    await a.send(main(), 'two');
+    const costs = a.store.usage.since('').map((r) => r.cost);
+    expect(costs).toHaveLength(2);
+    expect(costs[1]).toBeCloseTo(0.05, 10);
+    expect(a.store.tokens.read(project)[MAIN_CHAT]?.in).toBe(4 + 3);
+    expect(a.store.tokens.read(project)[MAIN_CHAT]?.costUsd).toBeCloseTo(COST + 0.05, 10);
+  });
+
   it('HC3: Stop: "Stopped." only, its tokens kept, and the same claude answers next', async () => {
     const release = claude.hold();
     const a = await ready();

@@ -4,9 +4,13 @@ coverage/
 .vscode-test/
 .worktrees/
 .glafka/
+.glafka.json
 .env.glafka
 *.vsix
 .elaia/
+.claude/
+.superpowers/
 docs/elaia/
 docs/glafka/tickets/
 docs/superpowers/
+docs/glafka/

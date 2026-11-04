@@ -30,8 +30,8 @@ export function eventHandler(opts: {
           continue;
         }
         if (event.kind === 'done' && event.tokens) {
-          store.tokens.add(ref, event.tokens);
-          const t = event.tokens;
+          const t = store.sessionTotals.newPart(event.sessionId, event.tokens);
+          store.tokens.add(ref, t);
           const tokens = t.in + t.out + t.cacheRead + t.cacheWrite;
           store.usage.add({ at: opts.now(), ...ref, cost: t.costUsd, tokens, source: 'chat' });
         }

@@ -16,7 +16,13 @@ import {
   uploadsStore,
   liveStore,
 } from './chats';
-import { usageStore, limitsStore, notebooksStore, tokensStore } from './tickets';
+import {
+  usageStore,
+  limitsStore,
+  notebooksStore,
+  tokensStore,
+  sessionTotalsStore,
+} from './tickets';
 
 // Elaia's local files, all under one root (VS Code's global storage for this extension).
 export function createStore(root: string) {
@@ -28,6 +34,7 @@ export function createStore(root: string) {
     runs: runsStore(root),
     notebooks: notebooksStore(root),
     tokens: tokensStore(root),
+    sessionTotals: sessionTotalsStore(root),
     published: publishedStore(root),
     seen: seenStore(root),
     models: modelsStore(root),

@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs';
 import type { AgentChoice } from '@/server/services/turns/runTurn';
 import { MEMORY_TOOLS } from '@/server/services/memory/installElaiaCommand';
-import { epicSlugOf, MAIN_CHAT, type ChatRef } from '@/shared';
+import { epicSlugOf, isProjectChat, MAIN_CHAT, type ChatRef } from '@/shared';
 import { workflowOf } from '@/server/features/setup/projectTool';
+import type { Workflow } from '@/server/services/workflow/workflow';
 import { epicChatRules, epicLive } from '@/server/features/epics/epicChat';
 import { ticketList, liveTicket } from '@/server/features/tickets/toldToClaude';
 import { ticketOf, type AppState, type ReplyRights } from '@/server/store/inMemory';
@@ -12,6 +13,10 @@ import { chatRulesFor } from './chatLimits';
 
 // paused: the tool's coder waits, and its files are still its own.
 const ACTIVE = new Set(['running', 'stalled', 'paused']);
+
+// How the tool wants this chat to write. A chat must still start when this fails.
+const styleOf = (workflow: Workflow, project: string) =>
+  workflow.chatStyle(project).catch(() => '');
 
 // The ticket's worktree once it exists, else the main checkout.
 export function folderFor(app: AppState, ref: ChatRef): string {
@@ -37,10 +42,11 @@ async function ticketChat(app: AppState, ref: ChatRef) {
     branch: ticket?.branch ?? null,
   };
   const own = await workflow.ticketRules(ref.project, place);
-  const rules = [CHAT_RULES, workflow.chatRules, own, TICKET_RULES];
+  const style = await styleOf(workflow, ref.project);
+  const rules = [CHAT_RULES, workflow.chatRules, own, TICKET_RULES, style];
   return {
     addDirs: inWorktree ? [workflow.docsDir(ref.project)] : [],
-    extraSystemPrompt: rules.join('\n\n'),
+    extraSystemPrompt: rules.filter(Boolean).join('\n\n'),
     liveText: liveTicket(app, ref),
   };
 }
@@ -66,20 +72,22 @@ export async function agentFor(
   const slug = epicSlugOf(ref.thread);
   // An epic's chat: the repo, worktrees read-only, and the epic with each ticket's place.
   if (slug) {
-    const rules = [CHAT_RULES, workflow.chatRules, epicChatRules(app, ref.project, slug)];
+    const style = await styleOf(workflow, ref.project);
+    const rules = [CHAT_RULES, workflow.chatRules, epicChatRules(app, ref.project, slug), style];
     return {
       ...claude,
       extraSystemPrompt: rules.filter(Boolean).join('\n\n'),
       liveText: epicLive(app, ref.project, slug),
     };
   }
-  if (ref.thread !== MAIN_CHAT) return { ...claude, ...(await ticketChat(app, ref)) };
-  // The main chat: the whole repo, worktrees read-only, and today's ticket list. It plans one
+  if (!isProjectChat(ref.thread)) return { ...claude, ...(await ticketChat(app, ref)) };
+  // The main chat, or one from +: the whole repo, worktrees read-only, and today's ticket list. It plans one
   // ticket itself, or writes an epic for more.
-  const rules = [CHAT_RULES, workflow.chatRules, workflow.newTicketRules, EPIC_RULES];
+  const style = await styleOf(workflow, ref.project);
+  const rules = [CHAT_RULES, workflow.chatRules, workflow.newTicketRules, EPIC_RULES, style];
   return {
     ...claude,
-    extraSystemPrompt: rules.join('\n\n'),
+    extraSystemPrompt: rules.filter(Boolean).join('\n\n'),
     liveText: ticketList(app, ref.project),
   };
 }

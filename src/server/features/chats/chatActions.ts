@@ -39,14 +39,13 @@ function setModel(app: AppState, ref: ChatRef, model: string): void {
   postScreenState(app);
 }
 
-// What you do in a chat: send, stop, clear, pick a model, commit now, and Show me.
+// What you do in a chat: send, stop, clear, pick a model, and commit now.
 export const chatActions = (app: AppState) => ({
   send: (ref: ChatRef, text: string, images: Image[] = []) => send(app, ref, text, images),
   stop: (ref: ChatRef) => stopChat(app, ref),
   clearChat: (ref: ChatRef) => clearChat(app, ref),
   setModel: (ref: ChatRef, model: string) => setModel(app, ref, model),
   commitNow: (ref: ChatRef) => commitNow(app, ref),
-  showMe: (ref: ChatRef, text: string) => showMe(app, ref, text),
 });
 
 // You opened a chat: its page, and the / list.
@@ -62,22 +61,3 @@ const PROMPT =
 // "Commit all now" in a chat with No commit: one turn that may commit.
 export const commitNow = (app: AppState, ref: ChatRef) =>
   chatReply(app, ref, 'Commit all now', PROMPT, { commitNow: true });
-
-const ASK =
-  'Draw this as a small picture here in the chat: a Mermaid diagram or a text tree, with ' +
-  'short words beside each part. No HTML page, and open nothing.';
-
-// The first words of a message, for your line in the chat.
-const shortOf = (text: string): string => {
-  const line = text.replace(/\s+/g, ' ').trim();
-  return line.length > 60 ? `${line.slice(0, 60)}…` : line;
-};
-
-// Show me on a message: the chat draws it as a picture, in the chat. With a show-me
-// command it asks through that; else the same plain words.
-export function showMe(app: AppState, ref: ChatRef, text: string): Promise<void> {
-  const quoted = text.split('\n').map((line) => `> ${line}`);
-  const ask = [ASK, '', ...quoted].join('\n');
-  const skill = (app.slashCommands.get(ref.project) ?? []).includes('show-me');
-  return chatReply(app, ref, `Show me: ${shortOf(text)}`, skill ? `/show-me ${ask}` : ask);
-}

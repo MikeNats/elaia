@@ -24,6 +24,39 @@ function fixtureText(first = true) {
   return readFileSync(file, 'utf8');
 }
 
+// This process's running totals, as real claude reports them on each result line.
+let total = 0;
+const running = {
+  inputTokens: 0,
+  outputTokens: 0,
+  cacheReadInputTokens: 0,
+  cacheCreationInputTokens: 0,
+};
+const USAGE = {
+  inputTokens: 'input_tokens',
+  outputTokens: 'output_tokens',
+  cacheReadInputTokens: 'cache_read_input_tokens',
+  cacheCreationInputTokens: 'cache_creation_input_tokens',
+};
+const addTokens = (usage = {}) => {
+  for (const [key, name] of Object.entries(USAGE)) running[key] += usage[name] ?? 0;
+  return { 'claude-opus-5-5': { ...running } };
+};
+const withTotal = (text) =>
+  text
+    .split('\n')
+    .map((line) => {
+      if (!line.includes('"type":"result"')) return line;
+      const result = JSON.parse(line);
+      total += result.total_cost_usd ?? 0;
+      return JSON.stringify({
+        ...result,
+        total_cost_usd: total,
+        modelUsage: addTokens(result.usage),
+      });
+    })
+    .join('\n');
+
 function reply() {
   if (process.env.FAKE_CLAUDE_FAIL) {
     process.stderr.write('fake claude: something broke\n');
@@ -32,7 +65,7 @@ function reply() {
   }
   // A slow agent: the chat stays busy, so a test can send while it runs.
   const delay = Number(process.env.FAKE_CLAUDE_DELAY_MS ?? 0);
-  setTimeout(() => process.stdout.write(fixtureText().replace(HOLD_MARK, '')), delay);
+  setTimeout(() => process.stdout.write(withTotal(fixtureText().replace(HOLD_MARK, ''))), delay);
 }
 
 // The CLAUDE* and ELAIA_* variables it was started with, so a test can see what a child gets.
@@ -54,7 +87,6 @@ function openMode() {
   // tool runs. FAKE_CLAUDE_ABSORB_STEER: it goes into the running turn instead.
   const absorb = process.env.FAKE_CLAUDE_ABSORB_STEER === '1';
   const later = [];
-  let total = 0;
   let first = true;
   let busy = false;
   let eof = false;
@@ -70,12 +102,6 @@ function openMode() {
     busy = false;
     if (eof) exit();
   };
-  // Adds the fixture's cost to the running total, as real claude does.
-  const withTotal = (text) =>
-    text.replace(/"total_cost_usd":\s*([0-9.eE+-]+)/g, (m, n) => {
-      total += Number(n);
-      return `"total_cost_usd":${total}`;
-    });
   const finish = (text, code) => {
     out(withTotal(text));
     if (code) {
@@ -151,6 +177,7 @@ function openMode() {
       total_cost_usd: total,
       // What the stopped turn used so far.
       usage: { input_tokens: 7, output_tokens: 0 },
+      modelUsage: addTokens({ input_tokens: 7, output_tokens: 0 }),
     };
     out(`${JSON.stringify(result)}\n`);
     idle();

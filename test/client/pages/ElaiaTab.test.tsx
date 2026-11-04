@@ -61,8 +61,34 @@ describe('App', () => {
       entries: [{ at: 'x', kind: 'progress', text: 'Coder started', shown: true, source: 'tool' }],
     });
     expect(screen.getByText('Coder started')).toBeTruthy();
-    expect(screen.getByText('frontline › add csv export')).toBeTruthy();
-    expect(screen.getByText('Stage')).toBeTruthy();
+    expect(screen.getByText('frontline › Ticket: add csv export')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Tokens/ })).toBeTruthy();
+  });
+
+  it('a chat from + New chat has no project in its title', () => {
+    render(<App />);
+    const ref = { project: '/r/frontline', thread: 'chat-1' };
+    fromHost({
+      type: 'snapshot',
+      snapshot: {
+        projects: [
+          {
+            path: ref.project,
+            name: 'frontline',
+            tickets: [],
+            tokens: [],
+            chatTokens: {},
+            epics: [],
+            chats: [{ thread: 'chat-1', title: 'New chat' }],
+            error: null,
+          },
+        ],
+        busy: [],
+      },
+    });
+    fromHost({ type: 'focus', ref });
+    expect(screen.getByText('Chat: New chat')).toBeTruthy();
+    expect(screen.queryByText(/frontline ›/)).toBeNull();
   });
 
   it('the right column shows the buttons of the chat on screen, and a click posts its message', () => {

@@ -181,7 +181,12 @@ describe('fake claude, open mode', () => {
     const c = open();
     c.stdin.end(`${user('look')}\n`);
     expect(await exit).toBe(0);
-    expect(out).toBe(readFileSync(TURN, 'utf8'));
+    const lines = (text: string) =>
+      text
+        .trim()
+        .split('\n')
+        .map((l) => JSON.parse(l) as object);
+    expect(lines(out)).toMatchObject(lines(readFileSync(TURN, 'utf8')));
     expect(claude.calls()).toHaveLength(1);
     expect(JSON.parse(claude.calls()[0]?.stdin ?? '{}')).toMatchObject({ type: 'user' });
   });

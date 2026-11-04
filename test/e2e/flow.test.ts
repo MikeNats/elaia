@@ -263,11 +263,6 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
       const shown = buttonsOf(ref);
       if (!shown?.buttons.some((b) => b.kind === 'push'))
         problem(`no Create the PR for ${short(t.id)}`);
-      if (
-        t.criteria.length === 0 &&
-        !shown?.says.includes('No checks were written for this ticket.')
-      )
-        problem(`no test steps for ${short(t.id)}`);
     }
     // No commit made during the run names an AI as co-author: the repo's hook removes it.
     const messages = execFileSync('git', ['log', '--all', '--format=%B'], {

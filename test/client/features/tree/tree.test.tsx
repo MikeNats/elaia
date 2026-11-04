@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProjectTree } from '@/client/features/tree/Tree';
 import { RightColumn } from '@/client/features/rightColumn/RightColumn';
-import type { ProjectState } from '@/shared';
+import type { EpicView, ProjectState } from '@/shared';
 import { makeTicket } from '../../../support/ticket';
 
 afterEach(cleanup);
@@ -46,7 +46,7 @@ describe('ProjectTree', () => {
     expect(screen.getByText('Project chat')).toBeTruthy();
     expect(screen.getByTitle('ready for you')).toBeTruthy();
     expect(screen.getByTitle('needs you')).toBeTruthy();
-    fireEvent.click(screen.getByText('stuck one'));
+    fireEvent.click(screen.getByText('Ticket: stuck one'));
     expect(onSelect).toHaveBeenCalledWith({ project: '/repos/frontline', thread: 't-stuck' });
   });
 
@@ -58,19 +58,133 @@ describe('ProjectTree', () => {
   });
 });
 
+describe('plain chats in the tree', () => {
+  const withChats: ProjectState = {
+    ...project,
+    chats: [{ thread: 'chat-1', title: 'why is it slow' }],
+  };
+  const ref = { project: project.path, thread: 'chat-1' };
+
+  it('+ New chat opens in the project of the chat you are on, else the first project', () => {
+    const other = { ...project, path: '/repos/other', name: 'other' };
+    const post = vi.fn();
+    const onSelect = vi.fn();
+    const projects = [project, other];
+    const { rerender } = render(
+      <ProjectTree projects={projects} selected={null} post={post} onSelect={onSelect} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '+ New chat' }));
+    expect(post).toHaveBeenLastCalledWith({ type: 'new-chat', project: project.path });
+    const on = { project: other.path, thread: 'main' };
+    rerender(<ProjectTree projects={projects} selected={on} post={post} onSelect={onSelect} />);
+    fireEvent.click(screen.getByRole('button', { name: '+ New chat' }));
+    expect(post).toHaveBeenLastCalledWith({ type: 'new-chat', project: other.path });
+  });
+
+  it('no project: no + New chat, since a chat needs a project to run in', () => {
+    render(<ProjectTree projects={[]} selected={null} post={vi.fn()} onSelect={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: '+ New chat' })).toBeNull();
+  });
+
+  it('a plain chat has its own icon, not the one of the project chat', () => {
+    render(
+      <ProjectTree projects={[withChats]} selected={null} post={vi.fn()} onSelect={vi.fn()} />,
+    );
+    const icon = (name: string) =>
+      screen.getByText(name).closest('.tree-row')?.querySelector('[role="img"]');
+    expect(icon('Chat: why is it slow')?.getAttribute('aria-label')).toBe('chat');
+    expect(icon('Project chat')?.getAttribute('aria-label')).toBe('main chat');
+  });
+
+  it('+ New chat and the chats sit above the projects, not inside one', () => {
+    render(
+      <ProjectTree projects={[withChats]} selected={null} post={vi.fn()} onSelect={vi.fn()} />,
+    );
+    const link = screen.getByRole('button', { name: '+ New chat' });
+    const chat = screen.getByText('Chat: why is it slow');
+    const projectBox = document.querySelector('.tree-project') as HTMLElement;
+    expect(link.compareDocumentPosition(projectBox)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(chat.compareDocumentPosition(projectBox)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(projectBox.textContent).not.toContain('+');
+  });
+
+  it('shows each chat by its name, and a click opens it', () => {
+    const onSelect = vi.fn();
+    render(
+      <ProjectTree projects={[withChats]} selected={null} post={vi.fn()} onSelect={onSelect} />,
+    );
+    fireEvent.click(screen.getByText('Chat: why is it slow'));
+    expect(onSelect).toHaveBeenCalledWith(ref);
+  });
+
+  it('× deletes that chat, and does not open it', () => {
+    const post = vi.fn();
+    const onSelect = vi.fn();
+    render(<ProjectTree projects={[withChats]} selected={null} post={post} onSelect={onSelect} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete this chat' }));
+    expect(post).toHaveBeenCalledWith({ type: 'delete-chat', ...ref });
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('only plain chats have a × of their own', () => {
+    render(<ProjectTree projects={[project]} selected={null} post={vi.fn()} onSelect={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Delete this chat' })).toBeNull();
+  });
+});
+
+describe('an epic folds its tickets', () => {
+  const live = makeTicket({ id: 't-1', title: 'first ticket', summary: 'x' });
+  const epic = (tickets: EpicView['tickets']): EpicView => ({
+    slug: 'polish',
+    title: 'Polish',
+    status: 'approved',
+    tickets,
+  });
+  const one = [{ key: 'a', title: 'first ticket', ticketId: 't-1', state: 'started' }];
+  const show = (tickets: EpicView['tickets']) =>
+    render(
+      <ProjectTree
+        projects={[{ ...project, tickets: [live], epics: [epic(tickets)] }]}
+        selected={null}
+        post={vi.fn()}
+        onSelect={vi.fn()}
+      />,
+    );
+
+  it('starts open; the arrow hides its tickets, and shows them again', () => {
+    show(one);
+    expect(screen.getByText('Ticket: first ticket')).toBeTruthy();
+    const arrow = () => screen.getByRole('button', { name: 'Show or hide the tickets of Polish' });
+    expect(arrow().getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(arrow());
+    expect(screen.queryByText('Ticket: first ticket')).toBeNull();
+    expect(arrow().getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(arrow());
+    expect(screen.getByText('Ticket: first ticket')).toBeTruthy();
+  });
+
+  it('the epic row itself still shows when folded', () => {
+    show(one);
+    fireEvent.click(screen.getByRole('button', { name: 'Show or hide the tickets of Polish' }));
+    expect(screen.getByText('Epic: Polish')).toBeTruthy();
+  });
+
+  it('its tickets come right after the epic row, which the indent in the styles counts on', () => {
+    show(one);
+    const row = screen.getByText('Ticket: first ticket').closest('.tree-row') as HTMLElement;
+    expect(row.parentElement?.className).toBe('tree-epic');
+    expect(row.previousElementSibling?.className).toBe('tree-epic-head');
+  });
+
+  it('an epic with no tickets has no arrow', () => {
+    show([]);
+    expect(screen.queryByRole('button', { name: /Show or hide/ })).toBeNull();
+  });
+});
+
 describe('RightColumn', () => {
-  it('shows stage, how to test each criterion and tokens including cache', () => {
-    const ticket = makeTicket({
-      id: 't-ready',
-      criteria: [
-        { id: 'AC-1', text: 'export works' },
-        { id: 'AC-2', text: 'empty file' },
-      ],
-      qa: {
-        state: 'running',
-        results: [{ id: 'AC-1', result: 'pass', evidence: 'ok' }],
-      },
-    });
+  it('shows tokens including cache', () => {
+    const ticket = makeTicket({ id: 't-ready' });
     render(
       <RightColumn
         project={project}
@@ -79,9 +193,6 @@ describe('RightColumn', () => {
         post={vi.fn()}
       />,
     );
-    expect(screen.getByText('planned')).toBeTruthy();
-    expect(screen.getByText(/AC-1/).textContent).toContain('○');
-    expect(screen.getByText(/AC-2/).textContent).toContain('○');
     fireEvent.click(screen.getByRole('button', { name: /Tokens/ }));
     expect(screen.getByText('2.5M')).toBeTruthy();
   });

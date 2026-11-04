@@ -43,9 +43,3 @@ export function time(iso: string): string {
     ? ''
     : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
-
-// "https://github.com/owner/repo/pull/43" → "#43 · owner/repo". Any other URL shows as is.
-export function prLabel(url: string): string {
-  const match = /github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)/.exec(url);
-  return match ? `#${match[2]} · ${match[1]}` : url;
-}

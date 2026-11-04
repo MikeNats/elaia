@@ -93,14 +93,6 @@ export function runsStore(root: string) {
     remove(ref: ChatRef): void {
       rmSync(dir(ref), { recursive: true, force: true });
     },
-    // The keys of the runs marked for this chat so far.
-    keys(ref: ChatRef): string[] {
-      const folder = dir(ref);
-      if (!existsSync(folder)) return [];
-      return readdirSync(folder)
-        .filter((f) => f.endsWith('.log') && f !== 'chat.log')
-        .map((f) => f.slice(0, -'.log'.length));
-    },
     // Marks a run once, by its key. Returns false when it was already marked.
     mark(ref: ChatRef, key: string): boolean {
       const target = path.join(dir(ref), `${safeName(key)}.log`);

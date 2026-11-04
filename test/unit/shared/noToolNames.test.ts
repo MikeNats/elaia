@@ -11,7 +11,10 @@ const IN_NAMES = /[a-z](Genesis|Vima|Epistle|Lysis|Ergon|Poreia|Krisis|Aporia|He
 const ROOT = path.resolve(__dirname, '../../..');
 const PLACES = ['src', 'test', 'scripts', 'README.md', 'CHANGELOG.md', 'package.json', 'run'];
 const THIS_FILE = path.relative(ROOT, __filename);
-// The one place a tool is named (his choice, 2026-10-18): the default value of the
+// The README line that says which tool is the default (his choice, 2026-11-03).
+const README_DEFAULT =
+  '[glafka](https://github.com/MikeNats/glafka). The chats run on your own Claude Code.';
+// The other place a tool is named (his choice, 2026-10-18): the default value of the
 // elaia.defaultWorkflow setting, its plugin and install lines.
 const DEFAULT_LINE = /^\s*"(plugin|install)": "/;
 function inDefaultWorkflow(rel: string, lines: string[], i: number): boolean {
@@ -35,7 +38,9 @@ describe('Elaia names no workflow tool', () => {
         readFileSync(path.join(ROOT, rel), 'utf8')
           .split('\n')
           .flatMap((line, i, lines) =>
-            (WORDS.test(line) || IN_NAMES.test(line)) && !inDefaultWorkflow(rel, lines, i)
+            (WORDS.test(line) || IN_NAMES.test(line)) &&
+            !inDefaultWorkflow(rel, lines, i) &&
+            !(rel === 'README.md' && line === README_DEFAULT)
               ? [`${rel}:${i + 1}  ${line.trim()}`]
               : [],
           ),

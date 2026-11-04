@@ -108,14 +108,14 @@ describe('open chats', { timeout: 15_000 }, () => {
     expect(fake.calls()[1]?.args).not.toContain('--resume');
   });
 
-  it("HC2: each result says only its own turn's cost, not the running total", async () => {
+  it("HC2: each result goes on as claude wrote it, with claude's running total", async () => {
     fakeClaude('turn');
     const one = send('a', 'one');
     await one.turn.done;
     const two = send('a', 'two');
     await two.turn.done;
     expect(results(one.lines)[0]?.total_cost_usd).toBeCloseTo(COST, 10);
-    expect(results(two.lines)[0]?.total_cost_usd).toBeCloseTo(COST, 10);
+    expect(results(two.lines)[0]?.total_cost_usd).toBeCloseTo(COST * 2, 10);
   });
 
   it('HC3: Stop sends an interrupt; the process stays, and the next message uses it', async () => {
@@ -271,7 +271,7 @@ describe('open chats', { timeout: 15_000 }, () => {
     expect(results(one.lines)).toHaveLength(1);
     expect(idle.map(([key]) => key)).toEqual(['a', 'a']);
     expect(idle[0]?.[1]).toMatchObject({ type: 'assistant' });
-    expect(idle[1]?.[1].total_cost_usd).toBeCloseTo(0.01, 10);
+    expect(idle[1]?.[1].total_cost_usd).toBeCloseTo(COST + 0.01, 10);
     await new Promise((r) => setTimeout(r, 100));
     expect(idle).toHaveLength(2);
   });

@@ -172,18 +172,14 @@ describe('copying chat text', () => {
   });
 });
 
-// Show me (2026-10-31): under the agent's words, never under yours.
-describe('Show me', () => {
-  it("posts the message's text to draw it; your own lines have none", () => {
-    const post = vi.fn();
+describe('a picture in the chat', () => {
+  it('a message offers no link of its own under it, even on hover', () => {
     const entries = [e('you', 'go'), e('agent', 'The plan:\n1. a')];
     render(
-      <Chat bar={bar} title="t1" threadRef={ref} entries={entries} busy={false} post={post} />,
+      <Chat bar={bar} title="t1" threadRef={ref} entries={entries} busy={false} post={vi.fn()} />,
     );
-    const links = screen.getAllByRole('button', { name: 'Show me' });
-    expect(links).toHaveLength(1);
-    fireEvent.click(links[0]!);
-    expect(post).toHaveBeenCalledWith({ type: 'show-me', ...ref, text: 'The plan:\n1. a' });
+    expect(document.querySelector('.message button')).toBeNull();
+    expect(screen.queryByText('Show me')).toBeNull();
   });
 
   it('H2: a diagram that does not parse shows its text and one plain line', async () => {

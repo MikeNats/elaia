@@ -1,4 +1,4 @@
-import { chatKey, type ChatRef, type Photo } from '@/shared';
+import { chatKey, isPlainChat, type ChatRef, type Photo } from '@/shared';
 import { afterReply } from '@/server/features/tickets/planTicket';
 import type { AppState, ReplyRights } from '@/server/store/inMemory';
 import { workflowOf, toolReady } from '@/server/features/setup/projectTool';
@@ -13,6 +13,7 @@ import {
 } from './send';
 import { clearAgents, noteAgent, noteFirstLine } from './whileRunning';
 import { chatLineNow, messageOf, note, addLines, youLine } from './chatLines';
+import { showPlainChats } from './plainChats';
 import { postScreenState } from './screen';
 import { folderFor, replyAgent } from './howClaudeStarts';
 import { promptAndAgent } from './prompt';
@@ -59,6 +60,7 @@ async function runTurnNow(
   // Your line shows at once, before the plugin is asked: a message sent meanwhile
   // shows after it, in order.
   if (text && !opts.queued) addLines(app, ref, [youLine(app, text, opts.photos)]);
+  if (isPlainChat(ref.thread)) showPlainChats(app, ref.project);
   const shown = { ...opts, queued: true };
   try {
     if (await agentMayStart(app, ref)) {

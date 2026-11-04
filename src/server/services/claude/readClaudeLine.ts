@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ChatTokens } from '@/shared';
 import type { AgentEvent } from './claudeEvents';
 
 export function readLine(raw: string): ClaudeLine | null {
@@ -46,21 +47,27 @@ export function eventsOf(line: ClaudeLine): AgentEvent[] {
   });
 }
 
+// Claude's running totals for its whole session, helper agents too. A resumed Claude goes on from
+// the old ones, so the store keeps only the new part.
+export function totalsOf(line: Pick<ClaudeLine, 'modelUsage' | 'total_cost_usd'>): ChatTokens {
+  const models = Object.values(line.modelUsage ?? {});
+  const sum = (key: string) => models.reduce((n, m) => n + num(m, key), 0);
+  return {
+    in: sum('inputTokens'),
+    out: sum('outputTokens'),
+    cacheRead: sum('cacheReadInputTokens'),
+    cacheWrite: sum('cacheCreationInputTokens'),
+    costUsd: line.total_cost_usd ?? 0,
+  };
+}
+
 function resultEvent(line: ClaudeLine): AgentEvent {
-  const usage = line.usage ?? {};
-  const num = (key: string) => (typeof usage[key] === 'number' ? (usage[key] as number) : 0);
   const isError = line.is_error === true || line.subtype !== 'success';
   return {
     kind: 'done',
     sessionId: line.session_id ?? null,
     isError,
-    tokens: {
-      in: num('input_tokens'),
-      out: num('output_tokens'),
-      cacheRead: num('cache_read_input_tokens'),
-      cacheWrite: num('cache_creation_input_tokens'),
-      costUsd: line.total_cost_usd ?? 0,
-    },
+    tokens: totalsOf(line),
     // An error result carries its reason in `result` (a login or API failure, say).
     error: isError
       ? line.result?.trim() || `the turn ended with ${line.subtype ?? 'an error'}`
@@ -109,7 +116,7 @@ export const ClaudeLine = z.object({
     .optional(),
   is_error: z.boolean().optional(),
   total_cost_usd: z.number().optional(),
-  usage: z.record(z.string(), z.unknown()).optional(),
+  modelUsage: z.record(z.string(), z.record(z.string(), z.unknown())).optional(),
   permission_denials: z
     .array(z.object({ tool_name: z.string(), tool_input: z.unknown() }))
     .optional(),

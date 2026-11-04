@@ -72,6 +72,8 @@ export const TicketSchema = z.object({
   appUrl: httpUrl.nullable().default(null),
   // The id of the tool's own step this ticket is at (from describe's stages). Null: not given.
   step: z.string().nullable().default(null),
+  // Every change so far, oldest first, in plain words. Each is one line in the ticket's chat.
+  moves: z.array(z.object({ key: z.string(), at: z.string(), text: z.string() })).default([]),
 });
 export type Ticket = z.infer<typeof TicketSchema>;
 
@@ -82,10 +84,10 @@ export const FinishedRunSchema = z.object({
   role: z.string(),
   key: z.string(),
   startedAt: z.string(),
+  // When it ended, so its line lands in order with the ticket's moves.
+  endedAt: z.string().optional(),
   log: z.string(),
   exitCode: z.number().nullable(),
-  // The run's own closing words, for the details.
-  lastWords: z.string().nullable(),
 });
 export type FinishedRun = z.infer<typeof FinishedRunSchema>;
 

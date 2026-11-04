@@ -7,8 +7,6 @@ import { startProcess } from '@/server/services/turns/runOnce';
 import { postScreenState } from './screen';
 
 const QUIET_MS = 300;
-// The popup shows every step; a long run keeps its latest ones.
-const STEPS_MAX = 100;
 
 // Agents a chat has running right now, by thread: what each was asked, and its latest step.
 export function noteAgent(app: AppState, ref: ChatRef, e: AgentEvent): void {
@@ -18,13 +16,10 @@ export function noteAgent(app: AppState, ref: ChatRef, e: AgentEvent): void {
     return snapshotSoon(app);
   }
   const now = app.live.get(key) ?? new Map<string, LiveAgent>();
-  if (e.kind === 'agent-start') {
-    const started = { startedAt: app.deps.now(), steps: [], task: e.task ?? '' };
-    now.set(e.id, { about: e.about, doing: 'starting…', ...started });
-  } else if (e.kind === 'agent-step') {
+  if (e.kind === 'agent-start') now.set(e.id, { about: e.about, doing: 'starting…' });
+  else if (e.kind === 'agent-step') {
     const agent = now.get(e.id);
-    const steps = [...(agent?.steps ?? []), e.doing].slice(-STEPS_MAX);
-    if (agent) now.set(e.id, { ...agent, doing: e.doing, steps });
+    if (agent) now.set(e.id, { ...agent, doing: e.doing });
   } else if (e.kind === 'agent-end') now.delete(e.id);
   else return;
   app.live.set(key, now);

@@ -126,6 +126,29 @@ export function tokensStore(root: string) {
   };
 }
 
+// Claude's last running totals, per session. A resumed Claude goes on from them, so only what is
+// above them is new; a lower number means it started counting again.
+export function sessionTotalsStore(root: string) {
+  const file = path.join(root, 'session-totals.json');
+  return {
+    newPart(session: string | null, now: ChatTokens): ChatTokens {
+      if (!session) return now;
+      const all = readJson(file, TokenFileSchema, {});
+      writeJson(file, { ...all, [session]: now });
+      const old = all[session] ?? ZERO;
+      const part = (key: keyof ChatTokens) =>
+        now[key] >= old[key] ? now[key] - old[key] : now[key];
+      return {
+        in: part('in'),
+        out: part('out'),
+        cacheRead: part('cacheRead'),
+        cacheWrite: part('cacheWrite'),
+        costUsd: part('costUsd'),
+      };
+    },
+  };
+}
+
 const RowSchema = z.object({
   at: z.string(),
   project: z.string(),

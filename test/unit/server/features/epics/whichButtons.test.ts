@@ -19,7 +19,7 @@ describe('the buttons of an epic chat', () => {
     expect(b.says[0]).toContain('Brainstorm first');
   });
 
-  it('tickets cut: the two Approve buttons, each for this plan alone, and the cut in words', () => {
+  it('tickets cut: the two Approve buttons, each for this plan alone, and no list of tickets', () => {
     const cut = epic([brief('a'), brief('b', ['a'])]);
     const b = epicButtons('polish', cut, false);
     const value = `polish:${planHash(cut)}`;
@@ -30,8 +30,6 @@ describe('the buttons of an epic chat', () => {
     expect(b.says).toEqual([
       'Epic: Polish — 2 tickets',
       'Make it nice',
-      '1. Fix a',
-      '2. Fix b (after 1)',
       'Runs in parallel where it can.',
     ]);
     expect(b.links[0]).toMatchObject({

@@ -33,12 +33,7 @@ export interface Workflow {
   // Drop a ticket without its work.
   cancel(project: string, id: string): Promise<CommandResult>;
   // Background runs that ended, for several tickets in one ask, by ticket id.
-  // `copied`: the keys of runs Elaia already has, so their logs are not read again.
-  finishedRuns(
-    project: string,
-    ids: string[],
-    copied: string[],
-  ): Promise<Record<string, FinishedRun[]>>;
+  finishedRuns(project: string, ids: string[]): Promise<Record<string, FinishedRun[]>>;
   // What a ticket's coder said and did after place `since`: plain lines, and the next place.
   liveLines(project: string, id: string, since: number): Promise<{ lines: string[]; next: number }>;
   // Why tickets cannot run on their own here yet, in words for you; null when they can.
@@ -54,4 +49,6 @@ export interface Workflow {
   pushPrompt(project: string, id: string): Promise<string>;
   // The Build turn's words: the chat starts the tool's build step, which runs outside the chat.
   buildPrompt(project: string, id: string): Promise<string>;
+  // How the tool wants this project's chats to write. Empty: no wish.
+  chatStyle(project: string): Promise<string>;
 }

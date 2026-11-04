@@ -119,6 +119,13 @@ export function todoOf(thread: string): { slug: string; key: string } | null {
   return slug && key ? { slug, key } : null;
 }
 
+// A chat you opened with the + button: like the main chat, with no ticket. Elaia makes its name.
+const PLAIN_PREFIX = 'chat-';
+export const plainChat = (n: number) => `${PLAIN_PREFIX}${n}`;
+export const isPlainChat = (thread: string) => thread.startsWith(PLAIN_PREFIX);
+// The chats about the whole project, not one ticket: the main chat and those from +.
+export const isProjectChat = (thread: string) => thread === MAIN_CHAT || isPlainChat(thread);
+
 // A ticket id, epic slug or epic ticket key from outside: no '/', no '..', and no leading '-'
 // (a tool would read it as an option).
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -127,7 +134,10 @@ export const isSafeName = (name: string): boolean =>
 
 // Names Elaia keeps for its own chats: never a ticket id, or the ticket gets the wrong chat.
 export const isReservedChat = (name: string): boolean =>
-  name === MAIN_CHAT || name.startsWith(EPIC_PREFIX) || name.startsWith(TODO_PREFIX);
+  name === MAIN_CHAT ||
+  name.startsWith(EPIC_PREFIX) ||
+  name.startsWith(TODO_PREFIX) ||
+  isPlainChat(name);
 
 // 'project', 'epic-<slug>', a ticket id, or 'todo-<slug>~<key>'.
 export function isChatName(thread: string): boolean {

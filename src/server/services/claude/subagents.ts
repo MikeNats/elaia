@@ -2,7 +2,6 @@ import { type ClaudeLine, summarizeInput } from './readClaudeLine';
 import type { AgentEvent } from './claudeEvents';
 
 const STARTS_AGENT = new Set(['Task', 'Agent']);
-const TASK_MAX = 4000;
 
 // The agents a chat starts (Task / Agent tool) and what each one is doing right now.
 // `running` holds their tool-use ids for this turn.
@@ -33,8 +32,7 @@ export function agentsOf(line: ClaudeLine, running: Set<string>): AgentEvent[] {
       running.add(b.id);
       const input = (b.input ?? {}) as Record<string, unknown>;
       const about = typeof input.description === 'string' ? input.description : 'an agent';
-      const task = typeof input.prompt === 'string' ? input.prompt.slice(0, TASK_MAX) : '';
-      out.push({ kind: 'agent-start', id: b.id, about, task });
+      out.push({ kind: 'agent-start', id: b.id, about });
     }
     if (
       line.type === 'user' &&

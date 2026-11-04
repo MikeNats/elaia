@@ -47,27 +47,30 @@ export function registerTree(
   );
 }
 
-const onElaiaTab = () => {
-  const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-  return input instanceof vscode.TabInputWebview && input.viewType.endsWith(PANEL_TYPE);
-};
+// Each tab group shows its own active tab, so Elaia beside another tab is still on screen.
+const elaiaOnScreen = () =>
+  vscode.window.tabGroups.all.some(({ activeTab }) => {
+    const input = activeTab?.input;
+    return input instanceof vscode.TabInputWebview && input.viewType.endsWith(PANEL_TYPE);
+  });
 
-// VS Code shows the left-bar icon as selected only while its sidebar is open. So the sidebar
-// follows the Elaia tab: open while that tab is active, closed when you go to another tab.
+// When Elaia comes on screen, its tree comes too. Nothing else moves the sidebar: it never closes by
+// itself, and a panel you pick while Elaia shows stays until Elaia next comes on screen.
 export function followElaiaTab(
   tree: () => TreeHost | null,
   ownWindow: () => boolean,
 ): vscode.Disposable {
   let timer: NodeJS.Timeout | undefined;
+  let wasOnScreen = false;
   const check = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       // In its own window the tab has its own tree; the main window's sidebar is yours.
       if (ownWindow()) return;
-      const open = tree()?.visible() ?? false;
-      const run = (command: string) => void vscode.commands.executeCommand(command);
-      if (onElaiaTab() && !open) run('workbench.view.extension.elaia');
-      else if (!onElaiaTab() && open) run('workbench.action.closeSidebar');
+      const showing = elaiaOnScreen();
+      if (showing && !wasOnScreen && !tree()?.visible())
+        void vscode.commands.executeCommand('workbench.view.extension.elaia');
+      wasOnScreen = showing;
     }, 80);
   };
   const { tabGroups } = vscode.window;

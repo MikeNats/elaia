@@ -74,9 +74,43 @@ describe('runs', () => {
     expect(store.runs.mark(ref, 'coder-1700000000000')).toBe(true);
     expect(store.runs.mark(ref, 'coder-1700000000000')).toBe(false);
     writeFileSync(path.join(store.runs.dir(ref), 'qa-1.log'), 'an old copy\n');
-    writeFileSync(path.join(store.runs.dir(ref), 'chat.log'), 'an old chat log\n');
-    expect(store.runs.keys(ref).sort()).toEqual(['coder-1700000000000', 'qa-1']);
     expect(store.runs.mark(ref, 'qa-1')).toBe(false);
+  });
+});
+
+describe('session totals', () => {
+  const totals = (n: number, costUsd: number) => ({
+    in: n,
+    out: n,
+    cacheRead: n,
+    cacheWrite: n,
+    costUsd,
+  });
+
+  it('the first report is all new; the next one only what grew', () => {
+    expect(store.sessionTotals.newPart('one', totals(10, 1.8))).toEqual(totals(10, 1.8));
+    const part = store.sessionTotals.newPart('one', totals(25, 6.11));
+    expect(part.in).toBe(15);
+    expect(part.cacheWrite).toBe(15);
+    expect(part.costUsd).toBeCloseTo(4.31, 10);
+  });
+
+  it('remembers after a restart, as a resumed claude goes on from its old totals', () => {
+    store.sessionTotals.newPart('one', totals(10, 1.8));
+    const part = createStore(store.root).sessionTotals.newPart('one', totals(25, 6.11));
+    expect(part.costUsd).toBeCloseTo(4.31, 10);
+  });
+
+  it('a lower number means claude started counting again: all of it is new', () => {
+    store.sessionTotals.newPart('one', totals(25, 6.11));
+    expect(store.sessionTotals.newPart('one', totals(3, 0.14))).toEqual(totals(3, 0.14));
+    expect(store.sessionTotals.newPart('one', totals(5, 0.2)).in).toBe(2);
+  });
+
+  it('two sessions do not mix, and no session means nothing to compare', () => {
+    store.sessionTotals.newPart('one', totals(25, 6.11));
+    expect(store.sessionTotals.newPart('two', totals(1, 0.5))).toEqual(totals(1, 0.5));
+    expect(store.sessionTotals.newPart(null, totals(1, 0.5))).toEqual(totals(1, 0.5));
   });
 });
 

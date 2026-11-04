@@ -28,6 +28,7 @@ const DEFAULTS: { [C in CallName]?: ResultOf<C> } = {
   'ticket-rules': '',
   'push-prompt': '',
   'build-prompt': '',
+  'chat-style': '',
 };
 
 // A Workflow that asks a plugin. What the core needs at once comes from the handshake; everything
@@ -57,7 +58,7 @@ export function pluginWorkflow(plugin: PluginCommand, { info, offers }: Handshak
     startWork: (p, id) => call(p, 'start-work', { id }),
     close: (p, id) => call(p, 'close', { id }),
     cancel: (p, id) => call(p, 'cancel', { id }),
-    finishedRuns: (p, ids, copied) => call(p, 'runs', { ids, copied }),
+    finishedRuns: (p, ids) => call(p, 'runs', { ids }),
     liveLines: (p, id, since) => call(p, 'live-lines', { id, since }),
     cannotRunAlone: (p) => call(p, 'cannot-run-alone'),
     chatRules: info.chatRules,
@@ -66,6 +67,7 @@ export function pluginWorkflow(plugin: PluginCommand, { info, offers }: Handshak
     ticketRules: (p, place) => call(p, 'ticket-rules', { place }),
     pushPrompt: (p, id) => call(p, 'push-prompt', { id }),
     buildPrompt: (p, id) => call(p, 'build-prompt', { id }),
+    chatStyle: (p) => call(p, 'chat-style'),
     stages: info.stages,
   };
 }

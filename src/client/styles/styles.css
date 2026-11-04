@@ -231,15 +231,38 @@ body.in-sidebar #root {
   justify-content: space-between;
   font-weight: 600;
   margin-bottom: 4px;
-  /* In line with the dot slot of the rows under it. */
+  /* The rows under it start a bit further in. */
   padding-left: 12px;
 }
-/* Remove a project: grey, so it does not pull the eye. */
-.tree-project-header .tree-remove {
+.tree-chat,
+.tree-epic-head {
+  display: flex;
+  align-items: center;
+}
+.tree-chat .tree-row,
+.tree-epic-head .tree-row {
+  flex: 1;
+  min-width: 0;
+}
+/* The small × at the right of a row: grey, so it does not pull the eye, in one line. */
+button.link.tree-remove {
+  flex: none;
+  padding: 0 6px;
   color: var(--vscode-descriptionForeground);
 }
-.tree-project-header .tree-remove:hover {
+button.link.tree-remove:hover {
   color: var(--vscode-foreground);
+}
+/* The arrow that folds an epic's tickets, in the space left of the rows; an epic with none keeps
+   its place. */
+.tree-fold,
+button.link.tree-fold {
+  flex: none;
+  width: 20px;
+  padding: 0;
+  text-align: right;
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
 }
 .tree-row {
   display: flex;
@@ -247,7 +270,7 @@ body.in-sidebar #root {
   width: 100%;
   color: var(--vscode-foreground);
   background: none;
-  padding: 3px 6px;
+  padding: 3px 6px 3px 20px;
 }
 /* The dot at the far left: this chat waits for you or has news. One look for both (he chose it);
    the tooltip says which. Empty keeps the line up. */
@@ -262,6 +285,12 @@ body.in-sidebar #root {
   margin: 6px 1.5px 0;
   border-radius: 50%;
   background: var(--vscode-activityBarBadge-background, #0078d4);
+}
+/* Every icon takes the same space, so all the names line up. */
+.tree-icon {
+  flex: none;
+  width: 1.4em;
+  text-align: center;
 }
 /* The Elaia logo on each main chat: the size of the epic's branch. */
 .mask-icon.tree-logo {
@@ -289,7 +318,7 @@ body.in-sidebar #root {
   margin: -0.15em 0;
   vertical-align: -0.3em;
 }
-/* The olive sprig drawing: as big as the emoji next to it. */
+/* The olive sprig and the chat bubble: as big as the emoji next to them. */
 .sprig {
   width: 1.15em;
   height: 1.15em;
@@ -317,6 +346,16 @@ button.link.tree-add {
   align-self: flex-start;
   margin-top: var(--gap);
   padding: 2px 0 2px 12px;
+}
+/* "+ New chat" and your chats, above the projects. */
+.tree-chats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: var(--gap);
+}
+.tree-chats button.link.tree-add {
+  margin-top: 0;
 }
 
 .thread {
@@ -403,22 +442,6 @@ button.link.tree-add {
 .facts-section:last-child {
   border-bottom: none;
 }
-.fact {
-  display: grid;
-  grid-template-columns: 64px 1fr;
-  gap: 8px;
-  padding: 2px 0;
-}
-.fact-label {
-  opacity: 0.7;
-}
-.fact-value {
-  overflow-wrap: anywhere;
-}
-.finding {
-  font-size: 0.9em;
-  margin: 4px 0;
-}
 /* The right column's top: what you can do now. Left-aligned, one idea per line. */
 .now-says {
   margin: 0 0 4px;
@@ -438,53 +461,7 @@ button.link.tree-add {
 }
 .now-links button.link {
   padding: 0;
-}
-/* Open diff and Open worktree: two small links at the end of the Ticket section. */
-.ticket-links {
-  display: flex;
-  gap: 10px;
-  padding-top: 6px;
-}
-.ticket-links button.link {
-  padding: 0;
-}
-.pr-link {
-  font-weight: 600;
-  color: var(--vscode-textLink-foreground);
-  text-decoration: none;
-}
-.pr-link:hover {
-  text-decoration: underline;
-}
-
-/* How to test: one box per criterion. */
-.qa-card {
-  border-left: 3px solid var(--vscode-disabledForeground, #888);
-  background: var(--vscode-editor-background);
-  border-radius: 0 var(--radius) var(--radius) 0;
-  padding: 6px 10px;
-  margin-top: 8px;
-  font-size: 0.9em;
-}
-.qa-id {
-  font-weight: 700;
-  margin-bottom: 4px;
-}
-.qa-step {
-  display: grid;
-  grid-template-columns: 44px 1fr;
-  gap: 6px;
-  overflow-wrap: anywhere;
-}
-.qa-step-label {
-  opacity: 0.6;
-}
-.qa-card code {
-  font-family: var(--vscode-editor-font-family);
-  font-size: 0.95em;
-  background: var(--vscode-textCodeBlock-background);
-  border-radius: 3px;
-  padding: 0 3px;
+  font-size: 11px;
 }
 .tokens {
   width: 100%;
@@ -501,18 +478,21 @@ button.link.tree-add {
 .tree-epic {
   margin: 4px 0;
 }
-/* Nesting: project › its chat and epics › each epic's tickets, one step further in. */
-.tree-epic .tree-row {
-  padding-left: 16px;
+/* The epic's own row opens its chat; in bold. The arrow beside it takes up its left space. */
+.tree-epic-head {
+  padding-left: 8px;
 }
-/* The epic's own row opens its chat; in bold, at the level of the main chat. */
-.tree-epic > .tree-row:first-child {
-  padding-left: 12px;
+.tree-epic-head .tree-row {
+  padding-left: 0;
   font-weight: 600;
 }
-/* A ticket in no epic: at the level of an epic's own row. */
-.tree-loose .tree-row {
-  padding-left: 12px;
+/* A ticket with no epic sits at the level of an epic's own row. */
+.tree-project > .tree-row {
+  padding-left: 28px;
+}
+/* A ticket's icon starts a small step in from its epic's icon, left of the epic's name. */
+.tree-epic > .tree-row {
+  padding-left: 40px;
 }
 .tree-extra {
   margin-left: 6px;
@@ -565,56 +545,6 @@ button.link.tree-add {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-/* Each running agent is a button: click it for the popup. */
-button.live-agent {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  padding: 0;
-  text-align: left;
-  color: inherit;
-  background: none;
-}
-button.live-agent:hover .live-about {
-  text-decoration: underline;
-}
-
-/* The agent popup: left-aligned, roomy, scrolls when long. */
-.agent-popup {
-  width: min(720px, 90vw);
-  max-height: 80vh;
-  padding: 0;
-  color: var(--vscode-foreground);
-  background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
-  border: 1px solid var(--vscode-panel-border);
-  border-radius: var(--radius);
-}
-.agent-popup::backdrop {
-  background: rgb(0 0 0 / 40%);
-}
-.agent-popup-body {
-  padding: 12px 16px;
-  text-align: left;
-}
-.agent-popup header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.agent-popup h3 {
-  margin: 0;
-}
-.agent-task {
-  white-space: pre-wrap;
-}
-.agent-steps {
-  padding-left: 20px;
-  font-family: var(--vscode-editor-font-family);
-  font-size: 0.9em;
-}
-.agent-steps li {
-  padding: 2px 0;
 }
 
 /* Chat header tools: Show details, and Own window in the main panel. */
@@ -682,15 +612,70 @@ button.live-agent:hover .live-about {
 
 /* The tool's own steps, and what happened: left-aligned lists. */
 .steps,
-.activity {
+.step-lines {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 .step {
+  padding: 2px 0;
+}
+.step-plain,
+.step-title {
   display: flex;
   gap: 6px;
-  padding: 2px 0;
+}
+/* Every row keeps the same place for its arrow, so all the steps line up. */
+.step .fold-mark {
+  flex: 0 0 1em;
+}
+button.step-title {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* A step's list: a thin line down its left, room between rows, words never cut in half. */
+.step-lines {
+  margin: 4px 0 8px calc(0.5em - 1px);
+  padding-left: calc(0.5em + 6px);
+  border-left: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 400;
+  overflow-wrap: break-word;
+}
+.step-lines li {
+  padding: 3px 0;
+}
+/* A commit: a green check, and its text wraps clear of it. */
+.step-lines li.step-commit {
+  position: relative;
+  padding-left: 16px;
+}
+.step-lines li.step-commit::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: var(--vscode-charts-green, #3fa66a);
+}
+/* What the coder does now: on top of the list, set apart, and it wraps in full. */
+.step-lines li.step-working {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 4px;
+  padding: 5px 6px;
+  border-radius: 4px;
+  background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.12));
+  font-weight: 600;
+}
+.step-working .live-dot {
+  flex: none;
 }
 .step.next {
   opacity: 0.6;
@@ -701,6 +686,9 @@ button.live-agent:hover .live-about {
 /* The step now: a filled dot in the blue of the Usage bar. */
 .step-dot {
   color: var(--vscode-progressBar-background, #0e70c0);
+}
+.step-dot.moving {
+  animation: live-pulse 1.4s ease-in-out infinite;
 }
 /* A section that folds: its whole title is the button, ▸ folded and ▾ open. */
 button.fold-title {
@@ -719,16 +707,6 @@ button.fold-title:hover {
 }
 .fold-mark {
   width: 1em;
-}
-.activity li {
-  padding: 2px 0;
-}
-.activity-time {
-  opacity: 0.6;
-  font-variant-numeric: tabular-nums;
-}
-.activity-finding {
-  color: var(--vscode-errorForeground);
 }
 
 /* The Terminal bar: like VS Code's panel title, small capitals on the left, full width. */
@@ -766,74 +744,7 @@ button.terminal-bar:hover {
   max-width: none;
 }
 
-/* Show me under a message: small, and only while the mouse is over it (or it has the
-   keyboard's focus), so the chat stays quiet. Its room is kept, so nothing moves. */
-.show-me {
-  display: block;
-  margin-top: 2px;
-  font-size: 0.85em;
-  opacity: 0;
-}
-.message:hover .show-me,
-.entry:hover .show-me,
-.show-me:focus-visible {
-  opacity: 1;
-}
-
-/* Activity's commits: small rows on a thin line, the newest one brighter. While the coder works a
-   green dot pulses, and a new commit slides in, so the list feels live. */
-.commits {
-  font-size: 0.85em;
-  margin: 2px 0 8px;
-}
-.commits-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 4px;
-  color: var(--vscode-descriptionForeground);
-}
-.commits-count {
-  margin-left: auto;
-  padding: 0 6px;
-  border-radius: 8px;
-  font-variant-numeric: tabular-nums;
-  background: var(--vscode-badge-background);
-  color: var(--vscode-badge-foreground);
-}
-.commits-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-left: 2px solid var(--vscode-panel-border);
-}
-.commit {
-  position: relative;
-  padding: 3px 0 3px 10px;
-  line-height: 1.35;
-  color: var(--vscode-descriptionForeground);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  animation: commit-in 0.4s ease-out;
-}
-.commit::before {
-  content: '';
-  position: absolute;
-  left: -4px;
-  top: 8px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--vscode-panel-border);
-}
-.commit-latest {
-  color: var(--vscode-foreground);
-}
-.commit-latest::before {
-  background: var(--vscode-charts-green, #3fb950);
-}
+/* The dot beside what the coder is doing now. */
 .live-dot {
   width: 7px;
   height: 7px;
@@ -854,26 +765,9 @@ button.terminal-bar:hover {
 }
 @media (prefers-reduced-motion: reduce) {
   .live-dot,
-  .commit {
+  .step-dot.moving {
     animation: none;
   }
-}
-
-/* The coder's lines in the right column: plain small rows, the newest one brighter. */
-.coder-lines {
-  list-style: none;
-  margin: 4px 0;
-  padding: 0;
-  font-size: 12px;
-  opacity: 0.75;
-}
-.coder-lines li {
-  padding: 2px 0;
-  overflow-wrap: anywhere;
-}
-.coder-lines li:first-child {
-  opacity: 1;
-  font-weight: 600;
 }
 /* You and the agent: a name line and a thin color bar on the left. All left-aligned. */
 .message {
@@ -882,7 +776,8 @@ button.terminal-bar:hover {
   margin-top: 14px;
 }
 .message.continued {
-  margin-top: 4px;
+  margin-top: 0;
+  padding-top: 8px;
 }
 .message-you {
   --speaker: var(--vscode-charts-blue, #3794ff);

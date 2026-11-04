@@ -26,7 +26,7 @@ describe('live coder lines', { timeout: 20_000 }, () => {
   const shown = () => {
     const last = posted.filter((m) => m.type === 'snapshot').at(-1);
     return last?.type === 'snapshot'
-      ? last.snapshot.coderLines?.[chatKey({ project, thread: ID })]
+      ? last.snapshot.coderNow?.[chatKey({ project, thread: ID })]
       : undefined;
   };
 
@@ -66,15 +66,15 @@ describe('live coder lines', { timeout: 20_000 }, () => {
     fake.answer('live-lines', { lines: ['two'], next: 20 });
     await a.lookAtCoders();
     expect(looks().at(-1)?.args).toEqual({ id: ID, since: 10 });
-    expect(shown()).toEqual(['one', 'two']);
+    expect(shown()).toBe('two');
   });
 
-  it('keeps only the newest lines', async () => {
+  it('keeps only the newest line', async () => {
     const a = await start();
     const many = Array.from({ length: 40 }, (_, i) => `line ${i}`);
     fake.answer('live-lines', { lines: many, next: 10 });
     await a.lookAtCoders();
-    expect(shown()).toEqual(many.slice(-30));
+    expect(shown()).toBe('line 39');
   });
 
   it('takes one last look after the coder ended, then stops looking', async () => {
@@ -85,7 +85,7 @@ describe('live coder lines', { timeout: 20_000 }, () => {
     await a.refresh(project);
     fake.answer('live-lines', { lines: ['last words'], next: 20 });
     await a.lookAtCoders();
-    expect(shown()).toEqual(['working', 'last words']);
+    expect(shown()).toBe('last words');
     const before = looks().length;
     await a.lookAtCoders();
     expect(looks()).toHaveLength(before);
@@ -104,7 +104,7 @@ describe('live coder lines', { timeout: 20_000 }, () => {
     await a.lookAtCoders();
     fake.fail('live-lines', 'no log');
     await a.lookAtCoders();
-    expect(shown()).toEqual(['one']);
+    expect(shown()).toBe('one');
     expect(looks().at(-1)?.args).toEqual({ id: ID, since: 10 });
   });
 });
