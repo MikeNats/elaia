@@ -1,9 +1,9 @@
-import type { AgentEvent } from '@/server/services/claude/claudeEvents';
+import type { AgentEvent } from '@/server/services/agents/chatAgent';
 import { chatKey, type LiveAgent, type ProjectState, type ChatRef } from '@/shared';
 import type { AppState } from '@/server/store/inMemory';
-import { modelName } from '@/server/services/claude/models';
-import { parseClaudeLine } from '@/server/services/claude/readClaudeLine';
-import { startProcess } from '@/server/services/turns/runOnce';
+import { modelName } from '@/server/services/agents/claude/models';
+import { parseClaudeLine } from '@/server/services/agents/claude/readClaudeLine';
+import { startProcess } from '@/server/services/agents/runOnce';
 import { postScreenState } from './screen';
 
 const QUIET_MS = 300;

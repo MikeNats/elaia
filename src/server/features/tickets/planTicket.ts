@@ -74,7 +74,9 @@ export function handOffNewTickets(app: AppState, project: string, turn: ReplySta
     const title = t.title ?? t.id;
     startTicketPlan(app, project, { id: t.id, title, brief: turn.text || title, epic: null });
     const open = { kind: 'open' as const, label: 'Open ticket chat', value: t.id };
-    const text = `"${title}" goes on in its own chat: its questions, spec and plan come there.`;
+    const text = app.projects.get(project)?.onTheLoop
+      ? `"${title}" goes on in its own chat: its spec and plan come there, then it builds by itself.`
+      : `"${title}" goes on in its own chat: its questions, spec and plan come there.`;
     addLines(app, chat, [{ ...chatLineNow(app, 'progress', text), actions: [open] }]);
     app.deps.post({ type: 'focus', ref });
   }
@@ -108,14 +110,15 @@ function planFacts(file: string): string[] {
   ];
 }
 
-// Every ticket is planned in its own chat. `auto`: its epic was approved as a whole, so once its
-// plan is written it builds by itself.
+// Every ticket is planned in its own chat. `auto`: once its plan is written it builds by itself,
+// because its epic was approved as a whole, or the project is on the loop.
 export function plannerOf(
   app: AppState,
   project: string,
   id: string,
 ): { ref: ChatRef; auto: boolean } {
   const ref = { project, thread: id };
+  if (app.projects.get(project)?.onTheLoop) return { ref, auto: true };
   for (const { epic } of trustedEpics(app, project)) {
     if (epic?.tickets.some((t) => t.ticketId === id))
       return { ref, auto: epic.status === 'approved' && epic.approval === 'epic' };

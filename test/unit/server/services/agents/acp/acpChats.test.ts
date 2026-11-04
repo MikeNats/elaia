@@ -1,0 +1,145 @@
+import { chmodSync, existsSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createAcpChats } from '@/server/services/agents/acp/acpChats';
+import type { AgentChoice, ChatAgent } from '@/server/services/agents/chatAgent';
+import { createStore, type Store } from '@/server/store/saved';
+import type { ChatLine, ChatRef } from '@/shared';
+
+// The adapter, driven against a fake `copilot --acp` built with the same ACP library.
+const FAKE = path.resolve('test/fixtures/fake-acp-agent.mjs');
+chmodSync(FAKE, 0o755);
+
+let store: Store;
+let folder: string;
+let shown: ChatLine[];
+let log: string;
+let made: ChatAgent[] = [];
+const ref: ChatRef = { project: '/repos/shop', thread: '2026-11-04-csv' };
+const RULES = 'ELAIA RULES: keep to this ticket.';
+
+function chats() {
+  const acp = createAcpChats();
+  made.push(acp);
+  return acp;
+}
+
+const deps = () => ({
+  store,
+  now: () => '2026-11-04T10:00:00Z',
+  addLines: (_r: ChatRef, e: ChatLine[]) => shown.push(...e),
+});
+
+const ask = (acp: ChatAgent, prompt: string, agent: Partial<AgentChoice> = {}) =>
+  acp.run(deps(), {
+    ref,
+    folder,
+    text: prompt,
+    prompt,
+    agent: {
+      kind: 'acp',
+      bin: FAKE,
+      permissionMode: 'default',
+      allowedTools: [],
+      readOnly: false,
+      extraSystemPrompt: RULES,
+      ...agent,
+    },
+  });
+
+const said = () => shown.filter((l) => l.kind === 'agent').map((l) => l.text);
+const prompts = (): { sessionId: string; text: string }[] =>
+  existsSync(log)
+    ? readFileSync(log, 'utf8')
+        .trim()
+        .split('\n')
+        .map((l) => JSON.parse(l))
+    : [];
+
+beforeEach(() => {
+  store = createStore(mkdtempSync(path.join(tmpdir(), 'elaia-acp-store-')));
+  folder = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-acp-folder-')));
+  log = path.join(folder, 'prompts.log');
+  vi.stubEnv('FAKE_ACP_LOG', log);
+  shown = [];
+});
+
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  await Promise.all(made.map((acp) => acp.closeAll()));
+  made = [];
+});
+
+describe('the ACP adapter', { timeout: 20_000 }, () => {
+  it('joins the pieces of an answer into one line, and keeps the session', async () => {
+    await ask(chats(), 'hi');
+    expect(said()).toEqual(['Hello world.']);
+    expect(store.sessions.get(ref, folder)).toBe('fake-1');
+  });
+
+  it("sends Elaia's rules once, at the start of a new session", async () => {
+    const acp = chats();
+    await ask(acp, 'first');
+    await ask(acp, 'second');
+    const [first, second] = prompts();
+    expect(first?.text).toContain(RULES);
+    expect(second?.text).not.toContain(RULES);
+    expect(second?.sessionId).toBe(first?.sessionId);
+  });
+
+  it('refuses a change while a coder owns the files', async () => {
+    await ask(chats(), 'EDIT', { readOnly: true });
+    expect(said()).toEqual(['Hello world. edit: no']);
+  });
+
+  it('allows a change otherwise', async () => {
+    await ask(chats(), 'EDIT');
+    expect(said()).toEqual(['Hello world. edit: yes']);
+  });
+
+  it("stops a command that Elaia's deny rules name", async () => {
+    await ask(chats(), 'RUN', { denyRules: ['Bash(git commit:*)'] });
+    expect(said()).toEqual(['Hello world. run: no']);
+  });
+
+  it('a tool step is kept hidden, and lets the words before it out', async () => {
+    await ask(chats(), 'TOOL');
+    expect(shown.find((l) => l.kind === 'tool')).toMatchObject({
+      text: 'read — Read a.ts',
+      shown: false,
+    });
+  });
+
+  it('loads a saved session again, and does not show its replay', async () => {
+    store.sessions.set(ref, folder, 'fake-7');
+    const result = await ask(chats(), 'hi');
+    expect(result.resumeFailed).toBe(false);
+    expect(said()).toEqual(['Hello world.']);
+    expect(prompts()[0]?.sessionId).toBe('fake-7');
+    expect(prompts()[0]?.text).not.toContain(RULES);
+  });
+
+  // A Claude session id, after you switched the chat to Copilot: start fresh, thread handed over.
+  it('a saved session that will not load asks for a fresh start', async () => {
+    store.sessions.set(ref, folder, 'claude-session');
+    const result = await ask(chats(), 'hi');
+    expect(result.resumeFailed).toBe(true);
+    expect(store.sessions.get(ref, folder)).toBeNull();
+  });
+
+  it('a missing command says which setting to fix', async () => {
+    await ask(chats(), 'hi', { bin: path.join(folder, 'no-such-agent') });
+    expect(shown.at(-1)).toMatchObject({ kind: 'error' });
+    expect(shown.at(-1)?.text).toContain('elaia.copilotPath');
+  });
+
+  it('Stop cancels the turn', async () => {
+    const acp = chats();
+    const running = ask(acp, 'SLOW');
+    await vi.waitFor(() => expect(prompts()).toHaveLength(1));
+    expect(acp.stop(ref)).toBe(true);
+    await running;
+    expect(shown.at(-1)).toMatchObject({ kind: 'progress', text: 'Stopped.' });
+  });
+});

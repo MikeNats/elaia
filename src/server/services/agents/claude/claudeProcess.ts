@@ -1,6 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import { cleanEnv, signalGroup } from './runOnce';
+import { cleanEnv, signalGroup } from '@/server/services/agents/runOnce';
 import type { SpawnSpec } from './oneClaudePerChat';
 
 const STDERR_KEEP = 8_000;

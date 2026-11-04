@@ -2,6 +2,7 @@ import { ignoreElaiaDocs } from '@/server/services/memory/elaiaFolder';
 import { epicViews, lookAtNewEpics } from '@/server/features/epics/epicChat';
 import { plainChatsOf } from '@/server/features/chats/plainChats';
 import { buildApproved, runEpics } from '@/server/features/epics/moveEpicsOn';
+import { approveOnTheLoop } from '@/server/features/epics/approval';
 import { messageOf } from '@/server/features/chats/chatLines';
 import { postScreenState } from '@/server/features/chats/screen';
 import {
@@ -83,6 +84,8 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
     sayNotSetUp(app, projectPath);
     return noTickets(app, projectPath, null);
   }
+  // Read each time: a person may turn it on or off at any time.
+  state.onTheLoop = await workflow.onTheLoop(projectPath).catch(() => false);
   let found: Awaited<ReturnType<typeof withLeftOut>>;
   try {
     found = await withLeftOut(app, projectPath, await workflow.tickets(projectPath));
@@ -94,6 +97,7 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   const tickets = found.open;
   await track(app, projectPath, tickets, found.ended);
   lookAtNewEpics(app, projectPath);
+  if (state.onTheLoop) approveOnTheLoop(app, projectPath);
   await runEpics(app, projectPath, new Set(tickets.map((t) => t.id)));
   // Before the Build below: it must see the tickets as they are.
   takeTickets(app, projectPath, tickets);

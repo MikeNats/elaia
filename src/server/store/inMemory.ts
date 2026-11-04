@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { ReplyStart } from '@/server/features/tickets/planTicket';
-import { type Replies, createReplies } from '@/server/services/turns/runTurn';
+import type { ChatAgent } from '@/server/services/agents/chatAgent';
+import { createChatAgent } from '@/server/services/agents/pickAgent';
 import type { ChatAttention } from '@/server/features/projects/dots';
 import {
   type ChatButtons,
@@ -26,6 +27,9 @@ export const SettingsSchema = z.object({
   defaultWorkflow: z.object({ plugin: z.string().min(1), install: z.string() }).optional(),
   claudePath: z.string().min(1),
   allowedTools: z.array(z.string()),
+  // Which agent answers the chats. Missing: Claude. Copilot runs through ACP (agents/acp).
+  chatAgent: z.enum(['claude', 'copilot']).optional(),
+  copilotPath: z.string().min(1).optional(),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -64,7 +68,7 @@ export interface QueuedReply extends ReplyRights {
 export interface AppState {
   deps: AppDeps;
   projects: Map<string, ProjectState>;
-  turns: Replies;
+  turns: ChatAgent;
   // One refresh per project at a time; a request during a refresh runs once more after it.
   refreshing: Map<string, Promise<void>>;
   again: Set<string>;
@@ -131,7 +135,7 @@ export function newState(deps: AppDeps): AppState {
   return {
     deps,
     projects: new Map(),
-    turns: createReplies(),
+    turns: createChatAgent(),
     refreshing: new Map(),
     again: new Set(),
     starting: new Set(),

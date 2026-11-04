@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLAUDE_EFFORTS, modelName } from '@/server/services/claude/models';
+import { CLAUDE_EFFORTS, modelName } from '@/server/services/agents/claude/models';
 
 describe('models and efforts', () => {
   it('names a model id the way people say it', () => {

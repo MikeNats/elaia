@@ -119,6 +119,8 @@ export interface ProjectState {
   stages?: { id: string; label: string; shows?: 'commits' | 'checks' | 'review' }[];
   // The chats you opened with +, oldest first.
   chats?: { thread: string; title: string }[];
+  // The tool asks no questions and waits for no approval: tickets and epics build by themselves.
+  onTheLoop?: boolean;
 }
 
 // A dot in the tree: a question waits for your answer, or there is something new.

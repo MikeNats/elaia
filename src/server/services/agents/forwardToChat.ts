@@ -1,4 +1,4 @@
-import type { AgentEvent } from '@/server/services/claude/claudeEvents';
+import type { AgentEvent } from '@/server/services/agents/chatAgent';
 import type { ChatLine, ChatRef } from '@/shared';
 import type { Store } from '@/server/store/saved';
 

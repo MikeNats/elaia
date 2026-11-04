@@ -1,4 +1,4 @@
-import { CLAUDE_EFFORTS, CLAUDE_MODELS } from '@/server/services/claude/models';
+import { CLAUDE_EFFORTS, CLAUDE_MODELS } from '@/server/services/agents/claude/models';
 import type { ScreenState } from '@/shared';
 import { modelNamesView, slashCommandsView, liveView, withLiveTokens } from './whileRunning';
 import { attentionView } from '@/server/features/projects/dots';
@@ -11,6 +11,9 @@ import type { AppState } from '@/server/store/inMemory';
 const startingNow = (app: AppState) =>
   [...app.startingTurns].filter((key) => !app.stopPressed.has(key));
 
+// The chats run on Claude, the default. The model and effort lists are Claude's.
+const onClaude = (app: AppState) => app.deps.settings().chatAgent !== 'copilot';
+
 export function screenState(app: AppState): ScreenState {
   return {
     projects: [...app.projects.values()].map((p) => withLiveTokens(app, p)),
@@ -22,9 +25,10 @@ export function screenState(app: AppState): ScreenState {
     ),
     queued: queuedView(app),
     buttons: buttonsView(app),
-    models: CLAUDE_MODELS,
+    // Copilot's model names are not known here: no list rather than a guessed one.
+    models: onClaude(app) ? CLAUDE_MODELS : [],
     chosenModels: app.deps.store.models.all(),
-    efforts: CLAUDE_EFFORTS,
+    efforts: onClaude(app) ? CLAUDE_EFFORTS : [],
     chosenEfforts: app.deps.store.efforts.all(),
     chosenCommits: app.deps.store.commits.all(),
     slashCommands: slashCommandsView(app),

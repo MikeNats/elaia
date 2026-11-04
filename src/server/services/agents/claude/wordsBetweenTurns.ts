@@ -1,9 +1,9 @@
-import { claudeRunner, type ClaudeReply } from '@/server/services/claude/startClaude';
-import type { AgentRunner } from '@/server/services/claude/claudeEvents';
+import { claudeRunner, type ClaudeReply } from '@/server/services/agents/claude/startClaude';
+import type { AgentRunner } from '@/server/services/agents/chatAgent';
 import type { ChatLine, ChatRef } from '@/shared';
-import { eventHandler } from './forwardToChat';
+import { eventHandler } from '@/server/services/agents/forwardToChat';
 import type { OpenChats } from './oneClaudePerChat';
-import type { ChatDeps } from './runTurn';
+import type { ChatDeps } from '@/server/services/agents/chatAgent';
 
 // A chat's last turn on its open claude: where its lines go, and how to read them.
 interface LastTurn {

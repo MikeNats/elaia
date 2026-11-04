@@ -1,0 +1,36 @@
+import type { RequestPermissionRequest, RequestPermissionResponse } from '@agentclientprotocol/sdk';
+import type { AgentChoice } from '@/server/services/agents/chatAgent';
+
+// Steps that can change files. While a coder owns the files, the chat may only read.
+const CHANGES = new Set(['edit', 'delete', 'move', 'execute']);
+
+// Elaia's deny rules are written for Claude: `Bash(<pattern>)`, where `*` is anything and
+// `x:*` means "starts with x". The same rules stop the same commands here.
+function denied(command: string, denyRules: string[]): boolean {
+  return denyRules.some((rule) => {
+    const pattern = /^Bash\((.*)\)$/.exec(rule)?.[1]?.replace(/:\*$/, '*');
+    if (!pattern) return false;
+    const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+    return new RegExp(`^${escaped}$`, 's').test(command.trim());
+  });
+}
+
+function commandOf(req: RequestPermissionRequest): string {
+  const input = req.toolCall.rawInput as { command?: unknown } | null | undefined;
+  return typeof input?.command === 'string' ? input.command : (req.toolCall.title ?? '');
+}
+
+// Elaia answers the agent's questions itself, as Claude runs with no questions: yes, unless a
+// coder owns the files or a deny rule names the command.
+export function answerFor(
+  req: RequestPermissionRequest,
+  agent: Pick<AgentChoice, 'readOnly' | 'denyRules'>,
+): RequestPermissionResponse {
+  const kind = req.toolCall.kind ?? 'other';
+  const refuse =
+    (agent.readOnly && CHANGES.has(kind)) ||
+    (kind === 'execute' && denied(commandOf(req), agent.denyRules ?? []));
+  const option = req.options.find((o) => o.kind === (refuse ? 'reject_once' : 'allow_once'));
+  if (!option) return { outcome: { outcome: 'cancelled' } };
+  return { outcome: { outcome: 'selected', optionId: option.optionId } };
+}

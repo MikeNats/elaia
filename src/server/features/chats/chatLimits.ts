@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { EDIT_TOOLS } from '@/server/services/claude/startClaude';
+import { EDIT_TOOLS } from '@/server/services/agents/claude/startClaude';
 import type { ChatRef } from '@/shared';
 import type { AppState, ReplyRights } from '@/server/store/inMemory';
 

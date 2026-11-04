@@ -170,6 +170,26 @@
           "default": "claude",
           "description": "The Claude Code command."
         },
+        "elaia.chatAgent": {
+          "type": "string",
+          "scope": "machine",
+          "enum": [
+            "claude",
+            "copilot"
+          ],
+          "default": "claude",
+          "enumDescriptions": [
+            "Claude Code (the claude command).",
+            "GitHub Copilot CLI, through ACP (the copilot command)."
+          ],
+          "description": "Which agent answers Elaia's chats."
+        },
+        "elaia.copilotPath": {
+          "type": "string",
+          "scope": "machine",
+          "default": "copilot",
+          "description": "The GitHub Copilot CLI command. Used when elaia.chatAgent is copilot."
+        },
         "elaia.allowedTools": {
           "type": "array",
           "scope": "machine",
@@ -205,6 +225,7 @@
     "package": "npm run build && vsce package --no-dependencies --no-rewrite-relative-links -o dist/elaia.vsix"
   },
   "dependencies": {
+    "@agentclientprotocol/sdk": "2.0.0",
     "@modelcontextprotocol/sdk": "1.31.0",
     "mermaid": "^11.17.2",
     "minisearch": "^7.2.0",

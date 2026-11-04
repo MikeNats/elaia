@@ -156,6 +156,7 @@ export const noTool: Workflow = {
   pushPrompt: empty,
   buildPrompt: empty,
   chatStyle: empty,
+  onTheLoop: async () => false,
   stages: [],
 };
 

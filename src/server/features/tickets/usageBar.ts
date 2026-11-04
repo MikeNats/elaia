@@ -3,7 +3,7 @@ import {
   parseClaudeLine,
   totalsOf,
   type ClaudeLine,
-} from '@/server/services/claude/readClaudeLine';
+} from '@/server/services/agents/claude/readClaudeLine';
 import type { ProviderLimits, ChatRef } from '@/shared';
 import type { AppState } from '@/server/store/inMemory';
 

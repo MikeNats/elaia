@@ -1,4 +1,4 @@
-import type { AgentChoice } from '@/server/services/turns/runTurn';
+import type { AgentChoice } from '@/server/services/agents/chatAgent';
 import type { ChatLine, ChatRef } from '@/shared';
 import { ticketOf, type AppState } from '@/server/store/inMemory';
 

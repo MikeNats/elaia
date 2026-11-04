@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Chats can run on GitHub Copilot: set `elaia.chatAgent` to `copilot`. Elaia talks to it through
+  ACP (`copilot --acp`), with the same rules: no edits while a coder works, and the same blocked
+  commands.
 - A workflow tool connects through a plugin: an MCP server you list in `elaia.plugins`.
   `elaia.defaultWorkflow` names the one tried last. How to build one: `docs/build-a-plugin.md`.
 - Buttons moved from chat cards to the top of the right column. They show only when they fit, and

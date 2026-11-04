@@ -6,8 +6,11 @@ import { chatBusy } from '@/server/features/chats/send';
 import type { AppState } from '@/server/store/inMemory';
 import { trustedEpics, trustedEpic } from './approval';
 
+// The tool asks no questions and waits for no approval: epics are cut and start by themselves.
+const onTheLoop = (app: AppState, project: string) => app.projects.get(project)?.onTheLoop === true;
+
 // The epic chat's first job: work out the tickets. The main chat only wrote the goal and brief.
-function planningPrompt(slug: string, epic: Epic): string {
+function planningPrompt(slug: string, epic: Epic, byItself = false): string {
   const sources =
     epic.sources.length > 0 ? `Sources: ${epic.sources.join(', ')}` : 'No source files.';
   return [
@@ -23,7 +26,9 @@ function planningPrompt(slug: string, epic: Epic): string {
     'kebab-case, like "csv-export": letters, digits and "-" only. Each ticket must be',
     'buildable and reviewable on its own. Change only "tickets" (and "goal" if it was unclear).',
     'Never touch status, approval, ticketId or state. Then stop with a short summary of the cut:',
-    'Elaia shows me the cut to approve.',
+    byItself
+      ? 'its tickets start by themselves. Ask me nothing: where a choice is open, pick the simplest.'
+      : 'Elaia shows me the cut to approve.',
   ].join('\n');
 }
 
@@ -43,8 +48,10 @@ function brainstormPrompt(epic: Epic): string {
   ].join('\n');
 }
 
-export const createdWords = (title: string) =>
-  `Created the epic "${title}". Its own chat brainstorms it with you first.`;
+export const createdWords = (title: string, byItself = false) =>
+  byItself
+    ? `Created the epic "${title}". Its own chat cuts it into tickets, and they start by themselves.`
+    : `Created the epic "${title}". Its own chat brainstorms it with you first.`;
 
 // A new epic with no tickets: say so in the main chat, open the epic chat, and start it.
 export function startEpicChat(app: AppState, project: string, slug: string, epic: Epic): void {
@@ -52,14 +59,16 @@ export function startEpicChat(app: AppState, project: string, slug: string, epic
   if (app.starting.has(key)) return;
   app.starting.add(key);
   const ref = { project, thread: epicChat(slug) };
-  const text = createdWords(epic.title);
+  const byItself = onTheLoop(app, project);
+  const text = createdWords(epic.title, byItself);
   const open = { kind: 'open' as const, label: 'Open epic chat', value: ref.thread };
   addLines(app, { project, thread: MAIN_CHAT }, [
     { at: app.deps.now(), kind: 'progress', text, shown: true, source: 'chat', actions: [open] },
   ]);
   app.deps.post({ type: 'focus', ref });
   // Elaia's turn, not yours: no line in your name.
-  void chatReply(app, ref, '', brainstormPrompt(epic)).finally(() => app.starting.delete(key));
+  const prompt = byItself ? planningPrompt(slug, epic, true) : brainstormPrompt(epic);
+  void chatReply(app, ref, '', prompt).finally(() => app.starting.delete(key));
 }
 
 // Cut the tickets, pressed: the brainstorm ends, and the chat cuts. Refused while the chat answers.
@@ -157,7 +166,8 @@ export function lookAtNewEpics(app: AppState, project: string): void {
     const ref = { project, thread: epicChat(slug) };
     if (app.deps.store.threads.read(ref).length > 0) continue;
     if (epic.tickets.length === 0) {
-      if (!mainSeen.has(createdWords(epic.title))) startEpicChat(app, project, slug, epic);
+      const said = createdWords(epic.title, onTheLoop(app, project));
+      if (!mainSeen.has(said)) startEpicChat(app, project, slug, epic);
     } else if (!mainSeen.has(readyWords(epic.title))) announce(app, project, slug, epic.title);
   }
 }

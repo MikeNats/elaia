@@ -310,6 +310,7 @@ ticket it cannot see end. Return `null` only for an id you do not know.
 | `base-branch`      | —                         | text           | Diffs: the branch a ticket is compared with.                                                                                                                                                             | `'main'` |
 | `cannot-run-alone` | —                         | text or `null` | Before **Build**, and on every refresh (for epics): why tickets cannot run on their own here yet, in words for the person. `null` = they can.                                                            | `null`   |
 | `chat-style`       | —                         | text           | When a chat starts: how this project's chats should write. It reaches new chats only.                                                                                                                    | `''`     |
+| `on-the-loop`      | —                         | true or false  | Each refresh: true means tickets and epics ask no questions and wait for no approval. A written plan builds by itself, and an epic's cut is approved by itself.                                          | `false`  |
 
 ### Setup
 

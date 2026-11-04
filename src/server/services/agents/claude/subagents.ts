@@ -1,5 +1,5 @@
 import { type ClaudeLine, summarizeInput } from './readClaudeLine';
-import type { AgentEvent } from './claudeEvents';
+import type { AgentEvent } from '@/server/services/agents/chatAgent';
 
 const STARTS_AGENT = new Set(['Task', 'Agent']);
 

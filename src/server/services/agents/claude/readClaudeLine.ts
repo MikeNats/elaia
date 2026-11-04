@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { ChatTokens } from '@/shared';
-import type { AgentEvent } from './claudeEvents';
+import type { AgentEvent } from '@/server/services/agents/chatAgent';
 
 export function readLine(raw: string): ClaudeLine | null {
   if (!raw.trim().startsWith('{')) return null;

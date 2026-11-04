@@ -4,7 +4,7 @@ Elaia is a VS Code extension that runs many tickets at once, in as many projects
 ticket gets its own git worktree and chat, and runs its own agentic workflow.
 
 The workflow comes from a tool, which Elaia reaches through a [plugin](#plugins). The default is
-[glafka](https://github.com/MikeNats/glafka). The chats run on your own Claude Code.
+[glafka](https://github.com/MikeNats/glafka). The chats run on your own Claude Code, or on GitHub Copilot (`elaia.chatAgent`).
 
 Elaia (ἐλαία) is Greek for olive tree.
 
@@ -42,7 +42,8 @@ shop                         ×
 
 ## Install
 
-You need VS Code 1.95+, Node 22.12+, and the `code` and `claude` commands.
+You need VS Code 1.95+, Node 22.12+, the `code` command, and `claude` (or `copilot`, for chats on
+Copilot).
 
 ```bash
 npm install
@@ -75,6 +76,11 @@ Elaia never runs an install or a setup by itself.
 5. Merge on GitHub, then press `Close ticket`. Elaia saves the chat in the repo, then deletes its
    own copies for that ticket.
 
+**On the loop** (when the project's tool says it works that way): a ticket's chat asks nothing and
+waits for no approval, and its written plan builds by itself. An epic is cut with no brainstorm and
+approved by itself. The tool raises the PR, and the chat asks whether you want to test it. You still
+merge.
+
 Buttons sit in the right column. They show only when they fit, and never while the chat answers or
 a coder works. If a worktree folder is gone, you get `Close ticket` and `Cancel ticket`.
 
@@ -85,8 +91,9 @@ message: "ok" or "yes" starts nothing.
 
 - `+ New chat` opens a chat with no ticket, in the project of the chat you are on, else the first
   project. `×` deletes it and keeps a copy in `.elaia/chats/`.
-- Words you type while the agent works go into the running turn.
-- The bar under the box picks the model and effort, and if this chat's agent may commit.
+- Words you type while the agent works go into the running turn (Claude; on Copilot they wait for
+  the next turn).
+- The bar under the box picks the model and effort (Claude), and if this chat's agent may commit.
 - The top of the sidebar shows your plan's limits, as the agent last reported them. Hover for what
   Elaia spent. Elaia starts no model just to read them.
 
@@ -121,6 +128,8 @@ elaia show thread:epic-checkout-v1
   command written another way can still run. This is not a sandbox.
 - While a coder works, its ticket's chat runs in `default` mode. It can read files, but it can run
   only `elaia.allowedTools`, the tool's own commands and `elaia`. Anything else is refused.
+- On Copilot, Elaia answers its permission questions with the same rules: yes, except a change or a
+  command while a coder works, and a command a deny rule names.
 
 ## Plugins
 
@@ -143,12 +152,17 @@ Only your User settings can set these.
 
 - `elaia.defaultWorkflow`: the tool tried last: its plugin command, and how to install it.
 - `elaia.plugins`: the plugins you add.
+- `elaia.chatAgent`: who answers the chats: `claude` (the default) or `copilot`.
 - `elaia.claudePath`: the Claude Code command. Default: `claude`.
+- `elaia.copilotPath`: the GitHub Copilot CLI command. Default: `copilot`.
 - `elaia.allowedTools`: what a ticket's chat may run while a coder works.
 
 ## Limits
 
-- The chat runs Claude Code only. A coder is whatever the workflow tool runs.
+- The chat runs Claude Code, or GitHub Copilot through ACP (`copilot --acp`). A coder is whatever
+  the workflow tool runs.
+- On Copilot there is no model picker and no plan-limit bar, and words you type while it answers
+  wait for its next turn.
 - Chats and epics do not travel with the repo.
 
 ## Develop

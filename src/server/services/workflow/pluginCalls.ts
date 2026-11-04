@@ -97,6 +97,8 @@ export const RESULTS = {
   'build-prompt': text,
   // How the tool wants this project's chats to write. Empty: no wish.
   'chat-style': text,
+  // True: no design questions and no approvals; every ticket ends in a PR.
+  'on-the-loop': z.boolean(),
 } satisfies Record<CallName, z.ZodType>;
 
 export type ResultOf<C extends CallName> = z.infer<(typeof RESULTS)[C]>;
@@ -129,6 +131,7 @@ export const CALLS = [
   'push-prompt',
   'build-prompt',
   'chat-style',
+  'on-the-loop',
 ] as const;
 export type CallName = (typeof CALLS)[number];
 

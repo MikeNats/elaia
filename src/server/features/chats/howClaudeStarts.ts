@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import type { AgentChoice } from '@/server/services/turns/runTurn';
+import type { AgentChoice } from '@/server/services/agents/chatAgent';
 import { MEMORY_TOOLS } from '@/server/services/memory/installElaiaCommand';
 import { epicSlugOf, isProjectChat, MAIN_CHAT, type ChatRef } from '@/shared';
 import { workflowOf } from '@/server/features/setup/projectTool';
@@ -60,8 +60,10 @@ export async function agentFor(
   const s = app.deps.settings();
   const readOnly = coderWorking(app, ref);
   const toolRules = [...workflowOf(app, ref.project).allowedTools, ...MEMORY_TOOLS];
+  const copilot = s.chatAgent === 'copilot';
   const claude = {
-    bin: s.claudePath,
+    kind: copilot ? ('acp' as const) : ('claude' as const),
+    bin: copilot ? (s.copilotPath ?? 'copilot') : s.claudePath,
     // replyAgent decides it; this one never runs.
     permissionMode: 'default',
     allowedTools: [...s.allowedTools, ...toolRules],

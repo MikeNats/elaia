@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { cleanEnv } from '@/server/services/turns/runOnce';
+import { cleanEnv } from '@/server/services/agents/runOnce';
 import { CONTRACT, LONG_CALLS, type CallName, type ResultOf, RESULTS } from './pluginCalls';
 
 // A plugin, as Elaia runs it: a command, its arguments, and what it adds to the environment.

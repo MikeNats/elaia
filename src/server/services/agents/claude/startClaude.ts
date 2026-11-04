@@ -1,4 +1,4 @@
-import { type AgentRunner, type AgentEvent, failed } from './claudeEvents';
+import { type AgentRunner, type AgentEvent, failed } from '@/server/services/agents/chatAgent';
 import { eventsOf, readLine, tokensSoFar } from './readClaudeLine';
 import { agentsOf } from './subagents';
 

@@ -97,18 +97,22 @@ export function ModelPill({
       </button>
       {open && (
         <div className="bar-menu" role="menu">
-          <Group
-            title="Model"
-            items={bar.models}
-            chosen={bar.model}
-            onPick={(model) => pick({ type: 'set-model', ...threadRef, model })}
-          />
-          <Group
-            title="Effort"
-            items={bar.efforts}
-            chosen={bar.effort}
-            onPick={(effort) => pick({ type: 'set-effort', ...threadRef, effort })}
-          />
+          {bar.models.length > 0 && (
+            <Group
+              title="Model"
+              items={bar.models}
+              chosen={bar.model}
+              onPick={(model) => pick({ type: 'set-model', ...threadRef, model })}
+            />
+          )}
+          {bar.efforts.length > 0 && (
+            <Group
+              title="Effort"
+              items={bar.efforts}
+              chosen={bar.effort}
+              onPick={(effort) => pick({ type: 'set-effort', ...threadRef, effort })}
+            />
+          )}
         </div>
       )}
     </div>

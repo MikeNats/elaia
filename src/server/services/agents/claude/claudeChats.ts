@@ -4,53 +4,22 @@ import {
   liveTextOf,
   type ClaudeReply,
   userLine,
-} from '@/server/services/claude/startClaude';
-import type { AgentRunner, AgentEvent } from '@/server/services/claude/claudeEvents';
+} from '@/server/services/agents/claude/startClaude';
+import type { AgentRunner, AgentEvent } from '@/server/services/agents/chatAgent';
 import { memoryEnv } from '@/server/services/memory/installElaiaCommand';
 import { type Photo, type ChatLine, type ChatRef, chatKey } from '@/shared';
 import type { Store } from '@/server/store/saved';
 import { openChats, type OpenChats } from './oneClaudePerChat';
 import { idleLines, type IdleLines } from './wordsBetweenTurns';
-import type { Ended } from './runOnce';
-import { eventHandler } from './forwardToChat';
-
-export interface ChatDeps {
-  store: Store;
-  now(): string;
-  // Where a turn's lines go: the thread, and the screen.
-  addLines(ref: ChatRef, entries: ChatLine[]): void;
-  // Agents the chat started began, did a step, or ended; or the agent said its model and commands.
-  agents?(ref: ChatRef, event: AgentEvent): void;
-}
-
-export interface ReplyRequest {
-  ref: ChatRef;
-  folder: string;
-  // What you typed, shown in the thread. Empty for a turn Elaia starts itself.
-  text: string;
-  // What the agent receives: your text, maybe with context in front.
-  prompt: string;
-  agent: AgentChoice;
-  // Photos you sent with this message, saved in the store.
-  photos?: Photo[];
-  // A turn that takes your words: the chat's rules when it began.
-  // Words you type while it runs go straight in while those still hold (see `Reply.steer`).
-  plainRules?: string;
-}
-
-export interface ReplyResult {
-  // The saved session was gone. It is dropped; the caller may retry with context.
-  resumeFailed: boolean;
-  // Words you typed that went into this turn while it ran.
-  steered?: string[];
-}
-
-// Words you typed while a turn runs, and the chat's rules now.
-export interface TypedWords {
-  text: string;
-  photos: Photo[];
-  rules: string;
-}
+import type { Ended } from '@/server/services/agents/runOnce';
+import { eventHandler } from '@/server/services/agents/forwardToChat';
+import type {
+  ChatAgent,
+  ChatDeps,
+  ReplyRequest,
+  ReplyResult,
+  TypedWords,
+} from '@/server/services/agents/chatAgent';
 
 export interface Reply {
   done: Promise<ReplyResult>;
@@ -96,9 +65,9 @@ export function startReply(deps: ChatDeps, req: ReplyRequest, runs: OpenRuns): R
   return openReply(runs, deps, req, { turn, adapter, env, resumed, record, agents });
 }
 
-// Which threads have a turn running. One at a time per thread, so answers never interleave.
+// The Claude adapter. One turn at a time per thread, so answers never interleave.
 // Each chat's turns go to one claude that stays open between them.
-export function createReplies() {
+export function createClaudeChats(): ChatAgent {
   const running = new Map<string, Reply>();
   const open = openChats();
   const runs = { open, idle: idleLines(open) };
@@ -140,8 +109,6 @@ export function createReplies() {
   };
 }
 
-export type Replies = ReturnType<typeof createReplies>;
-
 // A line the chat itself says (a note, an error), shown in the thread.
 export const chatLine = (now: () => string, kind: ChatLine['kind'], text: string) => ({
   at: now(),
@@ -165,22 +132,6 @@ export function replyEnded(
   if (ended.stopped) to.record([say('progress', 'Stopped.')]);
   else if (ended.missing) to.record([say('error', missingCommand(adapter.command))]);
   else to.handle(adapter.finish(ended.code, ended.stderr));
-}
-
-// How Claude runs a chat turn, and with what limits.
-export interface AgentChoice {
-  bin: string;
-  permissionMode: string;
-  allowedTools: string[];
-  readOnly: boolean;
-  denyRules?: string[];
-  extraSystemPrompt?: string;
-  // Changes from turn to turn (stage, buttons on screen): sent with each message.
-  liveText?: string;
-  addDirs?: string[];
-  tools?: string[];
-  model?: string;
-  effort?: string;
 }
 
 // The chat's open claudes, and what reads their lines when no turn runs.

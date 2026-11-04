@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { claudeRunner } from '@/server/services/claude/startClaude';
-import type { AgentEvent } from '@/server/services/claude/claudeEvents';
+import { claudeRunner } from '@/server/services/agents/claude/startClaude';
+import type { AgentEvent } from '@/server/services/agents/chatAgent';
 
 function fixture(name: string): string[] {
   const url = new URL(`../../../../../fixtures/claude/${name}.jsonl`, import.meta.url);

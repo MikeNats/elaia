@@ -51,4 +51,6 @@ export interface Workflow {
   buildPrompt(project: string, id: string): Promise<string>;
   // How the tool wants this project's chats to write. Empty: no wish.
   chatStyle(project: string): Promise<string>;
+  // True: tickets and epics ask no questions and wait for no approval. They build by themselves.
+  onTheLoop(project: string): Promise<boolean>;
 }
