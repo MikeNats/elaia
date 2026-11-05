@@ -114,6 +114,7 @@ export function ChatColumn(p: { state: ViewState; threadRef: ChatRef; post: Post
       queued={state.snapshot.queued?.[key]}
       bar={barOf(state.snapshot, ref)}
       todoNote={todoNote(state, ref)}
+      agentName={state.snapshot.agentName}
       post={post}
     />
   );

@@ -19,7 +19,7 @@ import { runReply, type ReplyOptions } from './chatTurn';
 import { note, addLines, youLine, chatLineNow } from './chatLines';
 import { postScreenState } from './screen';
 import { asksForEpic, coderWorking, folderFor } from './howClaudeStarts';
-import { chatRulesFor } from './chatLimits';
+import { chatRulesFor, noCommitFor } from './chatLimits';
 
 // Photos always go to the agent: they never run a step.
 function sendPhotos(app: AppState, ref: ChatRef, text: string, images: Image[]) {
@@ -145,7 +145,7 @@ export function turnRules(app: AppState, ref: ChatRef): string {
   const { store } = app.deps;
   return JSON.stringify([
     [s.claudePath, s.allowedTools],
-    [chatRulesFor(app, ref, {}), coderWorking(app, ref)],
+    [chatRulesFor(app), noCommitFor(app, ref, {}), coderWorking(app, ref)],
     [store.models.get(ref), store.efforts.get(ref), folderFor(app, ref)],
   ]);
 }

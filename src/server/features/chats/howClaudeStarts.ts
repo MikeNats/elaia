@@ -9,7 +9,7 @@ import { ticketList, liveTicket } from '@/server/features/tickets/toldToClaude';
 import { ticketOf, type AppState, type ReplyRights } from '@/server/store/inMemory';
 import { headsOf, spellings } from '@/server/services/workflow/pluginCalls';
 import { CHAT_RULES, EPIC_RULES, TICKET_RULES } from './rulesForClaude';
-import { chatRulesFor } from './chatLimits';
+import { chatRulesFor, noCommitFor } from './chatLimits';
 
 // paused: the tool's coder waits, and its files are still its own.
 const ACTIVE = new Set(['running', 'stalled', 'paused']);
@@ -68,7 +68,8 @@ export async function agentFor(
     permissionMode: 'default',
     allowedTools: [...s.allowedTools, ...toolRules],
     readOnly,
-    denyRules: chatRulesFor(app, ref, turn),
+    denyRules: chatRulesFor(app),
+    noCommit: noCommitFor(app, ref, turn),
   };
   const workflow = workflowOf(app, ref.project);
   const slug = epicSlugOf(ref.thread);

@@ -1,5 +1,5 @@
 import type { RequestPermissionRequest, RequestPermissionResponse } from '@agentclientprotocol/sdk';
-import type { AgentChoice } from '@/server/services/agents/chatAgent';
+import { NO_COMMIT, type AgentChoice } from '@/server/services/agents/chatAgent';
 
 // Steps that can change files. While a coder owns the files, the chat may only read.
 const CHANGES = new Set(['edit', 'delete', 'move', 'execute']);
@@ -24,12 +24,12 @@ function commandOf(req: RequestPermissionRequest): string {
 // coder owns the files or a deny rule names the command.
 export function answerFor(
   req: RequestPermissionRequest,
-  agent: Pick<AgentChoice, 'readOnly' | 'denyRules'>,
+  agent: Pick<AgentChoice, 'readOnly' | 'denyRules' | 'noCommit'>,
 ): RequestPermissionResponse {
   const kind = req.toolCall.kind ?? 'other';
+  const rules = [...(agent.denyRules ?? []), ...(agent.noCommit ? NO_COMMIT : [])];
   const refuse =
-    (agent.readOnly && CHANGES.has(kind)) ||
-    (kind === 'execute' && denied(commandOf(req), agent.denyRules ?? []));
+    (agent.readOnly && CHANGES.has(kind)) || (kind === 'execute' && denied(commandOf(req), rules));
   const option = req.options.find((o) => o.kind === (refuse ? 'reject_once' : 'allow_once'));
   if (!option) return { outcome: { outcome: 'cancelled' } };
   return { outcome: { outcome: 'selected', optionId: option.optionId } };

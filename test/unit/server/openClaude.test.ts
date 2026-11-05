@@ -68,6 +68,9 @@ const flag = (n: number, name: string) => {
   return at < 0 ? null : (args[at + 1] ?? null);
 };
 const pid = (n: number) => claude.calls()[n]?.spawn ?? -1;
+// The ticket chat's read-only flag, next to its live file; the edit hook checks it.
+const readOnlyFlag = (a: App) =>
+  existsSync(a.store.live.file(ticket()).replace(/\.txt$/, '.read-only'));
 const alive = (p: number) => {
   try {
     process.kill(p, 0);
@@ -233,18 +236,38 @@ describe('one open claude per chat', { timeout: 20_000 }, () => {
 });
 
 describe('a changed setting starts a new claude on the same session', { timeout: 20_000 }, () => {
-  it('HC7: a coder starts in the ticket: the old one ends; a new one resumes, read-only', async () => {
+  // Read-only also switches the permission mode (a start flag), so this one still restarts.
+  it('HC7: a coder starts, then ends: each time a new one resumes; read-only only while it works', async () => {
     const a = await ready();
     await a.send(ticket(), 'one');
-    expect(claude.calls()[0]?.env.ELAIA_READ_ONLY).toBe('0');
+    expect(readOnlyFlag(a)).toBe(false);
     fake.answer('tickets', [makeTicket(building)]);
     await a.refresh(project);
     await a.send(ticket(), 'two');
     expect(pid(1)).not.toBe(pid(0));
-    expect(claude.calls()[1]?.env.ELAIA_READ_ONLY).toBe('1');
+    expect(readOnlyFlag(a)).toBe(true);
     expect(flag(1, '--permission-mode')).toBe('default');
     expect(flag(1, '--resume')).toBe(SESSION);
     await gone(pid(0));
+    fake.answer('tickets', [makeTicket()]);
+    await a.refresh(project);
+    await a.send(ticket(), 'three');
+    expect(pid(2)).not.toBe(pid(1));
+    expect(readOnlyFlag(a)).toBe(false);
+  });
+
+  // A new claude reads the whole chat again at full price (2026-11-04: $5 of one ticket).
+  it('HC1: the ticket gets a new title: the same claude, and the title comes in the live lines', async () => {
+    const a = await ready();
+    await a.send(ticket(), 'one');
+    fake.answer('tickets', [makeTicket({ title: 'the feed shows gained ground' })]);
+    await a.refresh(project);
+    await a.send(ticket(), 'two');
+    expect(pid(1)).toBe(pid(0));
+    expect(claude.calls()[1]?.args).toEqual(claude.calls()[0]?.args);
+    expect(readFileSync(a.store.live.file(ticket()), 'utf8')).toContain(
+      '"the feed shows gained ground"',
+    );
   });
 
   it.each([
@@ -474,14 +497,20 @@ describe('words you type while a turn runs', { timeout: 20_000 }, () => {
     [
       'No commit is picked',
       (a: App) => a.store.commits.set(main(), 'no-commit'),
-      () => expect(flag(1, '--disallowedTools')).toContain('Bash(git commit:*)'),
+      (a: App) => {
+        expect(pid(1)).toBe(pid(0));
+        expect(existsSync(a.store.live.file(main()).replace(/\.txt$/, '.no-commit'))).toBe(true);
+      },
     ],
     [
       'another model is picked',
       (a: App) => a.setModel(main(), 'haiku'),
-      () => expect(flag(1, '--model')).toBe('haiku'),
+      () => {
+        expect(pid(1)).not.toBe(pid(0));
+        expect(flag(1, '--model')).toBe('haiku');
+      },
     ],
-  ])('%s while a plain turn runs: your words wait for a claude with it', async (_, change, has) => {
+  ])('%s while a plain turn runs: your words wait for a turn with it', async (_, change, has) => {
     const { a, one, release } = await running(main());
     change(a);
     await a.send(main(), 'two');
@@ -491,8 +520,7 @@ describe('words you type while a turn runs', { timeout: 20_000 }, () => {
     await one;
     expect(steered()).toEqual([]);
     expect(lastWords(1)).toBe('two');
-    expect(pid(1)).not.toBe(pid(0));
-    has();
+    has(a);
   });
 
   it('a Build turn runs on the open claude: your words go straight in, as in any turn', async () => {
@@ -616,7 +644,8 @@ describe('words you type while a turn runs', { timeout: 20_000 }, () => {
     release();
     await one;
     expect(steered()).toEqual([]);
-    expect(claude.calls()[1]?.env.ELAIA_READ_ONLY).toBe('1');
+    expect(flag(1, '--permission-mode')).toBe('default');
+    expect(readOnlyFlag(a)).toBe(true);
   });
 
   it('a coder works the whole time: your words still go straight in', async () => {

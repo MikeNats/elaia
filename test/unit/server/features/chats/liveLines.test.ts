@@ -67,7 +67,7 @@ describe('live lines travel apart from the system prompt', { timeout: 30_000 }, 
     const a = await ready();
     const choice = await agentFor(a, { project, thread: A.id });
     expect(choice.extraSystemPrompt).not.toContain('Elaia, live:');
-    expect(choice.liveText).toContain('Elaia, live: this ticket is now');
+    expect(choice.liveText).toContain(`Elaia, live: this ticket "${A.title}" is now`);
     expect(choice.extraSystemPrompt).toContain('Each of my messages comes with');
   });
 

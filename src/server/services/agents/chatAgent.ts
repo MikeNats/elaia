@@ -82,15 +82,28 @@ export interface TypedWords {
   rules: string;
 }
 
+// No commit as deny rules: every usual spelling of git commit. ACP checks them itself; Claude
+// gets a flag file and a hook instead, as changed rules would restart it.
+export const NO_COMMIT = [
+  'Bash(git commit:*)',
+  'Bash(git commit)',
+  'Bash(git -C * commit*)',
+  'Bash(*&& git commit*)',
+  'Bash(*; git commit*)',
+];
+
 // Which agent answers a chat turn, and with what limits. Claude reads every field; ACP reads
-// `bin`, `readOnly`, `denyRules`, `extraSystemPrompt`, `liveText` and `addDirs`.
+// `bin`, `readOnly`, `denyRules`, `noCommit`, `extraSystemPrompt`, `liveText` and `addDirs`.
 export interface AgentChoice {
   kind?: 'claude' | 'acp';
   bin: string;
   permissionMode: string;
   allowedTools: string[];
   readOnly: boolean;
+  // Rules that hold in every turn of the chat.
   denyRules?: string[];
+  // This turn may not commit.
+  noCommit?: boolean;
   extraSystemPrompt?: string;
   // Changes from turn to turn (stage, buttons on screen): sent with each message.
   liveText?: string;

@@ -205,7 +205,9 @@ describe('app', { timeout: 30_000 }, () => {
     expect(call?.cwd).toBe(worktree);
     expect(call?.text).toContain('continuing ticket 2026-10-13-add-csv-export');
     // A coder is building: edits are blocked by the read-only hook, and the tool list stays the same.
-    expect(call?.env.ELAIA_READ_ONLY).toBe('1');
+    expect(existsSync((call?.env.ELAIA_LIVE_FILE ?? '').replace(/\.txt$/, '.read-only'))).toBe(
+      true,
+    );
     const denied = call?.args[call.args.indexOf('--disallowedTools') + 1]?.split(',') ?? [];
     expect(denied).not.toEqual(expect.arrayContaining(['Edit']));
     expect(denied).not.toEqual(expect.arrayContaining(['Write']));

@@ -103,6 +103,11 @@ describe('the ACP adapter', { timeout: 20_000 }, () => {
     expect(said()).toEqual(['Hello world. run: no']);
   });
 
+  it('HC6: No commit stops git commit here too', async () => {
+    await ask(chats(), 'RUN', { noCommit: true });
+    expect(said()).toEqual(['Hello world. run: no']);
+  });
+
   it('a tool step is kept hidden, and lets the words before it out', async () => {
     await ask(chats(), 'TOOL');
     expect(shown.find((l) => l.kind === 'tool')).toMatchObject({

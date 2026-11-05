@@ -61,7 +61,7 @@ describe('live lines', () => {
       hooks: { command: string }[];
     }[];
     const block = hooks.find((h) => h.matcher === 'Edit|Write|NotebookEdit');
-    expect(block?.hooks[0]?.command).toContain('ELAIA_READ_ONLY');
+    expect(block?.hooks[0]?.command).toContain('.read-only');
   });
   it('a skill command stays the first word of what Claude gets (H1)', () => {
     const r = claudeRunner({

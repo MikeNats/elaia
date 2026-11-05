@@ -98,6 +98,8 @@ export const ChatLineSchema = z.object({
   images: z.array(z.string()).optional(),
   // An old saved card's name.
   card: z.string().optional(),
+  // Who wrote an agent's reply ("Claude", "Copilot"). Old lines have none.
+  agent: z.string().optional(),
 });
 export type ChatLine = z.infer<typeof ChatLineSchema>;
 

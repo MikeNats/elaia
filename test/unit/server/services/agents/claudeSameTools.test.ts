@@ -1,6 +1,10 @@
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { claudeRunner, liveTextOf } from '@/server/services/agents/claude/startClaude';
+import { createStore } from '@/server/store/saved';
 
 // A coder starting or ending must not change Claude's tool list: a changed list makes Claude load
 // the whole chat again at full price (the API says "tools_changed"; 2026-10-23).
@@ -27,10 +31,18 @@ function editHook(args: string[]): string {
   return entry?.hooks[0]?.command ?? '';
 }
 
-// The hook's exit code with ELAIA_READ_ONLY set as one turn sets it. 2 blocks the tool.
-function hookExit(command: string, env: Record<string, string>): number {
+function bashHook(args: string[]): string {
+  const settings = JSON.parse(flag(args, '--settings') ?? '{}') as {
+    hooks?: { PreToolUse?: { matcher: string; hooks: { command: string }[] }[] };
+  };
+  const entry = settings.hooks?.PreToolUse?.find((h) => h.matcher === 'Bash');
+  return entry?.hooks[0]?.command ?? '';
+}
+
+// The hook's exit code with one turn's env, and the tool call on stdin. 2 blocks the tool.
+function hookExit(command: string, env: Record<string, string>, input = ''): number {
   try {
-    execFileSync('sh', ['-c', command], { env: { ...process.env, ...env }, stdio: 'pipe' });
+    execFileSync('sh', ['-c', command], { env: { ...process.env, ...env }, input, stdio: 'pipe' });
     return 0;
   } catch (err) {
     return (err as { status: number }).status;
@@ -51,21 +63,26 @@ describe('a coder working in the files', () => {
     expect(free.env?.BASH_MAX_TIMEOUT_MS).toBe('1800000');
   });
 
-  // A flip changes that env, so the next turn starts a new claude (openClaude HC7).
-  it('blocks edits with a hook that reads the env its claude was started with', () => {
-    expect(busy.env).toEqual({
-      ELAIA_READ_ONLY: '1',
-      BASH_MAX_TIMEOUT_MS: '1800000',
-      ELAIA_LIVE_FILE: '',
-    });
+  // A changed env starts a new claude. claude.ai connectors join late and change the tool list.
+  it('starts with the same env either way, claude.ai connectors off', () => {
+    expect(busy.env).toEqual(free.env);
     expect(free.env).toEqual({
-      ELAIA_READ_ONLY: '0',
       BASH_MAX_TIMEOUT_MS: '1800000',
       ELAIA_LIVE_FILE: '',
+      ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
     });
-    const command = editHook(busy.args);
-    expect(hookExit(command, busy.env!)).toBe(2);
-    expect(hookExit(command, free.env!)).toBe(0);
+  });
+
+  it('blocks edits while the chat read-only flag is on', () => {
+    const live = createStore(mkdtempSync(path.join(tmpdir(), 'elaia-flags-'))).live;
+    const ref = { project: '/p', thread: 'T' };
+    const turn = claudeRunner({ ...base, liveFile: live.file(ref) });
+    const command = editHook(turn.args);
+    live.flags(ref, { readOnly: true, noCommit: false });
+    expect(hookExit(command, turn.env!)).toBe(2);
+    live.flags(ref, { readOnly: false, noCommit: false });
+    expect(hookExit(command, turn.env!)).toBe(0);
+    expect(hookExit(command, { ELAIA_LIVE_FILE: '' })).toBe(0);
   });
 
   it('tells Claude not to change files, so it does not try', () => {
@@ -77,5 +94,41 @@ describe('a coder working in the files', () => {
     expect(liveTextOf({ readOnly: true, liveText: 'Ticket live.' })).toMatch(
       /^Ticket live\.\n\n.*coder is working/s,
     );
+  });
+});
+
+// No commit is a flag file and a hook on Bash, not deny rules: changed args start a new claude.
+describe('No commit', () => {
+  const live = createStore(mkdtempSync(path.join(tmpdir(), 'elaia-commit-flag-'))).live;
+  const ref = { project: '/p', thread: 'T' };
+  const turn = claudeRunner({ ...base, liveFile: live.file(ref) });
+  const run = (command: string) =>
+    hookExit(
+      bashHook(turn.args),
+      turn.env!,
+      JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+    );
+  // Every spelling the old deny rules stopped, and a few more of the same kind.
+  const commits = [
+    'git commit -m "fix"',
+    'git commit',
+    'git -C /repo commit -am "x"',
+    'git add . && git commit -m "x"',
+    'git add .; git commit -m "x"',
+    'git add . || git commit',
+    'FOO=1 git commit -m x',
+    'git -C "/a b" commit -m x',
+  ];
+  const others = ['git status', 'git log --grep commit', 'echo commit', 'npm test'];
+
+  it('HC5: the hook stops every usual spelling of git commit while the flag is on', () => {
+    live.flags(ref, { readOnly: false, noCommit: true });
+    for (const command of commits) expect(run(command), command).toBe(2);
+    for (const command of others) expect(run(command), command).toBe(0);
+  });
+
+  it('HC5: with the flag off it stops nothing', () => {
+    live.flags(ref, { readOnly: false, noCommit: false });
+    for (const command of commits) expect(run(command), command).toBe(0);
   });
 });

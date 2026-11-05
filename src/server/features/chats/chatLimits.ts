@@ -3,15 +3,8 @@ import { EDIT_TOOLS } from '@/server/services/agents/claude/startClaude';
 import type { ChatRef } from '@/shared';
 import type { AppState, ReplyRights } from '@/server/store/inMemory';
 
-// No commit: every usual spelling of git commit. Only the Commit all now turn may commit.
-const NO_COMMIT = [
-  'Bash(git commit:*)',
-  'Bash(git commit)',
-  'Bash(git -C * commit*)',
-  'Bash(*&& git commit*)',
-  'Bash(*; git commit*)',
-];
-const noCommit = (app: AppState, ref: ChatRef, turn: ReplyRights) =>
+// No commit, picked for the chat. Only the Commit all now turn may commit.
+export const noCommitFor = (app: AppState, ref: ChatRef, turn: ReplyRights) =>
   !turn.commitNow && app.deps.store.commits.get(ref) === 'no-commit';
 
 // The store's last two path parts (globalStorage/<publisher>.<name>): they have no space, so a
@@ -27,8 +20,8 @@ const storeRules = (root: string) => [
   'Bash(*ELAIA_STORE*)',
 ];
 
-// What a chat is held to: Elaia's own store, and No commit when you picked it. You tell the chat
-// what to do, as in a terminal (his call, 2026-10-30).
-export function chatRulesFor(app: AppState, ref: ChatRef, turn: ReplyRights): string[] {
-  return [...storeRules(app.deps.store.root), ...(noCommit(app, ref, turn) ? NO_COMMIT : [])];
+// What a chat is held to in every turn: Elaia's own store. You tell the chat what to do, as in a
+// terminal (his call, 2026-10-30). No commit changes from turn to turn, so it is apart.
+export function chatRulesFor(app: AppState): string[] {
+  return storeRules(app.deps.store.root);
 }

@@ -18,6 +18,28 @@ const e = (kind: ChatLine['kind'], text: string, shown = true, extra = {}): Chat
 });
 
 describe('Thread', () => {
+  it('names the agent: the one picked now, or the one that wrote a reply', () => {
+    const entries = [
+      e('agent', 'old', true, { agent: 'Claude' }),
+      e('you', 'hi'),
+      e('agent', 'new'),
+    ];
+    render(
+      <Chat
+        bar={bar}
+        title="t1"
+        threadRef={ref}
+        entries={entries}
+        busy
+        agentName="Copilot"
+        post={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Copilot is working…')).toBeTruthy();
+    expect(screen.getAllByText('Claude')).toHaveLength(1);
+    expect(screen.getAllByText('Copilot')).toHaveLength(1);
+  });
+
   it('hides tool work until you ask for details', () => {
     const entries = [e('you', 'go'), e('tool', 'Read — a.ts', false), e('agent', 'done')];
     render(

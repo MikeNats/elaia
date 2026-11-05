@@ -219,13 +219,32 @@ export function liveStore(root: string) {
     writeFileSync(at, text);
     return at;
   };
+  // A hook checks these files next to the live file, so a change needs no new claude.
+  const flagFile = (ref: ChatRef, name: string) => file(ref).replace(/\.txt$/, `.${name}`);
+  const setFlag = (at: string, on: boolean) => {
+    if (!on) return rmSync(at, { force: true });
+    mkdirSync(path.dirname(at), { recursive: true });
+    writeFileSync(at, '');
+  };
+  const flags = (ref: ChatRef, on: LiveFlags): void => {
+    setFlag(flagFile(ref, 'read-only'), on.readOnly);
+    setFlag(flagFile(ref, 'no-commit'), on.noCommit);
+  };
   return {
     file,
     write: (ref: ChatRef, text: string) => put(file(ref), text),
+    flags,
     remove(ref: ChatRef): void {
       rmSync(file(ref), { force: true });
+      flags(ref, { readOnly: false, noCommit: false });
     },
   };
+}
+
+// What this chat's next turn may not do: edit files (a coder owns them), or commit.
+export interface LiveFlags {
+  readOnly: boolean;
+  noCommit: boolean;
 }
 
 // A closed ticket's chat: what Elaia kept for it on this machine goes. Kept: token counts and

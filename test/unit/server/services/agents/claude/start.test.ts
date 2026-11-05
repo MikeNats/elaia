@@ -123,9 +123,9 @@ describe('claude adapter', () => {
     // Read-only blocks edits with a hook, so the tool list stays the same (claudeSameTools.test).
     expect(adapter.args.join(' ')).toContain('--disallowedTools AskUserQuestion');
     expect(adapter.env).toEqual({
-      ELAIA_READ_ONLY: '1',
       BASH_MAX_TIMEOUT_MS: '1800000',
       ELAIA_LIVE_FILE: '',
+      ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
     });
     expect(adapter.args).not.toContain('hi');
     expect(JSON.parse(adapter.input).message.content).toEqual([{ type: 'text', text: 'hi' }]);

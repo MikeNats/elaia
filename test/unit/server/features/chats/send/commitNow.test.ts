@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync } from 'node:fs';
+import { existsSync, mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -10,13 +10,6 @@ import { FAKE_CLAUDE, fakeClaude } from '../../../../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../../../../support/fakePlugin';
 import { makeTicket } from '../../../../../support/ticket';
 
-const NO_COMMIT = [
-  'Bash(git commit:*)',
-  'Bash(git commit)',
-  'Bash(git -C * commit*)',
-  'Bash(*&& git commit*)',
-  'Bash(*; git commit*)',
-];
 const PROMPT =
   'Commit all the work in this folder now: one commit with a short, plain message. Do not add a co-author line.';
 
@@ -25,10 +18,14 @@ let posted: ToClient[];
 let claude: ReturnType<typeof fakeClaude>;
 
 const main = () => ({ project, thread: MAIN_CHAT });
-// The deny rules a claude call was started with.
-const deniedIn = (n: number): string[] => {
+// The chat's No commit flag, next to its live file: a hook on Bash checks it.
+const noCommitFlag = (a: App) =>
+  existsSync(a.store.live.file(main()).replace(/\.txt$/, '.no-commit'));
+// What a claude call was started with, past the session id (the first call has none).
+const started = (n: number) => {
   const args = claude.calls()[n]?.args ?? [];
-  return (args[args.indexOf('--disallowedTools') + 1] ?? '').split(',');
+  const kept = args.filter((a, i) => a !== '--resume' && args[i - 1] !== '--resume');
+  return JSON.stringify([kept, claude.calls()[n]?.env]);
 };
 const lastSnapshot = (): ScreenState | undefined => {
   const snap = posted.filter((m) => m.type === 'snapshot').at(-1);
@@ -62,32 +59,45 @@ beforeEach(() => {
 });
 
 describe('the commit choice of a chat', { timeout: 30_000 }, () => {
-  it('No commit: the agent gets the git commit rules; the snapshot says the choice', async () => {
+  it('No commit: the flag is on; the snapshot says the choice', async () => {
     const a = await ready();
     a.store.commits.set(main(), 'no-commit');
     a.snapshot();
     expect(lastSnapshot()?.chosenCommits).toEqual({ [chatKey(main())]: 'no-commit' });
     await a.send(main(), 'hello');
-    expect(deniedIn(0)).toEqual(expect.arrayContaining(NO_COMMIT));
+    expect(noCommitFlag(a)).toBe(true);
   });
 
-  it('Commit all now: one turn with its prompt and none of those rules', async () => {
+  it('HC4: Commit all now: one turn with its prompt and no flag, on the same claude', async () => {
     const a = await ready();
     a.store.commits.set(main(), 'no-commit');
+    await a.send(main(), 'hello');
     await a.commitNow(main());
-    const call = claude.calls()[0];
+    const call = claude.calls()[1];
     expect(call?.text).toContain(PROMPT);
-    for (const rule of NO_COMMIT) expect(deniedIn(0)).not.toContain(rule);
+    expect(noCommitFlag(a)).toBe(false);
     const yours = a.store.threads.read(main()).filter((e) => e.kind === 'you');
     expect(yours.at(-1)?.text).toBe('Commit all now');
     // The next turn is a plain one again.
     await a.send(main(), 'more');
-    expect(deniedIn(1)).toEqual(expect.arrayContaining(NO_COMMIT));
+    expect(noCommitFlag(a)).toBe(true);
+    expect(claude.spawns()).toHaveLength(1);
   });
 
-  it('Commit: no git commit rules', async () => {
+  it('HC9: No commit on or off, and Commit all now, change nothing claude starts with', async () => {
+    const a = await ready();
+    await a.send(main(), 'one');
+    a.store.commits.set(main(), 'no-commit');
+    await a.send(main(), 'two');
+    await a.commitNow(main());
+    await a.send(main(), 'four');
+    for (const n of [1, 2, 3]) expect(started(n)).toBe(started(0));
+    expect(claude.spawns()).toHaveLength(1);
+  });
+
+  it('Commit: no flag', async () => {
     const a = await ready();
     await a.send(main(), 'hello');
-    for (const rule of NO_COMMIT) expect(deniedIn(0)).not.toContain(rule);
+    expect(noCommitFlag(a)).toBe(false);
   });
 });

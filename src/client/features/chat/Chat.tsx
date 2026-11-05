@@ -19,6 +19,8 @@ interface ThreadProps {
   bar: ChatBarInfo;
   // An epic ticket that has not started: what it waits for.
   todoNote?: string | null;
+  // Who answers now ("Claude", "Copilot").
+  agentName?: string;
   post: Post;
 }
 
@@ -33,6 +35,7 @@ function letGoOfTheBox(event: MouseEvent) {
 // One conversation. Only what matters shows; tool work waits behind "show details".
 export function Chat(props: ThreadProps) {
   const { title, threadRef, entries, busy, queued, post } = props;
+  const agentName = props.agentName ?? 'Claude';
   const [details, setDetails] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -57,11 +60,12 @@ export function Chat(props: ThreadProps) {
           if (!speaker) return <Line key={key} entry={entry} threadRef={threadRef} post={post} />;
           const before = visible[i - 1];
           const continued = before !== undefined && speakerOf(before) === speaker;
-          return <Message key={key} {...{ entry, speaker, continued }} />;
+          const name = speaker === 'you' ? 'You' : (entry.agent ?? agentName);
+          return <Message key={key} {...{ entry, speaker, name, continued }} />;
         })}
         {busy && (
           <p className="muted working">
-            Claude is working…
+            {agentName} is working…
             {step && <span className="working-step">{step}</span>}
           </p>
         )}
@@ -158,16 +162,18 @@ export function speakerOf(entry: ChatLine): Speaker | null {
 interface MessageProps {
   entry: ChatLine;
   speaker: Speaker;
+  // "You", or the agent that wrote it.
+  name: string;
   // Same speaker as the message above: no name line again.
   continued: boolean;
 }
 
-export function Message({ entry, speaker, continued }: MessageProps) {
+export function Message({ entry, speaker, name, continued }: MessageProps) {
   return (
     <div className={`message message-${speaker}${continued ? ' continued' : ''}`}>
       {!continued && (
         <div className="message-head">
-          <span className="message-name">{speaker === 'you' ? 'You' : 'Claude'}</span>
+          <span className="message-name">{name}</span>
           <span className="message-time">{time(entry.at)}</span>
         </div>
       )}

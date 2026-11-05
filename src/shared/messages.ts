@@ -154,6 +154,8 @@ export interface ScreenState {
   buttons?: Record<string, ChatButtons>;
   // Thread keys with a chat turn running.
   busy: string[];
+  // Who answers the chats now ("Claude", "Copilot").
+  agentName?: string;
 }
 
 export interface SearchHit {

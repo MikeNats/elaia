@@ -81,4 +81,26 @@ describe('chats on Copilot', { timeout: 20_000 }, () => {
     await a.refresh(project);
     expect(lastModels()?.length).toBeGreaterThan(0);
   });
+
+  const lastName = () => {
+    const last = posted.filter((m) => m.type === 'snapshot').at(-1);
+    return last?.type === 'snapshot' ? last.snapshot.agentName : undefined;
+  };
+
+  // A reply keeps the name of who wrote it, so a later switch does not rename old replies.
+  it('names Copilot on the screen and on its replies', async () => {
+    const a = await start('copilot');
+    await a.send({ project, thread: MAIN_CHAT }, 'hello');
+    expect(lastName()).toBe('Copilot');
+    const reply = a.store.threads
+      .read({ project, thread: MAIN_CHAT })
+      .find((l) => l.kind === 'agent');
+    expect(reply?.agent).toBe('Copilot');
+  });
+
+  it('names Claude, the default', async () => {
+    const a = await start();
+    await a.refresh(project);
+    expect(lastName()).toBe('Claude');
+  });
 });

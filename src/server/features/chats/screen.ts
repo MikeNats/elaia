@@ -13,6 +13,8 @@ const startingNow = (app: AppState) =>
 
 // The chats run on Claude, the default. The model and effort lists are Claude's.
 const onClaude = (app: AppState) => app.deps.settings().chatAgent !== 'copilot';
+// The name the chat shows for who answers.
+export const agentName = (app: AppState) => (onClaude(app) ? 'Claude' : 'Copilot');
 
 export function screenState(app: AppState): ScreenState {
   return {
@@ -34,6 +36,7 @@ export function screenState(app: AppState): ScreenState {
     slashCommands: slashCommandsView(app),
     modelNames: modelNamesView(app),
     usage: usageView(app),
+    agentName: agentName(app),
   };
 }
 

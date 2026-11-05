@@ -1,4 +1,4 @@
-import { chatKey, isPlainChat, type ChatRef, type Photo } from '@/shared';
+import { chatKey, isPlainChat, type ChatLine, type ChatRef, type Photo } from '@/shared';
 import { afterReply } from '@/server/features/tickets/planTicket';
 import type { AppState, ReplyRights } from '@/server/store/inMemory';
 import { workflowOf, toolReady } from '@/server/features/setup/projectTool';
@@ -14,7 +14,7 @@ import {
 import { clearAgents, noteAgent, noteFirstLine } from './whileRunning';
 import { chatLineNow, messageOf, note, addLines, youLine } from './chatLines';
 import { showPlainChats } from './plainChats';
-import { postScreenState } from './screen';
+import { agentName, postScreenState } from './screen';
 import { folderFor, replyAgent } from './howClaudeStarts';
 import { promptAndAgent } from './prompt';
 
@@ -155,11 +155,15 @@ export async function replyOnce(
   // Stopped, or VS Code began closing, while the agent was made ready: it never starts.
   if (stoppedNow(app, ref) || app.disposed) return { resumeFailed: false };
   const { prompt, agent } = promptAndAgent(app, ref, folder, chosen, opts.prompt ?? text);
+  // Each reply keeps who wrote it: switching agents later does not rename old replies.
+  const by = agentName(app);
+  const named = (entries: ChatLine[]) =>
+    entries.map((e) => (e.kind === 'agent' || e.kind === 'question' ? { ...e, agent: by } : e));
   const turn = app.turns.run(
     {
       store: app.deps.store,
       now: app.deps.now,
-      addLines: (r, entries) => addLines(app, r, entries),
+      addLines: (r, entries) => addLines(app, r, named(entries)),
       agents: (r, e) => (e.kind === 'init' ? noteFirstLine(app, r, e) : noteAgent(app, r, e)),
     },
     {

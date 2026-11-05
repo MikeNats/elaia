@@ -9,7 +9,7 @@ export function liveTicket(app: AppState, ref: ChatRef): string {
   if (!ticket) return 'Elaia: this ticket is not in the open list right now.';
   const buttons = buttonsOf(app, ref).buttons.map((a) => `[${a.label}]`);
   return [
-    `Elaia, live: this ticket is now "${ticket.stage}" — ${ticket.summary}.`,
+    `Elaia, live: this ticket "${ticket.title ?? ticket.id}" is now "${ticket.stage}" — ${ticket.summary}.`,
     ...(ticket.waitsForYou ? [`It waits for me: ${ticket.waitsForYou}`] : []),
     buttons.length > 0
       ? `My screen shows the buttons ${buttons.join(' ')} in its right column.`

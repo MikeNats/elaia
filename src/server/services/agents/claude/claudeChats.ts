@@ -37,6 +37,7 @@ function adapterFor(deps: ChatDeps, req: ReplyRequest) {
     prompt: req.prompt,
     images: claudeImages(uploads, req.photos ?? []),
   };
+  deps.store.live.flags(req.ref, { readOnly: reply.readOnly, noCommit: reply.noCommit ?? false });
   const turn: ClaudeReply = {
     ...reply,
     liveFile: deps.store.live.write(req.ref, liveTextOf(reply)),
