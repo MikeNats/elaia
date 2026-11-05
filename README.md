@@ -1,5 +1,8 @@
 # Elaia
 
+> **Beta.** Elaia is a pre-release. Expect bugs and changes between versions.
+> Please report problems on [GitHub issues](https://github.com/MikeNats/elaia/issues).
+
 Elaia is a VS Code extension that runs many tickets at once, in as many projects as you add. Each
 ticket gets its own git worktree and chat, and runs its own agentic workflow.
 

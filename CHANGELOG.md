@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Elaia is a beta. The Marketplace shows it as a Preview, and `npm run package` builds a
+  pre-release.
 - Chats can run on GitHub Copilot: set `elaia.chatAgent` to `copilot`. Elaia talks to it through
   ACP (`copilot --acp`), with the same rules: no edits while a coder works, and the same blocked
   commands.
