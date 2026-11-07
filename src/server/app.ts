@@ -3,8 +3,11 @@ import { chatActions, openChat } from '@/server/features/chats/chatActions';
 import { ticketActions } from '@/server/features/tickets/ticketButtons';
 import { addProject, loadProjects, removeProject } from '@/server/features/projects/projectList';
 import { postScreenState } from '@/server/features/chats/screen';
+import { checkLogins } from '@/server/features/chats/whichAgent';
 import { workflowOf, pluginsOf } from '@/server/features/setup/projectTool';
 import { approveEpic } from '@/server/features/epics/approval';
+import { changeSetting } from '@/server/features/settings/changeSetting';
+import { answerAsk } from '@/server/features/settings/answerAsk';
 import { cutTickets } from '@/server/features/epics/epicChat';
 import { saveInbox, dropQueued } from '@/server/features/chats/send';
 import type { Approval } from '@/server/store/epics';
@@ -35,6 +38,8 @@ export function createApp(deps: AppDeps) {
       void closePluginsBut(pluginsOf(app));
       return Promise.all([...app.projects.keys()].map((p) => refresh(app, p)));
     },
+    // At start and on Check again: who is logged in. No model runs.
+    checkLogins: () => checkLogins(app).then(() => postScreenState(app)),
     // What the tickets' coders said since the last look. No model runs.
     lookAtCoders: () => lookAtCoders(app),
     newChat: (p: string) => newPlainChat(app, p),
@@ -46,6 +51,8 @@ export function createApp(deps: AppDeps) {
     },
     approveEpic: (p: string, slug: string, approval: Approval, plan: string) =>
       approveEpic(app, p, slug, approval, plan),
+    changeSetting: (p: string, key: string, value: string) => changeSetting(app, p, key, value),
+    answerAsk: (ref: ChatRef, change: boolean, hash: string) => answerAsk(app, ref, change, hash),
     cutTickets: (p: string, slug: string) => cutTickets(app, p, slug),
     saveInbox: (p: string, files: { name: string; data: string }[]) => saveInbox(app, p, files),
     ...ticketActions(app),

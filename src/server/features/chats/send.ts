@@ -20,6 +20,7 @@ import { note, addLines, youLine, chatLineNow } from './chatLines';
 import { postScreenState } from './screen';
 import { asksForEpic, coderWorking, folderFor } from './howClaudeStarts';
 import { chatRulesFor, noCommitFor } from './chatLimits';
+import { NOT_PICKED, needsLogin, whichAgent } from './whichAgent';
 
 // Photos always go to the agent: they never run a step.
 function sendPhotos(app: AppState, ref: ChatRef, text: string, images: Image[]) {
@@ -37,6 +38,12 @@ export async function send(
 ): Promise<void> {
   // VS Code is closing: the message is not taken (it would only wait for ever).
   if (app.disposed) return;
+  // Nobody can answer yet: your words stay in the chat, with what to do first.
+  const who = needsLogin(app).length > 0 ? 'login' : whichAgent(app);
+  if (who === 'login' || who === 'ask' || who === 'none') {
+    addLines(app, ref, [youLine(app, text), chatLineNow(app, 'progress', NOT_PICKED[who])]);
+    return;
+  }
   if (images.length > 0) return sendPhotos(app, ref, text, images);
   if (planOnFirstLine(app, ref, text)) return;
   await toAgent(app, ref, text);

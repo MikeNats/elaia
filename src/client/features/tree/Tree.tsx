@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   MAIN_CHAT,
+  SETTINGS_PAGE,
   type Attention,
   type ProjectState,
   type ChatRef,
@@ -16,25 +17,7 @@ import { IDLE, ticketStatus } from '@/client/utils/format';
 import type { ViewState } from '@/client/store/state';
 import { UsageBar } from '@/client/features/chatBar/Usage';
 import { useEpicFold } from './epicFold';
-import mainChat from '../../../../media/icon-main-chat.svg';
-import chatBubble from '../../../../media/icon-chat.svg';
-import epic from '../../../../media/icon-epic.svg';
-import ticket from '../../../../media/icon-ticket.svg';
-
-// A project's main chat: the Elaia tree from media/icon-main-chat.svg, in the text colour.
-const MainChat = () => (
-  <span
-    className="mask-icon tree-logo"
-    style={maskOf(mainChat)}
-    role="img"
-    aria-label="main chat"
-  />
-);
-
-// A chat from the + button: the speech bubble from media/icon-chat.svg, in the text colour.
-const PlainChat = () => (
-  <span className="mask-icon sprig" style={maskOf(chatBubble)} role="img" aria-label="chat" />
-);
+import { EpicIcon, MainChat, PlainChat, SettingsIcon, TicketIcon } from './treeIcons';
 
 interface TreeProps {
   projects: ProjectState[];
@@ -66,6 +49,13 @@ function ProjectNode({ project, ...rest }: Props) {
           icon={<MainChat />}
           label="Project chat"
           title="project chat"
+        />
+        <Row
+          {...rest}
+          refValue={{ project: project.path, thread: SETTINGS_PAGE }}
+          icon={<SettingsIcon />}
+          label="Settings"
+          title="settings"
         />
       </div>
       <EpicTickets project={project} {...rest} />
@@ -311,21 +301,4 @@ export function OwnTree(p: { state: ViewState; select(ref: ChatRef): void; post:
       />
     </aside>
   );
-}
-
-// An epic: the olive branch from media/icon-epic.svg, painted in the text colour.
-export function EpicIcon() {
-  return <span className="mask-icon bough" style={maskOf(epic)} role="img" aria-label="epic" />;
-}
-
-// The file's shape, filled with the text colour, so it follows the theme. The build puts the
-// SVG in as plain text, quotes and all; a raw " would end the CSS url("…") early.
-export const maskOf = (url: string) => {
-  const css = `url("${url.replace(/"/g, '%22')}")`;
-  return { maskImage: css, WebkitMaskImage: css };
-};
-
-// An idle ticket: the olive sprig (κλαδί) from media/icon-ticket.svg, in the text colour.
-export function TicketIcon() {
-  return <span className="mask-icon sprig" style={maskOf(ticket)} role="img" aria-label="idle" />;
 }

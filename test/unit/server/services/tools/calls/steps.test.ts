@@ -41,4 +41,27 @@ describe("the tool's steps (optional)", () => {
     );
     expect(w.stages).toEqual(stages);
   });
+
+  it('a stage may be optional; an older plugin sends none, and it still loads', () => {
+    const stages = [
+      { id: 'review', label: 'Review' },
+      { id: 'changes', label: 'Changes', optional: true },
+    ];
+    const info = DescribeSchema.parse({ ...FAKE_INFO, stages });
+    expect(info.stages[1]).toEqual({ id: 'changes', label: 'Changes', optional: true });
+    expect(info.stages[0]).not.toHaveProperty('optional');
+    const w = pluginWorkflow(
+      { id: 'faketool', command: '/nowhere/plugin', args: [], env: {} },
+      { info, offers: new Set() },
+    );
+    expect(w.stages[1]).toMatchObject({ optional: true });
+  });
+
+  it('a ticket from an older plugin used no optional step; a newer one says which', () => {
+    const old: Record<string, unknown> = { ...makeTicket() };
+    delete old.usedSteps;
+    expect(TicketSchema.parse(old).usedSteps).toEqual([]);
+    const used = TicketSchema.parse(makeTicket({ usedSteps: ['changes'] }));
+    expect(used.usedSteps).toEqual(['changes']);
+  });
 });

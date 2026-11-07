@@ -1067,3 +1067,31 @@ button.link.bar-link {
   font-size: 0.85em;
   opacity: 0.75;
 }
+
+/* The Settings page: one setting per line, left-aligned. */
+.settings-page {
+  padding: 12px 16px;
+  text-align: left;
+}
+.settings-group {
+  margin-top: 16px;
+}
+.settings-note {
+  margin: 4px 0 8px;
+}
+.setting-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) minmax(160px, 3fr) auto;
+  gap: 8px;
+  align-items: center;
+  margin: 6px 0;
+}
+.setting-row input,
+.setting-row select {
+  width: 100%;
+}
+.tree-icon-text {
+  display: inline-block;
+  width: 16px;
+  text-align: left;
+}

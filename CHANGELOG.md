@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- A Settings page under each project (⚙ Settings): every setting the workflow tool lists, each
+  with Save. Commands show a warning: they run on your Mac.
+- A chat can ask to change a setting (`elaia setting <name> <value>`). You decide on a card,
+  Change or Keep it: nothing changes without your click.
+- While a coder works, its ticket's chat can run reading commands again (`git log`, `ls`): the OS
+  sandbox blocks writes, on Claude and on Copilot. A hook that rewrites commands no longer blocks
+  every command.
 - Elaia is a beta. The Marketplace shows it as a Preview, and `npm run package` builds a
   pre-release.
 - Chats can run on GitHub Copilot: set `elaia.chatAgent` to `copilot`. Elaia talks to it through

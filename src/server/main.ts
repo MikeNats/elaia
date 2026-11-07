@@ -11,6 +11,12 @@ import { followElaiaTab, registerTree } from '@/server/vscode/sidebar';
 import { createLease, type Lease } from '@/server/vscode/lease';
 import { PANEL_TYPE, createPanelSlot, type PanelSlot } from '@/server/vscode/elaiaTab';
 import { readSettings, startProblem } from '@/server/vscode/startCheck';
+import { findAgents } from '@/server/services/agents/findAgents';
+import { loggedIn } from '@/server/services/agents/loginCheck';
+import {
+  readCopilotChoices,
+  type CopilotChoices,
+} from '@/server/services/agents/acp/copilotChoices';
 import { watchForUpdate } from '@/server/vscode/reloadAfterUpdate';
 import { createWatchers } from '@/server/vscode/watchers';
 
@@ -23,6 +29,15 @@ export interface ElaiaApi {
   isPanelOpen(): boolean;
   // The sidebar tree is on screen (so the left-bar icon looks selected).
   isTreeVisible(): boolean;
+}
+
+// Copilot's model and effort lists, read once per command: its help takes about half a second.
+const choices = new Map<string, CopilotChoices>();
+function copilotChoices(): CopilotChoices {
+  const bin = readSettings().copilotPath ?? 'copilot';
+  const known = choices.get(bin) ?? readCopilotChoices(bin);
+  choices.set(bin, known);
+  return known;
 }
 
 // Only the window that holds the lease gets here: all that runs and writes starts now.
@@ -42,6 +57,9 @@ function startElaia(context: vscode.ExtensionContext, slot: PanelSlot, lease: Le
     notify: slot.notify,
     now: () => new Date().toISOString(),
     gitHook: addCoAuthorHook,
+    agents: () => findAgents(readSettings()),
+    copilotChoices,
+    loggedIn: (agent) => loggedIn(agent, readSettings()),
   });
   const watchers = createWatchers(app, slot.isOpen);
   context.subscriptions.push(
@@ -54,6 +72,8 @@ function startElaia(context: vscode.ExtensionContext, slot: PanelSlot, lease: Le
   watchers.sync();
   // Plugins start in the background: once they answered, their folders get watchers too.
   void app.refreshAll().then(() => watchers.sync());
+  // In the background too: until it answers, every agent found counts as logged in.
+  void app.checkLogins();
   return app;
 }
 

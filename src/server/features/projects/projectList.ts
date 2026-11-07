@@ -7,10 +7,17 @@ import {
   type ChatButtons,
   type ChatRef,
   type Ticket,
+  MAIN_CHAT,
 } from '@/shared';
 import { epicViews, epicButtons } from '@/server/features/epics/epicChat';
 import { addGitHook } from '@/server/features/setup/gitHook';
 import { postScreenState } from '@/server/features/chats/screen';
+import {
+  PICK_BUTTONS,
+  loginCard,
+  needsLogin,
+  whichAgent,
+} from '@/server/features/chats/whichAgent';
 import { plainChatsOf } from '@/server/features/chats/plainChats';
 import type { AppState } from '@/server/store/inMemory';
 import { chatBusy, running } from '@/server/features/chats/send';
@@ -20,6 +27,7 @@ import { ticketButtons } from '@/server/features/tickets/ticketButtons';
 import { worktreeGone } from '@/server/features/tickets/followTickets';
 import { refresh } from './refresh';
 import { loadAttention } from './dots';
+import { askCard } from '@/server/features/settings/askCard';
 
 function stateFor(app: AppState, projectPath: string): ProjectState {
   const { store } = app.deps;
@@ -112,5 +120,18 @@ export function buttonsView(app: AppState): Record<string, ChatButtons> {
       view[chatKey(ref)] = held ? { ...offered, buttons: [] } : offered;
     }
   }
+  // A chat's ask to change a setting: its card takes the chat's place, once the turn is done.
+  for (const ask of app.deps.store.asks.list()) {
+    const ref = { project: ask.project, thread: ask.thread };
+    if (running(app, ref) || chatBusy(app, ref)) continue;
+    const card = askCard(app, ask);
+    if (card) view[chatKey(ref)] = card;
+  }
+  // Nobody can answer before you log in, or pick: each main chat says so first. One card.
+  const login = needsLogin(app);
+  const card =
+    login.length > 0 ? loginCard(login) : whichAgent(app) === 'ask' ? PICK_BUTTONS : null;
+  if (card)
+    for (const project of app.projects.keys()) view[chatKey({ project, thread: MAIN_CHAT })] = card;
   return view;
 }

@@ -1,8 +1,9 @@
 import type { RequestPermissionRequest, RequestPermissionResponse } from '@agentclientprotocol/sdk';
 import { NO_COMMIT, type AgentChoice } from '@/server/services/agents/chatAgent';
 
-// Steps that can change files. While a coder owns the files, the chat may only read.
-const CHANGES = new Set(['edit', 'delete', 'move', 'execute']);
+// Copilot's own edit steps are refused while a coder owns the files. Shell commands may run: its
+// sandbox keeps the folder read-only (copilotHome.ts).
+const CHANGES = new Set(['edit', 'delete', 'move']);
 
 // Elaia's deny rules are written for Claude: `Bash(<pattern>)`, where `*` is anything and
 // `x:*` means "starts with x". The same rules stop the same commands here.

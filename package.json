@@ -206,7 +206,7 @@
             "Bash(git log:*)",
             "Bash(git diff:*)"
           ],
-          "description": "Tools Claude may use in chat turns without asking. While a coder works, a read-only chat may run only these."
+          "description": "Tools Claude may use in chat turns without asking."
         }
       }
     }

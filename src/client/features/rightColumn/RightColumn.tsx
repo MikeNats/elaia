@@ -165,13 +165,17 @@ function Steps({
   fold: ReturnType<typeof useFolds>;
 }) {
   if (stages.length === 0) return null;
-  const at = stages.findIndex((s) => s.id === ticket.step);
+  // An optional step shows only for a ticket that is at it, or used it.
+  const shown = stages.filter(
+    (s) => !s.optional || s.id === ticket.step || ticket.usedSteps.includes(s.id),
+  );
+  const at = shown.findIndex((s) => s.id === ticket.step);
   const state = (i: number): StepState => (at < 0 || i > at ? 'next' : i < at ? 'done' : 'now');
   return (
     <section className="facts-section">
       <h3>Steps</h3>
       <ol className="steps">
-        {stages.map((s, i) => (
+        {shown.map((s, i) => (
           <StepRow key={s.id} stage={s} state={state(i)} {...{ ticket, now, busy, fold }} />
         ))}
       </ol>

@@ -3,14 +3,17 @@ import { parseArgs } from 'node:util';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createStore, type Store } from '@/server/store/saved';
 import { elaiaDocs } from '@/server/store/epics';
-import type { ChatLine } from '@/shared';
+import { MAIN_CHAT, type ChatLine } from '@/shared';
+import { askSetting, settingsList } from '@/server/services/asks/askCommand';
 import { type MemoryProject, createSearch, memoryDocs, insideProject, readChat } from './search';
 
-const HELP = `elaia — search what Elaia remembers: epics, tickets, specs, plans, decisions, chats.
+const HELP = `elaia — what Elaia remembers, and this project's settings.
 
   elaia recall <words>          search this project
   elaia recall <words> --all    search every project in Elaia
   elaia show <ref>              read one result (a file, or thread:<chat name>)
+  elaia settings                list this project's settings
+  elaia setting <name> <value>  ask the person to change one: they decide on a card
 
 Options: --limit N (recall, default 5) · --from N (show: start at line or message N)
          --project PATH (instead of the folder you are in)`;
@@ -64,6 +67,11 @@ function main(argv: string[]): string {
     if (!words[0]) return 'Say what to read: elaia show <ref> (refs come from elaia recall).';
     if (!here) return 'This folder is not an Elaia project. Add --project PATH.';
     return show(store, memoryProject(store, here), words[0], Number(values.from) || 0);
+  }
+  if (command === 'settings') return settingsList(store, here);
+  // The chat that asked gets the card. Elaia names it in each chat's env.
+  if (command === 'setting') {
+    return askSetting(store, here, words, process.env.ELAIA_THREAD || MAIN_CHAT);
   }
   return `Unknown command "${command}".\n\n${HELP}`;
 }

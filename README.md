@@ -128,11 +128,14 @@ elaia show thread:epic-checkout-v1
 
 - Chats run with `bypassPermissions`, so nothing asks you first.
 - Deny rules block recursive `rm`, `sudo`, `curl`, `wget` and `npm publish`. They match text, so a
-  command written another way can still run. This is not a sandbox.
-- While a coder works, its ticket's chat runs in `default` mode. It can read files, but it can run
-  only `elaia.allowedTools`, the tool's own commands and `elaia`. Anything else is refused.
-- On Copilot, Elaia answers its permission questions with the same rules: yes, except a change or a
-  command while a coder works, and a command a deny rule names.
+  command written another way can still run.
+- While a coder works, its ticket's chat runs in the OS sandbox: shell commands write nothing in
+  the ticket's folder and the main project folder. The edit tools, MCP tools and `EnterWorktree`
+  are blocked too.
+- If the OS sandbox cannot start, a Claude chat stops with an error while a coder works.
+- On Copilot, each chat gets its own Copilot config folder (`COPILOT_HOME`). While a coder works,
+  Copilot's own sandbox there reads in the project, and writes in the ticket folder and project
+  fail. Elaia still says no to Copilot's edit steps.
 
 ## Plugins
 
@@ -158,7 +161,7 @@ Only your User settings can set these.
 - `elaia.chatAgent`: who answers the chats: `claude` (the default) or `copilot`.
 - `elaia.claudePath`: the Claude Code command. Default: `claude`.
 - `elaia.copilotPath`: the GitHub Copilot CLI command. Default: `copilot`.
-- `elaia.allowedTools`: what a ticket's chat may run while a coder works.
+- `elaia.allowedTools`: tools Claude may use in chat turns without asking.
 
 ## Limits
 

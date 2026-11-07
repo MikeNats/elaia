@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAcpChats } from '@/server/services/agents/acp/acpChats';
+import { copilotHome } from '@/server/services/agents/acp/copilotHome';
 import type { AgentChoice, ChatAgent } from '@/server/services/agents/chatAgent';
 import { createStore, type Store } from '@/server/store/saved';
 import type { ChatLine, ChatRef } from '@/shared';
@@ -49,7 +50,16 @@ const ask = (acp: ChatAgent, prompt: string, agent: Partial<AgentChoice> = {}) =
   });
 
 const said = () => shown.filter((l) => l.kind === 'agent').map((l) => l.text);
-const prompts = (): { sessionId: string; text: string }[] =>
+const sandboxOf = (home?: string) =>
+  JSON.parse(readFileSync(path.join(home ?? '', 'settings.json'), 'utf8')).sandbox;
+const prompts = (): {
+  sessionId: string;
+  text: string;
+  argv: string[];
+  agent?: string;
+  home?: string;
+  pid?: number;
+}[] =>
   existsSync(log)
     ? readFileSync(log, 'utf8')
         .trim()
@@ -72,6 +82,32 @@ afterEach(async () => {
 });
 
 describe('the ACP adapter', { timeout: 20_000 }, () => {
+  it('a read-only chat runs Copilot in its own home, sandboxed: reads yes, writes no', async () => {
+    await ask(chats(), 'hi', { readOnly: true });
+    const home = prompts()[0]?.home;
+    expect(home).toBe(copilotHome(store.root, ref));
+    expect(sandboxOf(home)).toEqual({
+      enabled: true,
+      addCurrentWorkingDirectory: false,
+      allowBypass: false,
+      userPolicy: { filesystem: { readonlyPaths: [folder, ref.project] } },
+    });
+  });
+
+  it('a chat with no coder has no sandbox', async () => {
+    await ask(chats(), 'hi');
+    expect(sandboxOf(prompts()[0]?.home)).toBeUndefined();
+  });
+
+  it('a coder starting starts a new program, in the same home', async () => {
+    const acp = chats();
+    await ask(acp, 'one');
+    await ask(acp, 'two', { readOnly: true });
+    const [first, second] = prompts();
+    expect(second?.pid).not.toBe(first?.pid);
+    expect(second?.home).toBe(first?.home);
+  });
+
   it('joins the pieces of an answer into one line, and keeps the session', async () => {
     await ask(chats(), 'hi');
     expect(said()).toEqual(['Hello world.']);
@@ -91,6 +127,32 @@ describe('the ACP adapter', { timeout: 20_000 }, () => {
   it('refuses a change while a coder owns the files', async () => {
     await ask(chats(), 'EDIT', { readOnly: true });
     expect(said()).toEqual(['Hello world. edit: no']);
+  });
+
+  it('lets a shell command run while a coder owns the files: the sandbox stops its writes', async () => {
+    await ask(chats(), 'LOOK', { readOnly: true });
+    expect(said()).toEqual(['Hello world. look: yes']);
+  });
+
+  it('starts with the model and effort you picked, and says the chat runs on Copilot', async () => {
+    await ask(chats(), 'hi', { model: 'claude-opus-5.5', effort: 'high' });
+    expect(prompts()[0]?.argv).toEqual([
+      '--acp',
+      '--model',
+      'claude-opus-5.5',
+      '--reasoning-effort',
+      'high',
+    ]);
+    expect(prompts()[0]?.agent).toBe('copilot');
+  });
+
+  it('"default" sends no flag, and a new pick starts a new program', async () => {
+    const acp = chats();
+    await ask(acp, 'one', { model: 'default', effort: 'default' });
+    await ask(acp, 'two', { model: 'gpt-5.5' });
+    const [first, second] = prompts();
+    expect(first?.argv).toEqual(['--acp']);
+    expect(second?.argv).toEqual(['--acp', '--model', 'gpt-5.5']);
   });
 
   it('allows a change otherwise', async () => {

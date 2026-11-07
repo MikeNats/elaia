@@ -2,6 +2,7 @@ import path from 'node:path';
 import { handshakeNow, startHandshake } from '@/server/services/workflow/pluginInfo';
 import { pluginList, workflowOfPlugin } from '@/server/services/workflow/pluginWorkflow';
 import type { PluginCommand } from '@/server/services/workflow/connect';
+import { agentName } from '@/server/features/chats/whichAgent';
 import type { Workflow } from '@/server/services/workflow/workflow';
 import { refresh } from '@/server/features/projects/refresh';
 import { oneAtATime } from '@/server/utils/oneAtATime';
@@ -157,6 +158,12 @@ export const noTool: Workflow = {
   buildPrompt: empty,
   chatStyle: empty,
   onTheLoop: async () => false,
+  settings: async () => [],
+  setSetting: async () => ({
+    code: 1,
+    stdout: '',
+    stderr: 'This project has no workflow tool yet.',
+  }),
   stages: [],
 };
 
@@ -181,4 +188,8 @@ export function sayNoTool(app: AppState, project: string): void {
 }
 
 // The project's tool says it is not installed here. You start the setup; Elaia never does.
-export const sayNotSetUp = (app: AppState, project: string) => sayOnce(app, project, NOT_SET_UP);
+// It names who will do it, once one is picked.
+export function sayNotSetUp(app: AppState, project: string): void {
+  const who = agentName(app);
+  sayOnce(app, project, who ? `${NOT_SET_UP}. ${who} will do it.` : NOT_SET_UP);
+}

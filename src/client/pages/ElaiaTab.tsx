@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { chatKey, epicSlugOf, MAIN_CHAT, todoOf, type ChatRef } from '@/shared';
+import { chatKey, epicSlugOf, MAIN_CHAT, SETTINGS_PAGE, todoOf, type ChatRef } from '@/shared';
 import { OwnTree } from '@/client/features/tree/Tree';
 import { TerminalBar } from '@/client/features/terminal/TerminalBar';
 import { RightColumn } from '@/client/features/rightColumn/RightColumn';
@@ -7,6 +7,7 @@ import { useServer, type ViewState } from '@/client/store/state';
 import { barOf } from '@/client/features/chatBar/ChatBar';
 import { type Post, saveState, vscodeApi } from '@/client/services/toServer';
 import { Chat } from '@/client/features/chat/Chat';
+import { SettingsPage } from '@/client/features/settings/SettingsPage';
 
 // The Elaia tab: the thread · the facts, and the Terminal bar under them. The tree is in VS
 // Code's sidebar, next to it, or in the tab itself while the tab has its own window.
@@ -31,7 +32,9 @@ export function ElaiaTab() {
         {state.ownWindow && <Splitter side="left" {...columns} />}
         <main className="column center">
           <ErrorBanner text={state.error} onDismiss={() => local({ type: 'dismiss-error' })} />
-          {ref ? (
+          {ref && project && ref.thread === SETTINGS_PAGE ? (
+            <SettingsPage project={project} post={post} />
+          ) : ref ? (
             <ChatColumn state={state} threadRef={ref} post={post} />
           ) : (
             <div className="empty">
@@ -44,7 +47,7 @@ export function ElaiaTab() {
         <aside className="right" inert={columns.rightClosed}>
           {/* Fixed width inside a column that shrinks: the panel slides out, text never reflows. */}
           <div className="column right-inner" style={{ width: columns.widths.right }}>
-            {ref && project && (
+            {ref && project && ref.thread !== SETTINGS_PAGE && (
               <RightColumn
                 project={project}
                 ticket={ticket}

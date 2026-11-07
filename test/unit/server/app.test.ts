@@ -242,7 +242,12 @@ describe('app', { timeout: 30_000 }, () => {
     await a.addProject(project);
     await a.send({ project, thread: '2026-10-13-add-csv-export' }, 'status?');
     const args = claude.calls()[0]?.args ?? [];
-    expect(args[args.indexOf('--permission-mode') + 1]).toBe('default');
+    expect(args[args.indexOf('--permission-mode') + 1]).toBe('bypassPermissions');
+    const settings = JSON.parse(args[args.indexOf('--settings') + 1] ?? '{}');
+    expect(settings.sandbox.filesystem.denyWrite).toEqual([project]);
+    // A read-only turn also blocks git commit, even with No commit off.
+    const live = a.store.live.file({ project, thread: '2026-10-13-add-csv-export' });
+    expect(existsSync(live.replace(/\.txt$/, '.no-commit'))).toBe(true);
   });
 
   // A ticket the main chat could have made: open, no spec, nothing said in its own chat.

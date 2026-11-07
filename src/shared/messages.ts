@@ -9,6 +9,7 @@ import {
   type LineAction,
 } from './chat';
 import type { Ticket, ChatTokens, TokenRow, ProviderLimits } from './ticket';
+import type { Setting } from './settings';
 
 // May a chat's agent commit? No commit: only the Commit all now turn may.
 export const COMMIT_CHOICES = ['commit', 'no-commit'] as const;
@@ -74,6 +75,26 @@ export const ToServerSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('open-diff'), project: z.string(), ticket: name }),
   // The Terminal bar at the bottom of the Elaia tab.
   z.strictObject({ type: z.literal('toggle-terminal'), ...terminal }),
+  // Who answers the chats, saved in your User settings.
+  z.strictObject({ type: z.literal('pick-agent'), agent: z.enum(['claude', 'copilot']) }),
+  // Check again: are the agents logged in now?
+  z.strictObject({ type: z.literal('check-login') }),
+  // Your change on the Settings page. The tool checks the value.
+  z.strictObject({
+    type: z.literal('set-setting'),
+    project: z.string(),
+    key: z.string().min(1).max(100),
+    value: z.string().max(2000),
+  }),
+  // VS Code's own settings, for Elaia's settings.
+  z.strictObject({ type: z.literal('open-elaia-settings') }),
+  // Your press on a chat's ask: change the setting, or keep it.
+  z.strictObject({
+    type: z.literal('answer-ask'),
+    ...ref,
+    change: z.boolean(),
+    ask: z.string().max(64),
+  }),
 ]);
 export type ToServer = z.infer<typeof ToServerSchema>;
 
@@ -116,11 +137,19 @@ export interface ProjectState {
   epics: EpicView[];
   error: string | null;
   // The workflow tool's own steps, with plain labels. Empty: it gives none.
-  stages?: { id: string; label: string; shows?: 'commits' | 'checks' | 'review' }[];
+  stages?: {
+    id: string;
+    label: string;
+    shows?: 'commits' | 'checks' | 'review';
+    // Drawn only for a ticket at this step, or one that used it.
+    optional?: boolean;
+  }[];
   // The chats you opened with +, oldest first.
   chats?: { thread: string; title: string }[];
   // The tool asks no questions and waits for no approval: tickets and epics build by themselves.
   onTheLoop?: boolean;
+  // Every setting the workflow tool lets a person change, as it says now.
+  settings?: Setting[];
 }
 
 // A dot in the tree: a question waits for your answer, or there is something new.

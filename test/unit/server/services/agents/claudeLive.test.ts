@@ -60,7 +60,7 @@ describe('live lines', () => {
       matcher: string;
       hooks: { command: string }[];
     }[];
-    const block = hooks.find((h) => h.matcher === 'Edit|Write|NotebookEdit');
+    const block = hooks.find((h) => h.matcher === 'Edit|Write|NotebookEdit|EnterWorktree');
     expect(block?.hooks[0]?.command).toContain('.read-only');
   });
   it('a skill command stays the first word of what Claude gets (H1)', () => {

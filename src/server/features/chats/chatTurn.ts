@@ -14,7 +14,8 @@ import {
 import { clearAgents, noteAgent, noteFirstLine } from './whileRunning';
 import { chatLineNow, messageOf, note, addLines, youLine } from './chatLines';
 import { showPlainChats } from './plainChats';
-import { agentName, postScreenState } from './screen';
+import { postScreenState } from './screen';
+import { agentName } from './whichAgent';
 import { folderFor, replyAgent } from './howClaudeStarts';
 import { promptAndAgent } from './prompt';
 
@@ -156,7 +157,7 @@ export async function replyOnce(
   if (stoppedNow(app, ref) || app.disposed) return { resumeFailed: false };
   const { prompt, agent } = promptAndAgent(app, ref, folder, chosen, opts.prompt ?? text);
   // Each reply keeps who wrote it: switching agents later does not rename old replies.
-  const by = agentName(app);
+  const by = agentName(app) ?? 'Claude';
   const named = (entries: ChatLine[]) =>
     entries.map((e) => (e.kind === 'agent' || e.kind === 'question' ? { ...e, agent: by } : e));
   const turn = app.turns.run(

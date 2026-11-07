@@ -31,3 +31,9 @@ export function startProblem(context: vscode.ExtensionContext): ElaiaApi | null 
 export function readSettings(): Settings {
   return settingsFrom(vscode.workspace.getConfiguration('elaia'));
 }
+
+// Who answers the chats, saved in your User settings: a repo's settings never pick an agent.
+export async function saveChatAgent(agent: 'claude' | 'copilot'): Promise<void> {
+  const config = vscode.workspace.getConfiguration('elaia');
+  await config.update('chatAgent', agent, vscode.ConfigurationTarget.Global);
+}

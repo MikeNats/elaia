@@ -23,6 +23,21 @@ function run(name: string): AgentEvent[] {
 }
 
 describe('claude adapter', () => {
+  it('a read-only turn runs shell commands in a sandbox that writes nothing in its folder', () => {
+    const settings = (turn: object) => {
+      const args = claudeRunner({ ...base, ...turn }).args;
+      return JSON.parse(args[args.indexOf('--settings') + 1]!) as Record<string, unknown>;
+    };
+    const dirs = ['/repo/.worktrees/t1', '/repo'];
+    expect(settings({ readOnly: true, readOnlyDirs: dirs }).sandbox).toEqual({
+      enabled: true,
+      failIfUnavailable: true,
+      allowUnsandboxedCommands: false,
+      filesystem: { denyWrite: dirs },
+    });
+    expect(settings({}).sandbox).toBeUndefined();
+  });
+
   it('turns a recorded turn into session, init, tool, result, text and done events', () => {
     const events = run('turn').filter((e) => e.kind !== 'tokens');
     expect(events.map((e) => e.kind)).toEqual([
@@ -126,6 +141,8 @@ describe('claude adapter', () => {
       BASH_MAX_TIMEOUT_MS: '1800000',
       ELAIA_LIVE_FILE: '',
       ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
+      ELAIA_AGENT: 'claude',
+      ELAIA_THREAD: '',
     });
     expect(adapter.args).not.toContain('hi');
     expect(JSON.parse(adapter.input).message.content).toEqual([{ type: 'text', text: 'hi' }]);

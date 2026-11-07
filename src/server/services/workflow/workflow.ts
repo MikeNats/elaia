@@ -1,4 +1,4 @@
-import type { FinishedRun, Ticket, TokenRow } from '@/shared';
+import type { FinishedRun, Setting, Ticket, TokenRow } from '@/shared';
 import type { CommandResult, TicketBrief, TicketPlace } from './pluginCalls';
 
 // What Elaia needs from a workflow tool. Each tool plugs in by answering the same questions.
@@ -53,4 +53,8 @@ export interface Workflow {
   chatStyle(project: string): Promise<string>;
   // True: tickets and epics ask no questions and wait for no approval. They build by themselves.
   onTheLoop(project: string): Promise<boolean>;
+  // Every setting a person may change here. Empty: the tool lists none.
+  settings(project: string): Promise<Setting[]>;
+  // Only a person's click calls this. The tool checks the value and may refuse.
+  setSetting(project: string, key: string, value: string): Promise<CommandResult>;
 }

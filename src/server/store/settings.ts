@@ -9,8 +9,11 @@ export interface ConfigSource {
 // permission, so a repo's own value never counts.
 function userValue(c: ConfigSource, key: string): unknown {
   const seen = c.inspect(key);
-  return seen?.globalValue ?? seen?.defaultValue;
+  return OWN_PICK_ONLY.has(key) ? seen?.globalValue : (seen?.globalValue ?? seen?.defaultValue);
 }
+
+// Not set means you never picked: Elaia looks at what this machine has (whichAgent).
+const OWN_PICK_ONLY = new Set(['chatAgent']);
 
 // Reads Elaia's settings. A wrong value throws with the setting's name, so you know what to fix.
 export function settingsFrom(c: ConfigSource): Settings {

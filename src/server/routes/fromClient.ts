@@ -3,8 +3,16 @@ import { realpathSync } from 'node:fs';
 import * as vscode from 'vscode';
 import type { App } from '@/server/app';
 import { toggleTerminal } from '@/server/vscode/terminal';
-import { ToServerSchema, type ChatRef, type ToServer, type ToClient, MAIN_CHAT } from '@/shared';
+import {
+  ToServerSchema,
+  type ChatRef,
+  type ToServer,
+  type ToClient,
+  MAIN_CHAT,
+  SETTINGS_PAGE,
+} from '@/shared';
 import { openReview } from '@/server/vscode/openDiff';
+import { saveChatAgent } from '@/server/vscode/startCheck';
 
 export interface MessageContext {
   app: App;
@@ -37,6 +45,8 @@ async function route(msg: ToServer, ctx: MessageContext): Promise<void> {
       return app.deleteChat({ project: msg.project, thread: msg.thread });
     case 'open-thread':
       ctx.opened({ project: msg.project, thread: msg.thread });
+      // The Settings page has no chat: a fresh look at the settings is all it needs.
+      if (msg.thread === SETTINGS_PAGE) return app.refresh(msg.project);
       return app.openThread(msg);
     case 'viewing':
       return app.viewing({ project: msg.project, thread: msg.thread }, msg.atBottom);
@@ -84,7 +94,47 @@ async function route(msg: ToServer, ctx: MessageContext): Promise<void> {
       return;
     case 'open-folder':
       return openWorktree(msg.project, msg.ticket, ctx);
+    default:
+      return settingsRoute(msg, ctx);
   }
+}
+
+type SettingsMessage = Extract<
+  ToServer,
+  { type: 'pick-agent' | 'check-login' | 'set-setting' | 'answer-ask' | 'open-elaia-settings' }
+>;
+
+// Settings: who answers the chats, the tool's settings, and a chat's ask to change one.
+async function settingsRoute(msg: SettingsMessage, ctx: MessageContext): Promise<void> {
+  const { app } = ctx;
+  switch (msg.type) {
+    case 'pick-agent':
+    case 'check-login':
+      return whoAnswers(msg, app);
+    case 'set-setting': {
+      const problem = await app.changeSetting(msg.project, msg.key, msg.value);
+      if (problem) ctx.post({ type: 'error', text: problem });
+      return;
+    }
+    case 'answer-ask':
+      return app.answerAsk({ project: msg.project, thread: msg.thread }, msg.change, msg.ask);
+    case 'open-elaia-settings':
+      return void (await vscode.commands.executeCommand(
+        'workbench.action.openSettings',
+        '@ext:mtsougkranis.elaia',
+      ));
+  }
+}
+
+// Who answers the chats: your pick, saved in your User settings, or a new look at who is
+// logged in (Check again).
+async function whoAnswers(
+  msg: Extract<ToServer, { type: 'pick-agent' | 'check-login' }>,
+  app: App,
+): Promise<void> {
+  if (msg.type === 'check-login') return app.checkLogins();
+  await saveChatAgent(msg.agent);
+  app.snapshot();
 }
 
 // Every webview message is checked before anything acts on it: its shape and names by the

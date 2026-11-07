@@ -72,6 +72,8 @@ export const TicketSchema = z.object({
   appUrl: httpUrl.nullable().default(null),
   // The id of the tool's own step this ticket is at (from describe's stages). Null: not given.
   step: z.string().nullable().default(null),
+  // The optional steps (from describe's stages) this ticket used, by id. An older plugin sends none.
+  usedSteps: z.array(z.string()).default([]),
   // Every change so far, oldest first, in plain words. Each is one line in the ticket's chat.
   moves: z.array(z.object({ key: z.string(), at: z.string(), text: z.string() })).default([]),
 });

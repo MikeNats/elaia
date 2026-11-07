@@ -10,11 +10,12 @@ import type {
 } from '@/server/services/agents/chatAgent';
 import { eventHandler } from '@/server/services/agents/forwardToChat';
 import { memoryEnv } from '@/server/services/memory/installElaiaCommand';
+import { copilotHome, writeSandbox } from './copilotHome';
 import { acpEvents } from './acpEvents';
 import { answerFor } from './acpAnswers';
 import { MissingAgentError, startProgram, type AcpProgram } from './acpProgram';
 
-// A chat's open agent program and its session. A new bin or folder starts a new one.
+// A chat's open agent program and its session. A new bin or folder, or a coder starting or ending, starts a new one.
 interface OpenChat {
   ref: ChatRef;
   program: AcpProgram;
@@ -73,12 +74,29 @@ async function sessionFor(deps: ChatDeps, req: ReplyRequest, program: AcpProgram
 }
 
 // The chat's program, open and in a session. Null: start fresh, with the thread handed over.
+// The model and effort you picked for the chat. "default" sends nothing: Copilot picks.
+const picked = (flag: string, value?: string) =>
+  value && value !== 'default' ? [flag, value] : [];
+
 async function openFor(chats: Chats, deps: ChatDeps, req: ReplyRequest, key: string) {
-  const fixed = JSON.stringify([req.agent.bin, req.folder]);
+  const { model, effort } = req.agent;
+  const flags = [...picked('--model', model), ...picked('--reasoning-effort', effort)];
+  // Read-only is a start rule: Copilot reads its sandbox only when it starts.
+  const fixed = JSON.stringify([req.agent.bin, flags, req.folder, req.agent.readOnly]);
   const old = chats.open.get(key);
   if (old?.fixed === fixed) return { chat: old, fresh: false, resumed: false };
   if (old) await closeChat(chats, key);
-  const program = await startProgram(req.agent.bin, req.folder, memoryEnv(deps.store.root));
+  const home = copilotHome(deps.store.root, req.ref);
+  const readOnlyDirs = [...new Set([req.folder, req.ref.project])];
+  writeSandbox(home, req.agent.readOnly ? readOnlyDirs : null);
+  // ELAIA_AGENT tells a workflow tool which agent runs this chat.
+  const env = {
+    ...memoryEnv(deps.store.root),
+    ELAIA_AGENT: 'copilot',
+    ELAIA_THREAD: req.ref.thread,
+    COPILOT_HOME: home,
+  };
+  const program = await startProgram(req.agent.bin, flags, req.folder, env);
   const session = await sessionFor(deps, req, program);
   if (!session) {
     await program.close();

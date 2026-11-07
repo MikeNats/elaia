@@ -65,6 +65,12 @@ describe('settingsFrom', () => {
     expect(s.allowedTools).not.toContain('Bash(faketool:*)');
   });
 
+  // Not set means you never picked: Elaia finds the agent on this machine, and asks when both.
+  it('chatAgent has no default: only your own pick counts', () => {
+    expect(settingsFrom(config({})).chatAgent).toBeUndefined();
+    expect(settingsFrom(config({ chatAgent: 'copilot' })).chatAgent).toBe('copilot');
+  });
+
   it('names the setting when your User value is wrong', () => {
     expect(() => settingsFrom(config({ allowedTools: 'evil' }))).toThrow(/elaia\.allowedTools/);
   });

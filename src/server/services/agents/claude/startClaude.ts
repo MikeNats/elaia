@@ -10,6 +10,8 @@ export interface ClaudeReply {
   allowedTools: string[];
   // Edits are blocked: a background coder owns the files.
   readOnly: boolean;
+  // While a coder owns the files: the folders the OS sandbox keeps read-only. None: no sandbox.
+  readOnlyDirs?: string[];
   // More tools to deny, as Claude permission rules (e.g. `Edit(.worktrees/**)`).
   denyRules?: string[];
   // Added to Claude's system prompt. Only text that rarely changes: a changed system prompt makes
@@ -19,6 +21,8 @@ export interface ClaudeReply {
   liveText?: string;
   // The file the live hook prints. Written by the caller before the turn starts.
   liveFile?: string;
+  // The chat's own name, for `elaia setting`: its card shows in this chat.
+  thread?: string;
   // More folders Claude may use, outside the one it runs in (the spec and plan, say).
   addDirs?: string[];
   // The only built-in tools this turn has. Left out: all of them.
@@ -38,7 +42,7 @@ const WINDOW_ONLY_TOOLS = ['AskUserQuestion'] as const;
 export function claudeArgs(turn: ClaudeReply): string[] {
   // The coder's own words come too, on lines with its parent id: the chat skips them.
   const args = ['-p', '--output-format', 'stream-json', '--verbose', '--forward-subagent-text'];
-  args.push('--settings', SETTINGS);
+  args.push('--settings', settingsFor(turn.readOnlyDirs));
   // Each message is one JSON line on stdin, with its photos: so a claude can stay open for more.
   args.push('--input-format', 'stream-json');
   args.push('--permission-mode', turn.permissionMode);
@@ -65,6 +69,9 @@ const turnEnv = (turn: ClaudeReply) => ({
   BASH_MAX_TIMEOUT_MS: BASH_MAX_MS,
   ELAIA_LIVE_FILE: turn.liveFile ?? '',
   ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
+  // Tells a workflow tool which agent runs this chat.
+  ELAIA_AGENT: 'claude',
+  ELAIA_THREAD: turn.thread ?? '',
 });
 
 export function claudeRunner(turn: ClaudeReply): AgentRunner {
@@ -91,14 +98,11 @@ export function claudeRunner(turn: ClaudeReply): AgentRunner {
   };
 }
 
-// What every Claude turn gets in --settings. The same text every turn, so Claude never loads the
-// chat again; what one turn needs differently goes in its env.
-
 // The tools that change files. Blocked while a background coder owns the worktree.
 export const EDIT_TOOLS = ['Edit', 'Write', 'NotebookEdit'] as const;
 
-// Blocks the edit tools while the chat's read-only flag file (next to its live file) exists. A
-// hook and a file, not a removed tool or an env: either change loses the cache.
+// Blocks the edit tools, MCP tools and EnterWorktree while the chat's read-only flag file (next to
+// its live file) exists. A hook and a file, not a removed tool or an env: either loses the cache.
 const READ_ONLY_HOOK =
   'f="$ELAIA_LIVE_FILE"; [ -n "$f" ] && [ -e "${f%.txt}.read-only" ] && { echo "A coder is ' +
   'working in these files, so they cannot be changed now. Try again once it finishes." >&2; ' +
@@ -119,16 +123,37 @@ const NO_COMMIT_HOOK =
 const LIVE_HOOK = 'f="$ELAIA_LIVE_FILE"; [ -n "$f" ] && [ -s "$f" ] && cat "$f"; exit 0';
 
 // Elaia's own turns never add a co-author line to a commit.
-export const SETTINGS = JSON.stringify({
+const BASE_SETTINGS = {
   includeCoAuthoredBy: false,
   hooks: {
     UserPromptSubmit: [{ hooks: [{ type: 'command', command: LIVE_HOOK }] }],
     PreToolUse: [
-      { matcher: EDIT_TOOLS.join('|'), hooks: [{ type: 'command', command: READ_ONLY_HOOK }] },
+      {
+        matcher: [...EDIT_TOOLS, 'EnterWorktree'].join('|'),
+        hooks: [{ type: 'command', command: READ_ONLY_HOOK }],
+      },
+      // Its own entry: a matcher with regex characters would also catch TodoWrite via Write.
+      { matcher: 'mcp__.*', hooks: [{ type: 'command', command: READ_ONLY_HOOK }] },
       { matcher: 'Bash', hooks: [{ type: 'command', command: NO_COMMIT_HOOK }] },
     ],
   },
+};
+
+// Shell commands may read anything but write nothing in these folders. No way out of the sandbox,
+// and Claude stops if it cannot start one.
+const sandboxFor = (dirs: string[]) => ({
+  enabled: true,
+  failIfUnavailable: true,
+  allowUnsandboxedCommands: false,
+  filesystem: { denyWrite: dirs },
 });
+
+// --settings is the same every turn, plus the sandbox while a coder owns the files (cache kept,
+// measured 2026-11-06).
+export function settingsFor(readOnlyDirs?: string[]): string {
+  const sandbox = readOnlyDirs ? { sandbox: sandboxFor(readOnlyDirs) } : {};
+  return JSON.stringify({ ...BASE_SETTINGS, ...sandbox });
+}
 
 // A photo for Claude: its type and its base64 data.
 export interface ClaudeImage {

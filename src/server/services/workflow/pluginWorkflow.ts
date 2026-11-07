@@ -30,6 +30,8 @@ const DEFAULTS: { [C in CallName]?: ResultOf<C> } = {
   'build-prompt': '',
   'chat-style': '',
   'on-the-loop': false,
+  settings: [],
+  'set-setting': cannot('change a setting'),
 };
 
 // A Workflow that asks a plugin. What the core needs at once comes from the handshake; everything
@@ -70,6 +72,8 @@ export function pluginWorkflow(plugin: PluginCommand, { info, offers }: Handshak
     buildPrompt: (p, id) => call(p, 'build-prompt', { id }),
     chatStyle: (p) => call(p, 'chat-style'),
     onTheLoop: (p) => call(p, 'on-the-loop'),
+    settings: (p) => call(p, 'settings'),
+    setSetting: (p, key, value) => call(p, 'set-setting', { key, value }),
     stages: info.stages,
   };
 }

@@ -36,10 +36,15 @@ const STDERR_KEEP = 2_000;
 // Starts the agent in ACP mode and says hello. A command that is not there throws MissingAgentError.
 export async function startProgram(
   bin: string,
+  flags: string[],
   cwd: string,
   env: Record<string, string>,
 ): Promise<AcpProgram> {
-  const child = spawn(bin, ['--acp'], { cwd, env: { ...cleanEnv(), ...env }, detached: true });
+  const child = spawn(bin, ['--acp', ...flags], {
+    cwd,
+    env: { ...cleanEnv(), ...env },
+    detached: true,
+  });
   let stderr = '';
   child.stderr.on('data', (d: Buffer) => (stderr = (stderr + d.toString()).slice(-STDERR_KEEP)));
   child.stdin.on('error', () => undefined);

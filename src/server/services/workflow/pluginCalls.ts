@@ -5,6 +5,7 @@ import {
   TicketIdSchema,
   TicketSchema,
   TokenRowSchema,
+  SettingSchema,
 } from '@/shared';
 
 // Shapes a workflow tool's plugin sends and gets, besides the ticket itself.
@@ -63,6 +64,8 @@ export const DescribeSchema = z.object({
         id: z.string().min(1),
         label: z.string().min(1),
         shows: z.enum(['commits', 'checks', 'review']).optional(),
+        // Drawn only for a ticket at this step, or one that used it. An older plugin sends none.
+        optional: z.boolean().optional(),
       }),
     )
     .default([]),
@@ -99,6 +102,9 @@ export const RESULTS = {
   'chat-style': text,
   // True: no design questions and no approvals; every ticket ends in a PR.
   'on-the-loop': z.boolean(),
+  // Every setting a person may change, and the answer to changing one.
+  settings: z.array(SettingSchema),
+  'set-setting': CommandResultSchema,
 } satisfies Record<CallName, z.ZodType>;
 
 export type ResultOf<C extends CallName> = z.infer<(typeof RESULTS)[C]>;
@@ -132,6 +138,8 @@ export const CALLS = [
   'build-prompt',
   'chat-style',
   'on-the-loop',
+  'settings',
+  'set-setting',
 ] as const;
 export type CallName = (typeof CALLS)[number];
 

@@ -27,6 +27,20 @@ function pressMessage(a: LineAction, ref: ChatRef): ToServer | null {
       return { type: 'open-app', url: a.value };
     case 'open-file':
       return { type: 'open-file', project, path: a.value };
+    case 'pick-agent':
+      return a.value === 'copilot' || a.value === 'claude'
+        ? { type: 'pick-agent', agent: a.value }
+        : null;
+    case 'check-login':
+      return { type: 'check-login' };
+    case 'answer-ask':
+      return {
+        type: 'answer-ask',
+        project,
+        thread: ref.thread,
+        change: a.value !== 'no',
+        ask: a.value.replace(/^yes:/, ''),
+      };
     default:
       return null;
   }
@@ -50,7 +64,11 @@ export function Buttons({ shown, threadRef, post, children }: ButtonsProps) {
   };
   const row = (actions: LineAction[], link: boolean) =>
     actions.map((a) => (
-      <button key={a.kind} className={link ? 'link' : undefined} onClick={() => press(a)}>
+      <button
+        key={`${a.kind}:${a.value}`}
+        className={link ? 'link' : undefined}
+        onClick={() => press(a)}
+      >
         {a.label}
       </button>
     ));

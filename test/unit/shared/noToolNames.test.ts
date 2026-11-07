@@ -13,7 +13,7 @@ const PLACES = ['src', 'test', 'scripts', 'README.md', 'CHANGELOG.md', 'package.
 const THIS_FILE = path.relative(ROOT, __filename);
 // The README line that says which tool is the default (his choice, 2026-11-03).
 const README_DEFAULT =
-  '[glafka](https://github.com/MikeNats/glafka). The chats run on your own Claude Code.';
+  '[glafka](https://github.com/MikeNats/glafka). The chats run on your own Claude Code, or on GitHub Copilot (`elaia.chatAgent`).';
 // The other place a tool is named (his choice, 2026-10-18): the default value of the
 // elaia.defaultWorkflow setting, its plugin and install lines.
 const DEFAULT_LINE = /^\s*"(plugin|install)": "/;

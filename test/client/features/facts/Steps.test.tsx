@@ -179,3 +179,37 @@ describe('The right column has less in it now', () => {
     expect(screen.queryByText('Coder now')).toBeNull();
   });
 });
+
+describe('Steps: an optional step', () => {
+  const WITH_OPTIONAL: NonNullable<ProjectState['stages']> = [
+    { id: 'plan', label: 'Plan' },
+    { id: 'review', label: 'Review', shows: 'review' },
+    { id: 'changes', label: 'Changes', optional: true },
+    { id: 'pr', label: 'Pull request' },
+  ];
+
+  it('is hidden for a ticket that never used it', () => {
+    show({ step: 'pr' }, undefined, WITH_OPTIONAL);
+    expect(screen.queryByText('Changes')).toBeNull();
+    expect(row('Review').className).toContain('done');
+    expect(row('Pull request').className).toContain('now');
+  });
+
+  it('is the step now while the ticket is at it', () => {
+    show({ step: 'changes', usedSteps: ['changes'] }, undefined, WITH_OPTIONAL);
+    expect(row('Review').className).toContain('done');
+    expect(row('Changes').className).toContain('now');
+    expect(row('Pull request').className).toContain('next');
+  });
+
+  it('shows as done once the ticket used it and moved on', () => {
+    show({ step: 'pr', usedSteps: ['changes'] }, undefined, WITH_OPTIONAL);
+    expect(row('Changes').className).toContain('done');
+    expect(row('Pull request').className).toContain('now');
+  });
+
+  it('a ticket at it is enough, even with no used steps listed', () => {
+    show({ step: 'changes' }, undefined, WITH_OPTIONAL);
+    expect(row('Changes').className).toContain('now');
+  });
+});

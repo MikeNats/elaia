@@ -193,13 +193,13 @@ describe('one open claude per chat', { timeout: 20_000 }, () => {
 
   it('a claude that cannot start at all: its error shows, and the chat goes on', async () => {
     const a = await ready();
-    // A NUL byte in an argument: the start itself throws.
-    a.store.efforts.set(main(), 'high\0');
+    // A NUL byte in the program's path: the start itself throws.
+    settings.claudePath = `${FAKE_CLAUDE}\0`;
     await a.send(main(), 'one');
     const said = shown(a, main()).at(-1) ?? '';
     expect(said).toMatch(/^error: claude exited with code none: .*null bytes/);
     expect(said).not.toContain('before initialization');
-    a.store.efforts.set(main(), 'high');
+    settings.claudePath = FAKE_CLAUDE;
     await a.send(main(), 'two');
     expect(shown(a, main()).at(-1)).toBe(ANSWER);
   });
@@ -236,7 +236,7 @@ describe('one open claude per chat', { timeout: 20_000 }, () => {
 });
 
 describe('a changed setting starts a new claude on the same session', { timeout: 20_000 }, () => {
-  // Read-only also switches the permission mode (a start flag), so this one still restarts.
+  // Read-only also adds the sandbox to --settings (a start flag), so this one still restarts.
   it('HC7: a coder starts, then ends: each time a new one resumes; read-only only while it works', async () => {
     const a = await ready();
     await a.send(ticket(), 'one');
@@ -246,7 +246,8 @@ describe('a changed setting starts a new claude on the same session', { timeout:
     await a.send(ticket(), 'two');
     expect(pid(1)).not.toBe(pid(0));
     expect(readOnlyFlag(a)).toBe(true);
-    expect(flag(1, '--permission-mode')).toBe('default');
+    expect(flag(1, '--permission-mode')).toBe('bypassPermissions');
+    expect(JSON.parse(flag(1, '--settings') ?? '{}').sandbox).toBeDefined();
     expect(flag(1, '--resume')).toBe(SESSION);
     await gone(pid(0));
     fake.answer('tickets', [makeTicket()]);
@@ -644,7 +645,8 @@ describe('words you type while a turn runs', { timeout: 20_000 }, () => {
     release();
     await one;
     expect(steered()).toEqual([]);
-    expect(flag(1, '--permission-mode')).toBe('default');
+    expect(flag(1, '--permission-mode')).toBe('bypassPermissions');
+    expect(JSON.parse(flag(1, '--settings') ?? '{}').sandbox).toBeDefined();
     expect(readOnlyFlag(a)).toBe(true);
   });
 

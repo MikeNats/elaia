@@ -1,0 +1,11 @@
+          server-side telemetry)
+      --enable-memory
+          Enable memory in prompt mode (disabled by default)
+      --model <model>
+          Set the AI model to use (use 'auto' to let Copilot pick
+          automatically)
+      --reasoning-effort <level>
+          Set the reasoning effort level [possible values: none, minimal, low, medium, high, xhigh, max]
+      --context <tier>
+          Set the context window tier (overrides persisted setting) [possible values: default, long_context]
+      --auto-tier <preference>

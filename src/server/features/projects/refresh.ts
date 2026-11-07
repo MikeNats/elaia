@@ -86,6 +86,9 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   }
   // Read each time: a person may turn it on or off at any time.
   state.onTheLoop = await workflow.onTheLoop(projectPath).catch(() => false);
+  // Read each time too: the Settings page and a chat's ask show what the file says now.
+  state.settings = await workflow.settings(projectPath).catch(() => []);
+  app.deps.store.settings.set(projectPath, state.settings);
   let found: Awaited<ReturnType<typeof withLeftOut>>;
   try {
     found = await withLeftOut(app, projectPath, await workflow.tickets(projectPath));

@@ -10,6 +10,7 @@ import { ticketOf, type AppState, type ReplyRights } from '@/server/store/inMemo
 import { headsOf, spellings } from '@/server/services/workflow/pluginCalls';
 import { CHAT_RULES, EPIC_RULES, TICKET_RULES } from './rulesForClaude';
 import { chatRulesFor, noCommitFor } from './chatLimits';
+import { choicesOf, whichAgent } from './whichAgent';
 
 // paused: the tool's coder waits, and its files are still its own.
 const ACTIVE = new Set(['running', 'stalled', 'paused']);
@@ -60,7 +61,7 @@ export async function agentFor(
   const s = app.deps.settings();
   const readOnly = coderWorking(app, ref);
   const toolRules = [...workflowOf(app, ref.project).allowedTools, ...MEMORY_TOOLS];
-  const copilot = s.chatAgent === 'copilot';
+  const copilot = whichAgent(app) === 'copilot';
   const claude = {
     kind: copilot ? ('acp' as const) : ('claude' as const),
     bin: copilot ? (s.copilotPath ?? 'copilot') : s.claudePath,
@@ -114,12 +115,9 @@ export const RISKY = [
   ...risky('npm', ['publish']),
 ];
 
-// The agent runs commands without asking; deny rules still hold in bypassPermissions (checked). A
-// refused command is the agent saying so. No sandbox: a command written another way can still run.
+// The agent runs commands without asking; deny rules still hold in bypassPermissions (checked).
+// While a coder works, the OS sandbox and the read-only hook keep its files unchanged (startClaude.ts).
 function withPermissions(agent: AgentChoice): AgentChoice {
-  // While a coder works the chat only reads. Bypass would still let Bash write (`cat > file`), and
-  // so would accepted edits: in default mode a command outside your allow list is refused.
-  if (agent.readOnly) return { ...agent, permissionMode: 'default' };
   const denyRules = [...(agent.denyRules ?? []), ...RISKY];
   return { ...agent, permissionMode: 'bypassPermissions', denyRules };
 }
@@ -128,8 +126,12 @@ function withPermissions(agent: AgentChoice): AgentChoice {
 // and effort you picked for the chat.
 export async function replyAgent(app: AppState, ref: ChatRef, typed: string, turn: ReplyRights) {
   const agent = withPermissions(forEpicHandOff(ref, typed, await agentFor(app, ref, turn)));
-  const model = app.deps.store.models.get(ref);
-  const effort = app.deps.store.efforts.get(ref);
+  // Only one of this agent's own: a model picked on the other agent would stop it starting.
+  const { models, efforts } = choicesOf(app);
+  const own = (list: { id: string }[], id: string | null) =>
+    id && list.some((c) => c.id === id) ? id : null;
+  const model = own(models, app.deps.store.models.get(ref));
+  const effort = own(efforts, app.deps.store.efforts.get(ref));
   return { ...agent, ...(model ? { model } : {}), ...(effort ? { effort } : {}) };
 }
 

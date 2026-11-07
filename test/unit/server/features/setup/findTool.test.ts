@@ -123,6 +123,10 @@ describe("a project's workflow tool", { timeout: 20_000 }, () => {
     await a.addProject(project);
     await a.refresh(project);
     expect(lines(a).filter((t) => t.includes(NOT_SET_UP))).toHaveLength(1);
+    // It says who does the setup.
+    expect(lines(a).find((t) => t.includes(NOT_SET_UP))).toMatch(
+      /set up this project\. Claude will do it\.$/,
+    );
     expect(claude.calls()).toEqual([]);
     expect(toolOf(a)).toBeNull();
     // Your words reach a chat that knows the tool's rules.

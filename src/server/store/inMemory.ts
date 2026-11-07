@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import type { ReplyStart } from '@/server/features/tickets/planTicket';
 import type { ChatAgent } from '@/server/services/agents/chatAgent';
+import type { AgentName } from '@/server/services/agents/findAgents';
+import type { CopilotChoices } from '@/server/services/agents/acp/copilotChoices';
 import { createChatAgent } from '@/server/services/agents/pickAgent';
 import type { ChatAttention } from '@/server/features/projects/dots';
 import {
@@ -46,6 +48,12 @@ export interface AppDeps {
   now(): string;
   // Adds the git hook that removes AI co-author lines to a project's repo. None: no hook.
   gitHook?(project: string): Promise<HookResult>;
+  // The agents this machine has. None given: Claude, as before.
+  agents?(): AgentName[];
+  // Copilot's own model and effort lists. None given: no lists.
+  copilotChoices?(): CopilotChoices;
+  // Is that agent logged in? None given: every agent counts as logged in.
+  loggedIn?(agent: AgentName): Promise<boolean>;
 }
 
 // What one turn may do that a chat's rules block: commit (Commit all now).
@@ -122,6 +130,8 @@ export interface AppState {
   // Dots for the tree, by thread key; and the thread on screen, scrolled to the bottom.
   attention: Map<string, ChatAttention>;
   viewing: string | null;
+  // Agents found but not logged in, at the last check (start, or Check again).
+  loggedOut: Set<AgentName>;
 }
 
 // The ticket of a ticket chat, as the last refresh read it. Null: no such open ticket.
@@ -161,5 +171,6 @@ export function newState(deps: AppDeps): AppState {
     offeredTools: new Map(),
     liveTimer: null,
     viewing: null,
+    loggedOut: new Set(),
   };
 }

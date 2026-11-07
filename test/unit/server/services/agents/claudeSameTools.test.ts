@@ -27,7 +27,9 @@ function editHook(args: string[]): string {
   const settings = JSON.parse(flag(args, '--settings') ?? '{}') as {
     hooks?: { PreToolUse?: { matcher: string; hooks: { command: string }[] }[] };
   };
-  const entry = settings.hooks?.PreToolUse?.find((h) => h.matcher === 'Edit|Write|NotebookEdit');
+  const entry = settings.hooks?.PreToolUse?.find(
+    (h) => h.matcher === 'Edit|Write|NotebookEdit|EnterWorktree',
+  );
   return entry?.hooks[0]?.command ?? '';
 }
 
@@ -51,12 +53,22 @@ function hookExit(command: string, env: Record<string, string>, input = ''): num
 
 describe('a coder working in the files', () => {
   const free = claudeRunner(base);
-  const busy = claudeRunner({ ...base, readOnly: true });
+  const busy = claudeRunner({ ...base, readOnly: true, readOnlyDirs: ['/w'] });
 
-  it('leaves the tool list the same', () => {
-    for (const name of ['--disallowedTools', '--tools', '--settings']) {
+  it('leaves the tool list and the hooks the same', () => {
+    for (const name of ['--disallowedTools', '--tools']) {
       expect(flag(busy.args, name), name).toBe(flag(free.args, name));
     }
+    // The sandbox is the one change; it keeps the cache (measured 2026-11-06 on a resume).
+    const { sandbox, ...rest } = JSON.parse(flag(busy.args, '--settings') ?? '{}');
+    expect(sandbox).toBeDefined();
+    expect(rest).toEqual(JSON.parse(flag(free.args, '--settings') ?? '{}'));
+    const pre = (
+      rest as { hooks: { PreToolUse: { matcher: string; hooks: { command: string }[] }[] } }
+    ).hooks.PreToolUse;
+    expect(pre[0]?.matcher).toBe('Edit|Write|NotebookEdit|EnterWorktree');
+    expect(pre[1]?.matcher).toBe('mcp__.*');
+    expect(pre[1]?.hooks[0]?.command).toBe(pre[0]?.hooks[0]?.command);
   });
 
   it('lets one command run 30 minutes: a Build waits for the review in one call', () => {
@@ -70,6 +82,8 @@ describe('a coder working in the files', () => {
       BASH_MAX_TIMEOUT_MS: '1800000',
       ELAIA_LIVE_FILE: '',
       ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
+      ELAIA_AGENT: 'claude',
+      ELAIA_THREAD: '',
     });
   });
 

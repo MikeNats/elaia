@@ -274,6 +274,9 @@ Called once, in the handshake. Paths are relative to a project.
 | `planFile`       | Where the planning chat writes a ticket's plan, with `{id}`. Relative to the **main checkout**. Elaia does not tell the agent this path: your `plan-prompt` must. **Build** shows once `specPath` is set and this file exists and is not empty.                                         |
 | `stages`         | Optional. Your tool's own steps, in order, as `{ id, label, shows? }`, where `shows` is `commits`, `checks` or `review`, what that step lists when opened, with **plain labels** ("Plan", "Review"). Elaia draws them on the right panel and marks the ticket's `step`. None: no strip. |
 
+**Optional steps:** a `stages` item may say `optional: true`. Elaia draws it only for a ticket at
+that step, or one that lists it in `usedSteps`.
+
 ## 6. The tools
 
 "Default" is what Elaia uses when you do not offer the tool. In the default, the feature is off,
@@ -362,6 +365,7 @@ new ─► planning ─► planned ─► building ─► checking ─► review
 | `branch`, `prUrl`      | Or `null`. With `prUrl`, the right column says "merge it on GitHub, then close".                                                                                                                                                                                        |
 | `appUrl`               | Where the ticket's app runs **now** (`http://` or `https://`), or `null`. The right column shows **Open the app** with it. Optional: an older plugin sends none.                                                                                                        |
 | `step`                 | Optional. The `id` of your `stages` item this ticket is at, or `null`.                                                                                                                                                                                                  |
+| `usedSteps`            | Optional. The `id`s of your optional `stages` this ticket used. None: `[]`.                                                                                                                                                                                             |
 
 A full ticket, as Elaia accepts it:
 

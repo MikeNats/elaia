@@ -37,10 +37,15 @@ function adapterFor(deps: ChatDeps, req: ReplyRequest) {
     prompt: req.prompt,
     images: claudeImages(uploads, req.photos ?? []),
   };
-  deps.store.live.flags(req.ref, { readOnly: reply.readOnly, noCommit: reply.noCommit ?? false });
+  deps.store.live.flags(req.ref, {
+    readOnly: reply.readOnly,
+    noCommit: reply.readOnly || (reply.noCommit ?? false),
+  });
   const turn: ClaudeReply = {
     ...reply,
     liveFile: deps.store.live.write(req.ref, liveTextOf(reply)),
+    thread: req.ref.thread,
+    ...(reply.readOnly ? { readOnlyDirs: [...new Set([req.folder, req.ref.project])] } : {}),
   };
   const adapter: AgentRunner = claudeRunner(turn);
   return { adapter, resumed: sessionId !== null, turn };

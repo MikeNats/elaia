@@ -64,6 +64,12 @@ export const ACTION_KINDS = [
   'open-app',
   // Open a file of the project in the editor: `value` is its path inside the project.
   'open-file',
+  // Who answers the chats: `value` is claude or copilot.
+  'pick-agent',
+  // Ask the agents again whether they are logged in. No `value`.
+  'check-login',
+  // A chat's ask to change a setting: `value` is yes:<the ask's hash>, or no.
+  'answer-ask',
   ...OLD_ACTION_KINDS,
 ] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
@@ -106,6 +112,9 @@ export type ChatLine = z.infer<typeof ChatLineSchema>;
 // The project chat uses this name; every other thread is named by its ticket id.
 export const MAIN_CHAT = 'project';
 
+// The Settings page of a project: a page, never a chat.
+export const SETTINGS_PAGE = 'settings';
+
 // Each epic has its own chat, named after the epic's folder. Ticket ids start with a date.
 const EPIC_PREFIX = 'epic-';
 export const epicChat = (slug: string) => `${EPIC_PREFIX}${slug}`;
@@ -136,6 +145,7 @@ export const isSafeName = (name: string): boolean =>
 
 // Names Elaia keeps for its own chats: never a ticket id, or the ticket gets the wrong chat.
 export const isReservedChat = (name: string): boolean =>
+  name === SETTINGS_PAGE ||
   name === MAIN_CHAT ||
   name.startsWith(EPIC_PREFIX) ||
   name.startsWith(TODO_PREFIX) ||

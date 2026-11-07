@@ -23,6 +23,8 @@ import {
   tokensStore,
   sessionTotalsStore,
 } from './tickets';
+import { settingsStore } from './settings';
+import { asksStore } from './asks';
 
 // Elaia's local files, all under one root (VS Code's global storage for this extension).
 export function createStore(root: string) {
@@ -47,6 +49,8 @@ export function createStore(root: string) {
     approvals: approvalsStore(root),
     plugins: pluginsStore(root),
     live: liveStore(root),
+    settings: settingsStore(root),
+    asks: asksStore(root),
   };
 }
 
