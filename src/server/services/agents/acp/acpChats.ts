@@ -10,6 +10,7 @@ import type {
 } from '@/server/services/agents/chatAgent';
 import { eventHandler } from '@/server/services/agents/forwardToChat';
 import { memoryEnv } from '@/server/services/memory/installElaiaCommand';
+import { writeDebug, type DebugEntry } from '@/server/services/agents/debugLog';
 import { copilotHome, writeSettings } from './copilotHome';
 import { acpEvents } from './acpEvents';
 import { answerFor } from './acpAnswers';
@@ -82,7 +83,8 @@ async function openFor(chats: Chats, deps: ChatDeps, req: ReplyRequest, key: str
   const { model, effort } = req.agent;
   const flags = [...picked('--model', model), ...picked('--reasoning-effort', effort)];
   // The lock is a start rule: a changed one (a coder began, say) starts a new Copilot.
-  const fixed = JSON.stringify([req.agent.bin, flags, req.folder, req.agent.lock]);
+  const debug = req.agent.debug === true;
+  const fixed = JSON.stringify([req.agent.bin, flags, req.folder, req.agent.lock, debug]);
   const old = chats.open.get(key);
   if (old?.fixed === fixed) return { chat: old, fresh: false, resumed: false };
   if (old) await closeChat(chats, key);
@@ -95,7 +97,8 @@ async function openFor(chats: Chats, deps: ChatDeps, req: ReplyRequest, key: str
     ELAIA_THREAD: req.ref.thread,
     COPILOT_HOME: home,
   };
-  const program = await startProgram(req.agent.bin, flags, req.folder, env, req.agent.lock);
+  const log = debug ? (e: DebugEntry) => writeDebug(req.ref, 'copilot', e) : undefined;
+  const program = await startProgram(req.agent.bin, flags, req.folder, env, req.agent.lock, log);
   const session = await sessionFor(deps, req, program);
   if (!session) {
     await program.close();

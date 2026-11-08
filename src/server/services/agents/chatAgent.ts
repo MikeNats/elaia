@@ -114,6 +114,8 @@ export interface AgentChoice {
   tools?: string[];
   model?: string;
   effort?: string;
+  // Debug mode: save the chat's full log, and the agent's thinking in short.
+  debug?: boolean;
 }
 
 // What Elaia's chats need from the program that answers them. Each adapter fills it: Claude

@@ -12,6 +12,11 @@ const safe = (thread: string) => thread.replace(/[^A-Za-z0-9._-]/g, '_') || '_';
 export const chatFile = (project: string, thread: string) =>
   path.join(chatsDir(project), `${safe(thread)}.jsonl`);
 
+// Debug mode: each chat's full log, for a later review.
+export const debugDir = (project: string) => path.join(elaiaDir(project), 'debug');
+export const debugFile = (project: string, thread: string) =>
+  path.join(debugDir(project), `${safe(thread)}.jsonl`);
+
 const IGNORE = '# Elaia keeps chats here, on this machine only.\n*\n';
 
 // What is at `p`, without following a symlink. Null when nothing is there.

@@ -12,7 +12,7 @@ import {
   SETTINGS_PAGE,
 } from '@/shared';
 import { openReview } from '@/server/vscode/openDiff';
-import { saveChatAgent } from '@/server/vscode/startCheck';
+import { saveChatAgent, saveDebugMode } from '@/server/vscode/startCheck';
 
 export interface MessageContext {
   app: App;
@@ -101,7 +101,15 @@ async function route(msg: ToServer, ctx: MessageContext): Promise<void> {
 
 type SettingsMessage = Extract<
   ToServer,
-  { type: 'pick-agent' | 'check-login' | 'set-setting' | 'answer-ask' | 'open-elaia-settings' }
+  {
+    type:
+      | 'pick-agent'
+      | 'check-login'
+      | 'set-setting'
+      | 'answer-ask'
+      | 'open-elaia-settings'
+      | 'set-debug-mode';
+  }
 >;
 
 // Settings: who answers the chats, the tool's settings, and a chat's ask to change one.
@@ -118,6 +126,9 @@ async function settingsRoute(msg: SettingsMessage, ctx: MessageContext): Promise
     }
     case 'answer-ask':
       return app.answerAsk({ project: msg.project, thread: msg.thread }, msg.change, msg.ask);
+    case 'set-debug-mode':
+      await saveDebugMode(msg.on);
+      return app.snapshot();
     case 'open-elaia-settings':
       return void (await vscode.commands.executeCommand(
         'workbench.action.openSettings',

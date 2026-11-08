@@ -33,7 +33,11 @@ export function ElaiaTab() {
         <main className="column center">
           <ErrorBanner text={state.error} onDismiss={() => local({ type: 'dismiss-error' })} />
           {ref && project && ref.thread === SETTINGS_PAGE ? (
-            <SettingsPage project={project} post={post} />
+            <SettingsPage
+              project={project}
+              post={post}
+              debugMode={state.snapshot.debugMode === true}
+            />
           ) : ref ? (
             <ChatColumn state={state} threadRef={ref} post={post} />
           ) : (

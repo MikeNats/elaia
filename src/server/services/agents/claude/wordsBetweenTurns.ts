@@ -2,7 +2,7 @@ import { claudeRunner, type ClaudeReply } from '@/server/services/agents/claude/
 import type { AgentRunner } from '@/server/services/agents/chatAgent';
 import type { ChatLine, ChatRef } from '@/shared';
 import { eventHandler } from '@/server/services/agents/forwardToChat';
-import type { OpenChats } from './oneClaudePerChat';
+import type { CutBy, OpenChats } from './oneClaudePerChat';
 import type { ChatDeps } from '@/server/services/agents/chatAgent';
 
 // A chat's last turn on its open claude: where its lines go, and how to read them.
@@ -19,6 +19,22 @@ interface Reader {
 }
 
 export type IdleLines = ReturnType<typeof idleLines>;
+
+// What the chat says when its claude stopped while it worked: never a silent stop.
+export const GOES_ON =
+  'Claude stopped while it was working. Elaia started it again, and it goes on.';
+export const CUT: Record<CutBy, string> = {
+  itself: 'Claude stopped while it was working, and could not go on. Send a message to go on.',
+  settings: "Claude stopped while it was working, because this chat's settings changed.",
+};
+
+const said = (was: LastTurn, kind: ChatLine['kind'], text: string): ChatLine => ({
+  at: was.deps.now(),
+  kind,
+  text,
+  shown: true,
+  source: 'chat',
+});
 
 // Lines an open claude prints with no turn running (a background job ended, say). They are kept
 // and shown as the agent's, like a turn's lines, and their tokens count.
@@ -46,10 +62,16 @@ export function idleLines(open: OpenChats) {
     events.handle(parsed);
     if (parsed.some((e) => e.kind === 'done')) reading.delete(key);
   });
-  // Its claude went: nothing of its last turn is kept.
-  open.onGone((key) => {
+  // Its claude went: nothing of its last turn is kept. Cut while it worked: the chat says so.
+  open.onGone((key, cut) => {
+    const was = last.get(key);
+    if (was && cut) was.deps.addLines(was.ref, [said(was, 'error', CUT[cut])]);
     last.delete(key);
     reading.delete(key);
+  });
+  open.onRestart((key) => {
+    const was = last.get(key);
+    if (was) was.deps.addLines(was.ref, [said(was, 'progress', GOES_ON)]);
   });
   return {
     // A turn of this chat began on its open claude.

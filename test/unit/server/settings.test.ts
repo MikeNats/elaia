@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp, type App } from '@/server/app';
 import { createStore } from '@/server/store/saved';
 import type { Settings } from '@/server/store/inMemory';
-import type { ToClient } from '@/shared';
+import { ToServerSchema, type ToClient } from '@/shared';
 import { FAKE_CLAUDE } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';
 
@@ -62,5 +62,20 @@ describe('settings', { timeout: 20_000 }, () => {
 
   it('a project Elaia does not know is refused', async () => {
     expect(await app().changeSetting('/not/here', 'loop', 'on')).toMatch(/not in Elaia/);
+  });
+
+  it('HC-T: the screen shows Debug mode as your User settings have it; the switch message is valid', () => {
+    const lastSnap = () => {
+      const snap = posted.filter((m) => m.type === 'snapshot').at(-1);
+      return snap?.type === 'snapshot' ? snap.snapshot : undefined;
+    };
+    const a = app();
+    a.snapshot();
+    expect(lastSnap()?.debugMode).toBe(false);
+    settings = { ...settings, debugMode: true };
+    a.snapshot();
+    expect(lastSnap()?.debugMode).toBe(true);
+    expect(ToServerSchema.safeParse({ type: 'set-debug-mode', on: true }).success).toBe(true);
+    expect(ToServerSchema.safeParse({ type: 'set-debug-mode', on: 'yes' }).success).toBe(false);
   });
 });

@@ -32,6 +32,7 @@ export function screenState(app: AppState): ScreenState {
     modelNames: modelNamesView(app),
     usage: usageView(app),
     agentName: agentName(app),
+    debugMode: app.deps.settings().debugMode === true,
   };
 }
 

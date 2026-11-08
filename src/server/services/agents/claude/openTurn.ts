@@ -16,6 +16,8 @@ export interface Turn {
   exit(code: number | null, err?: NodeJS.ErrnoException): void;
   stop(): void;
   steer(text: string): boolean;
+  // Claude says it is idle, with no result for this turn (it went on, and found nothing to do).
+  quiet(): void;
 }
 
 interface State {
@@ -106,6 +108,9 @@ export function startTurn(child: Child, onLine: (raw: string) => void, on: State
       s.stopped = true;
       // In the wait between claude's turns nothing runs: the next one is stopped as it begins.
       if (!s.wait) interrupt(s);
+    },
+    quiet() {
+      if (!s.answered && !s.wait) finish(s, { code: null, sawResult: false, missing: false });
     },
     steer(text) {
       if (s.over || s.stopped || !child.write(text)) return false;

@@ -32,6 +32,12 @@ export function readSettings(): Settings {
   return settingsFrom(vscode.workspace.getConfiguration('elaia'));
 }
 
+// Debug mode, saved in your User settings: your click on the Settings page.
+export async function saveDebugMode(on: boolean): Promise<void> {
+  const config = vscode.workspace.getConfiguration('elaia');
+  await config.update('debugMode', on, vscode.ConfigurationTarget.Global);
+}
+
 // Who answers the chats, saved in your User settings: a repo's settings never pick an agent.
 export async function saveChatAgent(agent: 'claude' | 'copilot'): Promise<void> {
   const config = vscode.workspace.getConfiguration('elaia');

@@ -12,6 +12,7 @@ import {
 } from '@agentclientprotocol/sdk';
 import { cleanEnv, signalGroup } from '@/server/services/agents/runOnce';
 import { lockedCommand, type LockRules } from '@/server/services/agents/lock';
+import type { DebugEntry } from '@/server/services/agents/debugLog';
 
 // Where the running turn sends the agent's news, and how it answers the agent's questions.
 export interface TurnHooks {
@@ -34,14 +35,15 @@ export class MissingAgentError extends Error {}
 
 const STDERR_KEEP = 2_000;
 
-// Starts the agent in ACP mode, in its lock, and says hello. A command that is not there throws
-// MissingAgentError.
+// Starts the agent in ACP mode, in its lock, and says hello. A missing command throws
+// MissingAgentError. With `log` (debug mode), each line in and out, its start and end are kept.
 export async function startProgram(
   bin: string,
   flags: string[],
   cwd: string,
   env: Record<string, string>,
   lock?: LockRules,
+  log?: (entry: DebugEntry) => void,
 ): Promise<AcpProgram> {
   const args = ['--acp', ...flags];
   const start = lock ? lockedCommand(lock, bin, args) : { command: bin, args };
@@ -50,6 +52,11 @@ export async function startProgram(
     env: { ...cleanEnv(), ...env },
     detached: true,
   });
+  if (log) {
+    log({ step: 'start', pid: child.pid, command: start.command, args: start.args, cwd });
+    linesOf(child.stdout, (agent) => log({ agent }));
+    child.once('close', (code) => log({ step: 'exit', code }));
+  }
   let stderr = '';
   child.stderr.on('data', (d: Buffer) => (stderr = (stderr + d.toString()).slice(-STDERR_KEEP)));
   child.stdin.on('error', () => undefined);
@@ -68,8 +75,9 @@ export async function startProgram(
       'session/request_permission',
       ({ params }) => program.turn?.ask(params) ?? { outcome: { outcome: 'cancelled' } },
     );
+  const toAgent = Writable.toWeb(child.stdin) as WritableStream<Uint8Array>;
   const stream = ndJsonStream(
-    Writable.toWeb(child.stdin) as WritableStream<Uint8Array>,
+    log ? sentLines(toAgent, (sent) => log({ sent })) : toAgent,
     Readable.toWeb(child.stdout) as ReadableStream<Uint8Array>,
   );
   const conn = app.connect(stream);
@@ -88,4 +96,27 @@ export async function startProgram(
       await exited;
     },
   });
+}
+
+// Each whole line a stream gives, as it comes. Only reads along: the stream still goes on.
+function linesOf(stream: Readable, line: (text: string) => void): void {
+  let rest = '';
+  stream.on('data', (d: Buffer) => {
+    const parts = (rest + d.toString()).split('\n');
+    rest = parts.pop() ?? '';
+    for (const part of parts) if (part.trim()) line(part);
+  });
+}
+
+// The agent's input, with each line Elaia sends it told to `line` on its way.
+function sentLines(to: WritableStream<Uint8Array>, line: (text: string) => void) {
+  const text = new TextDecoder();
+  const tap = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, next) {
+      for (const part of text.decode(chunk).split('\n')) if (part.trim()) line(part);
+      next.enqueue(chunk);
+    },
+  });
+  void tap.readable.pipeTo(to).catch(() => undefined);
+  return tap.writable;
 }

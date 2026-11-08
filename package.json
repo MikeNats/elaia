@@ -207,6 +207,12 @@
             "Bash(git diff:*)"
           ],
           "description": "Tools Claude may use in chat turns without asking."
+        },
+        "elaia.debugMode": {
+          "type": "boolean",
+          "scope": "machine",
+          "default": false,
+          "description": "Debug mode: saves each chat's full log (the agent's lines, its thinking in short, and Elaia's own steps) in the repo's .elaia/debug folder, for a later review. Logs older than 14 days are deleted."
         }
       }
     }

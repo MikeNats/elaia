@@ -32,6 +32,8 @@ export interface ClaudeReply {
   prompt: string;
   // Photos sent with your words, as real images.
   images?: ClaudeImage[];
+  // Debug mode: its thinking comes in short, so the debug log keeps it.
+  debug?: boolean;
 }
 
 // Tools that need Claude Code's own window. In a chat panel they can only fail, again and again.
@@ -55,6 +57,7 @@ export function claudeArgs(turn: ClaudeReply): string[] {
   if (turn.tools) args.push('--tools', turn.tools.join(','));
   if (turn.model && turn.model !== 'default') args.push('--model', turn.model);
   if (turn.effort && turn.effort !== 'default') args.push('--effort', turn.effort);
+  if (turn.debug) args.push('--thinking-display', 'summarized');
   return args;
 }
 
@@ -67,6 +70,8 @@ const turnEnv = (turn: ClaudeReply) => ({
   BASH_MAX_TIMEOUT_MS: BASH_MAX_MS,
   ELAIA_LIVE_FILE: turn.liveFile ?? '',
   ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
+  // Claude says when it works and when it is idle: a working claude is never closed.
+  CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1',
   // Tells a workflow tool which agent runs this chat.
   ELAIA_AGENT: 'claude',
   ELAIA_THREAD: turn.thread ?? '',

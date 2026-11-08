@@ -94,6 +94,8 @@ export const ToServerSchema = z.discriminatedUnion('type', [
   }),
   // VS Code's own settings, for Elaia's settings.
   z.strictObject({ type: z.literal('open-elaia-settings') }),
+  // The Debug mode switch: saved in your User settings.
+  z.strictObject({ type: z.literal('set-debug-mode'), on: z.boolean() }),
   // Your press on a chat's ask: change the setting, or keep it.
   z.strictObject({
     type: z.literal('answer-ask'),
@@ -191,6 +193,8 @@ export interface ScreenState {
   busy: string[];
   // Who answers the chats now ("Claude", "Copilot").
   agentName?: string;
+  // Debug mode is on: each chat's full log is saved.
+  debugMode?: boolean;
 }
 
 export interface SearchHit {

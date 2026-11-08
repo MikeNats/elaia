@@ -8,8 +8,16 @@ const GROUPS: { title: string; kinds: Setting['kind'][]; note?: string }[] = [
   { title: 'Commands', kinds: ['command'], note: '⚠️ These run on your Mac for every ticket.' },
 ];
 
-// Every setting of this project's workflow tool. Your Save is written at once.
-export function SettingsPage({ project, post }: { project: ProjectState; post: Post }) {
+// Every setting of this project's workflow tool, and Elaia's Debug mode. Your Save is written at once.
+export function SettingsPage({
+  project,
+  post,
+  debugMode = false,
+}: {
+  project: ProjectState;
+  post: Post;
+  debugMode?: boolean;
+}) {
   const settings = project.settings ?? [];
   const save = (key: string) => (value: string) =>
     post({ type: 'set-setting', project: project.path, key, value });
@@ -30,6 +38,7 @@ export function SettingsPage({ project, post }: { project: ProjectState; post: P
           </div>
         );
       })}
+      <DebugSwitch on={debugMode} post={post} />
       <button className="link" onClick={() => post({ type: 'open-elaia-settings' })}>
         Elaia's own settings
       </button>
@@ -63,6 +72,29 @@ function SettingRow({ setting, save }: { setting: Setting; save(value: string): 
       <button disabled={draft === setting.value} onClick={() => save(draft)}>
         Save
       </button>
+    </div>
+  );
+}
+
+// Debug mode, for every project: each chat's full log is saved for a later review.
+function DebugSwitch({ on, post }: { on: boolean; post: Post }) {
+  return (
+    <div className="settings-group">
+      <h3>Elaia</h3>
+      <div className="setting-row">
+        <label htmlFor="setting-debug-mode">Debug mode</label>
+        <input
+          id="setting-debug-mode"
+          type="checkbox"
+          checked={on}
+          onChange={(e) => post({ type: 'set-debug-mode', on: e.target.checked })}
+        />
+      </div>
+      <p className="settings-note">
+        Saves each chat&apos;s full log in the repo&apos;s .elaia/debug folder: the agent&apos;s
+        lines, its thinking in short, and Elaia&apos;s steps. Logs older than 14 days are deleted.
+        Open chats start their agent again once.
+      </p>
     </div>
   );
 }

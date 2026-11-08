@@ -42,4 +42,16 @@ describe('Settings page', () => {
     fireEvent.click(screen.getByRole('button', { name: "Elaia's own settings" }));
     expect(post).toHaveBeenCalledWith({ type: 'open-elaia-settings' });
   });
+
+  it('Debug mode: shows its state, and a click saves the other one', () => {
+    const post = vi.fn();
+    render(<SettingsPage project={project} post={post} debugMode={false} />);
+    const box = screen.getByLabelText('Debug mode') as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    expect(post).toHaveBeenCalledWith({ type: 'set-debug-mode', on: true });
+    cleanup();
+    render(<SettingsPage project={project} post={post} debugMode />);
+    expect((screen.getByLabelText('Debug mode') as HTMLInputElement).checked).toBe(true);
+  });
 });

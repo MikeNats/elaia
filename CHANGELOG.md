@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- A chat's `claude` is never closed while it works. Claude says itself when it works and when it
+  is idle, so its own turn after a background helper, or a job still running, keeps it open. The
+  10-minute close and the 5-chat limit count only idle time.
+- If a chat's `claude` dies while it works, Elaia starts it again once in its session, and it goes
+  on with the cut turn. The chat says so, and says it when it could not go on: never a silent stop.
+- Debug mode (⚙ Settings, `elaia.debugMode`): each chat's full log in the repo's `.elaia/debug/`,
+  with the agent's lines, its thinking in short, and Elaia's own steps. Logs older than 14 days
+  are deleted.
 - A Settings page under each project (⚙ Settings): every setting the workflow tool lists, each
   with Save. Commands show a warning: they run on your Mac.
 - A chat can ask to change a setting (`elaia setting <name> <value>`) or add a rule

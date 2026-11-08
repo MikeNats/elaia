@@ -72,6 +72,7 @@ export async function agentFor(
     readOnly,
     denyRules: chatRulesFor(app),
     noCommit: noCommitFor(app, ref, turn),
+    debug: s.debugMode === true,
   };
   const workflow = workflowOf(app, ref.project);
   const slug = epicSlugOf(ref.thread);

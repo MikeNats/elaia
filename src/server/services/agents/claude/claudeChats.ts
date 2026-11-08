@@ -14,6 +14,7 @@ import { idleLines, type IdleLines } from './wordsBetweenTurns';
 import type { Ended } from '@/server/services/agents/runOnce';
 import { eventHandler } from '@/server/services/agents/forwardToChat';
 import { lockedCommand } from '@/server/services/agents/lock';
+import { writeDebug, type DebugEntry } from '@/server/services/agents/debugLog';
 import type {
   ChatAgent,
   ChatDeps,
@@ -75,7 +76,13 @@ export function startReply(deps: ChatDeps, req: ReplyRequest, runs: OpenRuns): R
 // Each chat's turns go to one claude that stays open between them.
 export function createClaudeChats(): ChatAgent {
   const running = new Map<string, Reply>();
-  const open = openChats();
+  // Chats in debug mode, by key: where their claude's log goes.
+  const logged = new Map<string, ChatRef>();
+  const log = (key: string, entry: DebugEntry) => {
+    const ref = logged.get(key);
+    if (ref) writeDebug(ref, 'claude', entry);
+  };
+  const open = openChats({ log });
   const runs = { open, idle: idleLines(open) };
   const close = (ref: ChatRef) => open.close(chatKey(ref));
   return {
@@ -85,6 +92,8 @@ export function createClaudeChats(): ChatAgent {
     async run(deps: ChatDeps, req: ReplyRequest): Promise<ReplyResult> {
       const key = chatKey(req.ref);
       if (running.has(key)) throw new Error('This thread is still answering. Wait, or press Stop.');
+      if (req.agent.debug) logged.set(key, req.ref);
+      else logged.delete(key);
       const turn = startReply(deps, req, runs);
       running.set(key, turn);
       try {

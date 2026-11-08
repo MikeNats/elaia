@@ -7,6 +7,7 @@ import { copilotHome } from '@/server/services/agents/acp/copilotHome';
 import type { AgentChoice, ChatAgent } from '@/server/services/agents/chatAgent';
 import { createStore, type Store } from '@/server/store/saved';
 import type { ChatLine, ChatRef } from '@/shared';
+import { debugFile } from '@/server/services/memory/elaiaFolder';
 
 // The adapter, driven against a fake `copilot --acp` built with the same ACP library.
 const FAKE = path.resolve('test/fixtures/fake-acp-agent.mjs');
@@ -110,6 +111,37 @@ describe('the ACP adapter', { timeout: 20_000 }, () => {
     await ask(chats(), 'hi');
     expect(said()).toEqual(['Hello world.']);
     expect(store.sessions.get(ref, folder)).toBe('fake-1');
+  });
+
+  it('HC-S: debug mode keeps every line in and out, as JSON, in the repo', async () => {
+    const mine = { project: folder, thread: '2026-11-08-debug' };
+    const agent = { kind: 'acp' as const, bin: FAKE, permissionMode: 'default' };
+    const acp = chats();
+    const turn = { ref: mine, folder, text: 'hi', prompt: 'hi' };
+    await acp.run(deps(), {
+      ...turn,
+      agent: { ...agent, allowedTools: [], readOnly: false, debug: true },
+    });
+    const log = readFileSync(debugFile(folder, mine.thread), 'utf8')
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as Record<string, { method?: string } | string>);
+    expect(log.every((l) => l.from === 'copilot')).toBe(true);
+    expect(log[0]).toMatchObject({ step: 'start' });
+    const methods = (key: string) =>
+      log.flatMap((l) => (typeof l[key] === 'object' && l[key]?.method ? [l[key].method] : []));
+    expect(methods('sent')).toEqual(expect.arrayContaining(['initialize', 'session/prompt']));
+    expect(methods('agent')).toContain('session/update');
+  });
+
+  it('debug mode off: no log', async () => {
+    const mine = { project: folder, thread: '2026-11-08-quiet' };
+    const agent = { kind: 'acp' as const, bin: FAKE, permissionMode: 'default' };
+    await chats().run(deps(), {
+      ...{ ref: mine, folder, text: 'hi', prompt: 'hi' },
+      agent: { ...agent, allowedTools: [], readOnly: false },
+    });
+    expect(existsSync(debugFile(folder, mine.thread))).toBe(false);
   });
 
   it("sends Elaia's rules once, at the start of a new session", async () => {

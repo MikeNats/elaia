@@ -135,6 +135,7 @@ describe('claude adapter', () => {
       BASH_MAX_TIMEOUT_MS: '1800000',
       ELAIA_LIVE_FILE: '',
       ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
+      CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1',
       ELAIA_AGENT: 'claude',
       ELAIA_THREAD: '',
     });

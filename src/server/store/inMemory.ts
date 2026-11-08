@@ -32,6 +32,8 @@ export const SettingsSchema = z.object({
   // Which agent answers the chats. Missing: Claude. Copilot runs through ACP (agents/acp).
   chatAgent: z.enum(['claude', 'copilot']).optional(),
   copilotPath: z.string().min(1).optional(),
+  // Saves each chat's full log in the repo's .elaia/debug/, for a later review.
+  debugMode: z.boolean().optional(),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
