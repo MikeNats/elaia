@@ -27,7 +27,7 @@ The contract lives in this repo:
 
 | File                                          | What it holds                                                                                                                                                      |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/server/services/workflow/pluginCalls.ts` | `CONTRACT = 4`, the 17 tool names, what `describe` must answer, the answer shape of every tool and which tools are long, ticket briefs and places, command results |
+| `src/server/services/workflow/pluginCalls.ts` | `CONTRACT = 4`, the 23 tool names, what `describe` must answer, the answer shape of every tool and which tools are long, ticket briefs and places, command results |
 | `src/shared/ticket.ts`                        | the ticket shape, stages, finished runs                                                                                                                            |
 | `src/shared/chat.ts`                          | `isSafeName` and the reserved names that `ticket.ts` checks                                                                                                        |
 
@@ -294,7 +294,7 @@ and nothing runs. Only a button the person pressed shows that refusal.
 | `start-work` | `{ id }`        | command result            | **Build** button, step 1: make the worktree and register the plan.                                                                                                                                                                                                                     | refused                |
 | `runs`       | `{ ids }`       | `{ [id]: FinishedRun[] }` | Every refresh: background runs that ended, per ticket.                                                                                                                                                                                                                                 | `{}`                   |
 | `live-lines` | `{ id, since }` | `{ lines, next }`         | About every 5 s while a ticket works and the panel is open: what its coder said and did after place `since`, as short plain lines. `next` is the place to ask from next time. Elaia shows the lines in the right column. No model runs, so keep it cheap. Leave it out: no lines show. |
-| `close`      | `{ id }`        | command result            | **Close ticket**: the work is merged; remove the worktree. Refuse with words if it is not safe.                                                                                                                                                                                        | refused                |
+| `close`      | `{ id, keep? }` | command result            | **Close ticket**: the work is merged; remove the worktree. Refuse with words if it is not safe. `keep` (`all` or `none`) comes only when the ticket has `rulesToDecide`: the person pressed **Close, keep the rules** or **Close, drop the rules**.                                    | refused                |
 | `cancel`     | `{ id }`        | command result            | Drop a ticket and its work.                                                                                                                                                                                                                                                            | refused                |
 | `tokens`     | —               | `TokenRow[]`              | Every refresh, for the usage bar: tokens your background runs spent, per ticket.                                                                                                                                                                                                       | `[]`                   |
 
@@ -321,9 +321,31 @@ Elaia has no setup steps. A project whose `detect` says `false` shows one line i
 tell this chat "set up this project". Elaia never starts that turn. Say in your `chatRules` what the
 agent must do for that request:
 
-- Run your tool's install command.
+- Run your tool's install command. The chat runs inside the lock, so leave your settings files out
+  of `locked` until setup is done: setup writes them.
 - Commit only what setup wrote, with a short message. Tickets only see committed files. Never commit
   a ticket's own spec or plan, or the person's other changes.
+
+### Settings, rules and the lock
+
+Every agent Elaia starts runs inside a lock (the macOS sandbox, or bubblewrap on Linux): it may
+write anywhere except the
+paths the lock keeps. A person changes settings and rules; an agent can only ask, and the person
+decides on a card.
+
+| Tool          | Args             | Answer         | When Elaia calls it                                                                                                            | Left out |
+| ------------- | ---------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| `settings`    | —                | `Setting[]`    | Every refresh: each setting a person may change (`{ key, label, kind, options?, value }`), for the Settings page.              | `[]`     |
+| `set-setting` | `{ key, value }` | command result | Only a person's click (the Settings page, or Change on a card). Check the value; refuse with words.                            | refused  |
+| `locked`      | —                | `string[]`     | Every refresh: full paths no agent may write in this project (your settings and rules files). Elaia locks them for every chat. | `[]`     |
+| `add-rule`    | `{ text }`       | command result | Only a person's click (Add rule on a card): one rule every agent in the project follows.                                       | refused  |
+
+- `kind` is `choice`, `number`, `text` or `command`. A `command` setting shows a warning: it runs on
+  the person's machine.
+- Your plugin runs outside the lock: its writes work. Agents your plugin starts (a coder, say) are
+  not Elaia's: lock them yourself. `ELAIA_LOCKED_PATHS` in your env is a JSON list of Elaia's own
+  paths to lock for them too.
+- A ticket's `rulesToDecide` (below) lists rules its agents learned that wait for the person.
 
 ### Other shapes
 
@@ -366,6 +388,7 @@ new ─► planning ─► planned ─► building ─► checking ─► review
 | `appUrl`               | Where the ticket's app runs **now** (`http://` or `https://`), or `null`. The right column shows **Open the app** with it. Optional: an older plugin sends none.                                                                                                        |
 | `step`                 | Optional. The `id` of your `stages` item this ticket is at, or `null`.                                                                                                                                                                                                  |
 | `usedSteps`            | Optional. The `id`s of your optional `stages` this ticket used. None: `[]`.                                                                                                                                                                                             |
+| `rulesToDecide`        | Optional. Rules the ticket's agents learned that wait for the person, as plain lines. Not empty: **Close ticket** becomes **Close, keep the rules** and **Close, drop the rules** (`close` gets `keep`). None: `[]`.                                                    |
 
 A full ticket, as Elaia accepts it:
 

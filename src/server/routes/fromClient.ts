@@ -72,7 +72,7 @@ async function route(msg: ToServer, ctx: MessageContext): Promise<void> {
     case 'push':
       return app.push({ project: msg.project, thread: msg.ticket });
     case 'close-ticket':
-      return app.closeTicket({ project: msg.project, thread: msg.ticket });
+      return app.closeTicket({ project: msg.project, thread: msg.ticket }, msg.keep);
     case 'cancel-ticket':
       return app.cancelTicket({ project: msg.project, thread: msg.ticket });
     case 'start-ticket':

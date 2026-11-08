@@ -235,16 +235,20 @@ describe('app', { timeout: 30_000 }, () => {
     expect(threadTexts(a, 'project')).toContain('It says hello from file "a".');
   });
 
-  it('only reads while the coder works', async () => {
+  it('only reads while the coder works: its lock blocks writes in the project', async () => {
     const claude = fakeClaude('turn');
     fake.answer('tickets', [makeTicket(building)]);
+    const outside = realpathSync(mkdtempSync(path.join(tmpdir(), 'elaia-app-outside-')));
+    const tries = [path.join(project, 'note.txt'), path.join(outside, 'note.txt')];
+    vi.stubEnv('FAKE_CLAUDE_TRY_WRITE', JSON.stringify(tries));
     const a = app();
     await a.addProject(project);
     await a.send({ project, thread: '2026-10-13-add-csv-export' }, 'status?');
+    vi.unstubAllEnvs();
     const args = claude.calls()[0]?.args ?? [];
     expect(args[args.indexOf('--permission-mode') + 1]).toBe('bypassPermissions');
-    const settings = JSON.parse(args[args.indexOf('--settings') + 1] ?? '{}');
-    expect(settings.sandbox.filesystem.denyWrite).toEqual([project]);
+    const blocked = process.platform === 'linux' ? 'EROFS' : 'EPERM';
+    expect(claude.calls()[0]?.wrote).toEqual({ [tries[0]!]: blocked, [tries[1]!]: 'ok' });
     // A read-only turn also blocks git commit, even with No commit off.
     const live = a.store.live.file({ project, thread: '2026-10-13-add-csv-export' });
     expect(existsSync(live.replace(/\.txt$/, '.no-commit'))).toBe(true);

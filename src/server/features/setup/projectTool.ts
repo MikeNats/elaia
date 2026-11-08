@@ -1,3 +1,4 @@
+import { ownPaths } from '@/server/features/chats/ownPaths';
 import path from 'node:path';
 import { handshakeNow, startHandshake } from '@/server/services/workflow/pluginInfo';
 import { pluginList, workflowOfPlugin } from '@/server/services/workflow/pluginWorkflow';
@@ -36,7 +37,11 @@ const sameCommand = (a: PluginCommand, b: PluginCommand) =>
 export function pluginsOf(app: AppState): PluginCommand[] {
   const listed = pluginList(app.deps.store.plugins.list(), app.deps.settings().plugins ?? []);
   const fallback = defaultPlugin(app);
-  return fallback && !listed.some((p) => sameCommand(p, fallback)) ? [...listed, fallback] : listed;
+  const all =
+    fallback && !listed.some((p) => sameCommand(p, fallback)) ? [...listed, fallback] : listed;
+  // The agents a plugin starts (a coder, say) must not write these either: its tool locks them.
+  const locked = JSON.stringify(ownPaths(app));
+  return all.map((p) => ({ ...p, env: { ...p.env, ELAIA_LOCKED_PATHS: locked } }));
 }
 
 // A tool that cannot be used now: no tickets, nothing runs, and `problem` says why.
@@ -160,6 +165,12 @@ export const noTool: Workflow = {
   onTheLoop: async () => false,
   settings: async () => [],
   setSetting: async () => ({
+    code: 1,
+    stdout: '',
+    stderr: 'This project has no workflow tool yet.',
+  }),
+  locked: async () => [],
+  addRule: async () => ({
     code: 1,
     stdout: '',
     stderr: 'This project has no workflow tool yet.',

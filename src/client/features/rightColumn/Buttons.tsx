@@ -10,8 +10,12 @@ function pressMessage(a: LineAction, ref: ChatRef): ToServer | null {
       return { type: 'start-ticket', project, ticket: a.value };
     case 'push':
       return { type: 'push', project, ticket: a.value };
-    case 'close':
-      return { type: 'close-ticket', project, ticket: a.value };
+    case 'close': {
+      // "<ticket>" or "<ticket>:all|none": what happens to the rules its agents learned.
+      const [ticket = '', keep] = a.value.split(':');
+      if (keep === 'all' || keep === 'none') return { type: 'close-ticket', project, ticket, keep };
+      return { type: 'close-ticket', project, ticket };
+    }
     case 'cancel':
       return { type: 'cancel-ticket', project, ticket: a.value };
     case 'cut-epic':

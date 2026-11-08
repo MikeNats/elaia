@@ -10,8 +10,6 @@ export interface ClaudeReply {
   allowedTools: string[];
   // Edits are blocked: a background coder owns the files.
   readOnly: boolean;
-  // While a coder owns the files: the folders the OS sandbox keeps read-only. None: no sandbox.
-  readOnlyDirs?: string[];
   // More tools to deny, as Claude permission rules (e.g. `Edit(.worktrees/**)`).
   denyRules?: string[];
   // Added to Claude's system prompt. Only text that rarely changes: a changed system prompt makes
@@ -42,7 +40,7 @@ const WINDOW_ONLY_TOOLS = ['AskUserQuestion'] as const;
 export function claudeArgs(turn: ClaudeReply): string[] {
   // The coder's own words come too, on lines with its parent id: the chat skips them.
   const args = ['-p', '--output-format', 'stream-json', '--verbose', '--forward-subagent-text'];
-  args.push('--settings', settingsFor(turn.readOnlyDirs));
+  args.push('--settings', settingsFor());
   // Each message is one JSON line on stdin, with its photos: so a claude can stay open for more.
   args.push('--input-format', 'stream-json');
   args.push('--permission-mode', turn.permissionMode);
@@ -139,21 +137,10 @@ const BASE_SETTINGS = {
   },
 };
 
-// Shell commands may read anything but write nothing in these folders. No way out of the sandbox,
-// and Claude stops if it cannot start one.
-const sandboxFor = (dirs: string[]) => ({
-  enabled: true,
-  failIfUnavailable: true,
-  allowUnsandboxedCommands: false,
-  filesystem: { denyWrite: dirs },
-});
-
-// --settings is the same every turn, plus the sandbox while a coder owns the files (cache kept,
-// measured 2026-11-06).
-export function settingsFor(readOnlyDirs?: string[]): string {
-  const sandbox = readOnlyDirs ? { sandbox: sandboxFor(readOnlyDirs) } : {};
-  return JSON.stringify({ ...BASE_SETTINGS, ...sandbox });
-}
+// No sandbox of Claude's own: one cannot start inside Elaia's lock, which keeps the files. Off
+// even when your own settings turn it on.
+export const settingsFor = (): string =>
+  JSON.stringify({ ...BASE_SETTINGS, sandbox: { enabled: false } });
 
 // A photo for Claude: its type and its base64 data.
 export interface ClaudeImage {

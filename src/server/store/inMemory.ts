@@ -54,6 +54,8 @@ export interface AppDeps {
   copilotChoices?(): CopilotChoices;
   // Is that agent logged in? None given: every agent counts as logged in.
   loggedIn?(agent: AgentName): Promise<boolean>;
+  // More paths no agent may write: Elaia's own code and VS Code's settings. None: no more.
+  lockAlso?: string[];
 }
 
 // What one turn may do that a chat's rules block: commit (Commit all now).

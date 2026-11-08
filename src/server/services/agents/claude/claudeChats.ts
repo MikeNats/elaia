@@ -13,6 +13,7 @@ import { openChats, type OpenChats } from './oneClaudePerChat';
 import { idleLines, type IdleLines } from './wordsBetweenTurns';
 import type { Ended } from '@/server/services/agents/runOnce';
 import { eventHandler } from '@/server/services/agents/forwardToChat';
+import { lockedCommand } from '@/server/services/agents/lock';
 import type {
   ChatAgent,
   ChatDeps,
@@ -45,7 +46,6 @@ function adapterFor(deps: ChatDeps, req: ReplyRequest) {
     ...reply,
     liveFile: deps.store.live.write(req.ref, liveTextOf(reply)),
     thread: req.ref.thread,
-    ...(reply.readOnly ? { readOnlyDirs: [...new Set([req.folder, req.ref.project])] } : {}),
   };
   const adapter: AgentRunner = claudeRunner(turn);
   return { adapter, resumed: sessionId !== null, turn };
@@ -179,7 +179,11 @@ export function openReply(
   const key = chatKey(req.ref);
   const { adapter, env } = run;
   const fixed = JSON.stringify([adapter.command, withoutResume(adapter.args), env, req.folder]);
-  const spec = { command: adapter.command, args: adapter.args, env, cwd: req.folder, fixed };
+  // A changed lock (a coder began, say) is in `fixed` too: a new claude starts with it.
+  const start = req.agent.lock
+    ? lockedCommand(req.agent.lock, adapter.command, adapter.args)
+    : { command: adapter.command, args: adapter.args };
+  const spec = { ...start, env, cwd: req.folder, fixed: JSON.stringify([fixed, req.agent.lock]) };
   let stopped = false;
   // Claude begins each turn with its first (init) line. Before it, words sent could be lost.
   let begun = false;

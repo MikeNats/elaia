@@ -6,7 +6,7 @@ export const AGENTS = ['claude', 'copilot'] as const;
 export type AgentName = (typeof AGENTS)[number];
 
 // A program that can run: a full path, or a name in one of PATH's folders.
-function runnable(command: string, envPath: string): boolean {
+export function runnable(command: string, envPath = process.env.PATH ?? ''): boolean {
   const places = command.includes(path.sep)
     ? [command]
     : envPath

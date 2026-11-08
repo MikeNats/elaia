@@ -44,6 +44,7 @@ vi.mock('vscode', () => {
   });
   return {
     ViewColumn: { One: 1 },
+    ExtensionMode: { Production: 1, Development: 2, Test: 3 },
     TabInputWebview: class {},
     Uri: {
       joinPath: (base: { fsPath: string }, ...parts: string[]) => {

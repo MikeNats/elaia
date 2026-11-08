@@ -40,6 +40,20 @@ function copilotChoices(): CopilotChoices {
   return known;
 }
 
+// Elaia's own code, and VS Code's settings: what an agent edits there runs with no lock.
+function lockAlso(context: vscode.ExtensionContext): string[] {
+  const user = path.dirname(path.dirname(context.globalStorageUri.fsPath));
+  const extensions = path.dirname(context.extensionPath);
+  const vsCode = ['settings.json', 'mcp.json', 'tasks.json', 'keybindings.json'];
+  // Run from its own repo (F5): that repo is a project to work on.
+  const dev = context.extensionMode === vscode.ExtensionMode.Development;
+  return [
+    ...(dev ? [] : [context.extensionPath]),
+    path.join(extensions, 'extensions.json'),
+    ...vsCode.map((file) => path.join(user, file)),
+  ];
+}
+
 // Only the window that holds the lease gets here: all that runs and writes starts now.
 function startElaia(context: vscode.ExtensionContext, slot: PanelSlot, lease: Lease): App {
   const root = context.globalStorageUri.fsPath;
@@ -60,6 +74,7 @@ function startElaia(context: vscode.ExtensionContext, slot: PanelSlot, lease: Le
     agents: () => findAgents(readSettings()),
     copilotChoices,
     loggedIn: (agent) => loggedIn(agent, readSettings()),
+    lockAlso: lockAlso(context),
   });
   const watchers = createWatchers(app, slot.isOpen);
   context.subscriptions.push(

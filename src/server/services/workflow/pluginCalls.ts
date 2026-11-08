@@ -105,6 +105,10 @@ export const RESULTS = {
   // Every setting a person may change, and the answer to changing one.
   settings: z.array(SettingSchema),
   'set-setting': CommandResultSchema,
+  // Paths no agent may write in this project (its settings and rules), as full paths.
+  locked: z.array(z.string()),
+  // Only a person's click adds a rule.
+  'add-rule': CommandResultSchema,
 } satisfies Record<CallName, z.ZodType>;
 
 export type ResultOf<C extends CallName> = z.infer<(typeof RESULTS)[C]>;
@@ -140,6 +144,8 @@ export const CALLS = [
   'on-the-loop',
   'settings',
   'set-setting',
+  'locked',
+  'add-rule',
 ] as const;
 export type CallName = (typeof CALLS)[number];
 

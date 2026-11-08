@@ -11,6 +11,7 @@ import {
   type SessionUpdate,
 } from '@agentclientprotocol/sdk';
 import { cleanEnv, signalGroup } from '@/server/services/agents/runOnce';
+import { lockedCommand, type LockRules } from '@/server/services/agents/lock';
 
 // Where the running turn sends the agent's news, and how it answers the agent's questions.
 export interface TurnHooks {
@@ -33,14 +34,18 @@ export class MissingAgentError extends Error {}
 
 const STDERR_KEEP = 2_000;
 
-// Starts the agent in ACP mode and says hello. A command that is not there throws MissingAgentError.
+// Starts the agent in ACP mode, in its lock, and says hello. A command that is not there throws
+// MissingAgentError.
 export async function startProgram(
   bin: string,
   flags: string[],
   cwd: string,
   env: Record<string, string>,
+  lock?: LockRules,
 ): Promise<AcpProgram> {
-  const child = spawn(bin, ['--acp', ...flags], {
+  const args = ['--acp', ...flags];
+  const start = lock ? lockedCommand(lock, bin, args) : { command: bin, args };
+  const child = spawn(start.command, start.args, {
     cwd,
     env: { ...cleanEnv(), ...env },
     detached: true,

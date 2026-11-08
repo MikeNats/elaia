@@ -1,10 +1,13 @@
 import type { AppState } from '@/server/store/inMemory';
 import type { ChatRef } from '@/shared';
-import { addLines, note } from '@/server/features/chats/chatLines';
+import { addLines, messageOf, note } from '@/server/features/chats/chatLines';
+import { workflowOf } from '@/server/features/setup/projectTool';
+import type { Ask } from '@/server/store/saved/asks';
 import { askHash } from './askCard';
 import { changeSetting } from './changeSetting';
 
 const STALE = 'The setting changed after the card was made. Nothing was written.';
+const RULE_STALE = 'The ask changed after the card was made. Nothing was added.';
 
 // Your press on a card. Only Change with the card's own hash writes the setting.
 export async function answerAsk(
@@ -17,13 +20,31 @@ export async function answerAsk(
   const ask = store.asks.get(ref);
   if (!ask) return;
   store.asks.clear(ref);
-  const said = change ? 'Change' : 'Keep it';
+  const rule = ask.kind === 'rule';
+  const said = change ? (rule ? 'Add rule' : 'Change') : rule ? "Don't add" : 'Keep it';
   addLines(app, ref, [
     { at: app.deps.now(), kind: 'you', text: said, shown: true, source: 'chat' },
   ]);
-  if (!change) return note(app, ref, 'progress', 'Kept as it was.');
+  if (!change) return note(app, ref, 'progress', rule ? 'Not added.' : 'Kept as it was.');
+  if (rule) return addRule(app, ref, ask, hash);
   const setting = store.settings.get(ref.project).find((s) => s.key === ask.key);
   if (!setting || askHash(ask, setting.value) !== hash) return note(app, ref, 'progress', STALE);
   const problem = await changeSetting(app, ref.project, ask.key, ask.value);
-  note(app, ref, problem ? 'error' : 'progress', problem ?? `${setting.label} is now ${ask.value}.`);
+  note(
+    app,
+    ref,
+    problem ? 'error' : 'progress',
+    problem ?? `${setting.label} is now ${ask.value}.`,
+  );
+}
+
+// Your Add rule: the tool adds it, unless the card is not the one for this ask.
+async function addRule(app: AppState, ref: ChatRef, ask: Ask, hash: string): Promise<void> {
+  if (askHash(ask, '') !== hash) return note(app, ref, 'progress', RULE_STALE);
+  const result = await workflowOf(app, ref.project)
+    .addRule(ref.project, ask.value)
+    .catch((err: unknown) => ({ code: 1, stdout: '', stderr: messageOf(err) }));
+  if (result.code === 0)
+    return note(app, ref, 'progress', 'Rule added. Every agent here follows it now.');
+  note(app, ref, 'error', (result.stderr || result.stdout).trim() || 'The rule was not added.');
 }

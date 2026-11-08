@@ -8,6 +8,7 @@ import { workflowOf } from '@/server/features/setup/projectTool';
 import { refresh } from '@/server/features/projects/refresh';
 import { forgetChat } from '@/server/store/saved/chats';
 import { keepNow } from '@/server/features/chats/saveToRepo';
+import type { KeepRules } from '@/server/services/workflow/workflow';
 
 type How = 'close' | 'cancel';
 
@@ -41,11 +42,11 @@ function busyWhy(app: AppState, ref: ChatRef, how: How): string | null {
 }
 
 // The tool's own close or cancel. False: it refused, or could not run, and the chat says why.
-async function toolEnds(app: AppState, ref: ChatRef, how: How) {
+async function toolEnds(app: AppState, ref: ChatRef, how: How, keep?: KeepRules) {
   const workflow = workflowOf(app, ref.project);
   const run =
     how === 'close'
-      ? workflow.close(ref.project, ref.thread)
+      ? workflow.close(ref.project, ref.thread, keep)
       : workflow.cancel(ref.project, ref.thread);
   // The tool refused, or could not run at all: both show their reason here.
   const result = await run.catch((err: unknown) => ({
@@ -62,9 +63,9 @@ async function toolEnds(app: AppState, ref: ChatRef, how: How) {
 
 // The tool closes or cancels the ticket now, inside `guardEnd`. If it refuses, its reason shows
 // here, and the buttons come back.
-async function endNow(app: AppState, ref: ChatRef, how: How): Promise<void> {
+async function endNow(app: AppState, ref: ChatRef, how: How, keep?: KeepRules): Promise<void> {
   const title = ticketOf(app, ref)?.title ?? ref.thread;
-  const through = await toolEnds(app, ref, how);
+  const through = await toolEnds(app, ref, how, keep);
   await refresh(app, ref.project);
   // The ticket ended: its chat's open claude ends too.
   if (through) await app.turns.close(ref);
@@ -78,12 +79,13 @@ export async function endTicket(
   ref: ChatRef,
   said: string,
   how: How,
+  keep?: KeepRules,
 ): Promise<void> {
   addLines(app, ref, [chatLineNow(app, 'you', said)]);
   await guardEnd(app, ref, how, async () => {
     const busy = busyWhy(app, ref, how);
     if (busy) return note(app, ref, 'error', busy);
-    await endNow(app, ref, how);
+    await endNow(app, ref, how, keep);
   });
 }
 

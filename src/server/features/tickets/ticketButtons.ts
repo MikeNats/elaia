@@ -15,6 +15,7 @@ import { refresh } from '@/server/features/projects/refresh';
 import type { AppState } from '@/server/store/inMemory';
 import type { Notebook } from '@/server/store/saved/tickets';
 import { endTicket } from './closeTicket';
+import type { KeepRules } from '@/server/services/workflow/workflow';
 import { startTicket } from './build';
 import { prLink } from './notebook';
 import type { Plan } from './planTicket';
@@ -48,8 +49,8 @@ export const push = async (app: AppState, ref: ChatRef, said = 'Create the PR') 
   }
 };
 
-export const closeTicket = (app: AppState, ref: ChatRef, said = 'Close ticket') =>
-  endTicket(app, ref, said, 'close');
+export const closeTicket = (app: AppState, ref: ChatRef, said = 'Close ticket', keep?: KeepRules) =>
+  endTicket(app, ref, said, 'close', keep);
 
 export const cancelTicket = (app: AppState, ref: ChatRef) =>
   endTicket(app, ref, 'Cancel ticket', 'cancel');
@@ -58,7 +59,9 @@ export const cancelTicket = (app: AppState, ref: ChatRef) =>
 export const ticketActions = (app: AppState) => ({
   startTicket: (ref: ChatRef) => startTicket(app, ref, true),
   push: (ref: ChatRef) => push(app, ref),
-  closeTicket: (ref: ChatRef) => closeTicket(app, ref),
+  // `keep`: you pressed Close, keep the rules (all) or Close, drop the rules (none).
+  closeTicket: (ref: ChatRef, keep?: KeepRules) =>
+    closeTicket(app, ref, keep ? CLOSE_SAID[keep] : 'Close ticket', keep),
   cancelTicket: (ref: ChatRef) => cancelTicket(app, ref),
 });
 
@@ -68,11 +71,31 @@ const PR_OPEN = 'Pushed, and the pull request is open. Merge it on GitHub, then 
 const PUSHED =
   'Pushed. Next: merge it into the base branch (say so in the chat), then close the ticket.';
 
+const CLOSE_SAID = { all: 'Close, keep the rules', none: 'Close, drop the rules' } as const;
+
 const closeButton = (id: string): LineAction => ({
   kind: 'close',
   label: 'Close ticket',
   value: id,
 });
+
+// Its agents learned rules: you keep or drop them as you close. Only your press decides.
+const closeButtons = (t: Ticket): LineAction[] =>
+  t.rulesToDecide.length === 0
+    ? [closeButton(t.id)]
+    : [
+        { kind: 'close', label: CLOSE_SAID.all, value: `${t.id}:all` },
+        { kind: 'close', label: CLOSE_SAID.none, value: `${t.id}:none` },
+      ];
+
+// The learned rules, shown above the close buttons.
+const rulesSaid = (t: Ticket): string[] =>
+  t.rulesToDecide.length === 0
+    ? []
+    : [
+        'Rules its agents learned. Every future agent here follows the ones you keep:',
+        ...t.rulesToDecide.map((r) => `• ${r}`),
+      ];
 const prLinkTo = (url: string): LineAction => ({
   kind: 'open-app',
   label: 'Open the pull request',
@@ -99,14 +122,15 @@ export function ticketButtons(book: Notebook, plan: Plan | null, gone: boolean):
   const pr = prLink(book);
   if (gone)
     return {
-      says: [GONE],
-      buttons: [closeButton(t.id), { kind: 'cancel', label: 'Cancel ticket', value: t.id }],
+      says: [GONE, ...rulesSaid(t)],
+      buttons: [...closeButtons(t), { kind: 'cancel', label: 'Cancel ticket', value: t.id }],
       links: pr ? [prLinkTo(pr)] : [],
     };
   // A ticket with a pull request never offers Create the PR, even if the tool forgot the link.
   if (pr !== null && (t.stage === 'ready' || t.stage === 'pushed'))
-    return { says: [PR_OPEN], buttons: [closeButton(t.id)], links: [prLinkTo(pr)] };
-  if (t.stage === 'pushed') return { says: [PUSHED], buttons: [closeButton(t.id)], links: [] };
+    return { says: [PR_OPEN, ...rulesSaid(t)], buttons: closeButtons(t), links: [prLinkTo(pr)] };
+  if (t.stage === 'pushed')
+    return { says: [PUSHED, ...rulesSaid(t)], buttons: closeButtons(t), links: [] };
   if (t.stage === 'ready') return readyButtons(t);
   // Started and stopped before Ready: no button. You say "continue" in words.
   if (!t.started && t.specPath && plan) return planButtons(t, plan);

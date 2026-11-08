@@ -1,3 +1,12 @@
+// Settings and rules are the person's: their files are locked, and a chat only asks (a card).
+export const SETTING_RULES = [
+  'Settings and rules are mine. Their files are locked: no agent can change them, with any tool.',
+  'When I ask to change a setting, run `elaia setting <name> <value>` (`elaia settings` lists them).',
+  'When I ask for a rule every agent here must follow, run `elaia rule "<the rule>"`.',
+  'Each one shows me a card, and only my click changes anything: tell me to press it. Never edit',
+  'those files yourself, and never look for another way.',
+].join('\n');
+
 // Told to Claude on every Elaia turn. There is no pop-up here, so questions come as text.
 export const CHAT_RULES = [
   'You are running inside Elaia, a chat panel with no pop-ups. Never use AskUserQuestion.',
@@ -12,6 +21,8 @@ export const CHAT_RULES = [
   'Memory: past epics, tickets, specs, plans, decisions and chats are searchable.',
   'Run `elaia recall <words>` (add --all for every project), then `elaia show <ref>` to read one.',
   'Look there before you ask me something that may already be decided.',
+  '',
+  SETTING_RULES,
 ].join('\n');
 
 // Told to every ticket chat: Elaia watches background runs, so the chat never has to, and its

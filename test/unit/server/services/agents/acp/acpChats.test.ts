@@ -82,16 +82,13 @@ afterEach(async () => {
 });
 
 describe('the ACP adapter', { timeout: 20_000 }, () => {
-  it('a read-only chat runs Copilot in its own home, sandboxed: reads yes, writes no', async () => {
-    await ask(chats(), 'hi', { readOnly: true });
+  it("a read-only chat runs Copilot in its own home, inside Elaia's lock, with its own sandbox off", async () => {
+    const blocked = mkdtempSync(path.join(tmpdir(), 'elaia-acp-blocked-'));
+    await ask(chats(), 'hi', { readOnly: true, lock: { deny: [blocked], allow: [] } });
+    expect(said()).toEqual(['Hello world.']);
     const home = prompts()[0]?.home;
     expect(home).toBe(copilotHome(store.root, ref));
-    expect(sandboxOf(home)).toEqual({
-      enabled: true,
-      addCurrentWorkingDirectory: false,
-      allowBypass: false,
-      userPolicy: { filesystem: { readonlyPaths: [folder, ref.project] } },
-    });
+    expect(sandboxOf(home)).toBeUndefined();
   });
 
   it('a chat with no coder has no sandbox', async () => {
@@ -99,10 +96,11 @@ describe('the ACP adapter', { timeout: 20_000 }, () => {
     expect(sandboxOf(prompts()[0]?.home)).toBeUndefined();
   });
 
-  it('a coder starting starts a new program, in the same home', async () => {
+  it('a coder starting (a new lock) starts a new program, in the same home', async () => {
     const acp = chats();
-    await ask(acp, 'one');
-    await ask(acp, 'two', { readOnly: true });
+    await ask(acp, 'one', { lock: { deny: [], allow: [] } });
+    const blocked = mkdtempSync(path.join(tmpdir(), 'elaia-acp-blocked-'));
+    await ask(acp, 'two', { readOnly: true, lock: { deny: [blocked], allow: [] } });
     const [first, second] = prompts();
     expect(second?.pid).not.toBe(first?.pid);
     expect(second?.home).toBe(first?.home);

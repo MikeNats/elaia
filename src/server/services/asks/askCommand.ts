@@ -32,7 +32,32 @@ export function askSetting(
     return `"${key}" can be: ${setting.options.join(', ')}`;
   }
   if (setting.value === value) return `"${key}" is already ${value}. Nothing to ask.`;
-  store.asks.set({ project, thread }, { key, value, at: new Date().toISOString() });
+  store.asks.set(
+    { project, thread },
+    { kind: 'setting', key, value, at: new Date().toISOString() },
+  );
   const change = `${setting.label}: ${setting.value} → ${value}`;
   return `Asked. Elaia shows the person a card: ${change}. Nothing changes until they press Change.`;
+}
+
+const RULE_MAX = 500;
+
+// `elaia rule <text>`: asks to add one rule every agent in this project follows. Only the
+// person's click adds it.
+export function askRule(
+  store: Store,
+  project: string | null,
+  words: string[],
+  thread: string,
+): string {
+  if (!project) return 'This folder is not an Elaia project. Add --project PATH.';
+  const text = words.join(' ').trim();
+  if (!text) return 'Say the rule: elaia rule <text>';
+  if (text.includes('\n')) return 'One rule is one line.';
+  if (text.length > RULE_MAX) return `Keep a rule under ${RULE_MAX} characters.`;
+  store.asks.set(
+    { project, thread },
+    { kind: 'rule', key: '', value: text, at: new Date().toISOString() },
+  );
+  return 'Asked. Elaia shows the person a card with the rule. Nothing changes until they press Add rule.';
 }

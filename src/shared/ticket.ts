@@ -76,6 +76,8 @@ export const TicketSchema = z.object({
   usedSteps: z.array(z.string()).default([]),
   // Every change so far, oldest first, in plain words. Each is one line in the ticket's chat.
   moves: z.array(z.object({ key: z.string(), at: z.string(), text: z.string() })).default([]),
+  // Rules its agents learned, waiting for you to keep or drop when it closes. An older plugin sends none.
+  rulesToDecide: z.array(z.string()).default([]),
 });
 export type Ticket = z.infer<typeof TicketSchema>;
 

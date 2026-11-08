@@ -28,8 +28,9 @@ export interface Workflow {
   planFile(id: string): string;
   // A planned ticket gets its worktree; then its chat starts the build.
   startWork(project: string, id: string): Promise<CommandResult>;
-  // Close a ticket: its worktree goes; the tool may refuse and say why.
-  close(project: string, id: string): Promise<CommandResult>;
+  // Close a ticket: its worktree goes; the tool may refuse and say why. `keep`: what happens to
+  // the rules its agents learned, as you chose on the buttons.
+  close(project: string, id: string, keep?: KeepRules): Promise<CommandResult>;
   // Drop a ticket without its work.
   cancel(project: string, id: string): Promise<CommandResult>;
   // Background runs that ended, for several tickets in one ask, by ticket id.
@@ -57,4 +58,11 @@ export interface Workflow {
   settings(project: string): Promise<Setting[]>;
   // Only a person's click calls this. The tool checks the value and may refuse.
   setSetting(project: string, key: string, value: string): Promise<CommandResult>;
+  // Paths no agent may write here (settings, rules), as full paths. Empty: none.
+  locked(project: string): Promise<string[]>;
+  // Only a person's click calls this: one rule every agent in the project follows.
+  addRule(project: string, text: string): Promise<CommandResult>;
 }
+
+// Keep all the rules a ticket's agents learned, or none.
+export type KeepRules = 'all' | 'none';

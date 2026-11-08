@@ -1,3 +1,4 @@
+import type { LockRules } from './lock';
 import type { ChatLine, ChatRef, ChatTokens, LimitWindow, Photo } from '@/shared';
 import type { Store } from '@/server/store/saved';
 
@@ -97,6 +98,8 @@ export const NO_COMMIT = [
 export interface AgentChoice {
   kind?: 'claude' | 'acp';
   bin: string;
+  // What the agent and all it starts may never write. None: it starts with no lock.
+  lock?: LockRules;
   permissionMode: string;
   allowedTools: string[];
   readOnly: boolean;

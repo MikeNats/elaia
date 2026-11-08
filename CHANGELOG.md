@@ -4,11 +4,15 @@
 
 - A Settings page under each project (⚙ Settings): every setting the workflow tool lists, each
   with Save. Commands show a warning: they run on your Mac.
-- A chat can ask to change a setting (`elaia setting <name> <value>`). You decide on a card,
-  Change or Keep it: nothing changes without your click.
-- While a coder works, its ticket's chat can run reading commands again (`git log`, `ls`): the OS
-  sandbox blocks writes, on Claude and on Copilot. A hook that rewrites commands no longer blocks
-  every command.
+- A chat can ask to change a setting (`elaia setting <name> <value>`) or add a rule
+  (`elaia rule <text>`). You decide on a card: nothing changes without your click.
+- Every chat agent runs inside a lock: the macOS sandbox, or bubblewrap on Linux (and on Windows,
+  through WSL2). It cannot change your settings, the tool's rules, Elaia's own files and code, VS
+  Code's settings, or Claude's and Copilot's settings. On a system without a lock, no agent starts.
+- A ticket whose agents learned rules closes with Close, keep the rules or Close, drop the rules.
+- While a coder works, its ticket's chat can run reading commands again (`git log`, `ls`): the lock
+  blocks writes in the project, on Claude and on Copilot. A hook that rewrites commands no longer
+  blocks every command.
 - Elaia is a beta. The Marketplace shows it as a Preview, and `npm run package` builds a
   pre-release.
 - Chats can run on GitHub Copilot: set `elaia.chatAgent` to `copilot`. Elaia talks to it through

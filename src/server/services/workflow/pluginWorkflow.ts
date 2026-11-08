@@ -32,6 +32,8 @@ const DEFAULTS: { [C in CallName]?: ResultOf<C> } = {
   'on-the-loop': false,
   settings: [],
   'set-setting': cannot('change a setting'),
+  locked: [],
+  'add-rule': cannot('add a rule'),
 };
 
 // A Workflow that asks a plugin. What the core needs at once comes from the handshake; everything
@@ -59,7 +61,7 @@ export function pluginWorkflow(plugin: PluginCommand, { info, offers }: Handshak
     create: async (p, idea) => (await call(p, 'create', { idea })).id,
     planFile: (id) => fill(info.planFile, id),
     startWork: (p, id) => call(p, 'start-work', { id }),
-    close: (p, id) => call(p, 'close', { id }),
+    close: (p, id, keep) => call(p, 'close', keep ? { id, keep } : { id }),
     cancel: (p, id) => call(p, 'cancel', { id }),
     finishedRuns: (p, ids) => call(p, 'runs', { ids }),
     liveLines: (p, id, since) => call(p, 'live-lines', { id, since }),
@@ -74,6 +76,8 @@ export function pluginWorkflow(plugin: PluginCommand, { info, offers }: Handshak
     onTheLoop: (p) => call(p, 'on-the-loop'),
     settings: (p) => call(p, 'settings'),
     setSetting: (p, key, value) => call(p, 'set-setting', { key, value }),
+    locked: (p) => call(p, 'locked'),
+    addRule: (p, text) => call(p, 'add-rule', { text }),
     stages: info.stages,
   };
 }

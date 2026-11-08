@@ -10,6 +10,7 @@ import { ticketOf, type AppState, type ReplyRights } from '@/server/store/inMemo
 import { headsOf, spellings } from '@/server/services/workflow/pluginCalls';
 import { CHAT_RULES, EPIC_RULES, TICKET_RULES } from './rulesForClaude';
 import { chatRulesFor, noCommitFor } from './chatLimits';
+import { lockFor } from './lockFor';
 import { choicesOf, whichAgent } from './whichAgent';
 
 // paused: the tool's coder waits, and its files are still its own.
@@ -116,7 +117,7 @@ export const RISKY = [
 ];
 
 // The agent runs commands without asking; deny rules still hold in bypassPermissions (checked).
-// While a coder works, the OS sandbox and the read-only hook keep its files unchanged (startClaude.ts).
+// While a coder works, the lock and the read-only hook keep its files unchanged (lockFor.ts).
 function withPermissions(agent: AgentChoice): AgentChoice {
   const denyRules = [...(agent.denyRules ?? []), ...RISKY];
   return { ...agent, permissionMode: 'bypassPermissions', denyRules };
@@ -125,7 +126,10 @@ function withPermissions(agent: AgentChoice): AgentChoice {
 // The agent for one turn: who runs it, an epic hand-off's limits, its permissions, and the model
 // and effort you picked for the chat.
 export async function replyAgent(app: AppState, ref: ChatRef, typed: string, turn: ReplyRights) {
-  const agent = withPermissions(forEpicHandOff(ref, typed, await agentFor(app, ref, turn)));
+  const chosen = withPermissions(forEpicHandOff(ref, typed, await agentFor(app, ref, turn)));
+  // While a coder owns the files, its worktree and the project are locked too.
+  const readOnly = chosen.readOnly ? [...new Set([folderFor(app, ref), ref.project])] : [];
+  const agent = { ...chosen, lock: lockFor(app, ref, readOnly) };
   // Only one of this agent's own: a model picked on the other agent would stop it starting.
   const { models, efforts } = choicesOf(app);
   const own = (list: { id: string }[], id: string | null) =>

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A stand-in for `claude -p`: logs how it was called, then replays a recorded stream-json file.
-import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { clearInterval, clearTimeout, setInterval, setTimeout } from 'node:timers';
 
@@ -149,6 +149,7 @@ function openMode() {
     const text = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n');
     const call = { args: process.argv.slice(2), cwd: process.cwd(), stdin: line, env: startEnv() };
     Object.assign(call, { text, raw: line, spawn: process.pid, ...(busy ? { steer: true } : {}) });
+    Object.assign(call, tryWrites());
     appendFileSync(process.env.FAKE_CLAUDE_LOG, `${JSON.stringify(call)}\n`);
     if (busy) {
       if (!absorb) later.push(line);
@@ -203,6 +204,23 @@ function openMode() {
 const at = process.argv.indexOf('--input-format');
 if (at >= 0 && process.argv[at + 1] === 'stream-json') openMode();
 else oneShot();
+
+// FAKE_CLAUDE_TRY_WRITE: a JSON list of files it tries to write, as an agent would. The log says
+// which went through ("ok") and which the lock blocked (the error code).
+function tryWrites() {
+  const files = JSON.parse(process.env.FAKE_CLAUDE_TRY_WRITE ?? '[]');
+  if (files.length === 0) return {};
+  const wrote = {};
+  for (const f of files) {
+    try {
+      writeFileSync(f, 'agent was here');
+      wrote[f] = 'ok';
+    } catch (err) {
+      wrote[f] = err.code;
+    }
+  }
+  return { wrote };
+}
 
 function oneShot() {
   const chunks = [];

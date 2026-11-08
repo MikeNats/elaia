@@ -15,6 +15,8 @@ export interface FakeCall {
   raw?: string;
   spawn?: number;
   steer?: boolean;
+  // FAKE_CLAUDE_TRY_WRITE only: each file it tried to write, and "ok" or the error code.
+  wrote?: Record<string, string>;
   // The CLAUDE* and ELAIA_* variables it was started with.
   env: Record<string, string>;
 }

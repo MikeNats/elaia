@@ -53,16 +53,16 @@ function hookExit(command: string, env: Record<string, string>, input = ''): num
 
 describe('a coder working in the files', () => {
   const free = claudeRunner(base);
-  const busy = claudeRunner({ ...base, readOnly: true, readOnlyDirs: ['/w'] });
+  const busy = claudeRunner({ ...base, readOnly: true });
 
   it('leaves the tool list and the hooks the same', () => {
     for (const name of ['--disallowedTools', '--tools']) {
       expect(flag(busy.args, name), name).toBe(flag(free.args, name));
     }
-    // The sandbox is the one change; it keeps the cache (measured 2026-11-06 on a resume).
+    // The settings stay the same: Elaia's lock, around the whole claude, keeps the files.
     const { sandbox, ...rest } = JSON.parse(flag(busy.args, '--settings') ?? '{}');
-    expect(sandbox).toBeDefined();
-    expect(rest).toEqual(JSON.parse(flag(free.args, '--settings') ?? '{}'));
+    expect(sandbox).toEqual({ enabled: false });
+    expect(flag(busy.args, '--settings')).toBe(flag(free.args, '--settings'));
     const pre = (
       rest as { hooks: { PreToolUse: { matcher: string; hooks: { command: string }[] }[] } }
     ).hooks.PreToolUse;

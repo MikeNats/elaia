@@ -46,7 +46,8 @@ shop                         ×
 ## Install
 
 You need VS Code 1.95+, Node 22.12+, the `code` command, and `claude` (or `copilot`, for chats on
-Copilot).
+Copilot). Agents run inside a lock, so you also need macOS, or Linux with bubblewrap (`bwrap`). On
+Windows, open your projects in WSL2 (VS Code's WSL extension) and install `bubblewrap` there.
 
 ```bash
 npm install
@@ -127,15 +128,21 @@ elaia show thread:epic-checkout-v1
 ## Permissions
 
 - Chats run with `bypassPermissions`, so nothing asks you first.
+- Every agent runs inside a lock: the macOS sandbox, or bubblewrap on Linux. It cannot change your
+  settings, the tool's rules, Elaia's own files and code, VS Code's settings, or Claude's and
+  Copilot's settings. Everything else it may write. No lock on this system: no agent starts.
 - Deny rules block recursive `rm`, `sudo`, `curl`, `wget` and `npm publish`. They match text, so a
   command written another way can still run.
-- While a coder works, its ticket's chat runs in the OS sandbox: shell commands write nothing in
-  the ticket's folder and the main project folder. The edit tools, MCP tools and `EnterWorktree`
-  are blocked too.
-- If the OS sandbox cannot start, a Claude chat stops with an error while a coder works.
-- On Copilot, each chat gets its own Copilot config folder (`COPILOT_HOME`). While a coder works,
-  Copilot's own sandbox there reads in the project, and writes in the ticket folder and project
-  fail. Elaia still says no to Copilot's edit steps.
+- While a coder works, its ticket's chat may read but not write in the ticket's folder and the main
+  project folder. The edit tools, MCP tools and `EnterWorktree` are blocked too.
+- Claude's and Copilot's own sandboxes are off: a sandbox cannot start inside the lock.
+
+## Settings and rules
+
+- **⚙ Settings** under each project lists every setting the tool has. Save writes it.
+- A chat cannot change a setting or a rule. It asks (`elaia setting <name> <value>`,
+  `elaia rule <text>`), and a card shows the change. Only your click makes it.
+- When a ticket's agents learned rules, Close asks: keep them, or drop them.
 
 ## Plugins
 
@@ -170,6 +177,9 @@ Only your User settings can set these.
 - On Copilot there is no model picker and no plan-limit bar, and words you type while it answers
   wait for its next turn.
 - Chats and epics do not travel with the repo.
+- The lock does not cover git hooks and git config, MCP servers in `~/.claude.json`, skills, or a
+  command put earlier on your PATH. On Linux, a locked file that does not exist yet is not locked,
+  and a symlink's target is locked, not the link.
 
 ## Develop
 

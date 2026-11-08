@@ -4,16 +4,17 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createStore, type Store } from '@/server/store/saved';
 import { elaiaDocs } from '@/server/store/epics';
 import { MAIN_CHAT, type ChatLine } from '@/shared';
-import { askSetting, settingsList } from '@/server/services/asks/askCommand';
+import { askRule, askSetting, settingsList } from '@/server/services/asks/askCommand';
 import { type MemoryProject, createSearch, memoryDocs, insideProject, readChat } from './search';
 
-const HELP = `elaia — what Elaia remembers, and this project's settings.
+const HELP = `elaia — what Elaia remembers, and this project's settings and rules.
 
   elaia recall <words>          search this project
   elaia recall <words> --all    search every project in Elaia
   elaia show <ref>              read one result (a file, or thread:<chat name>)
   elaia settings                list this project's settings
   elaia setting <name> <value>  ask the person to change one: they decide on a card
+  elaia rule <text>             ask the person to add a rule every agent here follows
 
 Options: --limit N (recall, default 5) · --from N (show: start at line or message N)
          --project PATH (instead of the folder you are in)`;
@@ -73,6 +74,7 @@ function main(argv: string[]): string {
   if (command === 'setting') {
     return askSetting(store, here, words, process.env.ELAIA_THREAD || MAIN_CHAT);
   }
+  if (command === 'rule') return askRule(store, here, words, process.env.ELAIA_THREAD || MAIN_CHAT);
   return `Unknown command "${command}".\n\n${HELP}`;
 }
 

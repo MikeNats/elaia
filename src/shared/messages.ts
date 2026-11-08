@@ -50,7 +50,13 @@ export const ToServerSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('stop'), ...ref }),
   z.strictObject({ type: z.literal('clear-chat'), ...ref }),
   z.strictObject({ type: z.literal('push'), project: z.string(), ticket: name }),
-  z.strictObject({ type: z.literal('close-ticket'), project: z.string(), ticket: name }),
+  z.strictObject({
+    type: z.literal('close-ticket'),
+    project: z.string(),
+    ticket: name,
+    // The rules its agents learned: keep all, or none. Only with rules to decide.
+    keep: z.enum(['all', 'none']).optional(),
+  }),
   z.strictObject({ type: z.literal('cancel-ticket'), project: z.string(), ticket: name }),
   z.strictObject({ type: z.literal('start-ticket'), project: z.string(), ticket: name }),
   // Open the ticket's running app: only an http or https address.

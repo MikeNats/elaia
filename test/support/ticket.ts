@@ -26,6 +26,7 @@ export function makeTicket(overrides: Partial<Ticket> = {}): Ticket {
     step: null,
     usedSteps: [],
     moves: [],
+    rulesToDecide: [],
     ...overrides,
   };
 }

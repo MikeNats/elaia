@@ -79,6 +79,9 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
     if (saved !== NO_TOOL) sayNoTool(app, projectPath);
     return noTickets(app, projectPath, null);
   }
+  // What its agents may never write: kept from the last answer when the tool cannot say now.
+  const locked = await workflow.locked(projectPath).catch(() => null);
+  if (locked) app.deps.store.locked.set(projectPath, locked);
   // Not set up yet: no tickets to read. The main chat says what to do.
   if (!(await workflow.isInstalled(projectPath))) {
     sayNotSetUp(app, projectPath);

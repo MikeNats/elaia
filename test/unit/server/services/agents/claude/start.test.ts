@@ -23,19 +23,13 @@ function run(name: string): AgentEvent[] {
 }
 
 describe('claude adapter', () => {
-  it('a read-only turn runs shell commands in a sandbox that writes nothing in its folder', () => {
+  it("turns Claude's own sandbox off: it cannot start inside Elaia's lock", () => {
     const settings = (turn: object) => {
       const args = claudeRunner({ ...base, ...turn }).args;
       return JSON.parse(args[args.indexOf('--settings') + 1]!) as Record<string, unknown>;
     };
-    const dirs = ['/repo/.worktrees/t1', '/repo'];
-    expect(settings({ readOnly: true, readOnlyDirs: dirs }).sandbox).toEqual({
-      enabled: true,
-      failIfUnavailable: true,
-      allowUnsandboxedCommands: false,
-      filesystem: { denyWrite: dirs },
-    });
-    expect(settings({}).sandbox).toBeUndefined();
+    expect(settings({ readOnly: true }).sandbox).toEqual({ enabled: false });
+    expect(settings({}).sandbox).toEqual({ enabled: false });
   });
 
   it('turns a recorded turn into session, init, tool, result, text and done events', () => {
