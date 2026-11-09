@@ -39,7 +39,7 @@ export const push = async (app: AppState, ref: ChatRef, said = 'Create the PR') 
   postScreenState(app);
   try {
     const prompt = await workflowOf(app, ref.project).pushPrompt(ref.project, ref.thread);
-    const turn = chatReply(app, ref, said, prompt);
+    const turn = chatReply(app, ref, said, prompt, { push: true });
     // Its turn now runs or waits in line, and the busy chat shows it.
     app.starting.delete(key);
     await turn;

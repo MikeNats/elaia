@@ -12,6 +12,7 @@ import { CHAT_RULES, EPIC_RULES, TICKET_RULES } from './rulesForClaude';
 import { chatRulesFor, noCommitFor } from './chatLimits';
 import { lockFor } from './lockFor';
 import { choicesOf, whichAgent } from './whichAgent';
+import { modelFor } from './chatModel';
 
 // paused: the tool's coder waits, and its files are still its own.
 const ACTIVE = new Set(['running', 'stalled', 'paused']);
@@ -135,7 +136,14 @@ export async function replyAgent(app: AppState, ref: ChatRef, typed: string, tur
   const { models, efforts } = choicesOf(app);
   const own = (list: { id: string }[], id: string | null) =>
     id && list.some((c) => c.id === id) ? id : null;
-  const model = own(models, app.deps.store.models.get(ref));
+  // The push turn has its own model. A chat must still start when the tool cannot say.
+  const tool = workflowOf(app, ref.project);
+  const wish = await (turn.push ? tool.pushModel(ref.project) : tool.chatModel(ref.project)).catch(
+    () => '',
+  );
+  // Your pick is for talking. The push turn always runs on the tool's setting.
+  const picked = turn.push ? null : app.deps.store.models.get(ref);
+  const model = modelFor(picked, wish, models);
   const effort = own(efforts, app.deps.store.efforts.get(ref));
   return { ...agent, ...(model ? { model } : {}), ...(effort ? { effort } : {}) };
 }

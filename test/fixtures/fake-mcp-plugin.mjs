@@ -20,7 +20,7 @@ const ALL = [
   'describe', 'detect', 'tickets', 'ticket', 'tokens', 'runs', 'live-lines', 'create', 'start-work',
   'close', 'cancel', 'base-branch', 'cannot-run-alone',
   'plan-prompt', 'ticket-rules', 'push-prompt', 'build-prompt', 'chat-style', 'on-the-loop',
-  'settings', 'set-setting', 'locked', 'add-rule',
+  'chat-model', 'push-model', 'settings', 'set-setting', 'locked', 'add-rule',
 ];
 appendFileSync(file('starts.log'), `${JSON.stringify({ pid: process.pid, cwd: process.cwd() })}\n`);
 if (existsSync(file('crash'))) {
@@ -37,7 +37,7 @@ const DEFAULTS = {
   create: { id: 'new-ticket' }, 'start-work': ok, close: ok, cancel: ok,
   'base-branch': 'main', 'cannot-run-alone': null,
   'plan-prompt': 'Plan it.', 'ticket-rules': '', 'push-prompt': 'Push it.', 'build-prompt': 'Build it.',
-  'chat-style': '', 'on-the-loop': false,
+  'chat-style': '', 'on-the-loop': false, 'chat-model': '', 'push-model': '',
 };
 const server = new McpServer({ name: 'fake', version: '1.0.0' });
 const input = { project: z.string(), args: z.record(z.string(), z.unknown()).optional() };

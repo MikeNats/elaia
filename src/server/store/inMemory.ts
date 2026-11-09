@@ -65,6 +65,8 @@ export interface ReplyRights {
   commitNow?: boolean;
   // A turn with its own words that still takes what you type, as your own turns do (Build).
   takesWords?: boolean;
+  // The push turn (Create the PR): it runs on the tool's push model.
+  push?: boolean;
 }
 
 // A turn waiting for a busy chat. `text` is your line (empty for a turn Elaia starts itself);

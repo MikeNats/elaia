@@ -102,6 +102,10 @@ export const RESULTS = {
   'chat-style': text,
   // True: no design questions and no approvals; every ticket ends in a PR.
   'on-the-loop': z.boolean(),
+  // The model chats use when you have not picked one. Empty: the agent picks.
+  'chat-model': text,
+  // The model the push turn uses when you have not picked one. Empty: the agent picks.
+  'push-model': text,
   // Every setting a person may change, and the answer to changing one.
   settings: z.array(SettingSchema),
   'set-setting': CommandResultSchema,
@@ -142,6 +146,8 @@ export const CALLS = [
   'build-prompt',
   'chat-style',
   'on-the-loop',
+  'chat-model',
+  'push-model',
   'settings',
   'set-setting',
   'locked',

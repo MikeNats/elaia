@@ -284,6 +284,28 @@ describe('a changed setting starts a new claude on the same session', { timeout:
     expect(flag(1, '--resume')).toBe(SESSION);
     await gone(pid(0));
   });
+
+  it('the PR turn runs on the push model; your next words go back to the chat model', async () => {
+    fake.answer('tickets', [makeTicket({ stage: 'ready' })]);
+    fake.answer('chat-model', 'opus');
+    fake.answer('push-model', 'sonnet');
+    const a = await ready();
+    await a.send(ticket(), 'one');
+    await a.push(ticket());
+    await a.send(ticket(), 'two');
+    expect([0, 1, 2].map((n) => flag(n, '--model'))).toEqual(['opus', 'sonnet', 'opus']);
+    expect(flag(1, '--resume')).toBe(SESSION);
+  });
+
+  it('the PR turn ignores the model you picked; your next words use your pick again', async () => {
+    fake.answer('tickets', [makeTicket({ stage: 'ready' })]);
+    fake.answer('push-model', 'sonnet');
+    const a = await ready();
+    a.setModel(ticket(), 'haiku');
+    await a.push(ticket());
+    await a.send(ticket(), 'two');
+    expect([0, 1].map((n) => flag(n, '--model'))).toEqual(['sonnet', 'haiku']);
+  });
 });
 
 describe('HC9: what ends the open claude', { timeout: 20_000 }, () => {

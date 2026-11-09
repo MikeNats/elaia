@@ -153,7 +153,7 @@ export async function replyOnce(
   const typed = opts.prompt === null ? text : '';
   // Read before the agent is made: a rule changed while the tool answers then fails the match.
   const rules = plainTurn(ref, text, opts) ? turnRules(app, ref) : undefined;
-  const chosen = await replyAgent(app, ref, typed, { commitNow: opts.commitNow });
+  const chosen = await replyAgent(app, ref, typed, { commitNow: opts.commitNow, push: opts.push });
   // Stopped, or VS Code began closing, while the agent was made ready: it never starts.
   if (stoppedNow(app, ref) || app.disposed) return { resumeFailed: false };
   const { prompt, agent } = promptAndAgent(app, ref, folder, chosen, opts.prompt ?? text);

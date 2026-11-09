@@ -163,6 +163,8 @@ export const noTool: Workflow = {
   buildPrompt: empty,
   chatStyle: empty,
   onTheLoop: async () => false,
+  chatModel: empty,
+  pushModel: empty,
   settings: async () => [],
   setSetting: async () => ({
     code: 1,

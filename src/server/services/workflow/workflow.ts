@@ -54,6 +54,10 @@ export interface Workflow {
   chatStyle(project: string): Promise<string>;
   // True: tickets and epics ask no questions and wait for no approval. They build by themselves.
   onTheLoop(project: string): Promise<boolean>;
+  // The model chats use when you have not picked one. Empty: the agent picks.
+  chatModel(project: string): Promise<string>;
+  // The model the push turn ("Create the PR") uses when you have not picked one. Empty: the agent picks.
+  pushModel(project: string): Promise<string>;
   // Every setting a person may change here. Empty: the tool lists none.
   settings(project: string): Promise<Setting[]>;
   // Only a person's click calls this. The tool checks the value and may refuse.

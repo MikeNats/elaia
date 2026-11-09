@@ -107,6 +107,7 @@ export const waited = (turn: QueuedReply): ReplyOptions => ({
   prompt: turn.prompt,
   commitNow: turn.commitNow,
   takesWords: turn.takesWords,
+  push: turn.push,
   queued: true,
   photos: turn.photos,
 });
