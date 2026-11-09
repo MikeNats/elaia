@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProjectTree } from '@/client/features/tree/Tree';
 import { RightColumn } from '@/client/features/rightColumn/RightColumn';
-import type { EpicView, ProjectState } from '@/shared';
+import { SETTINGS_PAGE, type EpicView, type ProjectState } from '@/shared';
 import { makeTicket } from '../../../support/ticket';
 
 afterEach(cleanup);
@@ -48,6 +48,16 @@ describe('ProjectTree', () => {
     expect(screen.getByTitle('needs you')).toBeTruthy();
     fireEvent.click(screen.getByText('Ticket: stuck one'));
     expect(onSelect).toHaveBeenCalledWith({ project: '/repos/frontline', thread: 't-stuck' });
+  });
+
+  it('opens Settings from a ⚙ in the project line, with no words', () => {
+    const onSelect = vi.fn();
+    render(<ProjectTree projects={[project]} selected={null} post={vi.fn()} onSelect={onSelect} />);
+    expect(screen.queryByText('Settings')).toBeNull();
+    const button = screen.getByRole('button', { name: 'Settings' });
+    expect(button.closest('.tree-project-header')).toBeTruthy();
+    fireEvent.click(button);
+    expect(onSelect).toHaveBeenCalledWith({ project: '/repos/frontline', thread: SETTINGS_PAGE });
   });
 
   it('adds a project', () => {

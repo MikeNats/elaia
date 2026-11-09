@@ -29,10 +29,19 @@ interface TreeProps {
 }
 
 function ProjectNode({ project, ...rest }: Props) {
+  const settings = { project: project.path, thread: SETTINGS_PAGE };
   return (
     <div className="tree-project">
       <div className="tree-project-header">
         <span className="tree-project-name">{project.name}</span>
+        <button
+          className={`link tree-settings${sameRef(settings, rest.selected) ? ' active' : ''}`}
+          title="Settings"
+          aria-label="Settings"
+          onClick={() => rest.onSelect(settings)}
+        >
+          <SettingsIcon />
+        </button>
         <button
           className="link tree-remove"
           title="Remove from Elaia"
@@ -49,13 +58,6 @@ function ProjectNode({ project, ...rest }: Props) {
           icon={<MainChat />}
           label="Project chat"
           title="project chat"
-        />
-        <Row
-          {...rest}
-          refValue={{ project: project.path, thread: SETTINGS_PAGE }}
-          icon={<SettingsIcon />}
-          label="Settings"
-          title="settings"
         />
       </div>
       <EpicTickets project={project} {...rest} />

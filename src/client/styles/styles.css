@@ -244,12 +244,20 @@ body.in-sidebar #root {
   flex: 1;
   min-width: 0;
 }
-/* The small × at the right of a row: grey, so it does not pull the eye, in one line. */
+/* The name takes the space, so ⚙ and × sit at the right. */
+.tree-project-name {
+  flex: 1;
+  min-width: 0;
+}
+/* The small ⚙ and × at the right of a row: grey, so they do not pull the eye, in one line. */
+button.link.tree-settings,
 button.link.tree-remove {
   flex: none;
   padding: 0 6px;
   color: var(--vscode-descriptionForeground);
 }
+button.link.tree-settings:hover,
+button.link.tree-settings.active,
 button.link.tree-remove:hover {
   color: var(--vscode-foreground);
 }
