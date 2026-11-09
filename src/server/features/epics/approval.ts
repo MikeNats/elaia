@@ -13,6 +13,7 @@ import { note, addLines } from '@/server/features/chats/chatLines';
 import { refresh } from '@/server/features/projects/refresh';
 import { chatBusy } from '@/server/features/chats/send';
 import type { AppState } from '@/server/store/inMemory';
+import { linksOf, withLinks } from './links';
 
 const PLAN_CHANGED = 'The plan changed after you last saw it. Read the new one, then approve.';
 
@@ -48,6 +49,8 @@ export async function approveEpic(
 
 // The store holds the approval; the file only shows it to people and the planner.
 function record(app: AppState, project: string, slug: string, epic: Epic, approval: Approval) {
+  // Pinned before the approval is saved: a new epic starts with no links, whatever its file says.
+  app.deps.store.links.set(project, slug, linksOf(app, project, slug, epic));
   app.deps.store.approvals.set(project, slug, {
     approval,
     plan: planHash(epic),
@@ -73,9 +76,10 @@ export function approveOnTheLoop(app: AppState, project: string): void {
   }
 }
 
-// The file says what to build; only Elaia's store says you approved it. A `status` or
-// `approval` written into epic.json by hand, by an agent or by a commit counts for nothing.
-export function trusted(app: AppState, project: string, slug: string, epic: Epic): Epic {
+// The file says what to build; only Elaia's store says you approved it and which tickets it made.
+// A status, approval, ticketId or state written into epic.json by hand, agent or commit counts for nothing.
+export function trusted(app: AppState, project: string, slug: string, file: Epic): Epic {
+  const epic = withLinks(file, linksOf(app, project, slug, file));
   const saved = app.deps.store.approvals.get(project, slug);
   if (!saved || saved.plan !== planHash(epic))
     return { ...epic, status: 'proposed', approval: null };

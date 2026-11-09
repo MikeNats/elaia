@@ -1,6 +1,7 @@
 import {
   projectsStore,
   approvalsStore,
+  linksStore,
   pluginsStore,
   commandsStore,
   publishedStore,
@@ -48,6 +49,7 @@ export function createStore(root: string) {
     usage: usageStore(root),
     limits: limitsStore(root),
     approvals: approvalsStore(root),
+    links: linksStore(root),
     plugins: pluginsStore(root),
     live: liveStore(root),
     settings: settingsStore(root),

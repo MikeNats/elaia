@@ -3,9 +3,9 @@ import {
   readyToStart,
   waitingOnCancelled,
   updateEpic,
-  type Epic,
   type EpicTicket,
 } from '@/server/store/epics';
+import type { SavedLinks } from '@/server/store/saved/projects';
 import { epicChat, isEnded, type Ticket } from '@/shared';
 import { note, messageOf } from '@/server/features/chats/chatLines';
 import { workflowOf } from '@/server/features/setup/projectTool';
@@ -15,24 +15,27 @@ import { startTicket } from '@/server/features/tickets/build';
 import type { AppState } from '@/server/store/inMemory';
 import type { TicketBrief } from '@/server/services/workflow/pluginCalls';
 import { trustedEpic, trustedEpics } from './approval';
+import { linksOf, lostTickets, saveLink, showLinks } from './links';
 
-// A started ticket that left the open list was closed: merged, or cancelled.
+// A started ticket that left the open list was closed: merged, or cancelled. Read from the
+// store, so a ticket whose key left the plan is still followed.
 async function settle(
   app: AppState,
   project: string,
   slug: string,
-  epic: Epic,
+  links: SavedLinks,
   open: Set<string>,
 ): Promise<void> {
-  for (const t of epic.tickets) {
-    if (t.state !== 'started' || !t.ticketId || open.has(t.ticketId)) continue;
+  for (const [key, { ticketId, state }] of Object.entries(links)) {
+    if (state !== 'started' || open.has(ticketId)) continue;
     const view = await workflowOf(app, project)
-      .ticket(project, t.ticketId)
+      .ticket(project, ticketId)
       .catch(() => null);
     if (view && isEnded(view))
-      updateEpic(project, slug, (e) =>
-        withTicket(e, t.key, { state: view.stage === 'cancelled' ? 'cancelled' : 'merged' }),
-      );
+      saveLink(app, project, slug, key, {
+        ticketId,
+        state: view.stage === 'cancelled' ? 'cancelled' : 'merged',
+      });
   }
 }
 
@@ -55,6 +58,9 @@ function cancelledLine(cancelled: EpicTicket, waiting: EpicTicket[]): string {
   return `${who} ${wait} on "${cancelled.title}", which was cancelled. ${stays}: change the plan here to go on.`;
 }
 
+const lostLine = (title: string, ids: string[]) =>
+  `Epic "${title}" starts no new ticket: ${ids.join(', ')} is still open, but its key left the plan. Put the key back in the plan, or cancel that ticket.`;
+
 // Moves every approved epic on: notes merged tickets, makes the ones now free to start.
 // Runs only inside a refresh, so one project never has two runs at once.
 export async function runEpics(app: AppState, project: string, open: Set<string>): Promise<void> {
@@ -66,13 +72,13 @@ export async function runEpics(app: AppState, project: string, open: Set<string>
       sayOnce(app, project, slug, `Epic "${read.epic.title}" is waiting: ${blocked}`);
       continue;
     }
-    await settle(app, project, slug, read.epic, open);
-    await startTickets(
-      app,
-      project,
-      slug,
-      readyToStart(trustedEpic(app, project, slug) ?? read.epic),
-    );
+    showLinks(app, project, slug);
+    await settle(app, project, slug, linksOf(app, project, slug, read.epic), open);
+    const now = trustedEpic(app, project, slug) ?? read.epic;
+    const lost = lostTickets(now, linksOf(app, project, slug, now));
+    // A rewritten plan dropped a started ticket's key: starting the rest could build it twice.
+    if (lost.length > 0) sayOnce(app, project, slug, lostLine(now.title, lost));
+    else await startTickets(app, project, slug, readyToStart(now));
     const last = trustedEpic(app, project, slug);
     // A cancelled ticket never merges: the tickets waiting on it stay put, and you are told once.
     for (const { cancelled, waiting } of waitingOnCancelled(last ?? read.epic))
@@ -104,11 +110,6 @@ export function buildApproved(app: AppState, project: string, tickets: Ticket[])
   }
 }
 
-export const withTicket = (epic: Epic, key: string, change: Partial<EpicTicket>): Epic => ({
-  ...epic,
-  tickets: epic.tickets.map((t) => (t.key === key ? { ...t, ...change } : t)),
-});
-
 // Still free to start, read from the file right now: a ticket started a moment ago must not start twice.
 const stillReady = (app: AppState, project: string, slug: string, key: string) => {
   const epic = trustedEpic(app, project, slug);
@@ -134,7 +135,7 @@ export async function startTickets(
     app.starting.add(key);
     try {
       const id = await workflow.create(project, t.title);
-      updateEpic(project, slug, (e) => withTicket(e, t.key, { ticketId: id, state: 'started' }));
+      saveLink(app, project, slug, t.key, { ticketId: id, state: 'started' });
       made.push({
         id,
         title: t.title,
@@ -146,7 +147,8 @@ export async function startTickets(
         },
       });
     } catch (err) {
-      note(app, ref, 'error', `Could not create "${t.title}": ${messageOf(err)}`);
+      // Tried again on every refresh, but said once: the same failure is not news each minute.
+      sayOnce(app, project, slug, `Could not create "${t.title}": ${messageOf(err)}`);
     } finally {
       app.starting.delete(key);
     }

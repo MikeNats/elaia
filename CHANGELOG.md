@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Which real ticket each epic ticket became, and its state, is kept in Elaia's own store, as
+  approvals are. A chat that rewrites `epic.json` without them no longer makes a second ticket for
+  the same work: Elaia writes them back into the file. An open ticket whose key left the plan stops
+  new starts in that epic, and the epic chat says why once.
+- A ticket an epic cannot make is said once in the epic chat, not again on every refresh.
 - A chat's `claude` is never closed while it works. Claude says itself when it works and when it
   is idle, so its own turn after a background helper, or a job still running, keeps it open. The
   10-minute close and the 5-chat limit count only idle time.

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { z } from 'zod';
-import { APPROVALS } from '@/server/store/epics';
+import { APPROVALS, TICKET_STATES } from '@/server/store/epics';
 import { chatKey, type ChatRef } from '@/shared';
 import { readJson, writeJson, projectKey } from './files';
 
@@ -65,6 +65,24 @@ export function approvalsStore(root: string) {
     get: (project: string, slug: string): SavedApproval | null => all()[key(project, slug)] ?? null,
     set: (project: string, slug: string, value: SavedApproval) =>
       writeJson(file, { ...all(), [key(project, slug)]: value }),
+  };
+}
+
+// Which real ticket each epic ticket became, and how far it is, by ticket key. Kept here for the
+// same reason: a chat that rewrote epic.json once wiped them, and Elaia made a second ticket.
+const LinkSchema = z.object({ ticketId: z.string(), state: z.enum(TICKET_STATES) });
+export type SavedLink = z.infer<typeof LinkSchema>;
+export type SavedLinks = Record<string, SavedLink>;
+const LinksFileSchema = z.record(z.string(), z.record(z.string(), LinkSchema));
+
+export function linksStore(root: string) {
+  const file = path.join(root, 'links.json');
+  const key = (project: string, slug: string) => `${project}::${slug}`;
+  const all = () => readJson(file, LinksFileSchema, {});
+  return {
+    get: (project: string, slug: string): SavedLinks | null => all()[key(project, slug)] ?? null,
+    set: (project: string, slug: string, links: SavedLinks) =>
+      writeJson(file, { ...all(), [key(project, slug)]: links }),
   };
 }
 
