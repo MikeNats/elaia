@@ -69,9 +69,9 @@ Elaia never runs an install or a setup by itself.
 
 ## How a ticket goes
 
-1. Tell the `Project chat` what you want.
-   - One ticket: it gets its own chat, which plans it with you and stops at the plan.
-   - More than one: it writes an epic. In the epic's chat, press `Cut the tickets`, then approve.
+1. Ask the `Project chat` for a ticket. It works like Claude Code, with the tool's skills.
+   - A ticket made there gets its own chat, which plans it with you and stops at the plan.
+   - An epic: its file `docs/elaia/epics/<slug>/epic.json` starts its chat. Press `Cut the tickets`.
    - `Approve whole epic`: each written plan builds by itself, once.
    - `Approve tickets`: you press `Build` on each one.
 2. Press `Build`. The tool makes the worktree. The coder, review and tests run in the background.
@@ -132,9 +132,11 @@ elaia show thread:epic-checkout-v1
   change your settings, the tool's rules, Elaia's own files and code, VS Code's settings, or
   Claude's and Copilot's settings. Everything else it may write. No lock on this system: those
   chats start no agent.
-- Free chats (the main chat, and each one from +) run with no lock. They may write anything.
-- Deny rules block recursive `rm`, `sudo`, `curl`, `wget` and `npm publish`. They match text, so a
-  command written another way can still run.
+- Free chats (the main chat, and each one from +) run like Claude Code: no lock, no deny rules,
+  and they start even when the tool is broken. They get only three extra texts: no pop-ups, the
+  tool's setup words, and your persona.
+- In ticket and epic chats, deny rules block recursive `rm`, `sudo`, `curl`, `wget` and
+  `npm publish`. They match text, so a command written another way can still run.
 - While a coder works, its ticket's chat may read but not write in the ticket's folder and the main
   project folder. The edit tools, MCP tools and `EnterWorktree` are blocked too.
 - Claude's and Copilot's own sandboxes are off: a sandbox cannot start inside the lock.
@@ -142,8 +144,8 @@ elaia show thread:epic-checkout-v1
 ## Settings and rules
 
 - **⚙ Settings** under each project lists every setting the tool has. Save writes it.
-- A chat cannot change a setting or a rule. It asks (`elaia setting <name> <value>`,
-  `elaia rule <text>`), and a card shows the change. Only your click makes it.
+- A ticket or epic chat cannot change a setting or a rule. It asks (`elaia setting <name> <value>`,
+  `elaia rule <text>`), and a card shows the change. Only your click makes it. A free chat can.
 - When a ticket's agents learned rules, Close asks: keep them, or drop them.
 
 ## Plugins

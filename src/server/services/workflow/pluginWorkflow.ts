@@ -69,7 +69,6 @@ export function pluginWorkflow(plugin: PluginCommand, { info, offers }: Handshak
     liveLines: (p, id, since) => call(p, 'live-lines', { id, since }),
     cannotRunAlone: (p) => call(p, 'cannot-run-alone'),
     chatRules: info.chatRules,
-    newTicketRules: info.newTicketRules,
     planPrompt: (p, ticket) => call(p, 'plan-prompt', { ticket }),
     ticketRules: (p, place) => call(p, 'ticket-rules', { place }),
     pushPrompt: (p, id) => call(p, 'push-prompt', { id }),

@@ -18,7 +18,7 @@ import { ignoreElaiaDocs } from '@/server/services/memory/elaiaFolder';
 import { runReply, type ReplyOptions } from './chatTurn';
 import { note, addLines, youLine, chatLineNow } from './chatLines';
 import { postScreenState } from './screen';
-import { asksForEpic, coderWorking, folderFor } from './howClaudeStarts';
+import { coderWorking, folderFor } from './howClaudeStarts';
 import { chatRulesFor, noCommitFor } from './chatLimits';
 import { NOT_PICKED, needsLogin, whichAgent } from './whichAgent';
 
@@ -137,13 +137,13 @@ export function queuedView(app: AppState): Record<string, number> {
 
 type Ask = Pick<ReplyOptions, 'prompt' | 'commitNow' | 'takesWords'>;
 
-// Your own words, or a turn that takes them (Build): no button's rights or other command, no skill
-// command (it works only as the first words of a turn), and no epic ask (it gets other tools).
-export function plainTurn(ref: ChatRef, text: string, ask: Ask): boolean {
+// Your own words, or a turn that takes them (Build): no button's rights or other command, and no
+// skill command (it works only as the first words of a turn).
+export function plainTurn(text: string, ask: Ask): boolean {
   if (ask.commitNow) return false;
   if (ask.takesWords) return true;
   if (ask.prompt !== null && ask.prompt !== text) return false;
-  return !text.startsWith('/') && !asksForEpic(ref, text);
+  return !text.startsWith('/');
 }
 
 // What a chat turn's claude is started with that can change while it runs (No commit, a coder,
@@ -162,7 +162,7 @@ export function turnRules(app: AppState, ref: ChatRef): string {
 // turn answers them too. False: they wait their turn, as before.
 export function steered(app: AppState, ref: ChatRef, text: string, photos: Photo[]): boolean {
   // Others wait already: yours waits behind them, so the order holds.
-  if (app.queued.has(chatKey(ref)) || !plainTurn(ref, text, { prompt: null })) return false;
+  if (app.queued.has(chatKey(ref)) || !plainTurn(text, { prompt: null })) return false;
   if (!app.turns.steer(ref, { text, photos, rules: turnRules(app, ref) })) return false;
   addLines(app, ref, [youLine(app, text, photos)]);
   return true;
@@ -223,7 +223,7 @@ function freeName(dir: string, name: string): string {
   return candidate;
 }
 
-// Files dropped on the main chat land in docs/elaia/inbox/; the planner moves them into an epic.
+// Files dropped on the main chat land in docs/elaia/inbox/.
 export function saveInbox(
   app: AppState,
   project: string,
@@ -249,7 +249,7 @@ export function saveInbox(
     saved.push(`\`docs/elaia/inbox/${name}\``);
   }
   if (saved.length > 0) {
-    note(app, ref, 'progress', `Added ${saved.join(', ')}. Ask me to plan an epic from them.`);
+    note(app, ref, 'progress', `Added ${saved.join(', ')}.`);
   }
   if (skipped.length > 0)
     note(app, ref, 'error', `Too big to add (over 15 MB): ${skipped.join(', ')}`);

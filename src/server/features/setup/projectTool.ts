@@ -156,7 +156,6 @@ export const noTool: Workflow = {
   liveLines: async () => ({ lines: [], next: 0 }),
   cannotRunAlone: async () => NOT_HERE,
   chatRules: '',
-  newTicketRules: `${NOT_HERE} Help with the code itself; do not plan tickets.`,
   planPrompt: empty,
   ticketRules: empty,
   pushPrompt: empty,

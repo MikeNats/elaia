@@ -71,11 +71,11 @@ describe('live lines travel apart from the system prompt', { timeout: 30_000 }, 
     expect(choice.extraSystemPrompt).toContain('Each of my messages comes with');
   });
 
-  it('main chat: the ticket list is live text', async () => {
+  it('main chat: no ticket list, as in Claude Code', async () => {
     const a = await ready();
     const choice = await agentFor(a, { project, thread: 'project' });
     expect(choice.extraSystemPrompt).not.toContain('the open tickets in this repo');
-    expect(choice.liveText).toContain('the open tickets in this repo');
+    expect(choice.liveText ?? '').toBe('');
   });
 
   it('epic chat: rules stay, status and ticket lines are live text', async () => {

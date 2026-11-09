@@ -51,9 +51,8 @@ export const DescribeSchema = z.object({
   docsDir: z.string(),
   // The tool's own commands the chats may run without asking (Claude permission rules).
   allowedTools: z.array(z.string()),
-  // Told to every chat, and to the main chat about one ticket or many.
+  // Told to every chat: how to run the tool, and how to set up a project.
   chatRules: z.string(),
-  newTicketRules: z.string(),
   // Where the planning chat writes a ticket's plan; {id} stands for the ticket.
   planFile: z.string(),
   // The tool's own steps, in order, with plain labels: the right panel draws them. Optional.

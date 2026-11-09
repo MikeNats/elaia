@@ -7,10 +7,15 @@ export const SETTING_RULES = [
   'those files yourself, and never look for another way.',
 ].join('\n');
 
-// Told to Claude on every Elaia turn. There is no pop-up here, so questions come as text.
-export const CHAT_RULES = [
+// There is no pop-up here, so questions come as text. The only Elaia rule a free chat gets.
+export const NO_POPUPS = [
   'You are running inside Elaia, a chat panel with no pop-ups. Never use AskUserQuestion.',
   'Ask questions as plain text, one question per message. I answer in my own words.',
+].join('\n');
+
+// Told to Claude on every ticket and epic chat turn.
+export const CHAT_RULES = [
+  NO_POPUPS,
   'Elaia hides tool output from me. Before you ask me to decide about something a command',
   'printed (a list, findings, a diff), show it in your message, in plain words.',
   'Talk to me in plain software words: plan, build, check, review, push, merge, close.',
@@ -32,21 +37,4 @@ export const TICKET_RULES = [
   'Elaia watches it and posts its progress in this chat. Never wait for it, sleep, or poll its status.',
   "Each of my messages comes with Elaia's live lines: where this ticket is now and what my screen",
   'shows. Answer a status question from them, and run no command for it.',
-].join('\n');
-
-// Told to the main chat only: how to cut work of more than one ticket into an epic Elaia can run.
-export const EPIC_RULES = [
-  'Epics: when the work is more than one ticket, or I say "epic", your whole turn is two steps:',
-  '1. Write docs/elaia/epics/<short-slug>/epic.json from my words alone (the slug is short',
-  '   kebab-case, like "publish-polish"), in exactly this shape:',
-  '   {"title": "...", "goal": "one line", "brief": "what the epic chat must find out and do, in my words",',
-  '    "sources": ["paths"], "ordered": false, "tickets": []}',
-  '2. Answer in one line, "Created the epic <title>; its own chat takes it from here.", and stop.',
-  'Once you know it is an epic, do not explore, read code, start subagents, brainstorm or run commands,',
-  "even to write a better brief: the epic's own chat does all research, reviews and the ticket cut, and",
-  'Elaia starts it the moment the file exists. This overrides any skill that says to explore first.',
-  'If I dropped files in docs/elaia/inbox/, move them to docs/elaia/epics/<slug>/sources/ and list them',
-  'in "sources". Leave "ordered": false unless I said in words that the work must run step by step.',
-  'If I say "approve" about an epic, tell me to press Approve in the right column of the epic chat.',
-  'Once a ticket has its own chat, its work happens there, not here.',
 ].join('\n');

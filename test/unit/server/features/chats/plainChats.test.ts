@@ -80,7 +80,7 @@ describe('a plain chat from the + button', { timeout: 20_000 }, () => {
     expect(rows()[0]?.title).toBe('why is the map so slow');
   });
 
-  it('talks to Claude in the repo, with the rules of the main chat', async () => {
+  it('talks to Claude in the repo, with the tool setup words', async () => {
     const a = await start();
     const ref = a.newChat(project);
     await a.send(ref, 'look into this');
@@ -88,10 +88,10 @@ describe('a plain chat from the + button', { timeout: 20_000 }, () => {
     expect(realpathSync(call.cwd)).toBe(project);
     const args = call.args;
     const rules = args[args.indexOf('--append-system-prompt') + 1];
-    expect(rules).toContain(FAKE_INFO.newTicketRules);
+    expect(rules).toContain(FAKE_INFO.chatRules);
   });
 
-  it('the word epic does not take away its tools, as it does in the main chat', async () => {
+  it('the word epic does not take away its tools', async () => {
     const a = await start();
     const ref = a.newChat(project);
     await a.send(ref, 'how is the epic going?');

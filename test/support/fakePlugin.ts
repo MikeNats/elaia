@@ -14,7 +14,6 @@ export const FAKE_INFO = {
   docsDir: 'docs/faketool',
   allowedTools: ['Bash(faketool:*)'],
   chatRules: 'Run faketool as `faketool …`.',
-  newTicketRules: 'One ticket: run `faketool create "<idea>"`.',
   planFile: 'docs/faketool/{id}/plan.md',
   stages: [],
 };

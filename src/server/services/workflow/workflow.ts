@@ -41,8 +41,6 @@ export interface Workflow {
   cannotRunAlone(project: string): Promise<string | null>;
   // Told to every chat: how to run the tool's own commands, if the agent may.
   chatRules: string;
-  // The main chat: how to tell one ticket from an epic. It plans neither itself.
-  newTicketRules: string;
   // A ticket's own chat plans it with you: questions, spec, plan. Then a Build button.
   planPrompt(project: string, ticket: TicketBrief): Promise<string>;
   // A ticket chat: which ticket and worktree it belongs to, and that it keeps to them.

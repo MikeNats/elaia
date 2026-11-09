@@ -643,19 +643,19 @@ describe('words you type while a turn runs', { timeout: 20_000 }, () => {
     expect(lastWords(2)).toBe('two');
   });
 
-  it.each([
-    ['a skill command (it works only as the first words of a turn)', '/faketool:status'],
-    ['an epic ask (its turn gets only the tools to write it)', 'write an epic for search'],
-  ])('%s waits for its own turn', async (_, words) => {
-    const { a, one, release } = await running(main());
-    await a.send(main(), words);
-    await settle();
-    expect(claude.calls()).toHaveLength(1);
-    release();
-    await one;
-    expect(steered()).toEqual([]);
-    expect(lastWords(1)).toBe(words);
-  });
+  it.each([['a skill command (it works only as the first words of a turn)', '/faketool:status']])(
+    '%s waits for its own turn',
+    async (_, words) => {
+      const { a, one, release } = await running(main());
+      await a.send(main(), words);
+      await settle();
+      expect(claude.calls()).toHaveLength(1);
+      release();
+      await one;
+      expect(steered()).toEqual([]);
+      expect(lastWords(1)).toBe(words);
+    },
+  );
 
   it('a coder starts while a turn runs: your words wait for a read-only turn', async () => {
     const { a, one, release } = await running(ticket());

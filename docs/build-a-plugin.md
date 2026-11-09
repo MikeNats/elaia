@@ -71,7 +71,6 @@ server.registerTool('describe', { inputSchema: input }, async () =>
     docsDir: 'docs/mytool',
     allowedTools: [],
     chatRules: '',
-    newTicketRules: '',
     planFile: 'docs/mytool/{id}/plan.md',
   }),
 );
@@ -262,17 +261,16 @@ is not known on this machine. Then:
 
 Called once, in the handshake. Paths are relative to a project.
 
-| Field            | What Elaia does with it                                                                                                                                                                                                                                                                 |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`             | Your plugin's short id: a safe name (letters, digits, `.`, `_`, `-`), and not `none` (kept for a project with no tool). Each project saves the id of its tool. Keep it the same across versions: a project whose saved id is gone has no tool.                                          |
-| `name`           | Shown to the person.                                                                                                                                                                                                                                                                    |
-| `watch`          | `{ dir, files }`: the folder where your tool writes when a ticket moves, and a regex (text, no flags) for the paths that count. Paths are **relative to `dir`**. The folder must exist; Elaia looks for it at start and once a minute. `null`: timer only (60 s).                       |
-| `docsDir`        | Where your tool keeps its docs (specs, plans). A ticket chat that works in its worktree also gets this folder of the main checkout (`--add-dir`). `elaia recall` searches it.                                                                                                           |
-| `allowedTools`   | Claude permission rules for your tool's own commands that chats may run without asking, e.g. `Bash(mytool status:*)`.                                                                                                                                                                   |
-| `chatRules`      | Text added to every chat's system prompt: how the agent may use your tool, and what to do when the person says "set up this project".                                                                                                                                                   |
-| `newTicketRules` | Text for the main chat: how to make **one** ticket with your tool. (For many tickets, the main chat writes an epic and Elaia makes the tickets with `create`.)                                                                                                                          |
-| `planFile`       | Where the planning chat writes a ticket's plan, with `{id}`. Relative to the **main checkout**. Elaia does not tell the agent this path: your `plan-prompt` must. **Build** shows once `specPath` is set and this file exists and is not empty.                                         |
-| `stages`         | Optional. Your tool's own steps, in order, as `{ id, label, shows? }`, where `shows` is `commits`, `checks` or `review`, what that step lists when opened, with **plain labels** ("Plan", "Review"). Elaia draws them on the right panel and marks the ticket's `step`. None: no strip. |
+| Field          | What Elaia does with it                                                                                                                                                                                                                                                                 |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | Your plugin's short id: a safe name (letters, digits, `.`, `_`, `-`), and not `none` (kept for a project with no tool). Each project saves the id of its tool. Keep it the same across versions: a project whose saved id is gone has no tool.                                          |
+| `name`         | Shown to the person.                                                                                                                                                                                                                                                                    |
+| `watch`        | `{ dir, files }`: the folder where your tool writes when a ticket moves, and a regex (text, no flags) for the paths that count. Paths are **relative to `dir`**. The folder must exist; Elaia looks for it at start and once a minute. `null`: timer only (60 s).                       |
+| `docsDir`      | Where your tool keeps its docs (specs, plans). A ticket chat that works in its worktree also gets this folder of the main checkout (`--add-dir`). `elaia recall` searches it.                                                                                                           |
+| `allowedTools` | Claude permission rules for your tool's own commands that chats may run without asking, e.g. `Bash(mytool status:*)`.                                                                                                                                                                   |
+| `chatRules`    | Text added to every chat's system prompt: how the agent may use your tool, and what to do when the person says "set up this project".                                                                                                                                                   |
+| `planFile`     | Where the planning chat writes a ticket's plan, with `{id}`. Relative to the **main checkout**. Elaia does not tell the agent this path: your `plan-prompt` must. **Build** shows once `specPath` is set and this file exists and is not empty.                                         |
+| `stages`       | Optional. Your tool's own steps, in order, as `{ id, label, shows? }`, where `shows` is `commits`, `checks` or `review`, what that step lists when opened, with **plain labels** ("Plan", "Review"). Elaia draws them on the right panel and marks the ticket's `step`. None: no strip. |
 
 **Optional steps:** a `stages` item may say `optional: true`. Elaia draws it only for a ticket at
 that step, or one that lists it in `usedSteps`.
@@ -465,7 +463,7 @@ and `ticket-rules`, point to a button, or say in your `waitsForYou` words what t
 ## 8. A ticket's life in Elaia
 
 ```
- main chat ──(your tool's create command, from newTicketRules)──► ticket appears in `tickets`
+ main chat ──(your tool's create command, when the person asks)──► ticket appears in `tickets`
      │          (created in this turn → it moves to its own chat)
      ▼
  ticket chat ── plan-prompt ──► person + agent write spec + plan (planFile, in the main checkout)

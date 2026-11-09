@@ -1,14 +1,14 @@
 import { existsSync } from 'node:fs';
 import type { AgentChoice } from '@/server/services/agents/chatAgent';
 import { MEMORY_TOOLS } from '@/server/services/memory/installElaiaCommand';
-import { epicSlugOf, isProjectChat, MAIN_CHAT, type ChatRef } from '@/shared';
+import { epicSlugOf, isProjectChat, type ChatRef } from '@/shared';
 import { workflowOf } from '@/server/features/setup/projectTool';
 import type { Workflow } from '@/server/services/workflow/workflow';
 import { epicChatRules, epicLive } from '@/server/features/epics/epicChat';
-import { ticketList, liveTicket } from '@/server/features/tickets/toldToClaude';
+import { liveTicket } from '@/server/features/tickets/toldToClaude';
 import { ticketOf, type AppState, type ReplyRights } from '@/server/store/inMemory';
 import { headsOf, spellings } from '@/server/services/workflow/pluginCalls';
-import { CHAT_RULES, EPIC_RULES, TICKET_RULES } from './rulesForClaude';
+import { CHAT_RULES, NO_POPUPS, TICKET_RULES } from './rulesForClaude';
 import { chatRulesFor, noCommitFor } from './chatLimits';
 import { lockFor } from './lockFor';
 import { choicesOf, whichAgent } from './whichAgent';
@@ -88,15 +88,11 @@ export async function agentFor(
     };
   }
   if (!isProjectChat(ref.thread)) return { ...claude, ...(await ticketChat(app, ref)) };
-  // The main chat, or one from +: the whole repo, worktrees read-only, and today's ticket list. It plans one
-  // ticket itself, or writes an epic for more.
+  // A free chat (the main chat, or one from +) is Claude Code with your persona: no pop-ups here,
+  // and the tool's words for "set up this project". Nothing else (your call, 2026-11-08).
   const style = await styleOf(workflow, ref.project);
-  const rules = [CHAT_RULES, workflow.chatRules, workflow.newTicketRules, EPIC_RULES, style];
-  return {
-    ...claude,
-    extraSystemPrompt: rules.filter(Boolean).join('\n\n'),
-    liveText: ticketList(app, ref.project),
-  };
+  const rules = [NO_POPUPS, workflow.chatRules, style];
+  return { ...claude, extraSystemPrompt: rules.filter(Boolean).join('\n\n') };
 }
 
 // Each head (git, /usr/bin/git, env git, xargs -n1 git) with each rest, as `X` and `X *`:
@@ -118,21 +114,20 @@ export const RISKY = [
   ...risky('npm', ['publish']),
 ];
 
-// The agent runs commands without asking; deny rules still hold in bypassPermissions (checked).
-// While a coder works, the lock and the read-only hook keep its files unchanged (lockFor.ts).
-function withPermissions(agent: AgentChoice): AgentChoice {
-  const denyRules = [...(agent.denyRules ?? []), ...RISKY];
+// Commands run without asking; deny rules still hold in bypassPermissions (checked). A free chat
+// has none and no lock, as in Claude Code (your call, 2026-11-08); lockFor.ts keeps a coder's files.
+function withPermissions(agent: AgentChoice, free: boolean): AgentChoice {
+  const denyRules = free ? [] : [...(agent.denyRules ?? []), ...RISKY];
   return { ...agent, permissionMode: 'bypassPermissions', denyRules };
 }
 
-// The agent for one turn: who runs it, an epic hand-off's limits, its permissions, and the model
-// and effort you picked for the chat.
-export async function replyAgent(app: AppState, ref: ChatRef, typed: string, turn: ReplyRights) {
-  const chosen = withPermissions(forEpicHandOff(ref, typed, await agentFor(app, ref, turn)));
+// The agent for one turn: who runs it, its permissions, and the model and effort you picked for
+// the chat.
+export async function replyAgent(app: AppState, ref: ChatRef, turn: ReplyRights) {
+  const free = isProjectChat(ref.thread);
+  const chosen = withPermissions(await agentFor(app, ref, turn), free);
   // While a coder owns the files, its worktree and the project are locked too.
   const readOnly = chosen.readOnly ? [...new Set([folderFor(app, ref), ref.project])] : [];
-  // A free chat (the main chat, or one from +) runs with no lock: your call, 2026-11-08.
-  const free = isProjectChat(ref.thread);
   const agent = { ...chosen, ...(free ? {} : { lock: lockFor(app, ref, readOnly) }) };
   // Only one of this agent's own: a model picked on the other agent would stop it starting.
   const { models, efforts } = choicesOf(app);
@@ -148,21 +143,4 @@ export async function replyAgent(app: AppState, ref: ChatRef, typed: string, tur
   const model = modelFor(picked, wish, models);
   const effort = own(efforts, app.deps.store.efforts.get(ref));
   return { ...agent, ...(model ? { model } : {}), ...(effort ? { effort } : {}) };
-}
-
-const EPIC = /\bepics?\b/i;
-
-// You asked the main chat for an epic: that turn gets only the tools to write it.
-export const asksForEpic = (ref: ChatRef, typed: string) =>
-  ref.thread === MAIN_CHAT && EPIC.test(typed);
-
-// You asked the main chat for an epic: its job is to write the epic file. Words did not stop it
-// exploring, so it gets only Write, and Bash within your allow rules (plus mv for the inbox).
-export function forEpicHandOff(ref: ChatRef, typed: string, agent: AgentChoice): AgentChoice {
-  if (!asksForEpic(ref, typed)) return agent;
-  return {
-    ...agent,
-    tools: ['Write', 'Bash'],
-    allowedTools: [...agent.allowedTools, 'Bash(mv:*)'],
-  };
 }

@@ -156,11 +156,9 @@ export async function replyOnce(
   opts: ReplyOptions,
 ) {
   const folder = folderFor(app, ref);
-  // An epic you typed in the main chat: the turn may only write the epic file.
-  const typed = opts.prompt === null ? text : '';
   // Read before the agent is made: a rule changed while the tool answers then fails the match.
-  const rules = plainTurn(ref, text, opts) ? turnRules(app, ref) : undefined;
-  const chosen = await replyAgent(app, ref, typed, { commitNow: opts.commitNow, push: opts.push });
+  const rules = plainTurn(text, opts) ? turnRules(app, ref) : undefined;
+  const chosen = await replyAgent(app, ref, { commitNow: opts.commitNow, push: opts.push });
   // Stopped, or VS Code began closing, while the agent was made ready: it never starts.
   if (stoppedNow(app, ref) || app.disposed) return { resumeFailed: false };
   const { prompt, agent } = promptAndAgent(app, ref, folder, chosen, opts.prompt ?? text);
@@ -193,7 +191,7 @@ export async function replyOnce(
 function toolWaits(problem: string): string {
   const said = problem.trim();
   const end = /[.!?]$/.test(said) ? '' : '.';
-  return `${said}${end} No chat in this project starts an agent until the tool works.`;
+  return `${said}${end} No ticket or epic chat in this project starts an agent until the tool works.`;
 }
 
 // Agents, but free chats, start only inside the lock that keeps your settings: none here, so none start.
@@ -201,17 +199,18 @@ const NO_LOCK =
   'This system has no sandbox Elaia can lock agents in, so no agent starts: without one, an agent could change your settings. Elaia needs macOS, or Linux with bubblewrap (bwrap). On Windows, open the project in WSL.';
 
 // True when the agent may start now: no Stop, and no tool that cannot work. No tool at all stops
-// nothing: the chat still helps with the code.
+// nothing. A free chat needs no lock and no working tool, as in Claude Code.
 export async function agentMayStart(app: AppState, ref: ChatRef): Promise<boolean> {
   if (stoppedNow(app, ref)) return false;
-  if (!isProjectChat(ref.thread) && !canLock()) {
+  const free = isProjectChat(ref.thread);
+  if (!free && !canLock()) {
     note(app, ref, 'error', NO_LOCK);
     return false;
   }
   // Just opened: wait for the tool's handshake, so "starting" never refuses a turn.
   await toolReady(app, ref.project);
   const { problem } = workflowOf(app, ref.project);
-  if (problem) {
+  if (problem && !free) {
     note(app, ref, 'error', toolWaits(problem));
     return false;
   }

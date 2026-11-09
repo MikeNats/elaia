@@ -134,7 +134,7 @@ describe('a plugin that is still starting', { timeout: 20_000 }, () => {
 
 describe('no agent turns while the project has no working tool', { timeout: 20_000 }, () => {
   const ID = '2026-10-13-add-csv-export';
-  const WAITS = 'No chat in this project starts an agent until the tool works.';
+  const WAITS = 'No ticket or epic chat in this project starts an agent until the tool works.';
   const saved = (tool: string) =>
     writeFileSync(
       path.join(root, 'projects.json'),
@@ -156,21 +156,20 @@ describe('no agent turns while the project has no working tool', { timeout: 20_0
     expect(lines(a, 'epic-publish-polish')).toEqual(['you: plan it', why]);
   });
 
-  it('a broken plugin: no turn runs, and each chat says why', async () => {
+  it('a broken plugin: no ticket turn runs and it says why; the main chat still runs', async () => {
     const claude = fakeClaude('turn');
     settings.plugins = [GONE];
     saved('mytool');
     const a = app();
     a.load();
     await a.refresh(project);
-    await a.send({ project, thread: MAIN_CHAT }, 'hello');
     await a.push({ project, thread: ID });
     expect(claude.calls()).toEqual([]);
-    for (const thread of [MAIN_CHAT, ID]) {
-      const said = lines(a, thread).at(-1);
-      expect(said).toMatch(/^error: The mytool plugin could not start/);
-      expect(said).toContain(WAITS);
-    }
+    const said = lines(a, ID).at(-1);
+    expect(said).toMatch(/^error: The mytool plugin could not start/);
+    expect(said).toContain(WAITS);
+    await a.send({ project, thread: MAIN_CHAT }, 'hello');
+    expect(claude.calls()).toHaveLength(1);
   });
 
   it('a plugin still starting is not a failed one: the turn waits for it', async () => {
