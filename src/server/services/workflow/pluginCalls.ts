@@ -71,6 +71,16 @@ export const DescribeSchema = z.object({
 });
 export type PluginInfo = z.infer<typeof DescribeSchema>;
 
+// What a tool gives a chat in one folder: MCP servers to start, and Claude hooks (matcher and
+// shell command). `readOnly`: servers that only read, so they still work while a coder works.
+export const ChatToolsSchema = z.object({
+  servers: z.record(z.string(), z.object({ command: z.string(), args: z.array(z.string()) })),
+  readOnly: z.array(z.string()),
+  hooks: z.array(z.object({ matcher: z.string(), command: z.string() })),
+  rules: z.string(),
+});
+export type ChatTools = z.infer<typeof ChatToolsSchema>;
+
 const text = z.string();
 const textOrNull = z.string().nullable();
 
@@ -112,6 +122,8 @@ export const RESULTS = {
   locked: z.array(z.string()),
   // Only a person's click adds a rule.
   'add-rule': CommandResultSchema,
+  // Null: this folder's chats get nothing more.
+  'chat-tools': ChatToolsSchema.nullable(),
 } satisfies Record<CallName, z.ZodType>;
 
 export type ResultOf<C extends CallName> = z.infer<(typeof RESULTS)[C]>;
@@ -151,6 +163,8 @@ export const CALLS = [
   'set-setting',
   'locked',
   'add-rule',
+  // The servers, hooks and rules a ticket chat in one folder starts with.
+  'chat-tools',
 ] as const;
 export type CallName = (typeof CALLS)[number];
 

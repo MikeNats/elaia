@@ -1,5 +1,5 @@
 import type { FinishedRun, Setting, Ticket, TokenRow } from '@/shared';
-import type { CommandResult, TicketBrief, TicketPlace } from './pluginCalls';
+import type { ChatTools, CommandResult, TicketBrief, TicketPlace } from './pluginCalls';
 
 // What Elaia needs from a workflow tool. Each tool plugs in by answering the same questions.
 // Elaia's core never names a tool.
@@ -50,6 +50,8 @@ export interface Workflow {
   buildPrompt(project: string, id: string): Promise<string>;
   // How the tool wants this project's chats to write. Empty: no wish.
   chatStyle(project: string): Promise<string>;
+  // The servers, hooks and rules a ticket chat in `folder` starts with. Null: none.
+  chatTools(project: string, folder: string): Promise<ChatTools | null>;
   // True: tickets and epics ask no questions and wait for no approval. They build by themselves.
   onTheLoop(project: string): Promise<boolean>;
   // The model chats use when you have not picked one. Empty: the agent picks.

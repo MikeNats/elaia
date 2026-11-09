@@ -32,11 +32,17 @@ export function coderWorking(app: AppState, ref: ChatRef): boolean {
   return ACTIVE.has(ticketOf(app, ref)?.builder ?? '');
 }
 
+// What the tool gives a Claude ticket chat in its folder (a code map, say). A chat must still
+// start when the tool cannot say.
+const toolsOf = (workflow: Workflow, project: string, folder: string, copilot: boolean) =>
+  copilot ? Promise.resolve(null) : workflow.chatTools(project, folder).catch(() => null);
+
 // A ticket's chat: its worktree, and rules that keep it to this one ticket. In its worktree it
 // still needs the spec and plan, which live in the main checkout.
-async function ticketChat(app: AppState, ref: ChatRef) {
+async function ticketChat(app: AppState, ref: ChatRef, copilot: boolean) {
   const workflow = workflowOf(app, ref.project);
-  const inWorktree = folderFor(app, ref) !== ref.project;
+  const folder = folderFor(app, ref);
+  const inWorktree = folder !== ref.project;
   const ticket = ticketOf(app, ref);
   const place = {
     id: ref.thread,
@@ -46,11 +52,13 @@ async function ticketChat(app: AppState, ref: ChatRef) {
   };
   const own = await workflow.ticketRules(ref.project, place);
   const style = await styleOf(workflow, ref.project);
-  const rules = [CHAT_RULES, workflow.chatRules, own, TICKET_RULES, style];
+  const chatTools = await toolsOf(workflow, ref.project, folder, copilot);
+  const rules = [CHAT_RULES, workflow.chatRules, own, TICKET_RULES, chatTools?.rules, style];
   return {
     addDirs: inWorktree ? [workflow.docsDir(ref.project)] : [],
     extraSystemPrompt: rules.filter(Boolean).join('\n\n'),
     liveText: liveTicket(app, ref),
+    chatTools,
   };
 }
 
@@ -87,7 +95,7 @@ export async function agentFor(
       liveText: epicLive(app, ref.project, slug),
     };
   }
-  if (!isProjectChat(ref.thread)) return { ...claude, ...(await ticketChat(app, ref)) };
+  if (!isProjectChat(ref.thread)) return { ...claude, ...(await ticketChat(app, ref, copilot)) };
   // A free chat (the main chat, or one from +) is Claude Code with your persona: no pop-ups here,
   // and the tool's words for "set up this project". Nothing else (your call, 2026-11-08).
   const style = await styleOf(workflow, ref.project);

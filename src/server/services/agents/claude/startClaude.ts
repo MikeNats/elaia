@@ -1,6 +1,7 @@
 import { type AgentRunner, type AgentEvent, failed } from '@/server/services/agents/chatAgent';
 import { eventsOf, readLine, tokensSoFar } from './readClaudeLine';
 import { agentsOf } from './subagents';
+import type { ChatTools } from '@/server/services/workflow/pluginCalls';
 
 export interface ClaudeReply {
   bin: string;
@@ -34,6 +35,8 @@ export interface ClaudeReply {
   images?: ClaudeImage[];
   // Debug mode: its thinking comes in short, so the debug log keeps it.
   debug?: boolean;
+  // MCP servers and hooks the workflow tool gives this chat.
+  chatTools?: ChatTools | null;
 }
 
 // Tools that need Claude Code's own window. In a chat panel they can only fail, again and again.
@@ -42,7 +45,11 @@ const WINDOW_ONLY_TOOLS = ['AskUserQuestion'] as const;
 export function claudeArgs(turn: ClaudeReply): string[] {
   // The coder's own words come too, on lines with its parent id: the chat skips them.
   const args = ['-p', '--output-format', 'stream-json', '--verbose', '--forward-subagent-text'];
-  args.push('--settings', settingsFor());
+  args.push('--settings', settingsFor(turn.chatTools));
+  const servers = turn.chatTools?.servers ?? {};
+  if (Object.keys(servers).length > 0) {
+    args.push('--mcp-config', JSON.stringify({ mcpServers: servers }));
+  }
   // Each message is one JSON line on stdin, with its photos: so a claude can stay open for more.
   args.push('--input-format', 'stream-json');
   args.push('--permission-mode', turn.permissionMode);
@@ -125,27 +132,29 @@ const NO_COMMIT_HOOK =
 // The chat's live lines go in with each message, so they are never old. No file, no lines.
 const LIVE_HOOK = 'f="$ELAIA_LIVE_FILE"; [ -n "$f" ] && [ -s "$f" ] && cat "$f"; exit 0';
 
-// Elaia's own turns never add a co-author line to a commit.
-const BASE_SETTINGS = {
-  includeCoAuthoredBy: false,
-  hooks: {
-    UserPromptSubmit: [{ hooks: [{ type: 'command', command: LIVE_HOOK }] }],
-    PreToolUse: [
-      {
-        matcher: [...EDIT_TOOLS, 'EnterWorktree'].join('|'),
-        hooks: [{ type: 'command', command: READ_ONLY_HOOK }],
-      },
-      // Its own entry: a matcher with regex characters would also catch TodoWrite via Write.
-      { matcher: 'mcp__.*', hooks: [{ type: 'command', command: READ_ONLY_HOOK }] },
-      { matcher: 'Bash', hooks: [{ type: 'command', command: NO_COMMIT_HOOK }] },
-    ],
-  },
-};
+const hook = (command: string) => ({ hooks: [{ type: 'command', command }] });
 
-// No sandbox of Claude's own: one cannot start inside Elaia's lock, which keeps the files. Off
-// even when your own settings turn it on.
-export const settingsFor = (): string =>
-  JSON.stringify({ ...BASE_SETTINGS, sandbox: { enabled: false } });
+// Every MCP tool but those of the tool's read-only servers: those still work while a coder works.
+const escaped = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const mcpMatcher = (readOnly: string[]) =>
+  readOnly.length === 0 ? 'mcp__.*' : `mcp__(?!(${readOnly.map(escaped).join('|')})__).*`;
+
+// Elaia's own turns never add a co-author line to a commit. No sandbox of Claude's own: one cannot
+// start inside Elaia's lock, which keeps the files. Off even when your own settings turn it on.
+export function settingsFor(tools?: ChatTools | null): string {
+  const PreToolUse = [
+    { matcher: [...EDIT_TOOLS, 'EnterWorktree'].join('|'), ...hook(READ_ONLY_HOOK) },
+    // Its own entry: a matcher with regex characters would also catch TodoWrite via Write.
+    { matcher: mcpMatcher(tools?.readOnly ?? []), ...hook(READ_ONLY_HOOK) },
+    { matcher: 'Bash', ...hook(NO_COMMIT_HOOK) },
+    ...(tools?.hooks ?? []).map((h) => ({ matcher: h.matcher, ...hook(h.command) })),
+  ];
+  return JSON.stringify({
+    includeCoAuthoredBy: false,
+    hooks: { UserPromptSubmit: [hook(LIVE_HOOK)], PreToolUse },
+    sandbox: { enabled: false },
+  });
+}
 
 // A photo for Claude: its type and its base64 data.
 export interface ClaudeImage {

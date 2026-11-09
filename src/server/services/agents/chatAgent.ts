@@ -1,3 +1,4 @@
+import type { ChatTools } from '@/server/services/workflow/pluginCalls';
 import type { LockRules } from './lock';
 import type { ChatLine, ChatRef, ChatTokens, LimitWindow, Photo } from '@/shared';
 import type { Store } from '@/server/store/saved';
@@ -116,6 +117,8 @@ export interface AgentChoice {
   effort?: string;
   // Debug mode: save the chat's full log, and the agent's thinking in short.
   debug?: boolean;
+  // MCP servers and hooks the workflow tool gives this chat. Claude only.
+  chatTools?: ChatTools | null;
 }
 
 // What Elaia's chats need from the program that answers them. Each adapter fills it: Claude

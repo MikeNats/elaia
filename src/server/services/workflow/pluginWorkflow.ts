@@ -36,6 +36,7 @@ const DEFAULTS: { [C in CallName]?: ResultOf<C> } = {
   'set-setting': cannot('change a setting'),
   locked: [],
   'add-rule': cannot('add a rule'),
+  'chat-tools': null,
 };
 
 // A Workflow that asks a plugin. What the core needs at once comes from the handshake; everything
@@ -81,6 +82,7 @@ export function pluginWorkflow(plugin: PluginCommand, { info, offers }: Handshak
     setSetting: (p, key, value) => call(p, 'set-setting', { key, value }),
     locked: (p) => call(p, 'locked'),
     addRule: (p, text) => call(p, 'add-rule', { text }),
+    chatTools: (p, folder) => call(p, 'chat-tools', { folder }),
     stages: info.stages,
   };
 }
