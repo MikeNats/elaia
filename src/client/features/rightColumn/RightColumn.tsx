@@ -102,7 +102,8 @@ const markClass = (state: StepState, moving: boolean) => {
 // One step: its mark and name. A step done or now with something to say folds; now starts open.
 function StepRow({ stage, state, ticket, now, busy, fold }: StepRowProps) {
   const lines = stepLines(stage, ticket);
-  const working = stage.shows === 'commits' && ticket.builder === 'running';
+  // The coder's live line goes under the step now: Build, or Changes after the review.
+  const working = state === 'now' && ticket.builder === 'running';
   const doing = now?.replace(/^→ /, '');
   const running = ticket.working || busy;
   const name = (moving: boolean) => (

@@ -212,4 +212,28 @@ describe('Steps: an optional step', () => {
     show({ step: 'changes' }, undefined, WITH_OPTIONAL);
     expect(row('Changes').className).toContain('now');
   });
+
+  it('while its coder works: what it does now, like Build', () => {
+    show({ step: 'changes', builder: 'running' }, '→ Fix the review notes', WITH_OPTIONAL);
+    expect(lines('Changes')).toEqual(['Working on: Fix the review notes']);
+  });
+
+  it('after its coder ended: nothing to open', () => {
+    show({ step: 'changes', builder: 'done' }, 'old words', WITH_OPTIONAL);
+    expect(screen.queryByRole('button', { name: /Changes/ })).toBeNull();
+  });
+});
+
+describe('Steps: the live line goes under the step now only', () => {
+  const WITH_CHANGES: NonNullable<ProjectState['stages']> = [
+    ...STAGES.slice(0, 4),
+    { id: 'changes', label: 'Changes', optional: true },
+  ];
+
+  it('a coder at Changes: Build shows its commits only, even opened', () => {
+    show({ step: 'changes', builder: 'running', commits: ['first'] }, 'words', WITH_CHANGES);
+    fireEvent.click(screen.getByRole('button', { name: /Build/ }));
+    expect(lines('Build')).toEqual(['first']);
+    expect(lines('Changes')).toEqual(['Working on: words']);
+  });
 });
