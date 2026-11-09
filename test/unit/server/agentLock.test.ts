@@ -40,18 +40,18 @@ afterEach(() => vi.unstubAllEnvs());
 // What a blocked write says: the sandbox on macOS, a read-only mount on Linux.
 const BLOCKED = process.platform === 'linux' ? 'EROFS' : 'EPERM';
 
-// Each file the chat's agent tried to write in one turn, and what happened.
-async function triesToWrite(files: string[]) {
+// Each file the chat's agent tried to write in one turn, and what happened. A ticket's chat is locked.
+async function triesToWrite(files: string[], thread = makeTicket().id) {
   const claude = fakeClaude('turn');
   vi.stubEnv('FAKE_CLAUDE_TRY_WRITE', JSON.stringify(files));
   const a = app();
   await a.addProject(project);
   await a.refresh(project);
-  await a.send({ project, thread: 'project' }, 'switch to human on the loop');
+  await a.send({ project, thread }, 'switch to human on the loop');
   return claude.calls()[0]?.wrote ?? {};
 }
 
-describe("a chat's agent runs inside a lock", { timeout: 30_000 }, () => {
+describe("a ticket's chat agent runs inside a lock", { timeout: 30_000 }, () => {
   it("cannot write the tool's settings and rules, Elaia's store or its own settings", async () => {
     const settingsFile = path.join(project, '.settings.json');
     const rules = path.join(project, 'docs', 'rules');
@@ -81,6 +81,17 @@ describe("a chat's agent runs inside a lock", { timeout: 30_000 }, () => {
     // A new file in that folder is fine: only the locked file and the folder itself are kept.
     const wrote = await triesToWrite([path.join(project, 'conf', 'other.json')]);
     expect(wrote[path.join(project, 'conf', 'other.json')]).toBe('ok');
+  });
+});
+
+describe('a free chat runs with no lock', { timeout: 30_000 }, () => {
+  it.each(['project', 'chat-1'])('%s can write the settings, rules and store', async (thread) => {
+    const settingsFile = path.join(project, '.settings.json');
+    writeFileSync(settingsFile, '{}');
+    fake.answer('locked', [settingsFile]);
+    const files = [settingsFile, path.join(root, 'approvals.json')];
+    const wrote = await triesToWrite(files, thread);
+    for (const f of files) expect(wrote[f], f).toBe('ok');
   });
 });
 

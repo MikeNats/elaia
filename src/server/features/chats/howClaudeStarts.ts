@@ -131,7 +131,9 @@ export async function replyAgent(app: AppState, ref: ChatRef, typed: string, tur
   const chosen = withPermissions(forEpicHandOff(ref, typed, await agentFor(app, ref, turn)));
   // While a coder owns the files, its worktree and the project are locked too.
   const readOnly = chosen.readOnly ? [...new Set([folderFor(app, ref), ref.project])] : [];
-  const agent = { ...chosen, lock: lockFor(app, ref, readOnly) };
+  // A free chat (the main chat, or one from +) runs with no lock: your call, 2026-11-08.
+  const free = isProjectChat(ref.thread);
+  const agent = { ...chosen, ...(free ? {} : { lock: lockFor(app, ref, readOnly) }) };
   // Only one of this agent's own: a model picked on the other agent would stop it starting.
   const { models, efforts } = choicesOf(app);
   const own = (list: { id: string }[], id: string | null) =>

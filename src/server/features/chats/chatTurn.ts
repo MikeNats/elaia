@@ -1,5 +1,12 @@
 import { canLock } from '@/server/services/agents/lock';
-import { chatKey, isPlainChat, type ChatLine, type ChatRef, type Photo } from '@/shared';
+import {
+  chatKey,
+  isPlainChat,
+  isProjectChat,
+  type ChatLine,
+  type ChatRef,
+  type Photo,
+} from '@/shared';
 import { afterReply } from '@/server/features/tickets/planTicket';
 import type { AppState, ReplyRights } from '@/server/store/inMemory';
 import { workflowOf, toolReady } from '@/server/features/setup/projectTool';
@@ -189,7 +196,7 @@ function toolWaits(problem: string): string {
   return `${said}${end} No chat in this project starts an agent until the tool works.`;
 }
 
-// Agents start only inside the lock that keeps your settings: none here, so no agent starts.
+// Agents, but free chats, start only inside the lock that keeps your settings: none here, so none start.
 const NO_LOCK =
   'This system has no sandbox Elaia can lock agents in, so no agent starts: without one, an agent could change your settings. Elaia needs macOS, or Linux with bubblewrap (bwrap). On Windows, open the project in WSL.';
 
@@ -197,7 +204,7 @@ const NO_LOCK =
 // nothing: the chat still helps with the code.
 export async function agentMayStart(app: AppState, ref: ChatRef): Promise<boolean> {
   if (stoppedNow(app, ref)) return false;
-  if (!canLock()) {
+  if (!isProjectChat(ref.thread) && !canLock()) {
     note(app, ref, 'error', NO_LOCK);
     return false;
   }

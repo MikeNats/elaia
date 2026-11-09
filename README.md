@@ -128,9 +128,11 @@ elaia show thread:epic-checkout-v1
 ## Permissions
 
 - Chats run with `bypassPermissions`, so nothing asks you first.
-- Every agent runs inside a lock: the macOS sandbox, or bubblewrap on Linux. It cannot change your
-  settings, the tool's rules, Elaia's own files and code, VS Code's settings, or Claude's and
-  Copilot's settings. Everything else it may write. No lock on this system: no agent starts.
+- Ticket and epic chats run inside a lock: the macOS sandbox, or bubblewrap on Linux. It cannot
+  change your settings, the tool's rules, Elaia's own files and code, VS Code's settings, or
+  Claude's and Copilot's settings. Everything else it may write. No lock on this system: those
+  chats start no agent.
+- Free chats (the main chat, and each one from +) run with no lock. They may write anything.
 - Deny rules block recursive `rm`, `sudo`, `curl`, `wget` and `npm publish`. They match text, so a
   command written another way can still run.
 - While a coder works, its ticket's chat may read but not write in the ticket's folder and the main
