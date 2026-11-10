@@ -30,7 +30,7 @@ import { ticketButtons } from '@/server/features/tickets/ticketButtons';
 import { worktreeGone } from '@/server/features/tickets/followTickets';
 import { refresh } from './refresh';
 import { loadAttention } from './dots';
-import { askCard } from '@/server/features/settings/askCard';
+import { askCard } from '@/server/features/settings/guardrails/tools/askCard';
 
 function stateFor(app: AppState, projectPath: string): ProjectState {
   const { store } = app.deps;

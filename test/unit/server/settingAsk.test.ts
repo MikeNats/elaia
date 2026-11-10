@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp, type App } from '@/server/app';
 import { createStore } from '@/server/store/saved';
 import { askSetting, settingsList } from '@/server/services/asks/guardrails/tools/askCommand';
-import { askHash } from '@/server/features/settings/askCard';
+import { askHash } from '@/server/features/settings/guardrails/tools/askCard';
 import type { Settings } from '@/server/store/inMemory';
 import type { ToClient } from '@/shared';
 import { FAKE_CLAUDE } from '../../support/fakeClaude';
