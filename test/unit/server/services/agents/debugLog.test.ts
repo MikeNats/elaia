@@ -143,9 +143,13 @@ describe('debug log', { timeout: 15_000 }, () => {
       "state('running'); init(); think(); say('hello'); result(); state('idle');",
     );
     await run(chats(), bin, true);
+    // The turn ends at its result; claude says idle just after, so that step lands a moment later.
+    const steps = () => logLines().flatMap((l) => (l.step ? [l.step] : []));
+    await vi.waitFor(
+      () => expect(steps()).toEqual(expect.arrayContaining(['turn', 'start', 'idle'])),
+      soon,
+    );
     const log = logLines();
-    const steps = log.flatMap((l) => (l.step ? [l.step] : []));
-    expect(steps).toEqual(expect.arrayContaining(['turn', 'start', 'idle']));
     expect(log.find((l) => l.sent)?.sent).toMatchObject({ type: 'user' });
     const said = log.flatMap((l) => (l.agent ? [l.agent as Obj] : []));
     expect(said.map((a) => (a.type === 'system' ? a.subtype : a.type))).toEqual(
