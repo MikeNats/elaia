@@ -7,7 +7,7 @@ import type { Workflow } from '@/server/services/workflow/workflow';
 import { epicChatRules, epicLive } from '@/server/features/epics/epicChat';
 import { liveTicket } from '@/server/features/tickets/toldToClaude';
 import { ticketOf, type AppState, type ReplyRights } from '@/server/store/inMemory';
-import { headsOf, spellings } from '@/server/services/workflow/pluginCalls';
+import { headsOf, spellings } from '@/server/services/workflow/guardrails/tools/commandSpellings';
 import { CHAT_RULES, NO_POPUPS, TICKET_RULES } from './rulesForClaude';
 import { chatRulesFor, noCommitFor } from './chatLimits';
 import { lockFor } from './lockFor';
