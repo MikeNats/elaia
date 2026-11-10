@@ -4,11 +4,10 @@ import { workflowOf } from '@/server/features/setup/projectTool';
 import { running } from '@/server/features/chats/send';
 import { chatReply } from '@/server/features/chats/chatTurn';
 import { onTell, updateNotebook } from './notebook';
+import { triesUsedUp } from '@/server/features/tickets/guardrails/tools/tellTries';
 import type { AppState } from '@/server/store/inMemory';
 
 const MINUTE_MS = 60_000;
-const TRIES = 3;
-const BETWEEN_TRIES_MS = 5 * MINUTE_MS;
 // A blocking review or failed checks usually go back to the coder by themselves.
 const MAY_GO_ON_MS = 2 * MINUTE_MS;
 // Older than this is old news: nobody waits for it now.
@@ -45,8 +44,7 @@ export function stopToTell(book: Notebook, lines: ChatLine[], now: string): stri
   const last = tries.at(-1);
   if (!last) return reason;
   if (since.some((e) => e.at >= last.at && isChatWords(e))) return null;
-  const tooSoon = nowMs - Date.parse(last.at) < BETWEEN_TRIES_MS;
-  return tries.length >= TRIES || tooSoon ? null : reason;
+  return triesUsedUp(tries.length, last.at, nowMs) ? null : reason;
 }
 
 const stopPrompt = (tool: string, reason: string) =>
