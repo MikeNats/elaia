@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildHtml, elsewhereHtml, makeNonce } from '@/server/vscode/elaiaTab';
+import { buildHtml, elsewhereHtml, makeNonce } from '@/server/vscode/panels/elaiaTab';
 
 vi.mock('vscode', () => ({}));
 

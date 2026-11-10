@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '@/server/app';
 import { settingsFrom } from '@/server/store/settings';
-import { addCoAuthorHook } from '@/server/vscode/coAuthorHook';
+import { addCoAuthorHook } from '@/server/vscode/git/coAuthorHook';
 import { installCli } from '@/server/services/memory/installElaiaCommand';
 import { chatKey, MAIN_CHAT, type ScreenState, type LineAction, type ChatRef } from '@/shared';
 import { createStore } from '@/server/store/saved';

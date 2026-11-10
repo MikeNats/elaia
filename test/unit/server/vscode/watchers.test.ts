@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { App } from '@/server/app';
-import { createWatchers } from '@/server/vscode/watchers';
+import { createWatchers } from '@/server/vscode/start/watchers';
 
 describe('project watchers', () => {
   it("refreshes a project when its tool's ticket files change, and stops when it goes", async () => {

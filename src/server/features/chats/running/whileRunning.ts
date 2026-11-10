@@ -3,7 +3,7 @@ import { chatKey, type LiveAgent, type ProjectState, type ChatRef } from '@/shar
 import type { AppState } from '@/server/store/inMemory';
 import { modelName } from '@/server/services/agents/claude/start/models';
 import { parseClaudeLine } from '@/server/services/agents/claude/output/readClaudeLine';
-import { startProcess } from '@/server/services/agents/runOnce';
+import { startProcess } from '@/server/services/agents/start/runOnce';
 import { postScreenState } from '../output/screen';
 import {
   GIVE_UP_MS,

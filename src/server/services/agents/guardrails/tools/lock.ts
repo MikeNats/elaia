@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { runnable } from '@/server/services/agents/findAgents';
+import { runnable } from '@/server/services/agents/start/findAgents';
 
 // What an agent's lock keeps: paths no agent may write, and folders inside them it still may.
 export interface LockRules {

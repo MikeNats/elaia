@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toLines } from '@/server/services/agents/forwardToChat';
+import { toLines } from '@/server/services/agents/output/forwardToChat';
 
 const at = '2026-10-13T10:00:00Z';
 

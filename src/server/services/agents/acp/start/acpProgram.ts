@@ -10,9 +10,9 @@ import {
   type RequestPermissionResponse,
   type SessionUpdate,
 } from '@agentclientprotocol/sdk';
-import { cleanEnv, signalGroup } from '@/server/services/agents/runOnce';
+import { cleanEnv, signalGroup } from '@/server/services/agents/start/runOnce';
 import { lockedCommand, type LockRules } from '@/server/services/agents/guardrails/tools/lock';
-import type { DebugEntry } from '@/server/services/agents/debugLog';
+import type { DebugEntry } from '@/server/services/agents/output/debugLog';
 
 // Where the running turn sends the agent's news, and how it answers the agent's questions.
 export interface TurnHooks {

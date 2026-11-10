@@ -13,7 +13,7 @@ vi.mock('vscode', () => ({
   },
 }));
 
-import { ownWindowState } from '@/server/vscode/ownWindow';
+import { ownWindowState } from '@/server/vscode/panels/ownWindow';
 
 let saved: boolean | undefined;
 let sidebarShowsElaia: boolean;

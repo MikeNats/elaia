@@ -5,9 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createLease } from '@/server/vscode/lease';
+import { createLease } from '@/server/vscode/start/lease';
 
-const SOURCE = fileURLToPath(new URL('../../../../src/server/vscode/lease.ts', import.meta.url));
+const SOURCE = fileURLToPath(
+  new URL('../../../../src/server/vscode/start/lease.ts', import.meta.url),
+);
 
 // A real window: its own process, on the same folder. It tries once, at the same moment as the
 // others, says if it won, and stays alive until it is told to go, as a window does.

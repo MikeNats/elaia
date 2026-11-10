@@ -2,7 +2,7 @@ import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loggedIn } from '@/server/services/agents/loginCheck';
+import { loggedIn } from '@/server/services/agents/start/loginCheck';
 
 // A fake `claude` that prints this for `claude auth status` and exits with this code.
 function fakeClaude(stdout: string, code: number): string {

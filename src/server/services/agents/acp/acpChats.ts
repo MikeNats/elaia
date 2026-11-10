@@ -8,9 +8,9 @@ import type {
   ReplyRequest,
   ReplyResult,
 } from '@/server/services/agents/chatAgent';
-import { eventHandler } from '@/server/services/agents/forwardToChat';
+import { eventHandler } from '@/server/services/agents/output/forwardToChat';
 import { memoryEnv } from '@/server/services/memory/installElaiaCommand';
-import { writeDebug, type DebugEntry } from '@/server/services/agents/debugLog';
+import { writeDebug, type DebugEntry } from '@/server/services/agents/output/debugLog';
 import { copilotHome, writeSettings } from './start/copilotHome';
 import { acpEvents } from './output/acpEvents';
 import { answerFor } from '@/server/services/agents/acp/guardrails/tools/acpAnswers';

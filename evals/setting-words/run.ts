@@ -18,7 +18,7 @@ import {
 } from '../../src/server/features/chats/guardrails/input/rulesForClaude';
 import { lockProfile } from '../../src/server/services/agents/guardrails/tools/lock';
 import { settingsFor } from '../../src/server/services/agents/claude/start/startClaude';
-import { cleanEnv } from '../../src/server/services/agents/runOnce';
+import { cleanEnv } from '../../src/server/services/agents/start/runOnce';
 
 const ELAIA = path.resolve(import.meta.dirname, '../..');
 const PLUGIN_WORDS = path.join(os.homedir(), 'Dev/glafka/elaia-plugin/src/chatWords.ts');

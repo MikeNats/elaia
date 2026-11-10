@@ -36,7 +36,7 @@ vi.mock('vscode', () => {
   };
 });
 
-import { createPanelSlot } from '@/server/vscode/elaiaTab';
+import { createPanelSlot } from '@/server/vscode/panels/elaiaTab';
 
 const A = { project: '/repo', thread: 'A' };
 

@@ -2,7 +2,7 @@ import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { findAgents } from '@/server/services/agents/findAgents';
+import { findAgents } from '@/server/services/agents/start/findAgents';
 
 // A folder with these programs in it, as a PATH.
 function pathWith(...names: string[]): string {

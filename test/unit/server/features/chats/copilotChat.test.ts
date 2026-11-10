@@ -7,7 +7,7 @@ import type { Settings } from '@/server/store/inMemory';
 import { createStore } from '@/server/store/saved';
 import { MAIN_CHAT, chatKey, type ToClient } from '@/shared';
 import type { CopilotChoices } from '@/server/services/agents/acp/start/copilotChoices';
-import type { AgentName } from '@/server/services/agents/findAgents';
+import type { AgentName } from '@/server/services/agents/start/findAgents';
 import { FAKE_CLAUDE } from '../../../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../../../support/fakePlugin';
 

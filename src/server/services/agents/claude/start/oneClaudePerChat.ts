@@ -1,4 +1,4 @@
-import type { DebugEntry } from '@/server/services/agents/debugLog';
+import type { DebugEntry } from '@/server/services/agents/output/debugLog';
 import { openChild, type ChildHooks } from './claudeProcess';
 import { GRACE_MS, startTurn, type Turn } from '../running/openTurn';
 

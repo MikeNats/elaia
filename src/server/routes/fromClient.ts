@@ -2,7 +2,7 @@ import path from 'node:path';
 import { realpathSync } from 'node:fs';
 import * as vscode from 'vscode';
 import type { App } from '@/server/app';
-import { toggleTerminal } from '@/server/vscode/terminal';
+import { toggleTerminal } from '@/server/vscode/panels/terminal';
 import {
   ToServerSchema,
   type ChatRef,
@@ -11,8 +11,8 @@ import {
   MAIN_CHAT,
   SETTINGS_PAGE,
 } from '@/shared';
-import { openReview } from '@/server/vscode/openDiff';
-import { saveChatAgent, saveDebugMode } from '@/server/vscode/startCheck';
+import { openReview } from '@/server/vscode/git/openDiff';
+import { saveChatAgent, saveDebugMode } from '@/server/vscode/start/startCheck';
 
 export interface MessageContext {
   app: App;

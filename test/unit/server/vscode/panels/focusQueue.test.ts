@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { focusQueue } from '@/server/vscode/elaiaTab';
+import { focusQueue } from '@/server/vscode/panels/elaiaTab';
 
 vi.mock('vscode', () => ({}));
 

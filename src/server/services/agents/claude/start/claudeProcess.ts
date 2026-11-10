@@ -1,7 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import { cleanEnv, signalGroup } from '@/server/services/agents/runOnce';
-import type { DebugEntry } from '@/server/services/agents/debugLog';
+import { cleanEnv, signalGroup } from '@/server/services/agents/start/runOnce';
+import type { DebugEntry } from '@/server/services/agents/output/debugLog';
 import type { SpawnSpec } from './oneClaudePerChat';
 import { claudeSelf, newsOf } from '../running/claudeSelf';
 

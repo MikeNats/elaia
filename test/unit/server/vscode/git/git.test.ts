@@ -1,7 +1,7 @@
 import { readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { baseQuery, baseText, changesSince } from '@/server/vscode/openDiff';
+import { baseQuery, baseText, changesSince } from '@/server/vscode/git/openDiff';
 import type { ChatRef } from '@/shared';
 import { git, makeRepo } from '../../../../support/gitRepo';
 

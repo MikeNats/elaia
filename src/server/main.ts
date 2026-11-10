@@ -1,24 +1,24 @@
-import { windowCommands } from '@/server/vscode/ownWindow';
+import { windowCommands } from '@/server/vscode/panels/ownWindow';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import * as vscode from 'vscode';
 import { createApp, type App } from './app';
 import { installCli } from '@/server/services/memory/installElaiaCommand';
 import { createStore } from '@/server/store/saved';
-import { addCoAuthorHook } from '@/server/vscode/coAuthorHook';
-import { BASE_SCHEME, baseContent } from '@/server/vscode/openDiff';
-import { followElaiaTab, registerTree } from '@/server/vscode/sidebar';
-import { createLease, type Lease } from '@/server/vscode/lease';
-import { PANEL_TYPE, createPanelSlot, type PanelSlot } from '@/server/vscode/elaiaTab';
-import { readSettings, startProblem } from '@/server/vscode/startCheck';
-import { findAgents } from '@/server/services/agents/findAgents';
-import { loggedIn } from '@/server/services/agents/loginCheck';
+import { addCoAuthorHook } from '@/server/vscode/git/coAuthorHook';
+import { BASE_SCHEME, baseContent } from '@/server/vscode/git/openDiff';
+import { followElaiaTab, registerTree } from '@/server/vscode/panels/sidebar';
+import { createLease, type Lease } from '@/server/vscode/start/lease';
+import { PANEL_TYPE, createPanelSlot, type PanelSlot } from '@/server/vscode/panels/elaiaTab';
+import { readSettings, startProblem } from '@/server/vscode/start/startCheck';
+import { findAgents } from '@/server/services/agents/start/findAgents';
+import { loggedIn } from '@/server/services/agents/start/loginCheck';
 import {
   readCopilotChoices,
   type CopilotChoices,
 } from '@/server/services/agents/acp/start/copilotChoices';
-import { watchForUpdate } from '@/server/vscode/reloadAfterUpdate';
-import { createWatchers } from '@/server/vscode/watchers';
+import { watchForUpdate } from '@/server/vscode/start/reloadAfterUpdate';
+import { createWatchers } from '@/server/vscode/start/watchers';
 import { lockAlso } from '@/server/vscode/guardrails/tools/lockAlso';
 
 // A window that does not hold Elaia looks again this often.

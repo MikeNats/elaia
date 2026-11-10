@@ -1,6 +1,6 @@
 import type { ChatButtons } from '@/shared';
 import type { AppState } from '@/server/store/inMemory';
-import type { AgentName } from '@/server/services/agents/findAgents';
+import type { AgentName } from '@/server/services/agents/start/findAgents';
 import type { Choice } from '@/server/services/agents/acp/start/copilotChoices';
 import { CLAUDE_EFFORTS, CLAUDE_MODELS } from '@/server/services/agents/claude/start/models';
 

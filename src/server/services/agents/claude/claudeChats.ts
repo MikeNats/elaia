@@ -11,10 +11,10 @@ import { type Photo, type ChatLine, type ChatRef, chatKey } from '@/shared';
 import type { Store } from '@/server/store/saved';
 import { openChats, type OpenChats } from './start/oneClaudePerChat';
 import { idleLines, type IdleLines } from './running/wordsBetweenTurns';
-import type { Ended } from '@/server/services/agents/runOnce';
-import { eventHandler } from '@/server/services/agents/forwardToChat';
+import type { Ended } from '@/server/services/agents/start/runOnce';
+import { eventHandler } from '@/server/services/agents/output/forwardToChat';
 import { lockedCommand } from '@/server/services/agents/guardrails/tools/lock';
-import { writeDebug, type DebugEntry } from '@/server/services/agents/debugLog';
+import { writeDebug, type DebugEntry } from '@/server/services/agents/output/debugLog';
 import type {
   ChatAgent,
   ChatDeps,

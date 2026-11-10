@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cleanEnv } from '@/server/services/agents/runOnce';
+import { cleanEnv } from '@/server/services/agents/start/runOnce';
 
 export interface Choice {
   id: string;

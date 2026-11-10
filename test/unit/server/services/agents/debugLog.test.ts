@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createClaudeChats } from '@/server/services/agents/claude/claudeChats';
 import { claudeArgs } from '@/server/services/agents/claude/start/startClaude';
 import { CUT, GOES_ON } from '@/server/services/agents/claude/running/wordsBetweenTurns';
-import { KEEP_DAYS, writeDebug } from '@/server/services/agents/debugLog';
+import { KEEP_DAYS, writeDebug } from '@/server/services/agents/output/debugLog';
 import { debugFile } from '@/server/store/inRepo/elaiaFolder';
 import { createStore, type Store } from '@/server/store/saved';
 import type { ChatLine, ChatRef } from '@/shared';
