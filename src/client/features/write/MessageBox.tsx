@@ -1,5 +1,11 @@
 import { useRef, useState, type ClipboardEvent, type KeyboardEvent, type DragEvent } from 'react';
-import { type ChatRef, type Image, PHOTO_TYPES, MAX_PHOTO_BYTES, MAX_PHOTOS } from '@/shared';
+import type { ChatRef } from '@/shared';
+import {
+  type Image,
+  PHOTO_TYPES,
+  MAX_PHOTO_BYTES,
+  MAX_PHOTOS,
+} from '@/shared/guardrails/input/photoLimits';
 import { type ChatBarInfo, ChatBar } from '@/client/features/chatBar/ChatBar';
 import type { Post } from '@/client/services/toServer';
 

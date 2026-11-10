@@ -8,9 +8,9 @@ import {
   chatKey,
   COMMIT_CHOICES,
   type CommitChoice,
-  type Image,
   type Photo,
 } from '@/shared';
+import type { Image } from '@/shared/guardrails/input/photoLimits';
 import {
   appendLines,
   readLines,

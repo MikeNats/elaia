@@ -1,7 +1,6 @@
 import path from 'node:path';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import {
-  type Image,
   type ChatRef,
   type Photo,
   chatKey,
@@ -10,6 +9,7 @@ import {
   isProjectChat,
   todoOf,
 } from '@/shared';
+import type { Image } from '@/shared/guardrails/input/photoLimits';
 import { planOnFirstLine } from '@/server/features/tickets/planTicket';
 import type { AppState, QueuedReply } from '@/server/store/inMemory';
 import { closeTicket, push } from '@/server/features/tickets/ticketButtons';

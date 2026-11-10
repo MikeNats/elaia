@@ -1,4 +1,5 @@
-import { chatKey, type Image, type ChatRef } from '@/shared';
+import { chatKey, type ChatRef } from '@/shared';
+import type { Image } from '@/shared/guardrails/input/photoLimits';
 import { chatPage } from '@/server/features/tickets/chatPage';
 import type { AppState } from '@/server/store/inMemory';
 import { folderFor } from './howClaudeStarts';

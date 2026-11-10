@@ -1,13 +1,6 @@
 import { z } from 'zod';
-import {
-  ImageSchema,
-  MAX_PHOTOS,
-  isSafeName,
-  isChatName,
-  type ChatLine,
-  type ChatRef,
-  type LineAction,
-} from './chat';
+import { ImageSchema, MAX_PHOTOS } from '@/shared/guardrails/input/photoLimits';
+import { isSafeName, isChatName, type ChatLine, type ChatRef, type LineAction } from './chat';
 import type { Ticket, ChatTokens, TokenRow, ProviderLimits } from './ticket';
 import type { Setting } from './settings';
 
