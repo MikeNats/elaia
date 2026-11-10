@@ -4,6 +4,7 @@ import type { ToClient, ChatRef } from '@/shared';
 import { handleMessage, type MessageContext } from '@/server/routes/fromClient';
 import type { TreeHost } from './sidebar';
 import { ownWindowState } from './ownWindow';
+import { pageCsp } from '@/server/vscode/guardrails/output/pageCsp';
 
 export const PANEL_TYPE = 'elaia.panel';
 
@@ -202,13 +203,7 @@ export function buildHtml(o: {
 }): string {
   const mode = o.tree ? ' data-mode="tree"' : '';
   const uploads = o.uploadsUri ? ` data-uploads="${escapeAttr(o.uploadsUri)}"` : '';
-  const csp = [
-    "default-src 'none'",
-    `img-src ${o.cspSource} data:`,
-    `style-src ${o.cspSource}`,
-    `font-src ${o.cspSource}`,
-    `script-src 'nonce-${o.nonce}'`,
-  ].join('; ');
+  const csp = pageCsp(o.cspSource, o.nonce);
   return `<!doctype html>
 <html lang="en">
   <head>

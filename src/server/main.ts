@@ -19,6 +19,7 @@ import {
 } from '@/server/services/agents/acp/copilotChoices';
 import { watchForUpdate } from '@/server/vscode/reloadAfterUpdate';
 import { createWatchers } from '@/server/vscode/watchers';
+import { lockAlso } from '@/server/vscode/guardrails/tools/lockAlso';
 
 // A window that does not hold Elaia looks again this often.
 const TRY_AGAIN_MS = 60_000;
@@ -38,20 +39,6 @@ function copilotChoices(): CopilotChoices {
   const known = choices.get(bin) ?? readCopilotChoices(bin);
   choices.set(bin, known);
   return known;
-}
-
-// Elaia's own code, and VS Code's settings: what an agent edits there runs with no lock.
-function lockAlso(context: vscode.ExtensionContext): string[] {
-  const user = path.dirname(path.dirname(context.globalStorageUri.fsPath));
-  const extensions = path.dirname(context.extensionPath);
-  const vsCode = ['settings.json', 'mcp.json', 'tasks.json', 'keybindings.json'];
-  // Run from its own repo (F5): that repo is a project to work on.
-  const dev = context.extensionMode === vscode.ExtensionMode.Development;
-  return [
-    ...(dev ? [] : [context.extensionPath]),
-    path.join(extensions, 'extensions.json'),
-    ...vsCode.map((file) => path.join(user, file)),
-  ];
 }
 
 // Only the window that holds the lease gets here: all that runs and writes starts now.
