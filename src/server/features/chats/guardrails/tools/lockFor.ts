@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { ChatRef } from '@/shared';
-import type { AppState } from '@/server/store/inMemory';
+import type { Uses } from '@/server/store/inMemory';
 import type { LockRules } from '@/server/services/agents/guardrails/tools/lock';
 import { ASKS_FOLDER } from '@/server/store/saved/asks';
 import { COPILOT_FOLDER } from '@/server/services/agents/acp/start/copilotHome';
@@ -18,7 +18,7 @@ const projectSettings = (projects: string[]) =>
 
 // Plugins run outside any lock, so their code is locked: the command in every PATH folder (no
 // copy can go in front of it) and its script files, unless this chat works on that plugin's code.
-const pluginFiles = (app: AppState, project: string) =>
+const pluginFiles = (app: Uses<'deps'>, project: string) =>
   pluginsOf(app)
     .flatMap((p) =>
       path.isAbsolute(p.command)
@@ -33,7 +33,7 @@ const pathFolders = () =>
 // What no agent of this chat may write: Elaia's own store (but its asks, and Copilot's own
 // folder), Elaia's code and settings, the agents' settings, and each project's locked paths.
 // Another project's list never locks this chat's own project (a tool's code, say).
-export function lockFor(app: AppState, ref: ChatRef, readOnly: string[] = []): LockRules {
+export function lockFor(app: Uses<'deps'>, ref: ChatRef, readOnly: string[] = []): LockRules {
   const { store } = app.deps;
   const projects = store.projects.list().map((p) => p.path);
   const others = projects

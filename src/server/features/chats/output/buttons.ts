@@ -1,11 +1,11 @@
 import { chatKey, MAIN_CHAT, NO_BUTTONS, type ChatButtons, type ChatRef } from '@/shared';
-import type { AppState } from '@/server/store/inMemory';
+import type { AppState, Uses } from '@/server/store/inMemory';
 import { askCard } from '@/server/features/chats/guardrails/tools/askCard';
 import { chatBusy, running } from '../running/busy';
 import { PICK_BUTTONS, loginCard, needsLogin, whichAgent } from '../start/whichAgent';
 
 // What this chat offers once no turn runs.
-export const buttonsOf = (app: AppState, ref: ChatRef): ChatButtons =>
+export const buttonsOf = (app: Uses<'buttons'>, ref: ChatRef): ChatButtons =>
   app.buttons.get(ref.project)?.[ref.thread] ?? NO_BUTTONS;
 
 // What the screen shows now. While the chat is busy no button shows: a press would only be refused.

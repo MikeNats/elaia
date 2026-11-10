@@ -1,5 +1,5 @@
 import { isPlainChat, plainChat, type ChatLine, type ChatRef } from '@/shared';
-import type { AppState } from '@/server/store/inMemory';
+import type { AppState, Uses } from '@/server/store/inMemory';
 import { postScreenState } from './output/screen';
 
 const TITLE_WORDS = 6;
@@ -10,7 +10,7 @@ const titleOf = (lines: ChatLine[]) => {
 };
 
 // The chats you opened with +, oldest first, each named by your first words.
-export function plainChatsOf(app: AppState, project: string) {
+export function plainChatsOf(app: Uses<'deps'>, project: string) {
   const { threads } = app.deps.store;
   return threads
     .list(project)

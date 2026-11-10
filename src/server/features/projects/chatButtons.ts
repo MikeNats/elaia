@@ -1,5 +1,5 @@
 import { epicChat, type ChatButtons, type Ticket } from '@/shared';
-import type { AppState } from '@/server/store/inMemory';
+import type { AppState, Uses } from '@/server/store/inMemory';
 import { epicButtons } from '@/server/features/epics/epicChat';
 import { changedSinceApproved, trustedEpics } from '@/server/store/guardrails/tools/trustedEpics';
 import { planOf } from '@/server/features/tickets/plan/planTicket';
@@ -18,7 +18,7 @@ function ofTickets(app: AppState, project: string, tickets: Ticket[]): ByThread 
   });
 }
 
-function ofEpics(app: AppState, project: string): ByThread {
+function ofEpics(app: Uses<'deps'>, project: string): ByThread {
   return trustedEpics(app, project).flatMap(({ slug, epic }) => {
     if (!epic) return [];
     const changed = changedSinceApproved(app, project, slug, epic);

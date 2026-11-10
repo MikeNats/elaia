@@ -5,7 +5,7 @@ import { pluginList, workflowOfPlugin } from '@/server/services/workflow/pluginW
 import type { PluginCommand } from '@/server/services/workflow/connect';
 import type { Workflow } from '@/server/services/workflow/workflow';
 import { oneAtATime } from '@/server/utils/oneAtATime';
-import type { AppState } from '@/server/store/inMemory';
+import type { AppState, Uses } from '@/server/store/inMemory';
 import type { CommandResult } from '@/server/services/workflow/pluginShapes';
 
 const starting = (id: string) => `The ${id} plugin is still starting.`;
@@ -20,7 +20,7 @@ const commandLine = (text: string): string[] =>
   [...text.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3] ?? '');
 
 // The default workflow's plugin from your settings, named after its command.
-function defaultPlugin(app: AppState): PluginCommand | null {
+function defaultPlugin(app: Uses<'deps'>): PluginCommand | null {
   const [command, ...args] = commandLine(app.deps.settings().defaultWorkflow?.plugin ?? '');
   return command ? { id: path.basename(command), command, args, env: {} } : null;
 }
@@ -30,7 +30,7 @@ const sameCommand = (a: PluginCommand, b: PluginCommand) =>
 
 // Every workflow tool plugin: the ones saved on this machine, your User settings, then the default
 // workflow, unless one of those already runs its command.
-export function pluginsOf(app: AppState): PluginCommand[] {
+export function pluginsOf(app: Uses<'deps'>): PluginCommand[] {
   const listed = pluginList(app.deps.store.plugins.list(), app.deps.settings().plugins ?? []);
   const fallback = defaultPlugin(app);
   const all =
@@ -75,7 +75,7 @@ function shortly(work: Promise<unknown> | null): Promise<unknown> {
   return Promise.race([work?.catch(() => undefined), late]).finally(() => clearTimeout(timer));
 }
 
-function saveTool(app: AppState, project: string, tool: Workflow): void {
+function saveTool(app: Uses<'deps'>, project: string, tool: Workflow): void {
   app.deps.store.projects.setTool(project, tool.id, path.relative(project, tool.docsDir(project)));
 }
 

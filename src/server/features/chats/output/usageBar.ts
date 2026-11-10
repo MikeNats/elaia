@@ -2,7 +2,7 @@ import { closeSync, lstatSync, openSync, readSync } from 'node:fs';
 import { parseClaudeLine, totalsOf } from '@/server/services/agents/claude/output/readClaudeLine';
 import type { ClaudeLine } from '@/server/services/agents/claude/guardrails/output/claudeLineCheck';
 import type { ProviderLimits, ChatRef } from '@/shared';
-import type { AppState } from '@/server/store/inMemory';
+import type { Uses } from '@/server/store/inMemory';
 
 const HOUR = 3_600_000;
 const TAIL = 64 * 1024;
@@ -25,7 +25,7 @@ function logTail(log: string): string[] {
 }
 
 // A background run's own report: the last result line of its log has its cost and tokens.
-function runCost(app: AppState, lines: string[]): { cost: number; tokens: number } | null {
+function runCost(app: Uses<'deps'>, lines: string[]): { cost: number; tokens: number } | null {
   try {
     const line = lines.find((l) => l.includes('"type":"result"'));
     const result = line ? (JSON.parse(line) as ClaudeLine) : null;
@@ -47,7 +47,7 @@ function runLimits(lines: string[], at: string): ProviderLimits | null {
   return null;
 }
 
-export function noteRun(app: AppState, ref: ChatRef, log: string): void {
+export function noteRun(app: Uses<'deps'>, ref: ChatRef, log: string): void {
   const lines = logTail(log);
   const at = app.deps.now();
   const used = runCost(app, lines);
@@ -58,12 +58,12 @@ export function noteRun(app: AppState, ref: ChatRef, log: string): void {
 
 type Spent = { session: number; week: number };
 const CACHE_MS = 15_000;
-const cache = new WeakMap<AppState, { at: number; spent: Spent }>();
-const dropped = new WeakMap<AppState, number>();
+const cache = new WeakMap<object, { at: number; spent: Spent }>();
+const dropped = new WeakMap<object, number>();
 
 // The view needs only the last 7 days, so older rows go: the first time, then at most once an
 // hour, so the rewrite stays rare.
-function dropOld(app: AppState, weekAgo: string): void {
+function dropOld(app: Uses<'deps'>, weekAgo: string): void {
   const last = dropped.get(app);
   if (last !== undefined && Date.now() - last < HOUR) return;
   dropped.set(app, Date.now());
@@ -76,7 +76,7 @@ function dropOld(app: AppState, weekAgo: string): void {
 
 // What Elaia itself spent (dollars at API prices) in the last 5 hours and 7 days. Screen
 // updates come often; its log is read at most every 15 seconds.
-function spent(app: AppState): Spent {
+function spent(app: Uses<'deps'>): Spent {
   const hit = cache.get(app);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.spent;
   const now = Date.parse(app.deps.now());
@@ -92,6 +92,6 @@ function spent(app: AppState): Spent {
 
 // The usage bar: your plan's limits as each provider last reported them (read fresh, so the
 // bar moves the moment a turn or run ends), and Elaia's own spend for the hover.
-export function usageView(app: AppState): { limits: ProviderLimits[]; spent: Spent } {
+export function usageView(app: Uses<'deps'>): { limits: ProviderLimits[]; spent: Spent } {
   return { limits: app.deps.store.limits.all(), spent: spent(app) };
 }

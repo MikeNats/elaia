@@ -1,15 +1,15 @@
 import type { ChatButtons } from '@/shared';
-import type { AppState } from '@/server/store/inMemory';
+import type { Uses } from '@/server/store/inMemory';
 import type { AgentName } from '@/server/services/agents/start/findAgents';
 import type { Choice } from '@/server/services/agents/acp/start/copilotChoices';
 import { CLAUDE_EFFORTS, CLAUDE_MODELS } from '@/server/services/agents/claude/start/models';
 
 // A host that does not say what it has: Claude, as before.
-const foundAgents = (app: AppState): AgentName[] => app.deps.agents?.() ?? ['claude'];
+const foundAgents = (app: Uses<'deps'>): AgentName[] => app.deps.agents?.() ?? ['claude'];
 
 // Who answers the chats: your setting, else the one agent this machine has. Two: you pick
 // ("ask"). None: nothing can answer ("none").
-export function whichAgent(app: AppState): AgentName | 'ask' | 'none' {
+export function whichAgent(app: Uses<'deps' | 'loggedOut'>): AgentName | 'ask' | 'none' {
   const set = app.deps.settings().chatAgent;
   if (set) return set;
   const found = foundAgents(app);
@@ -21,7 +21,7 @@ export function whichAgent(app: AppState): AgentName | 'ask' | 'none' {
 }
 
 // STORY: ask each agent found whether it is logged in: at start, and on Check again.
-export async function checkLogins(app: AppState): Promise<void> {
+export async function checkLogins(app: Uses<'deps' | 'loggedOut'>): Promise<void> {
   const ask = app.deps.loggedIn;
   if (!ask) return;
   const found = foundAgents(app);
@@ -30,7 +30,7 @@ export async function checkLogins(app: AppState): Promise<void> {
 }
 
 // Who must log in before a chat can answer: your pick, or each agent found when none is.
-export function needsLogin(app: AppState): AgentName[] {
+export function needsLogin(app: Uses<'deps' | 'loggedOut'>): AgentName[] {
   const who = whichAgent(app);
   if (who === 'none') return [];
   const team = who === 'ask' ? foundAgents(app) : [who];
@@ -53,13 +53,16 @@ export function loginCard(agents: AgentName[]): ChatButtons {
 }
 
 // The name the chat shows for who answers. None until one is picked.
-export function agentName(app: AppState): string | undefined {
+export function agentName(app: Uses<'deps' | 'loggedOut'>): string | undefined {
   const who = whichAgent(app);
   return who === 'ask' || who === 'none' ? undefined : NAMES[who];
 }
 
 // The models and efforts a chat can pick on that agent. Copilot's come from Copilot itself.
-export function choicesOf(app: AppState): { models: Choice[]; efforts: Choice[] } {
+export function choicesOf(app: Uses<'deps' | 'loggedOut'>): {
+  models: Choice[];
+  efforts: Choice[];
+} {
   const who = whichAgent(app);
   if (who === 'claude') return { models: CLAUDE_MODELS, efforts: CLAUDE_EFFORTS };
   if (who === 'copilot') return app.deps.copilotChoices?.() ?? { models: [], efforts: [] };

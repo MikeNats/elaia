@@ -5,7 +5,7 @@ import { planHash } from '@/server/store/guardrails/tools/planHash';
 import { epicChat } from '@/shared';
 import { note, addLines } from '@/server/features/chats/output/chatLines';
 import { chatBusy } from '@/server/features/chats/running/busy';
-import type { AppState } from '@/server/store/inMemory';
+import type { AppState, Uses } from '@/server/store/inMemory';
 import { linksOf } from '@/server/store/guardrails/tools/links';
 
 const PLAN_CHANGED = 'The plan changed after you last saw it. Read the new one, then approve.';
@@ -44,7 +44,7 @@ export async function approveEpic(
 }
 
 // The store holds the approval; the file only shows it to people and the planner.
-function record(app: AppState, project: string, slug: string, epic: Epic, approval: Approval) {
+function record(app: Uses<'deps'>, project: string, slug: string, epic: Epic, approval: Approval) {
   // Pinned before the approval is saved: a new epic starts with no links, whatever its file says.
   app.deps.store.links.set(project, slug, linksOf(app, project, slug, epic));
   app.deps.store.approvals.set(project, slug, {

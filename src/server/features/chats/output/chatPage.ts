@@ -2,7 +2,7 @@ import path from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
 import { todoOf, type ChatLine, type ChatRef } from '@/shared';
 import { trustedEpics } from '@/server/store/guardrails/tools/trustedEpics';
-import { ticketOf, type AppState } from '@/server/store/inMemory';
+import { ticketOf, type Uses } from '@/server/store/inMemory';
 
 // A ticket's brief, made easy to read: one sentence per line, the "Done when" checks as their
 // own list, and code names in code font.
@@ -63,7 +63,7 @@ function firstParagraph(file: string): string {
 
 // The first thing in a ticket's chat: what the ticket is. Made when you open the chat, never
 // kept, so it is there for old tickets too and always matches the epic file.
-export function introFor(app: AppState, ref: ChatRef): ChatLine | null {
+export function introFor(app: Uses<'deps' | 'projects'>, ref: ChatRef): ChatLine | null {
   const todo = todoOf(ref.thread);
   for (const { slug, epic } of trustedEpics(app, ref.project)) {
     const t = epic?.tickets.find((x) =>
@@ -90,7 +90,7 @@ export function introFor(app: AppState, ref: ChatRef): ChatLine | null {
 
 // What a chat shows when you open it: a ticket's chat starts with what the ticket is; a
 // not-started ticket has only that.
-export function chatPage(app: AppState, ref: ChatRef): ChatLine[] {
+export function chatPage(app: Uses<'deps' | 'projects'>, ref: ChatRef): ChatLine[] {
   const intro = introFor(app, ref);
   const all = todoOf(ref.thread) ? [] : app.deps.store.threads.read(ref);
   // After your Clear the chat starts after the Cleared mark. Older messages stay saved.

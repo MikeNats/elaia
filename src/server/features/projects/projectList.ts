@@ -4,11 +4,11 @@ import { epicViews } from '@/server/features/epics/epicChat';
 import { addGitHook } from '@/server/features/projects/gitHook';
 import { postScreenState } from '@/server/features/chats/output/screen';
 import { plainChatsOf } from '@/server/features/chats/plainChats';
-import type { AppState } from '@/server/store/inMemory';
+import type { AppState, Uses } from '@/server/store/inMemory';
 import { refresh } from './refresh';
 import { loadAttention } from '@/server/features/chats/output/dots';
 
-function stateFor(app: AppState, projectPath: string): ProjectState {
+function stateFor(app: Uses<'deps'>, projectPath: string): ProjectState {
   const { store } = app.deps;
   // The tickets as their notebooks last saw them, shown at once; a refresh brings them up to date.
   return {

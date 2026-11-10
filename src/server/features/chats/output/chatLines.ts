@@ -1,6 +1,6 @@
 import type { Photo, ChatLine, ChatRef } from '@/shared';
 import { noteAttention } from '@/server/features/chats/output/dots';
-import type { AppState } from '@/server/store/inMemory';
+import type { AppState, Uses } from '@/server/store/inMemory';
 import { keepSoon } from './saveToRepo';
 import { postScreenState } from './screen';
 
@@ -19,7 +19,7 @@ export function note(app: AppState, ref: ChatRef, kind: ChatLine['kind'], text: 
 }
 
 // A line the chat itself says (a note, an error), shown in the thread.
-export const chatLineNow = (app: AppState, kind: ChatLine['kind'], text: string): ChatLine => ({
+export const chatLineNow = (app: Uses<'deps'>, kind: ChatLine['kind'], text: string): ChatLine => ({
   at: app.deps.now(),
   kind,
   text,
@@ -28,7 +28,7 @@ export const chatLineNow = (app: AppState, kind: ChatLine['kind'], text: string)
 });
 
 // Your line in the chat, with the photos you sent.
-export const youLine = (app: AppState, text: string, photos: Photo[] = []): ChatLine => ({
+export const youLine = (app: Uses<'deps'>, text: string, photos: Photo[] = []): ChatLine => ({
   ...chatLineNow(app, 'you', text),
   ...(photos.length > 0 ? { images: photos.map((p) => p.file) } : {}),
 });

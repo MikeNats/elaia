@@ -1,11 +1,11 @@
 import type { AgentChoice } from '@/server/services/agents/chatAgent';
 import type { ChatLine, ChatRef } from '@/shared';
-import { ticketOf, type AppState } from '@/server/store/inMemory';
+import { ticketOf, type Uses } from '@/server/store/inMemory';
 import { HOOK_MAX, TAIL, fitHistory } from '@/server/features/chats/guardrails/input/historyCaps';
 import { fencedHistory } from '@/server/features/chats/guardrails/input/historyFence';
 
 // What a fresh agent may see: the last shown lines after your last Clear.
-function sinceClear(app: AppState, ref: ChatRef): ChatLine[] {
+function sinceClear(app: Uses<'deps'>, ref: ChatRef): ChatLine[] {
   const all = app.deps.store.threads.read(ref);
   const cut = all.findLastIndex((e) => e.kind === 'cleared');
   return all
@@ -17,7 +17,7 @@ function sinceClear(app: AppState, ref: ChatRef): ChatLine[] {
 // A resumed session already knows the thread. A new one (new folder, or no sessions) gets it handed over.
 // `max`: keep it that short, dropping the oldest messages first.
 function promptFor(
-  app: AppState,
+  app: Uses<'deps' | 'projects'>,
   ref: ChatRef,
   folder: string,
   text: string,
@@ -48,7 +48,7 @@ function promptFor(
 // What the agent gets, and the agent itself. A skill command (`/push 12`, say) works only
 // as the first word of the prompt, so a fresh agent gets the thread with its live lines instead.
 export function promptAndAgent(
-  app: AppState,
+  app: Uses<'deps' | 'projects'>,
   ref: ChatRef,
   folder: string,
   agent: AgentChoice,

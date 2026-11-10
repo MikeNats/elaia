@@ -8,7 +8,7 @@ import { workflowOf } from '@/server/features/setup/projectTool';
 import { running } from '@/server/features/chats/running/busy';
 import { planOf, plannerOf, startTicketPlan } from '@/server/features/tickets/plan/planTicket';
 import { startTicket } from '@/server/features/tickets/build/build';
-import type { AppState } from '@/server/store/inMemory';
+import type { AppState, Uses } from '@/server/store/inMemory';
 import type { TicketBrief } from '@/server/services/workflow/pluginShapes';
 import { trustedEpic, trustedEpics } from '@/server/store/guardrails/tools/trustedEpics';
 import { linksOf, lostTickets, saveLink, showLinks } from '@/server/store/guardrails/tools/links';
@@ -119,7 +119,7 @@ export function buildApproved(app: AppState, project: string, tickets: Ticket[])
 }
 
 // Still free to start, read from the file right now: a ticket started a moment ago must not start twice.
-const stillReady = (app: AppState, project: string, slug: string, key: string) => {
+const stillReady = (app: Uses<'deps'>, project: string, slug: string, key: string) => {
   const epic = trustedEpic(app, project, slug);
   return epic && readyToStart(epic).some((t) => t.key === key) ? epic : null;
 };

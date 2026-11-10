@@ -1,8 +1,8 @@
 import { chatKey, type ChatRef } from '@/shared';
-import type { AppState } from '@/server/store/inMemory';
+import type { AppState, Uses } from '@/server/store/inMemory';
 
 // The chat answers: a turn runs, starts, or others wait their turn.
-export function chatBusy(app: AppState, ref: ChatRef): boolean {
+export function chatBusy(app: Uses<'queued' | 'startingTurns' | 'turns'>, ref: ChatRef): boolean {
   const key = chatKey(ref);
   return app.turns.isBusy(ref) || app.startingTurns.has(key) || app.queued.has(key);
 }

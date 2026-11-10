@@ -1,7 +1,7 @@
 import { readEpic, updateEpic } from '@/server/store/inRepo/epics';
 import type { Epic, EpicTicket } from '@/server/store/guardrails/output/epicSchema';
 import type { SavedLink, SavedLinks } from '@/server/store/saved/projects';
-import type { AppState } from '@/server/store/inMemory';
+import type { Uses } from '@/server/store/inMemory';
 
 const NONE = { ticketId: null, state: 'waiting' } as const;
 
@@ -14,7 +14,7 @@ const fromFile = (epic: Epic): SavedLinks =>
 
 // The store says which ticket each epic ticket became. An epic approved before the store kept
 // links is read from its file once; after that, the file's ticketId and state count for nothing.
-export function linksOf(app: AppState, project: string, slug: string, epic: Epic): SavedLinks {
+export function linksOf(app: Uses<'deps'>, project: string, slug: string, epic: Epic): SavedLinks {
   const saved = app.deps.store.links.get(project, slug);
   if (saved) return saved;
   if (!app.deps.store.approvals.get(project, slug)) return {};
@@ -35,7 +35,7 @@ export const withLinks = (epic: Epic, links: SavedLinks): Epic => ({
 
 // Elaia's own write: the store first, then the file, so people and the planner see it too.
 export function saveLink(
-  app: AppState,
+  app: Uses<'deps'>,
   project: string,
   slug: string,
   key: string,
@@ -48,7 +48,7 @@ export function saveLink(
 }
 
 // A chat that rewrote the ticket list wiped the file's links: write them back, so it reads them.
-export function showLinks(app: AppState, project: string, slug: string): void {
+export function showLinks(app: Uses<'deps'>, project: string, slug: string): void {
   const epic = readEpic(project, slug).epic;
   if (!epic) return;
   const links = linksOf(app, project, slug, epic);

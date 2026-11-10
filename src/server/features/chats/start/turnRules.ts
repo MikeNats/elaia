@@ -1,5 +1,5 @@
 import type { ChatRef } from '@/shared';
-import type { AppState } from '@/server/store/inMemory';
+import type { Uses } from '@/server/store/inMemory';
 import type { ReplyOptions } from '../chatTurn';
 import { chatRulesFor, noCommitFor } from '@/server/features/chats/guardrails/tools/chatLimits';
 import { coderWorking } from '@/server/features/chats/guardrails/tools/coderOwnsFiles';
@@ -18,7 +18,7 @@ export function plainTurn(text: string, ask: Ask): boolean {
 
 // What a chat turn's claude is started with that can change while it runs (No commit, a coder,
 // the model, the folder): the same, or your words wait.
-export function turnRules(app: AppState, ref: ChatRef): string {
+export function turnRules(app: Uses<'deps' | 'projects'>, ref: ChatRef): string {
   const s = app.deps.settings();
   const { store } = app.deps;
   return JSON.stringify([

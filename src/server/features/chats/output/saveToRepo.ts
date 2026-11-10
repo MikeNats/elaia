@@ -2,7 +2,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { chatFile, prepareElaiaDir } from '@/server/store/inRepo/elaiaFolder';
 import { chatKey, ChatLineSchema, type ChatLine, type ChatRef } from '@/shared';
-import type { AppState } from '@/server/store/inMemory';
+import type { Uses } from '@/server/store/inMemory';
 
 const QUIET_MS = 1500;
 
@@ -23,7 +23,7 @@ function inRepo(file: string): ChatLine[] {
 
 // Writes the shown chat into the repo's .elaia/chats/ (ignored by git), so agents can read it.
 // Entries older than this machine's copy are kept, so a reset store never wipes them.
-export function keepNow(app: AppState, ref: ChatRef): string | null {
+export function keepNow(app: Uses<'deps'>, ref: ChatRef): string | null {
   try {
     const file = chatFile(ref.project, ref.thread);
     const shown = app.deps.store.threads.read(ref).filter((e) => e.shown);
@@ -42,7 +42,7 @@ export function keepNow(app: AppState, ref: ChatRef): string | null {
 }
 
 // The same, once the chat is quiet for a moment: a turn writes many lines.
-export function keepSoon(app: AppState, ref: ChatRef): void {
+export function keepSoon(app: Uses<'deps' | 'keeping'>, ref: ChatRef): void {
   const key = chatKey(ref);
   clearTimeout(app.keeping.get(key)?.timer);
   const timer = setTimeout(() => {
@@ -54,7 +54,7 @@ export function keepSoon(app: AppState, ref: ChatRef): void {
 }
 
 // Elaia is closing: write what is still waiting now.
-export function keepAllNow(app: AppState): void {
+export function keepAllNow(app: Uses<'deps' | 'keeping'>): void {
   for (const { timer, ref } of app.keeping.values()) {
     clearTimeout(timer);
     keepNow(app, ref);

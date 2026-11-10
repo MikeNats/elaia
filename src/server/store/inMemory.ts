@@ -154,8 +154,12 @@ export interface AppState {
   loggedOut: Set<AgentName>;
 }
 
+// The parts of the state a function uses: `app: Uses<'deps' | 'projects'>` reads "uses deps
+// and projects", and nothing else. A function that uses most of it takes the whole AppState.
+export type Uses<K extends keyof AppState> = Pick<AppState, K>;
+
 // The ticket of a ticket chat, as the last refresh read it. Null: no such open ticket.
-export function ticketOf(app: AppState, ref: ChatRef): Ticket | null {
+export function ticketOf(app: Uses<'projects'>, ref: ChatRef): Ticket | null {
   if (ref.thread === MAIN_CHAT) return null;
   return app.projects.get(ref.project)?.tickets.find((t) => t.id === ref.thread) ?? null;
 }

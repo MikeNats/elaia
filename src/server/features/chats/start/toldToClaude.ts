@@ -1,11 +1,11 @@
 import type { ChatRef } from '@/shared';
-import { ticketOf, type AppState } from '@/server/store/inMemory';
+import { ticketOf, type Uses } from '@/server/store/inMemory';
 import { trustedEpic } from '@/server/store/guardrails/tools/trustedEpics';
 import { buttonsOf } from '../output/buttons';
 
 // Told to a ticket chat each turn: where its ticket is now, and which buttons my screen shows for
 // it. The agent cannot see them; without this it answers from its old memory.
-export function liveTicket(app: AppState, ref: ChatRef): string {
+export function liveTicket(app: Uses<'buttons' | 'projects'>, ref: ChatRef): string {
   const ticket = ticketOf(app, ref);
   if (!ticket) return 'Elaia: this ticket is not in the open list right now.';
   const buttons = buttonsOf(app, ref).buttons.map((a) => `[${a.label}]`);
@@ -19,7 +19,7 @@ export function liveTicket(app: AppState, ref: ChatRef): string {
 }
 
 // What changes each turn in an epic's chat: its status and how far each ticket is.
-export function epicLive(app: AppState, project: string, slug: string): string {
+export function epicLive(app: Uses<'deps' | 'projects'>, project: string, slug: string): string {
   const epic = trustedEpic(app, project, slug);
   if (!epic)
     return `Elaia: this chat belongs to the epic in docs/elaia/epics/${slug}/, which cannot be read right now.`;

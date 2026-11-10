@@ -2,18 +2,18 @@ import type { LiveAgent, ProjectState, ScreenState } from '@/shared';
 import { attentionView } from '@/server/features/chats/output/dots';
 import { buttonsView } from './buttons';
 import { usageView } from '@/server/features/chats/output/usageBar';
-import type { AppState } from '@/server/store/inMemory';
+import type { AppState, Uses } from '@/server/store/inMemory';
 import { agentName, choicesOf } from '../start/whichAgent';
 
 // What the screen shows of the running agents: who runs, tokens so far, / lists, model names.
-export function liveView(app: AppState): Record<string, LiveAgent[]> {
+export function liveView(app: Uses<'live'>): Record<string, LiveAgent[]> {
   const view: Record<string, LiveAgent[]> = {};
   for (const [key, agents] of app.live) if (agents.size > 0) view[key] = [...agents.values()];
   return view;
 }
 
 // Saved chat tokens plus what each running turn used so far.
-export function withLiveTokens(app: AppState, project: ProjectState): ProjectState {
+export function withLiveTokens(app: Uses<'liveTokens'>, project: ProjectState): ProjectState {
   const live = [...app.liveTokens.values()].filter((l) => l.ref.project === project.path);
   if (live.length === 0) return project;
   const chatTokens = { ...project.chatTokens };
@@ -36,14 +36,15 @@ export function withLiveTokens(app: AppState, project: ProjectState): ProjectSta
   return { ...project, chatTokens };
 }
 
-export const slashCommandsView = (app: AppState) => Object.fromEntries(app.slashCommands);
-export const modelNamesView = (app: AppState) => Object.fromEntries(app.modelNames);
+export const slashCommandsView = (app: Uses<'slashCommands'>) =>
+  Object.fromEntries(app.slashCommands);
+export const modelNamesView = (app: Uses<'modelNames'>) => Object.fromEntries(app.modelNames);
 
-const queuedView = (app: AppState): Record<string, number> =>
+const queuedView = (app: Uses<'queued'>): Record<string, number> =>
   Object.fromEntries([...app.queued].map(([key, list]) => [key, list.length]));
 
 // Turns still starting, less the ones you stopped: those end before their agent runs.
-const startingNow = (app: AppState) =>
+const startingNow = (app: Uses<'startingTurns' | 'stopPressed'>) =>
   [...app.startingTurns].filter((key) => !app.stopPressed.has(key));
 
 export function screenState(app: AppState): ScreenState {

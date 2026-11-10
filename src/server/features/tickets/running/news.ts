@@ -1,5 +1,5 @@
 import { type FinishedRun, type Ticket, type ChatRef, type ChatLine } from '@/shared';
-import type { AppState } from '@/server/store/inMemory';
+import type { AppState, Uses } from '@/server/store/inMemory';
 import { addLines } from '@/server/features/chats/output/chatLines';
 import type { Notebook } from '@/server/store/saved/tickets';
 import { noteRun } from '@/server/features/chats/output/usageBar';
@@ -14,7 +14,7 @@ function endLine(run: FinishedRun, t: Ticket | undefined, at: string): ChatLine 
 }
 
 // The same line twice in a row (two reviewers, both clean) shows once.
-function notTwice(app: AppState, ref: ChatRef, line: ChatLine): ChatLine {
+function notTwice(app: Uses<'deps'>, ref: ChatRef, line: ChatLine): ChatLine {
   const last = app.deps.store.threads
     .read(ref)
     .filter((e) => e.shown)
@@ -115,7 +115,7 @@ export function runLine(run: FinishedRun, t: Ticket | undefined): string | null 
 // A ready ticket is never silent: one VS Code notification, no chat line, no turn. Its notebook says
 // the stage before, so no ring on a first look, or again until it leaves ready and comes back.
 export function ringWhenReady(
-  app: AppState,
+  app: Uses<'deps'>,
   ref: ChatRef,
   before: Notebook | null,
   ticket: Ticket,

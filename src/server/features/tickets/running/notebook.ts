@@ -1,6 +1,6 @@
 import type { ChatRef, Ticket } from '@/shared';
 import type { Notebook, NotebookLine } from '@/server/store/saved/tickets';
-import type { AppState } from '@/server/store/inMemory';
+import type { Uses } from '@/server/store/inMemory';
 
 type ToolLine = Extract<NotebookLine, { kind: 'tool' }>;
 const isTool = (l: NotebookLine): l is ToolLine => l.kind === 'tool';
@@ -38,7 +38,7 @@ export const prLink = (book: Notebook): string | null =>
 // The one way a notebook changes: read it, change it, write it whole. `change` gives null:
 // nothing to write.
 export function updateNotebook(
-  app: AppState,
+  app: Uses<'deps'>,
   ref: ChatRef,
   change: (book: Notebook | null) => Notebook | null,
 ): Notebook | null {

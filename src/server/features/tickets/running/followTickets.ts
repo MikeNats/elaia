@@ -1,6 +1,6 @@
 import { type FinishedRun, type Ticket, isEnded, type ChatRef } from '@/shared';
 import { workflowOf } from '@/server/features/setup/projectTool';
-import type { AppState } from '@/server/store/inMemory';
+import type { AppState, Uses } from '@/server/store/inMemory';
 import { keepNow } from '@/server/features/chats/output/saveToRepo';
 import { note } from '@/server/features/chats/output/chatLines';
 import { onTool, updateNotebook } from './notebook';
@@ -49,7 +49,7 @@ export function noteEnded(app: AppState, projectPath: string, old: Ticket, now: 
 }
 
 // The last write of a closed ticket's chat into the repo's .elaia/chats/. Never a worktree.
-function publishChat(app: AppState, ref: ChatRef): string | null {
+function publishChat(app: Uses<'deps'>, ref: ChatRef): string | null {
   const { store } = app.deps;
   if (store.published.has(ref)) return null;
   const file = keepNow(app, ref);
@@ -59,7 +59,7 @@ function publishChat(app: AppState, ref: ChatRef): string | null {
 
 // The tickets just read become the project's. A ticket gone from the list was closed or
 // cancelled: every page that shows its chat goes back to the project chat.
-export function takeTickets(app: AppState, project: string, now: Ticket[]): void {
+export function takeTickets(app: Uses<'deps' | 'projects'>, project: string, now: Ticket[]): void {
   const state = app.projects.get(project);
   if (!state) return;
   const open = new Set(now.map((t) => t.id));

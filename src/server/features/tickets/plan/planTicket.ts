@@ -12,7 +12,7 @@ import {
   youLine,
 } from '@/server/features/chats/output/chatLines';
 import { workflowOf } from '@/server/features/setup/projectTool';
-import { ticketOf, type AppState, type ReplyStart } from '@/server/store/inMemory';
+import { ticketOf, type AppState, type ReplyStart, type Uses } from '@/server/store/inMemory';
 
 const PLAN_IT = 'Plan this ticket with me';
 
@@ -46,7 +46,7 @@ export function planOnFirstLine(app: AppState, ref: ChatRef, text: string): bool
   return true;
 }
 
-const inEpic = (app: AppState, project: string, id: string) =>
+const inEpic = (app: Uses<'deps'>, project: string, id: string) =>
   trustedEpics(app, project).some(({ epic }) => epic?.tickets.some((t) => t.ticketId === id));
 
 // Made during this turn. An older ticket (from a terminal, or from before the project was
@@ -110,7 +110,7 @@ function planFacts(file: string): string[] {
 // Every ticket is planned in its own chat. `auto`: once its plan is written it builds by itself,
 // because its epic was approved as a whole, or the project is on the loop.
 export function plannerOf(
-  app: AppState,
+  app: Uses<'deps' | 'projects'>,
   project: string,
   id: string,
 ): { ref: ChatRef; auto: boolean } {

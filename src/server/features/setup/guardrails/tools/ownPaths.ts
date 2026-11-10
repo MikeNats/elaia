@@ -1,10 +1,10 @@
 import os from 'node:os';
 import path from 'node:path';
-import type { AppState } from '@/server/store/inMemory';
+import type { Uses } from '@/server/store/inMemory';
 
 // Elaia's own files and code, VS Code's settings, and the agents' settings in your home. A hook
 // added to an agent's settings would run in your own sessions, with no lock.
-export function ownPaths(app: AppState): string[] {
+export function ownPaths(app: Uses<'deps'>): string[] {
   const home = os.homedir();
   return [
     app.deps.store.root,

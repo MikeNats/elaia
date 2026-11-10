@@ -1,5 +1,5 @@
 import { chatKey, type Attention, type ChatLine, type ChatRef } from '@/shared';
-import type { AppState } from '@/server/store/inMemory';
+import type { Uses } from '@/server/store/inMemory';
 
 // A dot means "something here you have not seen". Opening the chat and reaching its bottom
 // clears it, even a question you have not answered yet (his rule).
@@ -33,7 +33,7 @@ const freshSince = (entries: ChatLine[], seen: string): boolean =>
   entries.some((e) => e.shown && e.kind !== 'you' && e.at > seen);
 
 // Once at start: every kept thread, against when you last saw it. The first run sees all.
-export function loadAttention(app: AppState): void {
+export function loadAttention(app: Uses<'attention' | 'deps' | 'projects'>): void {
   const { store, now } = app.deps;
   const first = !store.seen.exists();
   for (const project of app.projects.keys()) {
@@ -50,7 +50,11 @@ export function loadAttention(app: AppState): void {
 }
 
 // New entries kept. Returns true when the thread's dot may have changed.
-export function noteAttention(app: AppState, ref: ChatRef, entries: ChatLine[]): boolean {
+export function noteAttention(
+  app: Uses<'attention' | 'deps' | 'viewing'>,
+  ref: ChatRef,
+  entries: ChatLine[],
+): boolean {
   const key = chatKey(ref);
   const seenNow = app.viewing === key;
   const before = app.attention.get(key) ?? NOTHING;
@@ -62,7 +66,11 @@ export function noteAttention(app: AppState, ref: ChatRef, entries: ChatLine[]):
 
 // STORY: the thread is on screen and scrolled to the bottom (or not any more). At the bottom you
 // have seen everything in it. Returns true when its dot went away.
-export function setViewing(app: AppState, ref: ChatRef | null, atBottom: boolean): boolean {
+export function setViewing(
+  app: Uses<'attention' | 'deps' | 'viewing'>,
+  ref: ChatRef | null,
+  atBottom: boolean,
+): boolean {
   const key = ref && atBottom ? chatKey(ref) : null;
   app.viewing = key;
   if (!ref || !key) return false;
@@ -75,7 +83,7 @@ export function setViewing(app: AppState, ref: ChatRef | null, atBottom: boolean
 
 // For the tree: one dot per thread with something unseen. "waiting" when that includes a
 // question for you (the tooltip says so, and an epic shows it for its tickets).
-export function attentionView(app: AppState): Record<string, Attention> {
+export function attentionView(app: Uses<'attention' | 'deps'>): Record<string, Attention> {
   const view: Record<string, Attention> = {};
   const seen = app.deps.store.seen.all();
   for (const [key, a] of app.attention) {

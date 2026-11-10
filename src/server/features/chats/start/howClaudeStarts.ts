@@ -6,7 +6,7 @@ import { workflowOf } from '@/server/features/setup/projectTool';
 import type { Workflow } from '@/server/services/workflow/workflow';
 import { epicLive, liveTicket } from './toldToClaude';
 import { epicChatRules } from '@/server/features/chats/guardrails/input/epicChatRules';
-import { ticketOf, type AppState, type ReplyRights } from '@/server/store/inMemory';
+import { ticketOf, type AppState, type ReplyRights, type Uses } from '@/server/store/inMemory';
 import {
   CHAT_RULES,
   NO_POPUPS,
@@ -24,7 +24,7 @@ const styleOf = (workflow: Workflow, project: string) =>
   workflow.chatStyle(project).catch(() => '');
 
 // The ticket's worktree once it exists, else the main checkout.
-export function folderFor(app: AppState, ref: ChatRef): string {
+export function folderFor(app: Uses<'projects'>, ref: ChatRef): string {
   const worktree = ticketOf(app, ref)?.worktree;
   return worktree && existsSync(worktree) ? worktree : ref.project;
 }

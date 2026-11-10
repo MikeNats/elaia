@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Ask } from '@/server/store/saved/asks';
-import type { AppState } from '@/server/store/inMemory';
+import type { Uses } from '@/server/store/inMemory';
 import type { ChatButtons } from '@/shared';
 
 // Stands for this ask on this value: a press on an old card changes nothing.
@@ -21,7 +21,7 @@ const ruleCard = (ask: Ask): ChatButtons => ({
 });
 
 // One card: what changes, from what to what, and Change or Keep it.
-export function askCard(app: AppState, ask: Ask): ChatButtons | null {
+export function askCard(app: Uses<'deps'>, ask: Ask): ChatButtons | null {
   if (ask.kind === 'rule') return ruleCard(ask);
   const setting = app.deps.store.settings.get(ask.project).find((s) => s.key === ask.key);
   if (!setting) return null;

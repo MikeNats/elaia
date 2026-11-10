@@ -4,12 +4,13 @@ import { epicChat, MAIN_CHAT, type EpicView, NO_BUTTONS, type ChatButtons } from
 import { chatReply } from '@/server/features/chats/chatTurn';
 import { note, addLines } from '@/server/features/chats/output/chatLines';
 import { chatBusy } from '@/server/features/chats/running/busy';
-import type { AppState } from '@/server/store/inMemory';
+import type { AppState, Uses } from '@/server/store/inMemory';
 import { trustedEpics } from '@/server/store/guardrails/tools/trustedEpics';
 import { brainstormPrompt } from '@/server/features/epics/guardrails/input/brainstormPrompt';
 
 // The tool asks no questions and waits for no approval: epics are cut and start by themselves.
-const onTheLoop = (app: AppState, project: string) => app.projects.get(project)?.onTheLoop === true;
+const onTheLoop = (app: Uses<'projects'>, project: string) =>
+  app.projects.get(project)?.onTheLoop === true;
 
 // The epic chat's first job: work out the tickets. The main chat only wrote the goal and brief.
 function planningPrompt(slug: string, epic: Epic, byItself = false): string {
@@ -78,7 +79,7 @@ const allClosed = (epic: Epic) =>
   epic.tickets.length > 0 &&
   epic.tickets.every((t) => t.state === 'merged' || t.state === 'cancelled');
 
-export function epicViews(app: AppState, project: string): EpicView[] {
+export function epicViews(app: Uses<'deps'>, project: string): EpicView[] {
   return trustedEpics(app, project).flatMap(({ slug, epic }) =>
     epic && !allClosed(epic)
       ? [{ slug, title: epic.title, status: epic.status, tickets: epic.tickets }]

@@ -10,7 +10,7 @@ import {
   todoOf,
 } from '@/shared';
 import type { Image } from '@/shared/guardrails/input/photoLimits';
-import type { AppState } from '@/server/store/inMemory';
+import type { AppState, Uses } from '@/server/store/inMemory';
 import { inboxDir } from '@/server/store/inRepo/epics';
 import { ignoreElaiaDocs } from '@/server/store/inRepo/elaiaFolder';
 import { runReply } from './chatTurn';
@@ -74,7 +74,7 @@ export function steered(app: AppState, ref: ChatRef, text: string, photos: Photo
 const TYPED = /^\s*(push|close)\s*[.!]?\s*$/i;
 
 // "push" or "close", typed alone in a ticket's chat, runs that step for this ticket.
-function typedStep(app: AppState, ref: ChatRef, text: string): Promise<void> | null {
+function typedStep(app: Uses<'hooks'>, ref: ChatRef, text: string): Promise<void> | null {
   const word = TYPED.exec(text)?.[1]?.toLowerCase();
   return word === 'close' || word === 'push' ? app.hooks.typedStep(ref, word, text) : null;
 }
