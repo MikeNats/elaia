@@ -21,7 +21,10 @@ import {
 import { plainChatsOf } from '@/server/features/chats/plainChats';
 import type { AppState } from '@/server/store/inMemory';
 import { chatBusy, running } from '@/server/features/chats/send';
-import { changedSinceApproved, trustedEpics } from '@/server/features/epics/approval';
+import {
+  changedSinceApproved,
+  trustedEpics,
+} from '@/server/features/epics/guardrails/tools/approval';
 import { planOf } from '@/server/features/tickets/planTicket';
 import { ticketButtons } from '@/server/features/tickets/ticketButtons';
 import { worktreeGone } from '@/server/features/tickets/followTickets';

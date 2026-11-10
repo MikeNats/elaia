@@ -9,8 +9,13 @@ import { planOf, plannerOf, startTicketPlan } from '@/server/features/tickets/pl
 import { startTicket } from '@/server/features/tickets/build';
 import type { AppState } from '@/server/store/inMemory';
 import type { TicketBrief } from '@/server/services/workflow/pluginCalls';
-import { trustedEpic, trustedEpics } from './approval';
-import { linksOf, lostTickets, saveLink, showLinks } from './links';
+import { trustedEpic, trustedEpics } from '@/server/features/epics/guardrails/tools/approval';
+import {
+  linksOf,
+  lostTickets,
+  saveLink,
+  showLinks,
+} from '@/server/features/epics/guardrails/tools/links';
 
 // A started ticket that left the open list was closed: merged, or cancelled. Read from the
 // store, so a ticket whose key left the plan is still followed.

@@ -5,7 +5,8 @@ import { chatReply } from '@/server/features/chats/chatTurn';
 import { note, addLines } from '@/server/features/chats/chatLines';
 import { chatBusy } from '@/server/features/chats/send';
 import type { AppState } from '@/server/store/inMemory';
-import { trustedEpics, trustedEpic } from './approval';
+import { trustedEpics, trustedEpic } from '@/server/features/epics/guardrails/tools/approval';
+import { brainstormPrompt } from '@/server/features/epics/guardrails/input/brainstormPrompt';
 
 // The tool asks no questions and waits for no approval: epics are cut and start by themselves.
 const onTheLoop = (app: AppState, project: string) => app.projects.get(project)?.onTheLoop === true;
@@ -30,22 +31,6 @@ function planningPrompt(slug: string, epic: Epic, byItself = false): string {
     byItself
       ? 'its tickets start by themselves. Ask me nothing: where a choice is open, pick the simplest.'
       : 'Elaia shows me the cut to approve.',
-  ].join('\n');
-}
-
-// The epic chat's first turn: talk it through with you. No tickets until you say so.
-function brainstormPrompt(epic: Epic): string {
-  const sources =
-    epic.sources.length > 0 ? `Sources: ${epic.sources.join(', ')}` : 'No source files.';
-  return [
-    `Brainstorm this epic with me, "${epic.title}", before any tickets.`,
-    `Goal: ${epic.goal}`,
-    `Brief: ${epic.brief || epic.goal}`,
-    sources,
-    '',
-    'Read what you need in the code. Then answer the questions in the brief, and ask me yours,',
-    'one at a time. Do not write tickets into epic.json, do not start helpers to review a cut,',
-    'and change no code. I press Cut the tickets when I am ready; only then are tickets cut.',
   ].join('\n');
 }
 
@@ -107,21 +92,6 @@ export function epicLive(app: AppState, project: string, slug: string): string {
           `No tickets yet. Brainstorm the epic with me (brief: ${epic.brief || epic.goal}). Cut tickets`,
           'only after I press Cut the tickets.',
         ]),
-  ].join('\n');
-}
-
-// What an epic's chat is told once and keeps: how to work. Empty when the epic cannot be read.
-export function epicChatRules(app: AppState, project: string, slug: string): string {
-  if (!trustedEpic(app, project, slug)) return '';
-  return [
-    'Answer my questions about this epic and its tickets, and help me coordinate them.',
-    'The live lines that come with my messages give the state of each ticket.',
-    'While the status is "proposed" you may edit epic.json (tickets, briefs, dependsOn) when I ask.',
-    'Never edit status, approval, ticketId or state. Elaia makes the tickets, and each ticket is',
-    'planned in its own chat, with its own questions. Never write a spec or plan, never create a',
-    "ticket, and never start a worktree or a coder: a ticket gets them from Elaia's Build button",
-    'in its own chat.',
-    'If I say "approve", tell me to press an Approve button in the right column.',
   ].join('\n');
 }
 

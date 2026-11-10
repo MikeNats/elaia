@@ -5,7 +5,7 @@ import { addProject, loadProjects, removeProject } from '@/server/features/proje
 import { postScreenState } from '@/server/features/chats/screen';
 import { checkLogins } from '@/server/features/chats/whichAgent';
 import { workflowOf, pluginsOf } from '@/server/features/setup/projectTool';
-import { approveEpic } from '@/server/features/epics/approval';
+import { approveEpic } from '@/server/features/epics/guardrails/tools/approval';
 import { changeSetting } from '@/server/features/settings/changeSetting';
 import { answerAsk } from '@/server/features/settings/answerAsk';
 import { cutTickets } from '@/server/features/epics/epicChat';

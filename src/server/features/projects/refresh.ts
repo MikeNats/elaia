@@ -2,7 +2,7 @@ import { ignoreElaiaDocs } from '@/server/services/memory/elaiaFolder';
 import { epicViews, lookAtNewEpics } from '@/server/features/epics/epicChat';
 import { plainChatsOf } from '@/server/features/chats/plainChats';
 import { buildApproved, runEpics } from '@/server/features/epics/moveEpicsOn';
-import { approveOnTheLoop } from '@/server/features/epics/approval';
+import { approveOnTheLoop } from '@/server/features/epics/guardrails/tools/approval';
 import { messageOf } from '@/server/features/chats/chatLines';
 import { postScreenState } from '@/server/features/chats/screen';
 import {

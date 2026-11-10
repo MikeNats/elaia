@@ -4,7 +4,8 @@ import { MEMORY_TOOLS } from '@/server/services/memory/installElaiaCommand';
 import { epicSlugOf, isProjectChat, type ChatRef } from '@/shared';
 import { workflowOf } from '@/server/features/setup/projectTool';
 import type { Workflow } from '@/server/services/workflow/workflow';
-import { epicChatRules, epicLive } from '@/server/features/epics/epicChat';
+import { epicLive } from '@/server/features/epics/epicChat';
+import { epicChatRules } from '@/server/features/epics/guardrails/input/epicChatRules';
 import { liveTicket } from '@/server/features/tickets/toldToClaude';
 import { ticketOf, type AppState, type ReplyRights } from '@/server/store/inMemory';
 import {

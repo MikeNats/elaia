@@ -3,7 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { isEnded, isProjectChat, MAIN_CHAT, type Ticket, type ChatRef } from '@/shared';
 import type { TicketBrief } from '@/server/services/workflow/pluginCalls';
 import { chatReply } from '@/server/features/chats/chatTurn';
-import { trustedEpics } from '@/server/features/epics/approval';
+import { trustedEpics } from '@/server/features/epics/guardrails/tools/approval';
 import { chatLineNow, messageOf, note, addLines, youLine } from '@/server/features/chats/chatLines';
 import { workflowOf } from '@/server/features/setup/projectTool';
 import { ticketOf, type AppState } from '@/server/store/inMemory';
