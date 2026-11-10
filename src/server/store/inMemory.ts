@@ -1,10 +1,9 @@
 import { z } from 'zod';
-import type { ReplyStart } from '@/server/features/tickets/plan/planTicket';
 import type { ChatAgent } from '@/server/services/agents/chatAgent';
 import type { AgentName } from '@/server/services/agents/start/findAgents';
 import type { CopilotChoices } from '@/server/services/agents/acp/start/copilotChoices';
 import { createChatAgent } from '@/server/services/agents/pickAgent';
-import type { ChatAttention } from '@/server/features/projects/dots';
+import type { ChatAttention } from '@/server/features/chats/output/dots';
 import {
   type ChatButtons,
   type ChatTokens,
@@ -79,8 +78,41 @@ export interface QueuedReply extends ReplyRights {
   photos?: Photo[];
 }
 
+// When a main-chat turn started, and your words it answered (with any typed in while it ran).
+export interface ReplyStart {
+  since: string;
+  text: string;
+  // The chat that made the ticket, when it is not the main chat.
+  from?: string;
+}
+
+// Calls from a lower feature up to a higher one. app.ts sets them, so no feature imports one
+// above it (the order: setup, chats, tickets, epics, settings, projects).
+export interface Hooks {
+  // projects/refresh.ts: read the project from its tool again.
+  refresh(project: string): Promise<void>;
+  // tickets/plan/planTicket.ts: after a chat turn, pick up what the agent changed.
+  afterReply(ref: ChatRef, turn: ReplyStart): Promise<void>;
+  // tickets/plan/planTicket.ts: your first words in a ticket's chat that was never planned plan it.
+  planOnFirstLine(ref: ChatRef, text: string): boolean;
+  // tickets/ticketButtons.ts: "push" or "close" typed alone in a ticket's chat.
+  typedStep(ref: ChatRef, word: 'push' | 'close', text: string): Promise<void>;
+}
+
+const notWired = (): never => {
+  throw new Error('Elaia is not started yet.');
+};
+const NOT_WIRED: Hooks = {
+  refresh: notWired,
+  afterReply: notWired,
+  planOnFirstLine: notWired,
+  typedStep: notWired,
+};
+
 export interface AppState {
   deps: AppDeps;
+  // Set by app.ts: see Hooks.
+  hooks: Hooks;
   projects: Map<string, ProjectState>;
   turns: ChatAgent;
   // One refresh per project at a time; a request during a refresh runs once more after it.
@@ -150,6 +182,7 @@ export function ticketOf(app: AppState, ref: ChatRef): Ticket | null {
 export function newState(deps: AppDeps): AppState {
   return {
     deps,
+    hooks: NOT_WIRED,
     projects: new Map(),
     turns: createChatAgent(),
     refreshing: new Map(),

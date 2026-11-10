@@ -10,19 +10,15 @@ import {
   todoOf,
 } from '@/shared';
 import type { Image } from '@/shared/guardrails/input/photoLimits';
-import { planOnFirstLine } from '@/server/features/tickets/plan/planTicket';
-import type { AppState, QueuedReply } from '@/server/store/inMemory';
-import { closeTicket, push } from '@/server/features/tickets/ticketButtons';
+import type { AppState } from '@/server/store/inMemory';
 import { inboxDir } from '@/server/store/inRepo/epics';
 import { ignoreElaiaDocs } from '@/server/store/inRepo/elaiaFolder';
-import { runReply, type ReplyOptions } from './chatTurn';
+import { runReply } from './chatTurn';
 import { note, addLines, youLine, chatLineNow } from './output/chatLines';
-import { postScreenState } from './output/screen';
-import { folderFor } from './start/howClaudeStarts';
-import { coderWorking } from '@/server/features/chats/guardrails/tools/coderOwnsFiles';
-import { chatRulesFor, noCommitFor } from '@/server/features/chats/guardrails/tools/chatLimits';
 import { MAX_BYTES, freeName } from '@/server/features/chats/guardrails/input/droppedFiles';
 import { NOT_PICKED, needsLogin, whichAgent } from './start/whichAgent';
+import { plainTurn, turnRules } from './start/turnRules';
+import { queueIfBusy } from './running/queue';
 
 // Photos always go to the agent: they never run a step.
 function sendPhotos(app: AppState, ref: ChatRef, text: string, images: Image[]) {
@@ -47,7 +43,7 @@ export async function send(
     return;
   }
   if (images.length > 0) return sendPhotos(app, ref, text, images);
-  if (planOnFirstLine(app, ref, text)) return;
+  if (app.hooks.planOnFirstLine(ref, text)) return;
   await toAgent(app, ref, text);
 }
 
@@ -55,102 +51,6 @@ export async function send(
 export async function toAgent(app: AppState, ref: ChatRef, text: string, photos: Photo[] = []) {
   if (!(await notNow(app, ref, text, photos)))
     await runReply(app, ref, text, { prompt: null, photos });
-}
-
-// The chat answers: a turn runs, starts, or others wait their turn.
-export function chatBusy(app: AppState, ref: ChatRef): boolean {
-  const key = chatKey(ref);
-  return app.turns.isBusy(ref) || app.startingTurns.has(key) || app.queued.has(key);
-}
-
-// Marks a ticket's pressed step (Build, Create the PR) from the press until its turn runs or
-// waits in line.
-export const stepKey = (project: string, id: string) => `${project}::run::${id}`;
-
-// Something runs for this chat now: a turn, one waiting its turn, a pressed step on its way, or
-// its Close or Cancel. The refresh after a turn is not in it.
-export function running(app: AppState, ref: ChatRef): boolean {
-  const key = chatKey(ref);
-  return (
-    app.turns.isBusy(ref) ||
-    app.queued.has(key) ||
-    app.starting.has(stepKey(ref.project, ref.thread)) ||
-    app.runningTurns.has(key) ||
-    app.ending.has(key)
-  );
-}
-
-// You wrote, or Elaia started a turn, while the chat was busy. Its line shows at once and
-// waits; it goes to the agent, in order, as soon as the running turn ends.
-export function queueIfBusy(app: AppState, ref: ChatRef, turn: Omit<QueuedReply, 'ref'>): boolean {
-  const key = chatKey(ref);
-  // Busy: then this one waits too, in order.
-  if (!chatBusy(app, ref)) {
-    // This one goes now: the chat counts as busy from this moment, not once its agent runs.
-    app.startingTurns.add(key);
-    return false;
-  }
-  app.queued.set(key, [...(app.queued.get(key) ?? []), { ...turn, ref }]);
-  // A turn Elaia starts itself has no line of yours. An empty one would also clear the dot.
-  if (turn.text) addLines(app, ref, [youLine(app, turn.text, turn.photos)]);
-  postScreenState(app);
-  return true;
-}
-
-// A turn that waited for a busy chat: its line is shown already; it keeps its photos.
-export const waited = (turn: QueuedReply): ReplyOptions => ({
-  prompt: turn.prompt,
-  commitNow: turn.commitNow,
-  takesWords: turn.takesWords,
-  push: turn.push,
-  queued: true,
-  photos: turn.photos,
-});
-
-// The next waiting turn, taken off the queue.
-export function takeQueued(app: AppState, ref: ChatRef): QueuedReply | null {
-  const key = chatKey(ref);
-  const [next, ...rest] = app.queued.get(key) ?? [];
-  if (rest.length > 0) app.queued.set(key, rest);
-  else app.queued.delete(key);
-  // The count on screen goes down at once, even when this turn cannot run.
-  if (next) postScreenState(app);
-  return next ?? null;
-}
-
-const NOT_SENT = 'Not sent: Elaia closed before it ran. Send it again.';
-
-// VS Code is closing: every waiting turn is dropped, and its chat says so once.
-export function dropQueued(app: AppState): void {
-  for (const [first] of app.queued.values()) if (first) note(app, first.ref, 'error', NOT_SENT);
-  app.queued.clear();
-}
-
-export function queuedView(app: AppState): Record<string, number> {
-  return Object.fromEntries([...app.queued].map(([key, list]) => [key, list.length]));
-}
-
-type Ask = Pick<ReplyOptions, 'prompt' | 'commitNow' | 'takesWords'>;
-
-// Your own words, or a turn that takes them (Build): no button's rights or other command, and no
-// skill command (it works only as the first words of a turn).
-export function plainTurn(text: string, ask: Ask): boolean {
-  if (ask.commitNow) return false;
-  if (ask.takesWords) return true;
-  if (ask.prompt !== null && ask.prompt !== text) return false;
-  return !text.startsWith('/');
-}
-
-// What a chat turn's claude is started with that can change while it runs (No commit, a coder,
-// the model, the folder): the same, or your words wait.
-export function turnRules(app: AppState, ref: ChatRef): string {
-  const s = app.deps.settings();
-  const { store } = app.deps;
-  return JSON.stringify([
-    [s.claudePath, s.allowedTools],
-    [chatRulesFor(app), noCommitFor(app, ref, {}), coderWorking(app, ref)],
-    [store.models.get(ref), store.efforts.get(ref), folderFor(app, ref)],
-  ]);
 }
 
 // You typed while a plain turn runs on the chat's open claude: your words go in now, and that
@@ -163,32 +63,12 @@ export function steered(app: AppState, ref: ChatRef, text: string, photos: Photo
   return true;
 }
 
-// Your Stop. A running agent stops; a turn still starting is marked, so its agent never starts.
-// Turns waiting behind it still run.
-export function stopChat(app: AppState, ref: ChatRef): void {
-  if (app.turns.stop(ref)) return;
-  const key = chatKey(ref);
-  if (!app.startingTurns.has(key)) return;
-  // A turn still starting says Stopped. itself when it ends: one line either way.
-  app.stopPressed.add(key);
-  postScreenState(app);
-}
-
-// Asked at each step before the agent starts: Stop was pressed, so the turn ends here.
-export function stoppedNow(app: AppState, ref: ChatRef): boolean {
-  if (!app.stopPressed.delete(chatKey(ref))) return false;
-  addLines(app, ref, [chatLineNow(app, 'progress', 'Stopped.')]);
-  return true;
-}
-
 const TYPED = /^\s*(push|close)\s*[.!]?\s*$/i;
 
 // "push" or "close", typed alone in a ticket's chat, runs that step for this ticket.
 function typedStep(app: AppState, ref: ChatRef, text: string): Promise<void> | null {
   const word = TYPED.exec(text)?.[1]?.toLowerCase();
-  if (word === 'close') return closeTicket(app, ref, text);
-  if (word === 'push') return push(app, ref, text);
-  return null;
+  return word === 'close' || word === 'push' ? app.hooks.typedStep(ref, word, text) : null;
 }
 
 // No turn of its own now: a step typed alone in a ticket's chat, or a busy chat (its running

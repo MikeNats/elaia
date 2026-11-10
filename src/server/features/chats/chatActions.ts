@@ -1,9 +1,10 @@
 import { chatKey, type ChatRef } from '@/shared';
 import type { Image } from '@/shared/guardrails/input/photoLimits';
-import { chatPage } from '@/server/features/tickets/chatPage';
+import { chatPage } from '@/server/features/chats/output/chatPage';
 import type { AppState } from '@/server/store/inMemory';
 import { folderFor } from './start/howClaudeStarts';
-import { send, stopChat } from './send';
+import { send } from './send';
+import { stopChat } from './running/queue';
 import { keepSoon } from './output/saveToRepo';
 import { note } from './output/chatLines';
 import { postScreenState } from './output/screen';

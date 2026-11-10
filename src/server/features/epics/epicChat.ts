@@ -3,9 +3,9 @@ import { planHash } from '@/server/store/guardrails/tools/planHash';
 import { epicChat, MAIN_CHAT, type EpicView, NO_BUTTONS, type ChatButtons } from '@/shared';
 import { chatReply } from '@/server/features/chats/chatTurn';
 import { note, addLines } from '@/server/features/chats/output/chatLines';
-import { chatBusy } from '@/server/features/chats/send';
+import { chatBusy } from '@/server/features/chats/running/busy';
 import type { AppState } from '@/server/store/inMemory';
-import { trustedEpics, trustedEpic } from '@/server/features/epics/guardrails/tools/approval';
+import { trustedEpics } from '@/server/store/guardrails/tools/trustedEpics';
 import { brainstormPrompt } from '@/server/features/epics/guardrails/input/brainstormPrompt';
 
 // The tool asks no questions and waits for no approval: epics are cut and start by themselves.
@@ -70,29 +70,6 @@ export async function cutTickets(app: AppState, project: string, slug: string): 
       'The chat is still answering. Wait for it, then cut the tickets.',
     );
   await chatReply(app, ref, 'Cut the tickets', planningPrompt(slug, epic));
-}
-
-// What changes each turn in an epic's chat: its status and how far each ticket is.
-export function epicLive(app: AppState, project: string, slug: string): string {
-  const epic = trustedEpic(app, project, slug);
-  if (!epic)
-    return `Elaia: this chat belongs to the epic in docs/elaia/epics/${slug}/, which cannot be read right now.`;
-  const open = app.projects.get(project)?.tickets ?? [];
-  const lines = epic.tickets.map((t) => {
-    const live = open.find((o) => o.id === t.ticketId);
-    const where = live ? `${live.stage}, ${live.summary}` : t.state;
-    return `- ${t.key} — ${t.title} — ${t.ticketId ?? 'not started'} — ${where}`;
-  });
-  return [
-    `Elaia: you are the chat of the epic "${epic.title}" (docs/elaia/epics/${slug}/epic.json, status: ${epic.status}).`,
-    `Goal: ${epic.goal}`,
-    ...(lines.length > 0
-      ? ['Its tickets — key — title — ticket id — where it is:', ...lines]
-      : [
-          `No tickets yet. Brainstorm the epic with me (brief: ${epic.brief || epic.goal}). Cut tickets`,
-          'only after I press Cut the tickets.',
-        ]),
-  ].join('\n');
 }
 
 // Every ticket closed (merged or cancelled): the epic leaves the tree. Its file and chats stay.

@@ -3,7 +3,7 @@ import type { ChatRef } from '@/shared';
 import { addLines, messageOf, note } from '@/server/features/chats/output/chatLines';
 import { workflowOf } from '@/server/features/setup/projectTool';
 import type { Ask } from '@/server/store/saved/asks';
-import { askHash } from './askCard';
+import { askHash } from '@/server/features/chats/guardrails/tools/askCard';
 import { changeSetting } from '@/server/features/settings/changeSetting';
 
 const STALE = 'The setting changed after the card was made. Nothing was written.';

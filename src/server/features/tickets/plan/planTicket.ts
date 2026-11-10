@@ -3,7 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { isEnded, isProjectChat, MAIN_CHAT, type Ticket, type ChatRef } from '@/shared';
 import type { TicketBrief } from '@/server/services/workflow/pluginCalls';
 import { chatReply } from '@/server/features/chats/chatTurn';
-import { trustedEpics } from '@/server/features/epics/guardrails/tools/approval';
+import { trustedEpics } from '@/server/store/guardrails/tools/trustedEpics';
 import {
   chatLineNow,
   messageOf,
@@ -12,8 +12,7 @@ import {
   youLine,
 } from '@/server/features/chats/output/chatLines';
 import { workflowOf } from '@/server/features/setup/projectTool';
-import { ticketOf, type AppState } from '@/server/store/inMemory';
-import { refresh } from '@/server/features/projects/refresh';
+import { ticketOf, type AppState, type ReplyStart } from '@/server/store/inMemory';
 
 const PLAN_IT = 'Plan this ticket with me';
 
@@ -49,14 +48,6 @@ export function planOnFirstLine(app: AppState, ref: ChatRef, text: string): bool
 
 const inEpic = (app: AppState, project: string, id: string) =>
   trustedEpics(app, project).some(({ epic }) => epic?.tickets.some((t) => t.ticketId === id));
-
-// When a main-chat turn started, and your words it answered (with any typed in while it ran).
-export interface ReplyStart {
-  since: string;
-  text: string;
-  // The chat that made the ticket, when it is not the main chat.
-  from?: string;
-}
 
 // Made during this turn. An older ticket (from a terminal, or from before the project was
 // added) stays where it is. A ticket with no created time counts as old.
@@ -143,6 +134,6 @@ export function planOf(app: AppState, project: string, t: Ticket): Plan | null {
 // After a chat turn: pick up what the agent changed. A ticket the main chat just made is planned
 // in its own chat, not here.
 export async function afterReply(app: AppState, ref: ChatRef, turn: ReplyStart): Promise<void> {
-  await refresh(app, ref.project);
+  await app.hooks.refresh(ref.project);
   if (isProjectChat(ref.thread)) handOffNewTickets(app, ref.project, { ...turn, from: ref.thread });
 }

@@ -1,5 +1,5 @@
 import type { AppState } from '@/server/store/inMemory';
-import { trustedEpic } from '@/server/features/epics/guardrails/tools/approval';
+import { trustedEpic } from '@/server/store/guardrails/tools/trustedEpics';
 
 // What an epic's chat is told once and keeps: how to work. Empty when the epic cannot be read.
 export function epicChatRules(app: AppState, project: string, slug: string): string {

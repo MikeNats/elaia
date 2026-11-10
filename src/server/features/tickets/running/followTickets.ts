@@ -14,7 +14,7 @@ import { keepNow } from '@/server/features/chats/output/saveToRepo';
 import { note, addLines } from '@/server/features/chats/output/chatLines';
 import type { Notebook } from '@/server/store/saved/tickets';
 import { onTool, updateNotebook } from './notebook';
-import { noteRun } from './usageBar';
+import { noteRun } from '@/server/features/chats/output/usageBar';
 
 // Writes each open ticket into its notebook and its run ends into its chat, and notes the tickets
 // the tool says ended (`ended`: its last word on each).

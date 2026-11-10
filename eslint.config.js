@@ -33,6 +33,26 @@ const NO_CLIENT = {
   message: 'the server talks to the client by messages',
 };
 
+// Features sit in this order, and each imports only the ones before it. A call up to a later one
+// goes through app.hooks (store/inMemory.ts), which app.ts sets.
+const FEATURES = ['setup', 'chats', 'tickets', 'epics', 'settings', 'projects'];
+const featureLayers = FEATURES.map((name, i) => {
+  const above = FEATURES.slice(i + 1);
+  const up = {
+    group: above.map((f) => `**/${f}/*`),
+    message: `${name} sits below ${above.join(', ')}: call up through app.hooks`,
+  };
+  return {
+    files: [`src/server/features/${name}/**/*.ts`],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: [NO_VSCODE], patterns: [VSCODE_SIDE, NO_CLIENT, ...(above.length ? [up] : [])] },
+      ],
+    },
+  };
+});
+
 export default [
   {
     ignores: ['node_modules/**', 'dist/**', 'coverage/**', '.vscode-test/**', '.worktrees/**'],
@@ -65,6 +85,8 @@ export default [
       ],
     },
   },
+
+  ...featureLayers,
 
   {
     files: ['src/server/main.ts', 'src/server/routes/**/*.ts', 'src/server/vscode/**/*.ts'],

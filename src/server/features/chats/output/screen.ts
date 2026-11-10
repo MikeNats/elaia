@@ -1,16 +1,46 @@
-import type { ScreenState } from '@/shared';
-import {
-  modelNamesView,
-  slashCommandsView,
-  liveView,
-  withLiveTokens,
-} from '../running/whileRunning';
-import { attentionView } from '@/server/features/projects/dots';
-import { queuedView } from '../send';
-import { buttonsView } from '@/server/features/projects/projectList';
-import { usageView } from '@/server/features/tickets/running/usageBar';
+import type { LiveAgent, ProjectState, ScreenState } from '@/shared';
+import { attentionView } from '@/server/features/chats/output/dots';
+import { buttonsView } from './buttons';
+import { usageView } from '@/server/features/chats/output/usageBar';
 import type { AppState } from '@/server/store/inMemory';
 import { agentName, choicesOf } from '../start/whichAgent';
+
+// What the screen shows of the running agents: who runs, tokens so far, / lists, model names.
+export function liveView(app: AppState): Record<string, LiveAgent[]> {
+  const view: Record<string, LiveAgent[]> = {};
+  for (const [key, agents] of app.live) if (agents.size > 0) view[key] = [...agents.values()];
+  return view;
+}
+
+// Saved chat tokens plus what each running turn used so far.
+export function withLiveTokens(app: AppState, project: ProjectState): ProjectState {
+  const live = [...app.liveTokens.values()].filter((l) => l.ref.project === project.path);
+  if (live.length === 0) return project;
+  const chatTokens = { ...project.chatTokens };
+  for (const { ref, tokens: t } of live) {
+    const old = chatTokens[ref.thread] ?? {
+      in: 0,
+      out: 0,
+      cacheRead: 0,
+      cacheWrite: 0,
+      costUsd: 0,
+    };
+    chatTokens[ref.thread] = {
+      in: old.in + t.in,
+      out: old.out + t.out,
+      cacheRead: old.cacheRead + t.cacheRead,
+      cacheWrite: old.cacheWrite + t.cacheWrite,
+      costUsd: old.costUsd,
+    };
+  }
+  return { ...project, chatTokens };
+}
+
+export const slashCommandsView = (app: AppState) => Object.fromEntries(app.slashCommands);
+export const modelNamesView = (app: AppState) => Object.fromEntries(app.modelNames);
+
+const queuedView = (app: AppState): Record<string, number> =>
+  Object.fromEntries([...app.queued].map(([key, list]) => [key, list.length]));
 
 // Turns still starting, less the ones you stopped: those end before their agent runs.
 const startingNow = (app: AppState) =>

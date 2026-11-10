@@ -3,16 +3,12 @@ import { epicViews, lookAtNewEpics } from '@/server/features/epics/epicChat';
 import { plainChatsOf } from '@/server/features/chats/plainChats';
 import { buildApproved, runEpics } from '@/server/features/epics/moveEpicsOn';
 import { approveOnTheLoop } from '@/server/features/epics/guardrails/tools/approval';
-import { messageOf } from '@/server/features/chats/output/chatLines';
 import { postScreenState } from '@/server/features/chats/output/screen';
-import {
-  workflowOf,
-  NO_TOOL,
-  toolReady,
-  sayNoTool,
-  sayNotSetUp,
-} from '@/server/features/setup/projectTool';
-import { updateButtons } from './projectList';
+import { workflowOf, NO_TOOL, toolReady } from '@/server/features/setup/projectTool';
+import { agentName } from '@/server/features/chats/start/whichAgent';
+import { messageOf, note } from '@/server/features/chats/output/chatLines';
+import { MAIN_CHAT } from '@/shared';
+import { updateButtons } from './chatButtons';
 import { track, takeTickets, withLeftOut } from '@/server/features/tickets/running/followTickets';
 import { tellStops } from '@/server/features/tickets/running/stopped';
 import { handOffNewTickets } from '@/server/features/tickets/plan/planTicket';
@@ -120,4 +116,31 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   state.tokens = await workflow.tokens(projectPath).catch(() => state.tokens);
   state.chatTokens = app.deps.store.tokens.read(projectPath);
   postScreenState(app);
+}
+
+const NOT_SET_UP =
+  'This project is not set up yet. To set it up, tell this chat: set up this project';
+const NO_TOOL_FOUND =
+  'No workflow tool was found, so this project has no tickets. This chat still helps with the code. Add a tool in your User settings: elaia.plugins or elaia.defaultWorkflow.';
+
+// One plain line in the main chat. Once per chat, until your next Clear hides it.
+function sayOnce(app: AppState, project: string, text: string): void {
+  const ref = { project, thread: MAIN_CHAT };
+  const all = app.deps.store.threads.read(ref);
+  const shown = all.slice(all.findLastIndex((e) => e.kind === 'cleared') + 1);
+  if (!shown.some((e) => e.text === text)) note(app, ref, 'progress', text);
+}
+
+// No tool found: which settings to use, and how to install the default one. Elaia runs nothing.
+export function sayNoTool(app: AppState, project: string): void {
+  const install = app.deps.settings().defaultWorkflow?.install;
+  const how = install ? ` To install the default one, run: ${install}` : '';
+  sayOnce(app, project, `${NO_TOOL_FOUND}${how}`);
+}
+
+// The project's tool says it is not installed here. You start the setup; Elaia never does.
+// It names who will do it, once one is picked.
+export function sayNotSetUp(app: AppState, project: string): void {
+  const who = agentName(app);
+  sayOnce(app, project, who ? `${NOT_SET_UP}. ${who} will do it.` : NOT_SET_UP);
 }

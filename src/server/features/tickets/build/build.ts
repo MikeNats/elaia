@@ -3,9 +3,8 @@ import { chatReply } from '@/server/features/chats/chatTurn';
 import { chatLineNow, messageOf, note, addLines } from '@/server/features/chats/output/chatLines';
 import { postScreenState } from '@/server/features/chats/output/screen';
 import { workflowOf } from '@/server/features/setup/projectTool';
-import { stepKey } from '@/server/features/chats/send';
+import { stepKey } from '@/server/features/chats/running/busy';
 import { endingWhy } from '@/server/features/chats/guardrails/tools/ticketEnding';
-import { refresh } from '@/server/features/projects/refresh';
 import { ticketOf, type AppState } from '@/server/store/inMemory';
 import type { CommandResult } from '@/server/services/workflow/pluginCalls';
 
@@ -45,7 +44,7 @@ export async function startTicket(app: AppState, ref: ChatRef, pressed = false):
     postScreenState(app);
   }
   // A refused press too: the buttons that fit now show without waiting for the next refresh.
-  await refresh(app, ref.project);
+  await app.hooks.refresh(ref.project);
 }
 
 // The checks, then the Build turn. A refusal says why in the ticket's chat.
@@ -89,7 +88,7 @@ export async function makeWorktree(app: AppState, ref: ChatRef, title: string): 
     return false;
   }
   // The chat now runs in the new worktree: read the ticket as the tool has it now.
-  await refresh(app, project);
+  await app.hooks.refresh(project);
   if (ticketOf(app, ref)?.started) return true;
   // Still not started: the build would run outside its worktree.
   const text = `The worktree for "${title}" is not ready yet, so the build did not start.`;

@@ -4,7 +4,7 @@ import MiniSearch from 'minisearch';
 import { type SearchHit, type ChatLine, type ChatRef, ChatLineSchema } from '@/shared';
 import { elaiaDocs } from '@/server/store/inRepo/epics';
 import type { Store } from '@/server/store/saved';
-import { chatsDir } from '../../store/inRepo/elaiaFolder';
+import { chatsDir } from '@/server/store/inRepo/elaiaFolder';
 import { insideProject } from '@/server/services/memory/guardrails/tools/insideProject';
 
 const LIMIT = 30;

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
 import { todoOf, type ChatLine, type ChatRef } from '@/shared';
-import { trustedEpics } from '@/server/features/epics/guardrails/tools/approval';
+import { trustedEpics } from '@/server/store/guardrails/tools/trustedEpics';
 import { ticketOf, type AppState } from '@/server/store/inMemory';
 
 // A ticket's brief, made easy to read: one sentence per line, the "Done when" checks as their

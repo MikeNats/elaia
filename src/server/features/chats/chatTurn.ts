@@ -6,10 +6,10 @@ import {
   type ChatRef,
   type Photo,
 } from '@/shared';
-import { afterReply } from '@/server/features/tickets/plan/planTicket';
 import type { AppState, ReplyRights } from '@/server/store/inMemory';
 import { workflowOf, toolReady } from '@/server/features/setup/projectTool';
-import { queueIfBusy, takeQueued, waited, stoppedNow, plainTurn, turnRules } from './send';
+import { plainTurn, turnRules } from './start/turnRules';
+import { queueIfBusy, takeQueued, waited, stoppedNow } from './running/queue';
 import { clearAgents, noteAgent, noteFirstLine } from './running/whileRunning';
 import { endingWhy } from '@/server/features/chats/guardrails/tools/ticketEnding';
 import { noLockWhy } from '@/server/features/chats/guardrails/tools/noAgentWithoutLock';
@@ -79,7 +79,7 @@ async function runTurnNow(
   if (app.disposed) return;
   try {
     // The agent may have run the tool's commands; pick up what changed.
-    await afterReply(app, ref, { since, text: said });
+    await app.hooks.afterReply(ref, { since, text: said });
   } catch (err) {
     // A run file deleted under us, say. The chat says so, and the queue still moves.
     addLines(app, ref, [chatLineNow(app, 'error', messageOf(err))]);

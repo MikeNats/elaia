@@ -48,7 +48,7 @@ vi.mock('@/server/features/tickets/running/notebook', () => ({
     change: (b: unknown) => unknown,
   ) => app.store.notebooks.write(ref, change({})),
 }));
-vi.mock('@/server/features/tickets/running/usageBar', () => ({ noteRun: () => undefined }));
+vi.mock('@/server/features/chats/output/usageBar', () => ({ noteRun: () => undefined }));
 
 const project = mkdtempSync(path.join(tmpdir(), 'elaia-moves-'));
 const move = (key: string, at: string) => ({ key, at, text: `said ${key}` });

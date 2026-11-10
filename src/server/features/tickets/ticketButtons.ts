@@ -7,12 +7,11 @@ import {
   type Ticket,
 } from '@/shared';
 import { chatReply } from '@/server/features/chats/chatTurn';
-import { stepKey } from '@/server/features/chats/send';
+import { stepKey } from '@/server/features/chats/running/busy';
 import { endingWhy } from '@/server/features/chats/guardrails/tools/ticketEnding';
 import { chatLineNow, note, addLines } from '@/server/features/chats/output/chatLines';
 import { postScreenState } from '@/server/features/chats/output/screen';
 import { workflowOf } from '@/server/features/setup/projectTool';
-import { refresh } from '@/server/features/projects/refresh';
 import type { AppState } from '@/server/store/inMemory';
 import type { Notebook } from '@/server/store/saved/tickets';
 import { endTicket } from './end/closeTicket';
@@ -46,7 +45,7 @@ export const push = async (app: AppState, ref: ChatRef, said = 'Create the PR') 
     await turn;
   } finally {
     app.starting.delete(key);
-    await refresh(app, ref.project);
+    await app.hooks.refresh(ref.project);
   }
 };
 

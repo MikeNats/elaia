@@ -3,14 +3,10 @@ import path from 'node:path';
 import { handshakeNow, startHandshake } from '@/server/services/workflow/pluginInfo';
 import { pluginList, workflowOfPlugin } from '@/server/services/workflow/pluginWorkflow';
 import type { PluginCommand } from '@/server/services/workflow/connect';
-import { agentName } from '@/server/features/chats/start/whichAgent';
 import type { Workflow } from '@/server/services/workflow/workflow';
-import { refresh } from '@/server/features/projects/refresh';
 import { oneAtATime } from '@/server/utils/oneAtATime';
 import type { AppState } from '@/server/store/inMemory';
 import type { CommandResult } from '@/server/services/workflow/pluginCalls';
-import { MAIN_CHAT } from '@/shared';
-import { note } from '@/server/features/chats/output/chatLines';
 
 const starting = (id: string) => `The ${id} plugin is still starting.`;
 const notKnown = (id: string) =>
@@ -56,7 +52,7 @@ function hearEnd(app: AppState, plugin: PluginCommand, work: Promise<unknown>): 
       if (app.disposed) return;
       for (const p of app.projects.keys()) {
         const tool = app.deps.store.projects.get(p)?.tool;
-        if ((!tool || tool === plugin.id) && !app.refreshing.has(p)) void refresh(app, p);
+        if ((!tool || tool === plugin.id) && !app.refreshing.has(p)) void app.hooks.refresh(p);
       }
     });
 }
@@ -177,30 +173,3 @@ export const noTool: Workflow = {
   }),
   stages: [],
 };
-
-const NOT_SET_UP =
-  'This project is not set up yet. To set it up, tell this chat: set up this project';
-const NO_TOOL_FOUND =
-  'No workflow tool was found, so this project has no tickets. This chat still helps with the code. Add a tool in your User settings: elaia.plugins or elaia.defaultWorkflow.';
-
-// One plain line in the main chat. Once per chat, until your next Clear hides it.
-function sayOnce(app: AppState, project: string, text: string): void {
-  const ref = { project, thread: MAIN_CHAT };
-  const all = app.deps.store.threads.read(ref);
-  const shown = all.slice(all.findLastIndex((e) => e.kind === 'cleared') + 1);
-  if (!shown.some((e) => e.text === text)) note(app, ref, 'progress', text);
-}
-
-// No tool found: which settings to use, and how to install the default one. Elaia runs nothing.
-export function sayNoTool(app: AppState, project: string): void {
-  const install = app.deps.settings().defaultWorkflow?.install;
-  const how = install ? ` To install the default one, run: ${install}` : '';
-  sayOnce(app, project, `${NO_TOOL_FOUND}${how}`);
-}
-
-// The project's tool says it is not installed here. You start the setup; Elaia never does.
-// It names who will do it, once one is picked.
-export function sayNotSetUp(app: AppState, project: string): void {
-  const who = agentName(app);
-  sayOnce(app, project, who ? `${NOT_SET_UP}. ${who} will do it.` : NOT_SET_UP);
-}

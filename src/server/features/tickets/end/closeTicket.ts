@@ -1,12 +1,11 @@
 import { chatKey, isPlainChat, type ChatRef, MAIN_CHAT } from '@/shared';
 import { showPlainChats } from '@/server/features/chats/plainChats';
 import { ticketOf, type AppState } from '@/server/store/inMemory';
-import { chatBusy } from '@/server/features/chats/send';
+import { chatBusy } from '@/server/features/chats/running/busy';
 import { busyWhy, guardEnd, type How } from '@/server/features/tickets/guardrails/tools/endGuard';
 import { chatLineNow, messageOf, note, addLines } from '@/server/features/chats/output/chatLines';
 import { postScreenState } from '@/server/features/chats/output/screen';
 import { workflowOf } from '@/server/features/setup/projectTool';
-import { refresh } from '@/server/features/projects/refresh';
 import { forgetChat } from '@/server/store/saved/chats';
 import { keepNow } from '@/server/features/chats/output/saveToRepo';
 import type { KeepRules } from '@/server/services/workflow/workflow';
@@ -36,7 +35,7 @@ async function toolEnds(app: AppState, ref: ChatRef, how: How, keep?: KeepRules)
 async function endNow(app: AppState, ref: ChatRef, how: How, keep?: KeepRules): Promise<void> {
   const title = ticketOf(app, ref)?.title ?? ref.thread;
   const through = await toolEnds(app, ref, how, keep);
-  await refresh(app, ref.project);
+  await app.hooks.refresh(ref.project);
   // The ticket ended: its chat's open claude ends too.
   if (through) await app.turns.close(ref);
   // Your Close went through, and the tool lists the ticket no more: Elaia's leftovers go.

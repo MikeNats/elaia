@@ -1,5 +1,5 @@
 import type { Photo, ChatLine, ChatRef } from '@/shared';
-import { noteAttention } from '@/server/features/projects/dots';
+import { noteAttention } from '@/server/features/chats/output/dots';
 import type { AppState } from '@/server/store/inMemory';
 import { keepSoon } from './saveToRepo';
 import { postScreenState } from './screen';

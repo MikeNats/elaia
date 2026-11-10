@@ -1,6 +1,9 @@
+// The core: creates Elaia's state and returns the functions the VS Code side calls. No VS Code here.
+// Exports: createApp, App
 import type { ChatRef } from '@/shared';
 import { chatActions, openChat } from '@/server/features/chats/chatActions';
-import { ticketActions } from '@/server/features/tickets/ticketButtons';
+import { closeTicket, push, ticketActions } from '@/server/features/tickets/ticketButtons';
+import { afterReply, planOnFirstLine } from '@/server/features/tickets/plan/planTicket';
 import { addProject, loadProjects, removeProject } from '@/server/features/projects/projectList';
 import { postScreenState } from '@/server/features/chats/output/screen';
 import { checkLogins } from '@/server/features/chats/start/whichAgent';
@@ -9,10 +12,11 @@ import { approveEpic } from '@/server/features/epics/guardrails/tools/approval';
 import { changeSetting } from '@/server/features/settings/changeSetting';
 import { answerAsk } from '@/server/features/settings/guardrails/tools/answerAsk';
 import { cutTickets } from '@/server/features/epics/epicChat';
-import { saveInbox, dropQueued } from '@/server/features/chats/send';
+import { saveInbox } from '@/server/features/chats/send';
+import { dropQueued } from './features/chats/running/queue';
 import type { Approval } from '@/server/store/guardrails/output/epicSchema';
 import { keepAllNow } from '@/server/features/chats/output/saveToRepo';
-import { setViewing } from '@/server/features/projects/dots';
+import { setViewing } from '@/server/features/chats/output/dots';
 import { refresh } from '@/server/features/projects/refresh';
 import { lookAtCoders } from '@/server/features/tickets/running/coderLines';
 import { deletePlainChat } from '@/server/features/tickets/end/closeTicket';
@@ -24,6 +28,13 @@ import { closePluginsBut } from '@/server/services/workflow/pluginInfo';
 // The core of Elaia, with no VS Code in it: the host feeds it messages and settings.
 export function createApp(deps: AppDeps) {
   const app = newState(deps);
+  // Calls from lower features up to higher ones: see Hooks in store/inMemory.ts.
+  app.hooks = {
+    refresh: (project) => refresh(app, project),
+    afterReply: (ref, turn) => afterReply(app, ref, turn),
+    planOnFirstLine: (ref, text) => planOnFirstLine(app, ref, text),
+    typedStep: (ref, word, text) => (word === 'close' ? closeTicket : push)(app, ref, text),
+  };
   return {
     store: deps.store,
     load: () => loadProjects(app),

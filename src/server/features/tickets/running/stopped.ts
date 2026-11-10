@@ -1,7 +1,7 @@
 import { isEnded, type ChatLine, type Ticket } from '@/shared';
 import type { Notebook } from '@/server/store/saved/tickets';
 import { workflowOf } from '@/server/features/setup/projectTool';
-import { running } from '@/server/features/chats/send';
+import { running } from '@/server/features/chats/running/busy';
 import { chatReply } from '@/server/features/chats/chatTurn';
 import { onTell, updateNotebook } from './notebook';
 import { triesUsedUp } from '@/server/features/tickets/guardrails/tools/tellTries';

@@ -9,18 +9,13 @@ import type { SavedLinks } from '@/server/store/saved/projects';
 import { epicChat, isEnded, type Ticket } from '@/shared';
 import { note, messageOf } from '@/server/features/chats/output/chatLines';
 import { workflowOf } from '@/server/features/setup/projectTool';
-import { running } from '@/server/features/chats/send';
+import { running } from '@/server/features/chats/running/busy';
 import { planOf, plannerOf, startTicketPlan } from '@/server/features/tickets/plan/planTicket';
 import { startTicket } from '@/server/features/tickets/build/build';
 import type { AppState } from '@/server/store/inMemory';
 import type { TicketBrief } from '@/server/services/workflow/pluginCalls';
-import { trustedEpic, trustedEpics } from '@/server/features/epics/guardrails/tools/approval';
-import {
-  linksOf,
-  lostTickets,
-  saveLink,
-  showLinks,
-} from '@/server/features/epics/guardrails/tools/links';
+import { trustedEpic, trustedEpics } from '@/server/store/guardrails/tools/trustedEpics';
+import { linksOf, lostTickets, saveLink, showLinks } from '@/server/store/guardrails/tools/links';
 
 // A started ticket that left the open list was closed: merged, or cancelled. Read from the
 // store, so a ticket whose key left the plan is still followed.

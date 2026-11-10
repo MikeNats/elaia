@@ -1,5 +1,5 @@
 import type { AgentEvent } from '@/server/services/agents/chatAgent';
-import { chatKey, type LiveAgent, type ProjectState, type ChatRef } from '@/shared';
+import { chatKey, type LiveAgent, type ChatRef } from '@/shared';
 import type { AppState } from '@/server/store/inMemory';
 import { modelName } from '@/server/services/agents/claude/start/models';
 import { parseClaudeLine } from '@/server/services/agents/claude/output/readClaudeLine';
@@ -45,36 +45,6 @@ export function clearAgents(app: AppState, ref: ChatRef): void {
   snapshotSoon(app);
 }
 
-export function liveView(app: AppState): Record<string, LiveAgent[]> {
-  const view: Record<string, LiveAgent[]> = {};
-  for (const [key, agents] of app.live) if (agents.size > 0) view[key] = [...agents.values()];
-  return view;
-}
-
-// Saved chat tokens plus what each running turn used so far.
-export function withLiveTokens(app: AppState, project: ProjectState): ProjectState {
-  const live = [...app.liveTokens.values()].filter((l) => l.ref.project === project.path);
-  if (live.length === 0) return project;
-  const chatTokens = { ...project.chatTokens };
-  for (const { ref, tokens: t } of live) {
-    const old = chatTokens[ref.thread] ?? {
-      in: 0,
-      out: 0,
-      cacheRead: 0,
-      cacheWrite: 0,
-      costUsd: 0,
-    };
-    chatTokens[ref.thread] = {
-      in: old.in + t.in,
-      out: old.out + t.out,
-      cacheRead: old.cacheRead + t.cacheRead,
-      cacheWrite: old.cacheWrite + t.cacheWrite,
-      costUsd: old.costUsd,
-    };
-  }
-  return { ...project, chatTokens };
-}
-
 // Steps come fast; the tree and panel need them a few times a second at most.
 function snapshotSoon(app: AppState): void {
   if (app.liveTimer) return;
@@ -100,9 +70,6 @@ export function noteFirstLine(app: AppState, ref: ChatRef, e: AgentEvent): void 
   }
   if (!sameName || !sameList) postScreenState(app);
 }
-
-export const slashCommandsView = (app: AppState) => Object.fromEntries(app.slashCommands);
-export const modelNamesView = (app: AppState) => Object.fromEntries(app.modelNames);
 
 // Claude's first line lists its slash commands; it comes before any answer, so Elaia stops
 // it there.

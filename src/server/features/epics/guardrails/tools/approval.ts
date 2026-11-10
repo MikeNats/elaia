@@ -1,18 +1,12 @@
-import {
-  readEpic,
-  updateEpic,
-  readEpics,
-  type EpicRead,
-  allMerged,
-} from '@/server/store/inRepo/epics';
+import { readEpic, updateEpic } from '@/server/store/inRepo/epics';
+import { trusted, trustedEpics } from '@/server/store/guardrails/tools/trustedEpics';
 import type { Approval, Epic } from '@/server/store/guardrails/output/epicSchema';
 import { planHash } from '@/server/store/guardrails/tools/planHash';
 import { epicChat } from '@/shared';
 import { note, addLines } from '@/server/features/chats/output/chatLines';
-import { refresh } from '@/server/features/projects/refresh';
-import { chatBusy } from '@/server/features/chats/send';
+import { chatBusy } from '@/server/features/chats/running/busy';
 import type { AppState } from '@/server/store/inMemory';
-import { linksOf, withLinks } from './links';
+import { linksOf } from '@/server/store/guardrails/tools/links';
 
 const PLAN_CHANGED = 'The plan changed after you last saw it. Read the new one, then approve.';
 
@@ -32,7 +26,7 @@ export async function approveEpic(
   // The file changed after you saw it: approve nothing, and show the plan as it is now.
   if (plan !== planHash(epic)) {
     note(app, ref, 'progress', PLAN_CHANGED);
-    return refresh(app, project);
+    return app.hooks.refresh(project);
   }
   record(app, project, slug, epic, approval);
   const said = approval === 'epic' ? 'Approve whole epic' : 'Approve tickets';
@@ -43,7 +37,7 @@ export async function approveEpic(
   const where = 'Starting the tickets that are ready.';
   note(app, ref, 'progress', `Epic "${epic.title}" approved (${how}). ${where}`);
   // Through refresh: one run per project at a time.
-  await refresh(app, project);
+  await app.hooks.refresh(project);
 }
 
 // The store holds the approval; the file only shows it to people and the planner.
@@ -74,33 +68,3 @@ export function approveOnTheLoop(app: AppState, project: string): void {
     );
   }
 }
-
-// The file says what to build; only Elaia's store says you approved it and which tickets it made.
-// A status, approval, ticketId or state written into epic.json by hand, agent or commit counts for nothing.
-export function trusted(app: AppState, project: string, slug: string, file: Epic): Epic {
-  const epic = withLinks(file, linksOf(app, project, slug, file));
-  const saved = app.deps.store.approvals.get(project, slug);
-  if (!saved || saved.plan !== planHash(epic))
-    return { ...epic, status: 'proposed', approval: null };
-  return { ...epic, status: allMerged(epic) ? 'done' : 'approved', approval: saved.approval };
-}
-
-// You approved this epic once, and its plan changed since.
-export function changedSinceApproved(
-  app: AppState,
-  project: string,
-  slug: string,
-  epic: Epic,
-): boolean {
-  const saved = app.deps.store.approvals.get(project, slug);
-  return saved !== null && saved.plan !== planHash(epic);
-}
-
-const trustedRead = (app: AppState, project: string, read: EpicRead): EpicRead =>
-  read.epic ? { ...read, epic: trusted(app, project, read.slug, read.epic) } : read;
-
-export const trustedEpics = (app: AppState, project: string): EpicRead[] =>
-  readEpics(project).map((read) => trustedRead(app, project, read));
-
-export const trustedEpic = (app: AppState, project: string, slug: string): Epic | null =>
-  trustedRead(app, project, readEpic(project, slug)).epic;
