@@ -14,7 +14,6 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   CHAT_RULES,
-  EPIC_RULES,
   SETTING_RULES,
 } from '../../src/server/features/chats/guardrails/input/rulesForClaude';
 import { lockProfile } from '../../src/server/services/agents/guardrails/tools/lock';
@@ -107,14 +106,12 @@ function makeBin(root: string): string {
   return bin;
 }
 
+// The words every ticket and epic chat starts with: the only chats that get SETTING_RULES now.
 async function systemPrompt(variant: Variant): Promise<string> {
-  const words = (await import(PLUGIN_WORDS)) as {
-    GLAFKA_CHAT_RULES: string;
-    GLAFKA_NEW_TICKET_RULES: string;
-  };
+  const words = (await import(PLUGIN_WORDS)) as { GLAFKA_CHAT_RULES: string };
   const chat = variant === 'new' ? CHAT_RULES : CHAT_RULES.replace(`\n\n${SETTING_RULES}`, '');
   if (variant === 'old' && chat === CHAT_RULES) throw new Error('OLD words are the same as NEW');
-  return [chat, words.GLAFKA_CHAT_RULES, words.GLAFKA_NEW_TICKET_RULES, EPIC_RULES].join('\n\n');
+  return [chat, words.GLAFKA_CHAT_RULES].join('\n\n');
 }
 
 interface Tool {
