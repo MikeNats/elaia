@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { z } from 'zod';
-import { type CallName, type ResultOf, PluginIdSchema } from './pluginCalls';
+import { type CallName, type ResultOf } from './pluginCalls';
+import { PluginIdSchema } from './pluginShapes';
 import type { Workflow } from './workflow';
 import { callPlugin, type PluginCommand, keyOf } from './connect';
 import { type Handshake, handshakeNow } from './pluginInfo';

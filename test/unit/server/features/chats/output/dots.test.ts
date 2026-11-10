@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '@/server/app';
-import type { Settings } from '@/server/store/inMemory';
+import type { Settings } from '@/server/store/settings';
 import { createStore } from '@/server/store/saved';
 import { chatKey, type ChatRef, type ToClient } from '@/shared';
 import { FAKE_CLAUDE } from '../../../../../support/fakeClaude';

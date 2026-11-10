@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App } from '@/server/app';
-import type { Settings } from '@/server/store/inMemory';
+import type { Settings } from '@/server/store/settings';
 import { stopToTell } from '@/server/features/tickets/running/stopped';
 import { createStore } from '@/server/store/saved';
 import type { Notebook, NotebookLine } from '@/server/store/saved/tickets';

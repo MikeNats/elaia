@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DescribeSchema } from '@/server/services/workflow/pluginCalls';
+import { DescribeSchema } from '@/server/services/workflow/pluginShapes';
 import { pluginWorkflow } from '@/server/services/workflow/pluginWorkflow';
 import { TicketSchema } from '@/shared';
 import { FAKE_INFO } from '../../../../support/fakePlugin';

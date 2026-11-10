@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '@/server/app';
-import type { Settings } from '@/server/store/inMemory';
+import type { Settings } from '@/server/store/settings';
 import { readEpic } from '@/server/store/inRepo/epics';
 import { planHash } from '@/server/store/guardrails/tools/planHash';
 import { createStore } from '@/server/store/saved';

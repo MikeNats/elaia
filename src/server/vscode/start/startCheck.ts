@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import type { ElaiaApi } from '@/server/main';
 import { settingsFrom } from '@/server/store/settings';
-import type { Settings } from '@/server/store/inMemory';
+import type { Settings } from '@/server/store/settings';
 
 // Agents and workflow tools need POSIX processes and paths (process groups, sh, no .cmd launchers).
 export const WINDOWS = 'Elaia runs on macOS and Linux for now.';

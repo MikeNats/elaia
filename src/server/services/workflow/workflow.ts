@@ -1,5 +1,5 @@
 import type { FinishedRun, Setting, Ticket, TokenRow } from '@/shared';
-import type { ChatTools, CommandResult, TicketBrief, TicketPlace } from './pluginCalls';
+import type { ChatTools, CommandResult, TicketBrief, TicketPlace } from './pluginShapes';
 
 // What Elaia needs from a workflow tool. Each tool plugs in by answering the same questions.
 // Elaia's core never names a tool.

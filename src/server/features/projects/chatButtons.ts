@@ -4,7 +4,7 @@ import { epicButtons } from '@/server/features/epics/epicChat';
 import { changedSinceApproved, trustedEpics } from '@/server/store/guardrails/tools/trustedEpics';
 import { planOf } from '@/server/features/tickets/plan/planTicket';
 import { ticketButtons } from '@/server/features/tickets/ticketButtons';
-import { worktreeGone } from '@/server/features/tickets/running/followTickets';
+import { worktreeGone } from '../tickets/running/goneWorktrees';
 
 type ByThread = [string, ChatButtons][];
 

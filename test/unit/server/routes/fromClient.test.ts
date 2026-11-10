@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App } from '@/server/app';
-import type { Settings } from '@/server/store/inMemory';
+import type { Settings } from '@/server/store/settings';
 import { handleMessage, type MessageContext } from '@/server/routes/fromClient';
 import type { ToClient } from '@/shared';
 import { createStore } from '@/server/store/saved';

@@ -1,10 +1,9 @@
-import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import type { ToClient, ChatRef } from '@/shared';
 import { handleMessage, type MessageContext } from '@/server/routes/fromClient';
 import type { TreeHost } from './sidebar';
 import { ownWindowState } from './ownWindow';
-import { pageCsp } from '@/server/vscode/guardrails/output/pageCsp';
+import { buildHtml, elsewhereHtml, makeNonce } from './pageHtml';
 
 export const PANEL_TYPE = 'elaia.panel';
 
@@ -187,57 +186,6 @@ export function createPanelSlot(context: vscode.ExtensionContext) {
 }
 
 export type PanelSlot = ReturnType<typeof createPanelSlot>;
-
-export const makeNonce = () => randomBytes(16).toString('base64url');
-
-// The page shell. Only our own bundle may run: a nonce for the script, no inline anything.
-export function buildHtml(o: {
-  scriptUri: string;
-  styleUri: string;
-  cspSource: string;
-  nonce: string;
-  // Set for the sidebar: the page shows only the tree.
-  tree?: boolean;
-  // The store's uploads folder as a webview link: your photos in the chat come from there.
-  uploadsUri?: string;
-}): string {
-  const mode = o.tree ? ' data-mode="tree"' : '';
-  const uploads = o.uploadsUri ? ` data-uploads="${escapeAttr(o.uploadsUri)}"` : '';
-  const csp = pageCsp(o.cspSource, o.nonce);
-  return `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="${csp}" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="${o.styleUri}" />
-    <title>Elaia</title>
-  </head>
-  <body>
-    <div id="root"${mode}${uploads}></div>
-    <script nonce="${o.nonce}" src="${o.scriptUri}"></script>
-  </body>
-</html>`;
-}
-
-export const ELSEWHERE = 'Elaia is open in another window.';
-
-// A window that does not hold Elaia: one line, and nothing that runs.
-export const elsewhereHtml = () => `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'" />
-    <title>Elaia</title>
-  </head>
-  <body>
-    <p>${ELSEWHERE}</p>
-  </body>
-</html>`;
-
-function escapeAttr(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-}
 
 // A message sent before a page says `ready` is lost, and a new or hidden panel loads its page
 // again. So a focus waits for `ready` only then; a later tab switch never jumps back to it.

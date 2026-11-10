@@ -1,4 +1,5 @@
-import { readEpic, readEpics, type EpicRead, allMerged } from '@/server/store/inRepo/epics';
+import { readEpic, readEpics, type EpicRead } from '@/server/store/inRepo/epics';
+import { allMerged } from '@/server/store/inRepo/epicTickets';
 import type { Epic } from '@/server/store/guardrails/output/epicSchema';
 import { planHash } from '@/server/store/guardrails/tools/planHash';
 import type { AppState } from '@/server/store/inMemory';

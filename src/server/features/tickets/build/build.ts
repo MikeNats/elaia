@@ -6,7 +6,7 @@ import { workflowOf } from '@/server/features/setup/projectTool';
 import { stepKey } from '@/server/features/chats/running/busy';
 import { endingWhy } from '@/server/features/chats/guardrails/tools/ticketEnding';
 import { ticketOf, type AppState } from '@/server/store/inMemory';
-import type { CommandResult } from '@/server/services/workflow/pluginCalls';
+import type { CommandResult } from '@/server/services/workflow/pluginShapes';
 
 const NO_BUILD_WORDS = 'This workflow tool cannot build here. Its plugin may be too old.';
 

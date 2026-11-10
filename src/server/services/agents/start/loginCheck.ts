@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import os from 'node:os';
-import type { Settings } from '@/server/store/inMemory';
+import type { Settings } from '@/server/store/settings';
 import { startProgram } from '../acp/start/acpProgram';
 import type { AgentName } from './findAgents';
 

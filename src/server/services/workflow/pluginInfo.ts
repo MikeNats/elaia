@@ -1,4 +1,4 @@
-import type { PluginInfo } from './pluginCalls';
+import type { PluginInfo } from './pluginShapes';
 import {
   checked,
   unwrap,

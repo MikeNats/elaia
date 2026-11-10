@@ -9,7 +9,7 @@ import {
   mcpMatcher,
 } from '@/server/services/agents/claude/guardrails/tools/readOnlyHook';
 import { agentsOf } from '../running/subagents';
-import type { ChatTools } from '@/server/services/workflow/pluginCalls';
+import type { ChatTools } from '@/server/services/workflow/pluginShapes';
 
 export interface ClaudeReply {
   bin: string;

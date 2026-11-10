@@ -1,9 +1,5 @@
-import {
-  allMerged,
-  readyToStart,
-  waitingOnCancelled,
-  updateEpic,
-} from '@/server/store/inRepo/epics';
+import { updateEpic } from '@/server/store/inRepo/epics';
+import { allMerged, readyToStart, waitingOnCancelled } from '@/server/store/inRepo/epicTickets';
 import type { Epic, EpicTicket } from '@/server/store/guardrails/output/epicSchema';
 import type { SavedLinks } from '@/server/store/saved/projects';
 import { epicChat, isEnded, type Ticket } from '@/shared';
@@ -13,7 +9,7 @@ import { running } from '@/server/features/chats/running/busy';
 import { planOf, plannerOf, startTicketPlan } from '@/server/features/tickets/plan/planTicket';
 import { startTicket } from '@/server/features/tickets/build/build';
 import type { AppState } from '@/server/store/inMemory';
-import type { TicketBrief } from '@/server/services/workflow/pluginCalls';
+import type { TicketBrief } from '@/server/services/workflow/pluginShapes';
 import { trustedEpic, trustedEpics } from '@/server/store/guardrails/tools/trustedEpics';
 import { linksOf, lostTickets, saveLink, showLinks } from '@/server/store/guardrails/tools/links';
 

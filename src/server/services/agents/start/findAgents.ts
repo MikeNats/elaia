@@ -1,6 +1,6 @@
 import { accessSync, constants, statSync } from 'node:fs';
 import path from 'node:path';
-import type { Settings } from '@/server/store/inMemory';
+import type { Settings } from '@/server/store/settings';
 
 export const AGENTS = ['claude', 'copilot'] as const;
 export type AgentName = (typeof AGENTS)[number];

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type App } from '@/server/app';
-import type { Settings } from '@/server/store/inMemory';
+import type { Settings } from '@/server/store/settings';
 import { createStore } from '@/server/store/saved';
 import { MAIN_CHAT, chatKey, type ToClient } from '@/shared';
 import type { CopilotChoices } from '@/server/services/agents/acp/start/copilotChoices';

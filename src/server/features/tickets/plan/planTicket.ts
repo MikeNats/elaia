@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { readFileSync, statSync } from 'node:fs';
 import { isEnded, isProjectChat, MAIN_CHAT, type Ticket, type ChatRef } from '@/shared';
-import type { TicketBrief } from '@/server/services/workflow/pluginCalls';
+import type { TicketBrief } from '@/server/services/workflow/pluginShapes';
 import { chatReply } from '@/server/features/chats/chatTurn';
 import { trustedEpics } from '@/server/store/guardrails/tools/trustedEpics';
 import {

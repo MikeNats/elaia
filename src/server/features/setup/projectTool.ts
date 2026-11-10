@@ -6,7 +6,7 @@ import type { PluginCommand } from '@/server/services/workflow/connect';
 import type { Workflow } from '@/server/services/workflow/workflow';
 import { oneAtATime } from '@/server/utils/oneAtATime';
 import type { AppState } from '@/server/store/inMemory';
-import type { CommandResult } from '@/server/services/workflow/pluginCalls';
+import type { CommandResult } from '@/server/services/workflow/pluginShapes';
 
 const starting = (id: string) => `The ${id} plugin is still starting.`;
 const notKnown = (id: string) =>

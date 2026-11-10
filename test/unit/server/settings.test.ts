@@ -4,7 +4,7 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp, type App } from '@/server/app';
 import { createStore } from '@/server/store/saved';
-import type { Settings } from '@/server/store/inMemory';
+import type { Settings } from '@/server/store/settings';
 import { ToServerSchema, type ToClient } from '@/shared';
 import { FAKE_CLAUDE } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // First: the two files import each other, and this order gives chatTurn the mocked afterReply.
 import '@/server/features/chats/chatTurn';
 import { createApp, type App } from '@/server/app';
-import type { Settings } from '@/server/store/inMemory';
+import type { Settings } from '@/server/store/settings';
 import { afterReply } from '@/server/features/tickets/plan/planTicket';
 import { createStore } from '@/server/store/saved';
 import { chatKey, type ChatRef, type ToClient } from '@/shared';

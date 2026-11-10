@@ -6,7 +6,7 @@ import { createApp, type App } from '@/server/app';
 import { createStore } from '@/server/store/saved';
 import { askSetting, settingsList } from '@/server/services/asks/guardrails/tools/askCommand';
 import { askHash } from '@/server/features/chats/guardrails/tools/askCard';
-import type { Settings } from '@/server/store/inMemory';
+import type { Settings } from '@/server/store/settings';
 import type { ToClient } from '@/shared';
 import { FAKE_CLAUDE } from '../../support/fakeClaude';
 import { fakePlugin, withPlugin } from '../../support/fakePlugin';

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { SettingsSchema } from '@/server/store/inMemory';
+import { SettingsSchema } from '@/server/store/settings';
 import { settingsFrom, type ConfigSource } from '@/server/store/settings';
 
 interface Property {

@@ -1,4 +1,4 @@
-import type { ChatTools } from '@/server/services/workflow/pluginCalls';
+import type { ChatTools } from '../workflow/pluginShapes';
 import type { LockRules } from '@/server/services/agents/guardrails/tools/lock';
 import type { ChatLine, ChatRef, ChatTokens, LimitWindow, Photo } from '@/shared';
 import type { Store } from '@/server/store/saved';
