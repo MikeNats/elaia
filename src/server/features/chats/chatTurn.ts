@@ -6,7 +6,7 @@ import {
   type ChatRef,
   type Photo,
 } from '@/shared';
-import type { AppState, ReplyRights } from '@/server/store/inMemory';
+import type { AppState, ReplyRights, ReplyStart } from '@/server/store/inMemory';
 import { workflowOf, toolReady } from '@/server/features/setup/projectTool';
 import { plainTurn, turnRules } from './start/turnRules';
 import { queueIfBusy, takeQueued, waited, stoppedNow } from './running/queue';
@@ -38,53 +38,67 @@ export async function runReply(
   }
 }
 
+// STORY: one chat turn, from your line to the next turn waiting.
 async function runTurnNow(
   app: AppState,
   ref: ChatRef,
   text: string,
   opts: ReplyOptions,
 ): Promise<void> {
-  // VS Code is closing: no agent may start now.
+  // 1. VS Code is closing: no agent may start now.
   if (app.disposed) return;
-  // Its ticket is being closed or cancelled here: no agent starts in it, and nothing waits.
-  const ending = endingWhy(app, ref);
-  if (ending) {
-    if (text && !opts.queued) addLines(app, ref, [youLine(app, text, opts.photos)]);
-    note(app, ref, 'error', ending);
-    return runNext(app, ref);
-  }
-  const key = chatKey(ref);
-  app.runningTurns.add(key);
-  // Tickets made from now on are this turn's: only those go to their own chat.
+  // 2. Its ticket is being closed or cancelled here: no agent starts in it, and nothing waits.
+  if (endingNow(app, ref, text, opts)) return runNext(app, ref);
+  // 3. The turn runs from here. Tickets made from now on are this turn's.
+  app.runningTurns.add(chatKey(ref));
   const since = app.deps.now();
-  // Your words this turn: its own, then the ones you typed into it while it ran.
-  let said = text;
-  // Your line shows at once, before the plugin is asked: a message sent meanwhile
-  // shows after it, in order.
+  // 4. Your line shows at once, before the plugin is asked: one sent meanwhile shows after it.
   if (text && !opts.queued) addLines(app, ref, [youLine(app, text, opts.photos)]);
   if (isPlainChat(ref.thread)) showPlainChats(app, ref.project);
-  const shown = { ...opts, queued: true };
+  // 5. The agent answers, if it may start. `said`: your words, and any typed in while it ran.
+  const said = await agentAnswers(app, ref, text, opts);
+  // 6. VS Code began closing: the tool's next agent must not start.
+  if (app.disposed) return;
+  // 7. The agent may have run the tool's commands: pick up what changed.
+  await afterTurn(app, ref, { since, text: said });
+  // 8. The next turn waiting, if any.
+  await runNext(app, ref);
+}
+
+// Its ticket is being closed or cancelled here: your line and why, and no agent starts.
+function endingNow(app: AppState, ref: ChatRef, text: string, opts: ReplyOptions): boolean {
+  const ending = endingWhy(app, ref);
+  if (!ending) return false;
+  if (text && !opts.queued) addLines(app, ref, [youLine(app, text, opts.photos)]);
+  note(app, ref, 'error', ending);
+  return true;
+}
+
+// The agent's part of the turn. The chat is busy until it ends; an error shows in the chat.
+async function agentAnswers(app: AppState, ref: ChatRef, text: string, opts: ReplyOptions) {
+  let said = text;
   try {
     if (await agentMayStart(app, ref)) {
-      said = [text, ...(await agentReply(app, ref, text, shown))].filter(Boolean).join('\n\n');
+      const typed = await agentReply(app, ref, text, { ...opts, queued: true });
+      said = [text, ...typed].filter(Boolean).join('\n\n');
     }
   } catch (err) {
     addLines(app, ref, [chatLineNow(app, 'error', messageOf(err))]);
   } finally {
     clearAgents(app, ref);
-    app.runningTurns.delete(key);
+    app.runningTurns.delete(chatKey(ref));
   }
   postScreenState(app);
-  // Stopped because VS Code is closing: afterTurn could start the tool's next agent.
-  if (app.disposed) return;
+  return said;
+}
+
+// A failure here (a run file deleted under us, say) shows in the chat, and the queue still moves.
+async function afterTurn(app: AppState, ref: ChatRef, turn: ReplyStart): Promise<void> {
   try {
-    // The agent may have run the tool's commands; pick up what changed.
-    await app.hooks.afterReply(ref, { since, text: said });
+    await app.hooks.afterReply(ref, turn);
   } catch (err) {
-    // A run file deleted under us, say. The chat says so, and the queue still moves.
     addLines(app, ref, [chatLineNow(app, 'error', messageOf(err))]);
   }
-  await runNext(app, ref);
 }
 
 // The next waiting turn, if any. Its line is already in the thread. A Stop pressed during the
@@ -148,14 +162,18 @@ export async function replyOnce(
   text: string,
   opts: ReplyOptions,
 ) {
+  // 1. Where it works, and its rules. Read before the agent is made: a rule changed while the
+  // tool answers then fails the match.
   const folder = folderFor(app, ref);
-  // Read before the agent is made: a rule changed while the tool answers then fails the match.
   const rules = plainTurn(text, opts) ? turnRules(app, ref) : undefined;
+  // 2. Which agent, with what permissions and model.
   const chosen = await replyAgent(app, ref, { commitNow: opts.commitNow, push: opts.push });
-  // Stopped, or VS Code began closing, while the agent was made ready: it never starts.
+  // 3. Stopped, or VS Code began closing, while the agent was made ready: it never starts.
   if (stoppedNow(app, ref) || app.disposed) return { resumeFailed: false };
+  // 4. What the agent is told: your words, and the chat so far when it starts fresh.
   const { prompt, agent } = promptAndAgent(app, ref, folder, chosen, opts.prompt ?? text);
-  // Each reply keeps who wrote it: switching agents later does not rename old replies.
+  // 5. The agent runs. Its lines go into the chat, each named after who wrote it, so switching
+  // agents later does not rename old replies.
   const by = agentName(app) ?? 'Claude';
   const named = (entries: ChatLine[]) =>
     entries.map((e) => (e.kind === 'agent' || e.kind === 'question' ? { ...e, agent: by } : e));

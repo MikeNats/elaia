@@ -4,7 +4,7 @@ import {
   waitingOnCancelled,
   updateEpic,
 } from '@/server/store/inRepo/epics';
-import type { EpicTicket } from '@/server/store/guardrails/output/epicSchema';
+import type { Epic, EpicTicket } from '@/server/store/guardrails/output/epicSchema';
 import type { SavedLinks } from '@/server/store/saved/projects';
 import { epicChat, isEnded, type Ticket } from '@/shared';
 import { note, messageOf } from '@/server/features/chats/output/chatLines';
@@ -61,37 +61,49 @@ function cancelledLine(cancelled: EpicTicket, waiting: EpicTicket[]): string {
 const lostLine = (title: string, ids: string[]) =>
   `Epic "${title}" starts no new ticket: ${ids.join(', ')} is still open, but its key left the plan. Put the key back in the plan, or cancel that ticket.`;
 
-// Moves every approved epic on: notes merged tickets, makes the ones now free to start.
+// STORY: move every approved epic on: note merged tickets, make the ones now free to start.
 // Runs only inside a refresh, so one project never has two runs at once.
 export async function runEpics(app: AppState, project: string, open: Set<string>): Promise<void> {
+  // 1. A tool that cannot run alone holds every epic, and each says so once.
   const blocked = await workflowOf(app, project).cannotRunAlone(project);
-  for (const read of trustedEpics(app, project)) {
-    if (!read.epic || read.epic.status !== 'approved') continue;
-    const { slug } = read;
-    if (blocked) {
-      sayOnce(app, project, slug, `Epic "${read.epic.title}" is waiting: ${blocked}`);
-      continue;
-    }
-    showLinks(app, project, slug);
-    await settle(app, project, slug, linksOf(app, project, slug, read.epic), open);
-    const now = trustedEpic(app, project, slug) ?? read.epic;
-    const lost = lostTickets(now, linksOf(app, project, slug, now));
-    // A rewritten plan dropped a started ticket's key: starting the rest could build it twice.
-    if (lost.length > 0) sayOnce(app, project, slug, lostLine(now.title, lost));
-    else await startTickets(app, project, slug, readyToStart(now));
-    const last = trustedEpic(app, project, slug);
-    // A cancelled ticket never merges: the tickets waiting on it stay put, and you are told once.
-    for (const { cancelled, waiting } of waitingOnCancelled(last ?? read.epic))
-      sayOnce(app, project, slug, cancelledLine(cancelled, waiting));
-    if (last && allMerged(last)) {
-      updateEpic(project, slug, (e) => ({ ...e, status: 'done' }));
-      note(
-        app,
-        { project, thread: epicChat(slug) },
-        'progress',
-        `Epic "${last.title}" is done: every ticket is merged.`,
-      );
-    }
+  for (const { slug, epic } of trustedEpics(app, project)) {
+    if (!epic || epic.status !== 'approved') continue;
+    if (blocked) sayOnce(app, project, slug, `Epic "${epic.title}" is waiting: ${blocked}`);
+    // 2. Else each approved epic moves on by itself.
+    else await moveEpicOn(app, project, slug, epic, open);
+  }
+}
+
+// One approved epic, one step on.
+async function moveEpicOn(
+  app: AppState,
+  project: string,
+  slug: string,
+  epic: Epic,
+  open: Set<string>,
+) {
+  // 1. The file's ticket links come back, and tickets that left the open list are noted as ended.
+  showLinks(app, project, slug);
+  await settle(app, project, slug, linksOf(app, project, slug, epic), open);
+  // 2. The tickets now free to start, start. Not when a rewritten plan dropped a started
+  // ticket's key: starting the rest could build it twice.
+  const now = trustedEpic(app, project, slug) ?? epic;
+  const lost = lostTickets(now, linksOf(app, project, slug, now));
+  if (lost.length > 0) sayOnce(app, project, slug, lostLine(now.title, lost));
+  else await startTickets(app, project, slug, readyToStart(now));
+  // 3. A cancelled ticket never merges: the tickets waiting on it stay put, and you are told once.
+  const last = trustedEpic(app, project, slug);
+  for (const { cancelled, waiting } of waitingOnCancelled(last ?? epic))
+    sayOnce(app, project, slug, cancelledLine(cancelled, waiting));
+  // 4. Every ticket merged: the epic is done.
+  if (last && allMerged(last)) {
+    updateEpic(project, slug, (e) => ({ ...e, status: 'done' }));
+    note(
+      app,
+      { project, thread: epicChat(slug) },
+      'progress',
+      `Epic "${last.title}" is done: every ticket is merged.`,
+    );
   }
 }
 

@@ -1,7 +1,8 @@
 import type { AppState } from '@/server/store/inMemory';
 import { workflowOf } from '@/server/features/setup/projectTool';
 
-// Your click changes one setting. Null when it is done, else the tool's reason, in its words.
+// STORY: your click changes one setting. Null when it is done, else the tool's reason, in its
+// words.
 export async function changeSetting(
   app: AppState,
   project: string,

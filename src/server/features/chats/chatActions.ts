@@ -13,7 +13,7 @@ import { chatReply } from './chatTurn';
 
 const CLEARED = 'Cleared. Your next message starts a fresh agent. Old messages are still saved.';
 
-// Your Clear: the agent is forgotten. The next one gets no old messages.
+// STORY: your Clear. The agent is forgotten. The next one gets no old messages.
 export function clearChat(app: AppState, ref: ChatRef): void {
   if (app.turns.isBusy(ref)) {
     note(app, ref, 'error', 'Not cleared: the agent is still working. Wait, or press Stop.');
@@ -50,7 +50,7 @@ export const chatActions = (app: AppState) => ({
   commitNow: (ref: ChatRef) => commitNow(app, ref),
 });
 
-// You opened a chat: its page, and the / list.
+// STORY: you open a chat: its page, and the / list.
 export function openChat(app: AppState, ref: ChatRef): void {
   app.deps.post({ type: 'thread', ref, entries: chatPage(app, ref) });
   // The / menu needs the agent's commands: asked for once, if Elaia does not know them.
@@ -60,6 +60,6 @@ export function openChat(app: AppState, ref: ChatRef): void {
 const PROMPT =
   'Commit all the work in this folder now: one commit with a short, plain message. Do not add a co-author line.';
 
-// "Commit all now" in a chat with No commit: one turn that may commit.
+// STORY: "Commit all now" in a chat with No commit: one turn that may commit.
 export const commitNow = (app: AppState, ref: ChatRef) =>
   chatReply(app, ref, 'Commit all now', PROMPT, { commitNow: true });

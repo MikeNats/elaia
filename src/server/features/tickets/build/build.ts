@@ -21,18 +21,20 @@ function nothingToBuild(ticket: Ticket | null, id: string, title: string): strin
   return ticket.started ? `"${title}" has started. Tell this chat to go on.` : null;
 }
 
-// Build a planned ticket: the tool makes its worktree, then the ticket's own chat starts the
-// tool's build step. The coder, the review and the test run outside the chat.
+// STORY: Build a planned ticket. The tool makes its worktree, then the ticket's own chat starts
+// the tool's build step. The coder, the review and the test run outside the chat.
 export async function startTicket(app: AppState, ref: ChatRef, pressed = false): Promise<void> {
+  // 1. A second press while it starts does nothing.
   const key = stepKey(ref.project, ref.thread);
   if (app.starting.has(key)) return;
-  // Not while its ticket is closed or cancelled.
+  // 2. Not while its ticket is closed or cancelled.
   const ending = endingWhy(app, ref);
   if (ending) {
     const title = ticketOf(app, ref)?.title ?? ref.thread;
     if (pressed) addLines(app, ref, [chatLineNow(app, 'you', `Build: ${title}`)]);
     return refuse(app, ref, ending);
   }
+  // 3. The chat shows busy while the checks, the worktree and the build turn start.
   app.starting.add(key);
   postScreenState(app);
   try {
@@ -43,7 +45,7 @@ export async function startTicket(app: AppState, ref: ChatRef, pressed = false):
     app.starting.delete(key);
     postScreenState(app);
   }
-  // A refused press too: the buttons that fit now show without waiting for the next refresh.
+  // 4. A refused press too: the buttons that fit now show without waiting for the next refresh.
   await app.hooks.refresh(ref.project);
 }
 
@@ -53,7 +55,9 @@ async function build(app: AppState, ref: ChatRef, pressed: boolean) {
   const workflow = workflowOf(app, project);
   const ticket = ticketOf(app, ref);
   const title = ticket?.title ?? id;
+  // 1. Your press shows in the chat.
   if (pressed) addLines(app, ref, [chatLineNow(app, 'you', `Build: ${title}`)]);
+  // 2. The checks: something to build, a tool that can run alone, and its build words.
   const nothing = nothingToBuild(ticket, id, title);
   if (nothing) return note(app, ref, 'error', nothing);
   const cannot = await workflow.cannotRunAlone(project);
@@ -61,8 +65,10 @@ async function build(app: AppState, ref: ChatRef, pressed: boolean) {
   // Asked before the worktree is made: a tool that cannot build here makes none.
   const prompt = await workflow.buildPrompt(project, id);
   if (!prompt) return refuse(app, ref, NO_BUILD_WORDS);
+  // 3. The tool makes the worktree.
   if (!(await makeWorktree(app, ref, title))) return;
   postScreenState(app);
+  // 4. The ticket's chat starts the tool's build step.
   const turn = chatReply(app, ref, '', prompt, { takesWords: true });
   // Its turn now runs or waits in line, and the busy chat shows it.
   app.starting.delete(stepKey(project, id));

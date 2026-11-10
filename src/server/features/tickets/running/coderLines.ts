@@ -3,8 +3,8 @@ import { postScreenState } from '@/server/features/chats/output/screen';
 import { workflowOf } from '@/server/features/setup/projectTool';
 import type { AppState } from '@/server/store/inMemory';
 
-// One look at each running coder: what it said since the last look. A coder that just ended gets
-// one last look, for its last words. A look that fails tries from the same place next time.
+// STORY: one look at each running coder (on a timer): what it said since the last look. A coder
+// that just ended gets one last look. A look that fails tries from the same place next time.
 export async function lookAtCoders(app: AppState): Promise<void> {
   if (app.lookingAtCoders) return;
   app.lookingAtCoders = true;

@@ -20,7 +20,7 @@ export function whichAgent(app: AppState): AgentName | 'ask' | 'none' {
   return pool.length > 1 ? 'ask' : 'none';
 }
 
-// Asks each agent found whether it is logged in: at start, and on Check again.
+// STORY: ask each agent found whether it is logged in: at start, and on Check again.
 export async function checkLogins(app: AppState): Promise<void> {
   const ask = app.deps.loggedIn;
   if (!ask) return;

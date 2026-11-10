@@ -39,7 +39,7 @@ export const createdWords = (title: string, byItself = false) =>
     ? `Created the epic "${title}". Its own chat cuts it into tickets, and they start by themselves.`
     : `Created the epic "${title}". Its own chat brainstorms it with you first.`;
 
-// A new epic with no tickets: say so in the main chat, open the epic chat, and start it.
+// STORY: a new epic with no tickets: say so in the main chat, open the epic chat, and start it.
 export function startEpicChat(app: AppState, project: string, slug: string, epic: Epic): void {
   const key = `${project}::plan::${slug}`;
   if (app.starting.has(key)) return;
@@ -57,7 +57,8 @@ export function startEpicChat(app: AppState, project: string, slug: string, epic
   void chatReply(app, ref, '', prompt).finally(() => app.starting.delete(key));
 }
 
-// Cut the tickets, pressed: the brainstorm ends, and the chat cuts. Refused while the chat answers.
+// STORY: Cut the tickets, pressed: the brainstorm ends, and the chat cuts. Refused while the
+// chat answers.
 export async function cutTickets(app: AppState, project: string, slug: string): Promise<void> {
   const ref = { project, thread: epicChat(slug) };
   const epic = trustedEpics(app, project).find((e) => e.slug === slug)?.epic;

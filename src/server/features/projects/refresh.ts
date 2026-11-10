@@ -7,12 +7,13 @@ import { postScreenState } from '@/server/features/chats/output/screen';
 import { workflowOf, NO_TOOL, toolReady } from '@/server/features/setup/projectTool';
 import { agentName } from '@/server/features/chats/start/whichAgent';
 import { messageOf, note } from '@/server/features/chats/output/chatLines';
-import { MAIN_CHAT } from '@/shared';
+import { MAIN_CHAT, type ProjectState } from '@/shared';
 import { updateButtons } from './chatButtons';
 import { track, takeTickets, withLeftOut } from '@/server/features/tickets/running/followTickets';
 import { tellStops } from '@/server/features/tickets/running/stopped';
 import { handOffNewTickets } from '@/server/features/tickets/plan/planTicket';
 import type { AppState } from '@/server/store/inMemory';
+import type { Workflow } from '@/server/services/workflow/workflow';
 
 // One refresh per project at a time. A request that lands mid-refresh runs once more after.
 export function refresh(app: AppState, projectPath: string): Promise<void> {
@@ -58,45 +59,24 @@ function keepTickets(app: AppState, projectPath: string, problem: string): void 
   postScreenState(app);
 }
 
+// STORY: read one project from its tool, move its tickets and epics on, and show it.
 async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   const state = app.projects.get(projectPath);
   if (!state) return;
-  // The planner writes epics itself, so each refresh checks git still ignores them.
+  // 1. The planner writes epics itself, so each refresh checks git still ignores them.
   ignoreElaiaDocs(projectPath);
-  // Its plugin may still be starting, or be due another try: wait for it, so the tickets come
-  // from the tool itself.
-  await toolReady(app, projectPath);
-  const workflow = workflowOf(app, projectPath);
-  // Its plugin is gone or will not start: say why, and keep the tickets it knew.
-  if (workflow.problem) return keepTickets(app, projectPath, workflow.problem);
-  // No tool at all: the main chat says how to get one. An old pick of None says nothing.
-  if (workflow.id === NO_TOOL) {
-    const saved = app.deps.store.projects.get(projectPath)?.tool;
-    if (saved !== NO_TOOL) sayNoTool(app, projectPath);
-    return noTickets(app, projectPath, null);
-  }
-  // What its agents may never write: kept from the last answer when the tool cannot say now.
-  const locked = await workflow.locked(projectPath).catch(() => null);
-  if (locked) app.deps.store.locked.set(projectPath, locked);
-  // Not set up yet: no tickets to read. The main chat says what to do.
-  if (!(await workflow.isInstalled(projectPath))) {
-    sayNotSetUp(app, projectPath);
-    return noTickets(app, projectPath, null);
-  }
-  // Read each time: a person may turn it on or off at any time.
+  // 2. The tool must answer for this project. When it cannot, the screen says why.
+  const workflow = await usableTool(app, projectPath);
+  if (!workflow) return;
+  // 3. Read each time: a person may turn the loop on or off, or change a setting, at any time.
   state.onTheLoop = await workflow.onTheLoop(projectPath).catch(() => false);
-  // Read each time too: the Settings page and a chat's ask show what the file says now.
   state.settings = await workflow.settings(projectPath).catch(() => []);
   app.deps.store.settings.set(projectPath, state.settings);
-  let found: Awaited<ReturnType<typeof withLeftOut>>;
-  try {
-    found = await withLeftOut(app, projectPath, await workflow.tickets(projectPath));
-  } catch (err) {
-    state.error = messageOf(err);
-    postScreenState(app);
-    return;
-  }
+  // 4. The tickets. When they cannot be read, the error shows and nothing moves on.
+  const found = await readTickets(app, projectPath, workflow, state);
+  if (!found) return;
   const tickets = found.open;
+  // 5. Move the tickets and epics on.
   await track(app, projectPath, tickets, found.ended);
   lookAtNewEpics(app, projectPath);
   if (state.onTheLoop) approveOnTheLoop(app, projectPath);
@@ -109,6 +89,7 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   const missed = app.pendingHandOffs.get(projectPath);
   if (missed) handOffNewTickets(app, projectPath, missed);
   buildApproved(app, projectPath, tickets);
+  // 6. Show it: each chat's buttons, why a ticket stopped, epics, chats and tokens.
   updateButtons(app, projectPath, tickets);
   tellStops(app, projectPath, tickets);
   state.epics = epicViews(app, projectPath);
@@ -116,6 +97,53 @@ async function refreshOnce(app: AppState, projectPath: string): Promise<void> {
   state.tokens = await workflow.tokens(projectPath).catch(() => state.tokens);
   state.chatTokens = app.deps.store.tokens.read(projectPath);
   postScreenState(app);
+}
+
+// The tool, once it can answer for this project: found, started, and set up here. Null: it
+// cannot, and the screen or the main chat says why.
+async function usableTool(app: AppState, projectPath: string): Promise<Workflow | null> {
+  // Its plugin may still be starting, or be due another try: wait for it, so the tickets come
+  // from the tool itself.
+  await toolReady(app, projectPath);
+  const workflow = workflowOf(app, projectPath);
+  // Its plugin is gone or will not start: say why, and keep the tickets it knew.
+  if (workflow.problem) {
+    keepTickets(app, projectPath, workflow.problem);
+    return null;
+  }
+  // No tool at all: the main chat says how to get one. An old pick of None says nothing.
+  if (workflow.id === NO_TOOL) {
+    const saved = app.deps.store.projects.get(projectPath)?.tool;
+    if (saved !== NO_TOOL) sayNoTool(app, projectPath);
+    noTickets(app, projectPath, null);
+    return null;
+  }
+  // What its agents may never write: kept from the last answer when the tool cannot say now.
+  const locked = await workflow.locked(projectPath).catch(() => null);
+  if (locked) app.deps.store.locked.set(projectPath, locked);
+  // Not set up yet: no tickets to read. The main chat says what to do.
+  if (!(await workflow.isInstalled(projectPath))) {
+    sayNotSetUp(app, projectPath);
+    noTickets(app, projectPath, null);
+    return null;
+  }
+  return workflow;
+}
+
+// The open tickets, and the ones that ended since. Null: they cannot be read, and the error shows.
+async function readTickets(
+  app: AppState,
+  projectPath: string,
+  workflow: Workflow,
+  state: ProjectState,
+) {
+  try {
+    return await withLeftOut(app, projectPath, await workflow.tickets(projectPath));
+  } catch (err) {
+    state.error = messageOf(err);
+    postScreenState(app);
+    return null;
+  }
 }
 
 const NOT_SET_UP =

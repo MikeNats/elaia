@@ -60,7 +60,7 @@ export function noteAttention(app: AppState, ref: ChatRef, entries: ChatLine[]):
   return before.waitingAt !== after.waitingAt || before.fresh !== after.fresh;
 }
 
-// The thread is on screen and scrolled to the bottom (or not any more). At the bottom you
+// STORY: the thread is on screen and scrolled to the bottom (or not any more). At the bottom you
 // have seen everything in it. Returns true when its dot went away.
 export function setViewing(app: AppState, ref: ChatRef | null, atBottom: boolean): boolean {
   const key = ref && atBottom ? chatKey(ref) : null;

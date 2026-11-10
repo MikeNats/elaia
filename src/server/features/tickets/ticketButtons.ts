@@ -29,21 +29,23 @@ function ending(app: AppState, ref: ChatRef, said: string): boolean {
   return true;
 }
 
-// "Create the PR": the chat runs the tool's push step, and a second press does nothing. Still ready
-// after it (Stop, a failure): the button comes back. `said`: the button's label, or the word you typed.
+// STORY: "Create the PR". The chat runs the tool's push step, and a second press does nothing.
+// Still ready after it (Stop, a failure): the button comes back. `said`: the label, or your word.
 export const push = async (app: AppState, ref: ChatRef, said = 'Create the PR') => {
+  // 1. Not while its ticket is closed or cancelled, and not twice.
   if (ending(app, ref, said)) return;
   const key = stepKey(ref.project, ref.thread);
   if (app.starting.has(key)) return;
   app.starting.add(key);
   postScreenState(app);
   try {
+    // 2. The tool's push words become the chat's push turn: it runs now, or waits in line.
     const prompt = await workflowOf(app, ref.project).pushPrompt(ref.project, ref.thread);
     const turn = chatReply(app, ref, said, prompt, { push: true });
-    // Its turn now runs or waits in line, and the busy chat shows it.
     app.starting.delete(key);
     await turn;
   } finally {
+    // 3. Read the tickets again: the buttons that fit now show.
     app.starting.delete(key);
     await app.hooks.refresh(ref.project);
   }

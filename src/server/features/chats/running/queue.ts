@@ -51,8 +51,8 @@ export function dropQueued(app: AppState): void {
   app.queued.clear();
 }
 
-// Your Stop. A running agent stops; a turn still starting is marked, so its agent never starts.
-// Turns waiting behind it still run.
+// STORY: your Stop. A running agent stops; a turn still starting is marked, so its agent never
+// starts. Turns waiting behind it still run.
 export function stopChat(app: AppState, ref: ChatRef): void {
   if (app.turns.stop(ref)) return;
   const key = chatKey(ref);

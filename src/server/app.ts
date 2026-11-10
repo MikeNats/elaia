@@ -35,6 +35,7 @@ export function createApp(deps: AppDeps) {
     planOnFirstLine: (ref, text) => planOnFirstLine(app, ref, text),
     typedStep: (ref, word, text) => (word === 'close' ? closeTicket : push)(app, ref, text),
   };
+  // What you can do. Each one starts at a function marked "STORY:", in numbered steps.
   return {
     store: deps.store,
     load: () => loadProjects(app),

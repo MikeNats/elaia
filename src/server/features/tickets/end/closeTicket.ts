@@ -34,15 +34,18 @@ async function toolEnds(app: AppState, ref: ChatRef, how: How, keep?: KeepRules)
 // here, and the buttons come back.
 async function endNow(app: AppState, ref: ChatRef, how: How, keep?: KeepRules): Promise<void> {
   const title = ticketOf(app, ref)?.title ?? ref.thread;
+  // 1. The tool closes or cancels it.
   const through = await toolEnds(app, ref, how, keep);
+  // 2. Read the tickets again: the buttons that fit now show.
   await app.hooks.refresh(ref.project);
-  // The ticket ended: its chat's open claude ends too.
+  // 3. The ticket ended: its chat's open claude ends too.
   if (through) await app.turns.close(ref);
-  // Your Close went through, and the tool lists the ticket no more: Elaia's leftovers go.
+  // 4. Your Close went through, and the tool lists the ticket no more: Elaia's leftovers go.
   if (how === 'close' && through && !ticketOf(app, ref)) cleanUpClosed(app, ref, title);
 }
 
-// "Close ticket" or "Cancel ticket": your line, then the tool's step, unless an agent still works.
+// STORY: "Close ticket" or "Cancel ticket": your line, then the tool's step, unless an agent
+// still works.
 export async function endTicket(
   app: AppState,
   ref: ChatRef,
@@ -50,10 +53,14 @@ export async function endTicket(
   how: How,
   keep?: KeepRules,
 ): Promise<void> {
+  // 1. Your line shows.
   addLines(app, ref, [chatLineNow(app, 'you', said)]);
+  // 2. While it ends, no agent starts in this chat (guardEnd).
   await guardEnd(app, ref, how, async () => {
+    // 3. An agent still works: nothing ends, and the chat says why.
     const busy = busyWhy(app, ref, how);
     if (busy) return note(app, ref, 'error', busy);
+    // 4. The tool ends it (endNow).
     await endNow(app, ref, how, keep);
   });
 }
@@ -81,7 +88,8 @@ function forgetAll(app: AppState, ref: ChatRef): boolean {
   }
 }
 
-// Your × on a chat from +. Its words go into the repo first, so elaia recall still finds them.
+// STORY: your × on a chat from +. Its words go into the repo first, so elaia recall still finds
+// them.
 export async function deletePlainChat(app: AppState, ref: ChatRef): Promise<void> {
   if (!isPlainChat(ref.thread)) return;
   if (chatBusy(app, ref))

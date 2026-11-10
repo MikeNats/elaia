@@ -1,3 +1,5 @@
+// The start: VS Code calls activate(), which builds the panel, files and processes, then createApp.
+// Exports: activate, deactivate, ElaiaApi
 import { windowCommands } from '@/server/vscode/panels/ownWindow';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';

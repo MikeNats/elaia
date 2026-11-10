@@ -10,6 +10,7 @@ import { linksOf } from '@/server/store/guardrails/tools/links';
 
 const PLAN_CHANGED = 'The plan changed after you last saw it. Read the new one, then approve.';
 
+// STORY: you press Approve whole epic, or Approve tickets.
 export async function approveEpic(
   app: AppState,
   project: string,
@@ -19,15 +20,17 @@ export async function approveEpic(
   plan: string,
 ): Promise<void> {
   const ref = { project, thread: epicChat(slug) };
+  // 1. The epic must be readable, and not approved yet.
   const epic = readEpic(project, slug).epic;
   if (!epic) return note(app, ref, 'error', `Epic "${slug}" was not found or is not valid.`);
   if (trusted(app, project, slug, epic).status !== 'proposed')
     return note(app, ref, 'progress', `Epic "${epic.title}" is already approved.`);
-  // The file changed after you saw it: approve nothing, and show the plan as it is now.
+  // 2. The file changed after you saw it: approve nothing, and show the plan as it is now.
   if (plan !== planHash(epic)) {
     note(app, ref, 'progress', PLAN_CHANGED);
     return app.hooks.refresh(project);
   }
+  // 3. Save the approval in Elaia's store, and say it in the epic's chat.
   record(app, project, slug, epic, approval);
   const said = approval === 'epic' ? 'Approve whole epic' : 'Approve tickets';
   addLines(app, ref, [
@@ -36,7 +39,7 @@ export async function approveEpic(
   const how = approval === 'epic' ? 'whole epic' : 'ticket by ticket';
   const where = 'Starting the tickets that are ready.';
   note(app, ref, 'progress', `Epic "${epic.title}" approved (${how}). ${where}`);
-  // Through refresh: one run per project at a time.
+  // 4. The tickets that are ready start, through refresh: one run per project at a time.
   await app.hooks.refresh(project);
 }
 

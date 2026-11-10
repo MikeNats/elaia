@@ -27,23 +27,31 @@ function sendPhotos(app: AppState, ref: ChatRef, text: string, images: Image[]) 
   return toAgent(app, ref, words, photos);
 }
 
-// A line you typed in a chat, maybe with photos.
+// Nobody can answer yet (not logged in, or no agent picked): your words stay in the chat, with
+// what to do first.
+function nobodyAnswers(app: AppState, ref: ChatRef, text: string): boolean {
+  const who = needsLogin(app).length > 0 ? 'login' : whichAgent(app);
+  if (who !== 'login' && who !== 'ask' && who !== 'none') return false;
+  addLines(app, ref, [youLine(app, text), chatLineNow(app, 'progress', NOT_PICKED[who])]);
+  return true;
+}
+
+// STORY: you send a line in a chat, maybe with photos.
 export async function send(
   app: AppState,
   ref: ChatRef,
   text: string,
   images: Image[] = [],
 ): Promise<void> {
-  // VS Code is closing: the message is not taken (it would only wait for ever).
+  // 1. VS Code is closing: the message is not taken (it would only wait for ever).
   if (app.disposed) return;
-  // Nobody can answer yet: your words stay in the chat, with what to do first.
-  const who = needsLogin(app).length > 0 ? 'login' : whichAgent(app);
-  if (who === 'login' || who === 'ask' || who === 'none') {
-    addLines(app, ref, [youLine(app, text), chatLineNow(app, 'progress', NOT_PICKED[who])]);
-    return;
-  }
+  // 2. Nobody can answer yet: your words stay, with what to do first.
+  if (nobodyAnswers(app, ref, text)) return;
+  // 3. Photos always go to the agent.
   if (images.length > 0) return sendPhotos(app, ref, text, images);
+  // 4. The first words in a ticket's chat that was never planned plan it.
   if (app.hooks.planOnFirstLine(ref, text)) return;
+  // 5. Anything else goes to the agent, now or after the running turn.
   await toAgent(app, ref, text);
 }
 
@@ -87,7 +95,7 @@ export async function notNow(
   return queueIfBusy(app, ref, { text, prompt: null, photos });
 }
 
-// Files dropped on the main chat land in docs/elaia/inbox/.
+// STORY: files dropped on the main chat land in docs/elaia/inbox/.
 export function saveInbox(
   app: AppState,
   project: string,

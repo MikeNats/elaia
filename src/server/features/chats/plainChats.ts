@@ -25,7 +25,7 @@ export function showPlainChats(app: AppState, project: string): void {
   postScreenState(app);
 }
 
-// The + button: a new chat, kept by one hidden line. No Claude starts until you write.
+// STORY: the + button: a new chat, kept by one hidden line. No Claude starts until you write.
 export function newPlainChat(app: AppState, project: string): ChatRef {
   const { store, now } = app.deps;
   const names = store.threads.list(project);
