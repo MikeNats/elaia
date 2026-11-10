@@ -1,4 +1,4 @@
-import { readEpic, updateEpic } from '@/server/store/epics';
+import { readEpic, updateEpic } from '@/server/store/inRepo/epics';
 import type { Epic, EpicTicket } from '@/server/store/guardrails/output/epicSchema';
 import type { SavedLink, SavedLinks } from '@/server/store/saved/projects';
 import type { AppState } from '@/server/store/inMemory';

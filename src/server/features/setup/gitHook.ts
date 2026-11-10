@@ -1,5 +1,5 @@
 import { MAIN_CHAT } from '@/shared';
-import { chatLineNow, addLines } from '@/server/features/chats/chatLines';
+import { chatLineNow, addLines } from '@/server/features/chats/output/chatLines';
 import type { AppState } from '@/server/store/inMemory';
 
 const theirs = (file: string) =>

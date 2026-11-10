@@ -1,8 +1,8 @@
 import type { ChatButtons } from '@/shared';
 import type { AppState } from '@/server/store/inMemory';
 import type { AgentName } from '@/server/services/agents/findAgents';
-import type { Choice } from '@/server/services/agents/acp/copilotChoices';
-import { CLAUDE_EFFORTS, CLAUDE_MODELS } from '@/server/services/agents/claude/models';
+import type { Choice } from '@/server/services/agents/acp/start/copilotChoices';
+import { CLAUDE_EFFORTS, CLAUDE_MODELS } from '@/server/services/agents/claude/start/models';
 
 // A host that does not say what it has: Claude, as before.
 const foundAgents = (app: AppState): AgentName[] => app.deps.agents?.() ?? ['claude'];

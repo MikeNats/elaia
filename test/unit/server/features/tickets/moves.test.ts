@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { FinishedRun, Ticket } from '@/shared';
-import { noteEnded, track } from '@/server/features/tickets/followTickets';
+import { noteEnded, track } from '@/server/features/tickets/running/followTickets';
 import { makeTicket } from '../../../../support/ticket';
 
 // Only what these lines touch: the run marks, the thread and the notebook, kept on real disk rules.
@@ -34,13 +34,13 @@ vi.mock('@/server/features/setup/projectTool', () => ({
     finishedRuns: async () => app.runs,
   }),
 }));
-vi.mock('@/server/features/chats/chatLines', () => ({
+vi.mock('@/server/features/chats/output/chatLines', () => ({
   addLines: (app: { lines: unknown[] }, _: unknown, add: unknown[]) => app.lines.push(...add),
   note: (app: { lines: unknown[] }, _: unknown, __: string, text: string) =>
     app.lines.push({ text }),
 }));
-vi.mock('@/server/features/chats/saveToRepo', () => ({ keepNow: () => null }));
-vi.mock('@/server/features/tickets/notebook', () => ({
+vi.mock('@/server/features/chats/output/saveToRepo', () => ({ keepNow: () => null }));
+vi.mock('@/server/features/tickets/running/notebook', () => ({
   onTool: () => ({}),
   updateNotebook: (
     app: { store: { notebooks: { write: (r: unknown, b: unknown) => void } } },
@@ -48,7 +48,7 @@ vi.mock('@/server/features/tickets/notebook', () => ({
     change: (b: unknown) => unknown,
   ) => app.store.notebooks.write(ref, change({})),
 }));
-vi.mock('@/server/features/tickets/usageBar', () => ({ noteRun: () => undefined }));
+vi.mock('@/server/features/tickets/running/usageBar', () => ({ noteRun: () => undefined }));
 
 const project = mkdtempSync(path.join(tmpdir(), 'elaia-moves-'));
 const move = (key: string, at: string) => ({ key, at, text: `said ${key}` });

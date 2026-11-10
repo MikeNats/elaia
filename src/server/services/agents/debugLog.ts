@@ -1,6 +1,6 @@
 import { appendFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { debugDir, debugFile, prepareElaiaDir } from '@/server/services/memory/elaiaFolder';
+import { debugDir, debugFile, prepareElaiaDir } from '@/server/store/inRepo/elaiaFolder';
 import type { ChatRef } from '@/shared';
 
 // One line of a chat's debug log: a line the agent printed (`agent`), a line Elaia sent it

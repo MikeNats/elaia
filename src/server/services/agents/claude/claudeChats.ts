@@ -3,14 +3,14 @@ import {
   claudeRunner,
   type ClaudeReply,
   userLine,
-} from '@/server/services/agents/claude/startClaude';
+} from '@/server/services/agents/claude/start/startClaude';
 import { liveTextOf } from '@/server/services/agents/claude/guardrails/input/readOnlyNote';
 import type { AgentRunner, AgentEvent } from '@/server/services/agents/chatAgent';
 import { memoryEnv } from '@/server/services/memory/installElaiaCommand';
 import { type Photo, type ChatLine, type ChatRef, chatKey } from '@/shared';
 import type { Store } from '@/server/store/saved';
-import { openChats, type OpenChats } from './oneClaudePerChat';
-import { idleLines, type IdleLines } from './wordsBetweenTurns';
+import { openChats, type OpenChats } from './start/oneClaudePerChat';
+import { idleLines, type IdleLines } from './running/wordsBetweenTurns';
 import type { Ended } from '@/server/services/agents/runOnce';
 import { eventHandler } from '@/server/services/agents/forwardToChat';
 import { lockedCommand } from '@/server/services/agents/guardrails/tools/lock';

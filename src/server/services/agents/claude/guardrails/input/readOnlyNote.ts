@@ -1,4 +1,4 @@
-import type { ClaudeReply } from '@/server/services/agents/claude/startClaude';
+import type { ClaudeReply } from '@/server/services/agents/claude/start/startClaude';
 
 const READ_ONLY_NOTE =
   'Elaia: a coder is working in these files right now. Do not change any file in this turn; ' +

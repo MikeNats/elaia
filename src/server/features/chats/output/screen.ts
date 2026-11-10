@@ -1,11 +1,16 @@
 import type { ScreenState } from '@/shared';
-import { modelNamesView, slashCommandsView, liveView, withLiveTokens } from './whileRunning';
+import {
+  modelNamesView,
+  slashCommandsView,
+  liveView,
+  withLiveTokens,
+} from '../running/whileRunning';
 import { attentionView } from '@/server/features/projects/dots';
-import { queuedView } from './send';
+import { queuedView } from '../send';
 import { buttonsView } from '@/server/features/projects/projectList';
-import { usageView } from '@/server/features/tickets/usageBar';
+import { usageView } from '@/server/features/tickets/running/usageBar';
 import type { AppState } from '@/server/store/inMemory';
-import { agentName, choicesOf } from './whichAgent';
+import { agentName, choicesOf } from '../start/whichAgent';
 
 // Turns still starting, less the ones you stopped: those end before their agent runs.
 const startingNow = (app: AppState) =>

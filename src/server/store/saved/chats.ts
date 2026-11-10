@@ -20,7 +20,7 @@ import {
   readJson,
   writeJson,
 } from './files';
-import type { Store } from './index';
+import type { Store } from './';
 
 export function chatsStore(root: string) {
   const file = (ref: ChatRef) =>

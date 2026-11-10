@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createClaudeChats as newReplies } from '@/server/services/agents/claude/claudeChats';
-import { contextPrompt } from '@/server/features/chats/prompt';
+import { contextPrompt } from '@/server/features/chats/input/prompt';
 import { createStore, type Store } from '@/server/store/saved';
 import type { ChatLine, ChatRef } from '@/shared';
 import { FAKE_CLAUDE, fakeClaude } from '../../../../../support/fakeClaude';

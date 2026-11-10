@@ -16,7 +16,7 @@ import { loggedIn } from '@/server/services/agents/loginCheck';
 import {
   readCopilotChoices,
   type CopilotChoices,
-} from '@/server/services/agents/acp/copilotChoices';
+} from '@/server/services/agents/acp/start/copilotChoices';
 import { watchForUpdate } from '@/server/vscode/reloadAfterUpdate';
 import { createWatchers } from '@/server/vscode/watchers';
 import { lockAlso } from '@/server/vscode/guardrails/tools/lockAlso';

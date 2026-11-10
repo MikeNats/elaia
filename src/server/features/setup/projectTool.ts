@@ -3,14 +3,14 @@ import path from 'node:path';
 import { handshakeNow, startHandshake } from '@/server/services/workflow/pluginInfo';
 import { pluginList, workflowOfPlugin } from '@/server/services/workflow/pluginWorkflow';
 import type { PluginCommand } from '@/server/services/workflow/connect';
-import { agentName } from '@/server/features/chats/whichAgent';
+import { agentName } from '@/server/features/chats/start/whichAgent';
 import type { Workflow } from '@/server/services/workflow/workflow';
 import { refresh } from '@/server/features/projects/refresh';
 import { oneAtATime } from '@/server/utils/oneAtATime';
 import type { AppState } from '@/server/store/inMemory';
 import type { CommandResult } from '@/server/services/workflow/pluginCalls';
 import { MAIN_CHAT } from '@/shared';
-import { note } from '@/server/features/chats/chatLines';
+import { note } from '@/server/features/chats/output/chatLines';
 
 const starting = (id: string) => `The ${id} plugin is still starting.`;
 const notKnown = (id: string) =>

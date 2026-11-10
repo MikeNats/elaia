@@ -1,4 +1,4 @@
-import type { SpawnSpec } from './oneClaudePerChat';
+import type { SpawnSpec } from '../start/oneClaudePerChat';
 
 // What claude says of itself (CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1): its state, or how many
 // background jobs still run. These lines are for Elaia only, never a turn's.

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { lstatSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { elaiaDocs } from '@/server/store/epics';
+import { elaiaDocs } from '@/server/store/inRepo/epics';
 
 // Elaia's own folder in each repo, for chats. Git ignores it: it holds its own .gitignore, so the repo's .gitignore is never touched.
 export const elaiaDir = (project: string) => path.join(project, '.elaia');

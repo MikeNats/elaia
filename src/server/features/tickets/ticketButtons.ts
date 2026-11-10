@@ -9,17 +9,17 @@ import {
 import { chatReply } from '@/server/features/chats/chatTurn';
 import { stepKey } from '@/server/features/chats/send';
 import { endingWhy } from '@/server/features/chats/guardrails/tools/ticketEnding';
-import { chatLineNow, note, addLines } from '@/server/features/chats/chatLines';
-import { postScreenState } from '@/server/features/chats/screen';
+import { chatLineNow, note, addLines } from '@/server/features/chats/output/chatLines';
+import { postScreenState } from '@/server/features/chats/output/screen';
 import { workflowOf } from '@/server/features/setup/projectTool';
 import { refresh } from '@/server/features/projects/refresh';
 import type { AppState } from '@/server/store/inMemory';
 import type { Notebook } from '@/server/store/saved/tickets';
-import { endTicket } from './closeTicket';
+import { endTicket } from './end/closeTicket';
 import type { KeepRules } from '@/server/services/workflow/workflow';
-import { startTicket } from './build';
-import { prLink } from './notebook';
-import type { Plan } from './planTicket';
+import { startTicket } from './build/build';
+import { prLink } from './running/notebook';
+import type { Plan } from './plan/planTicket';
 
 // Its ticket is being closed or cancelled here: your line and why, and the step never starts.
 function ending(app: AppState, ref: ChatRef, said: string): boolean {

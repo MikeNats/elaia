@@ -7,8 +7,8 @@ import {
   type CutBy,
   type OpenChats,
   type SpawnSpec,
-} from '@/server/services/agents/claude/oneClaudePerChat';
-import { userLine } from '@/server/services/agents/claude/startClaude';
+} from '@/server/services/agents/claude/start/oneClaudePerChat';
+import { userLine } from '@/server/services/agents/claude/start/startClaude';
 
 type Obj = Record<string, unknown>;
 let folder: string;

@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import type { ReplyStart } from '@/server/features/tickets/planTicket';
+import type { ReplyStart } from '@/server/features/tickets/plan/planTicket';
 import type { ChatAgent } from '@/server/services/agents/chatAgent';
 import type { AgentName } from '@/server/services/agents/findAgents';
-import type { CopilotChoices } from '@/server/services/agents/acp/copilotChoices';
+import type { CopilotChoices } from '@/server/services/agents/acp/start/copilotChoices';
 import { createChatAgent } from '@/server/services/agents/pickAgent';
 import type { ChatAttention } from '@/server/features/projects/dots';
 import {

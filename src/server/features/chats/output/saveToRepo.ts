@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { chatFile, prepareElaiaDir } from '@/server/services/memory/elaiaFolder';
+import { chatFile, prepareElaiaDir } from '@/server/store/inRepo/elaiaFolder';
 import { chatKey, ChatLineSchema, type ChatLine, type ChatRef } from '@/shared';
 import type { AppState } from '@/server/store/inMemory';
 

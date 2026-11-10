@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { effortsOf, modelsOf } from '@/server/services/agents/acp/copilotChoices';
+import { effortsOf, modelsOf } from '@/server/services/agents/acp/start/copilotChoices';
 
 // Real output of Copilot CLI 1.0.105 (`copilot help config`, `copilot --help`), cut short.
 const fixture = (name: string) =>

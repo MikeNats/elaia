@@ -7,9 +7,9 @@ import {
   openChats,
   type OpenChats,
   type SpawnSpec,
-} from '@/server/services/agents/claude/oneClaudePerChat';
-import { userLine } from '@/server/services/agents/claude/startClaude';
-import { openChild } from '@/server/services/agents/claude/claudeProcess';
+} from '@/server/services/agents/claude/start/oneClaudePerChat';
+import { userLine } from '@/server/services/agents/claude/start/startClaude';
+import { openChild } from '@/server/services/agents/claude/start/claudeProcess';
 import { FAKE_CLAUDE, fakeClaude } from '../../../../../support/fakeClaude';
 
 const TURN = fileURLToPath(new URL('../../../../../fixtures/claude/turn.jsonl', import.meta.url));

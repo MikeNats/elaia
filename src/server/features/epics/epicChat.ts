@@ -2,7 +2,7 @@ import type { Epic } from '@/server/store/guardrails/output/epicSchema';
 import { planHash } from '@/server/store/guardrails/tools/planHash';
 import { epicChat, MAIN_CHAT, type EpicView, NO_BUTTONS, type ChatButtons } from '@/shared';
 import { chatReply } from '@/server/features/chats/chatTurn';
-import { note, addLines } from '@/server/features/chats/chatLines';
+import { note, addLines } from '@/server/features/chats/output/chatLines';
 import { chatBusy } from '@/server/features/chats/send';
 import type { AppState } from '@/server/store/inMemory';
 import { trustedEpics, trustedEpic } from '@/server/features/epics/guardrails/tools/approval';

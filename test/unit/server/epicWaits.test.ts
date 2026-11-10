@@ -4,7 +4,7 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '@/server/app';
 import type { Settings } from '@/server/store/inMemory';
-import { readEpic } from '@/server/store/epics';
+import { readEpic } from '@/server/store/inRepo/epics';
 import { EpicSchema } from '@/server/store/guardrails/output/epicSchema';
 import { planHash } from '@/server/store/guardrails/tools/planHash';
 import { epicChat } from '@/shared';

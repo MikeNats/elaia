@@ -1,4 +1,4 @@
-import { summarizeInput } from './readClaudeLine';
+import { summarizeInput } from '../output/readClaudeLine';
 import type { ClaudeLine } from '@/server/services/agents/claude/guardrails/output/claudeLineCheck';
 import type { AgentEvent } from '@/server/services/agents/chatAgent';
 

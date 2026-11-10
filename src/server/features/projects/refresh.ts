@@ -1,10 +1,10 @@
-import { ignoreElaiaDocs } from '@/server/services/memory/elaiaFolder';
+import { ignoreElaiaDocs } from '@/server/store/inRepo/elaiaFolder';
 import { epicViews, lookAtNewEpics } from '@/server/features/epics/epicChat';
 import { plainChatsOf } from '@/server/features/chats/plainChats';
 import { buildApproved, runEpics } from '@/server/features/epics/moveEpicsOn';
 import { approveOnTheLoop } from '@/server/features/epics/guardrails/tools/approval';
-import { messageOf } from '@/server/features/chats/chatLines';
-import { postScreenState } from '@/server/features/chats/screen';
+import { messageOf } from '@/server/features/chats/output/chatLines';
+import { postScreenState } from '@/server/features/chats/output/screen';
 import {
   workflowOf,
   NO_TOOL,
@@ -13,9 +13,9 @@ import {
   sayNotSetUp,
 } from '@/server/features/setup/projectTool';
 import { updateButtons } from './projectList';
-import { track, takeTickets, withLeftOut } from '@/server/features/tickets/followTickets';
-import { tellStops } from '@/server/features/tickets/stopped';
-import { handOffNewTickets } from '@/server/features/tickets/planTicket';
+import { track, takeTickets, withLeftOut } from '@/server/features/tickets/running/followTickets';
+import { tellStops } from '@/server/features/tickets/running/stopped';
+import { handOffNewTickets } from '@/server/features/tickets/plan/planTicket';
 import type { AppState } from '@/server/store/inMemory';
 
 // One refresh per project at a time. A request that lands mid-refresh runs once more after.

@@ -2,12 +2,12 @@ import { chatKey, type ChatRef } from '@/shared';
 import type { Image } from '@/shared/guardrails/input/photoLimits';
 import { chatPage } from '@/server/features/tickets/chatPage';
 import type { AppState } from '@/server/store/inMemory';
-import { folderFor } from './howClaudeStarts';
+import { folderFor } from './start/howClaudeStarts';
 import { send, stopChat } from './send';
-import { keepSoon } from './saveToRepo';
-import { note } from './chatLines';
-import { postScreenState } from './screen';
-import { learnCommands } from './whileRunning';
+import { keepSoon } from './output/saveToRepo';
+import { note } from './output/chatLines';
+import { postScreenState } from './output/screen';
+import { learnCommands } from './running/whileRunning';
 import { chatReply } from './chatTurn';
 
 const CLEARED = 'Cleared. Your next message starts a fresh agent. Old messages are still saved.';

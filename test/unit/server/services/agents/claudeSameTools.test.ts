@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { claudeRunner } from '@/server/services/agents/claude/startClaude';
+import { claudeRunner } from '@/server/services/agents/claude/start/startClaude';
 import { liveTextOf } from '@/server/services/agents/claude/guardrails/input/readOnlyNote';
 import { createStore } from '@/server/store/saved';
 

@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import os from 'node:os';
 import type { Settings } from '@/server/store/inMemory';
-import { startProgram } from './acp/acpProgram';
+import { startProgram } from './acp/start/acpProgram';
 import type { AgentName } from './findAgents';
 
 const WAIT_MS = 20_000;

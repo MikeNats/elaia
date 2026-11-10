@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { epicsDir, readEpic } from '@/server/store/epics';
+import { epicsDir, readEpic } from '@/server/store/inRepo/epics';
 import { EpicSchema } from '@/server/store/guardrails/output/epicSchema';
 
 const ticket = (key: string, dependsOn: string[] = []) => ({

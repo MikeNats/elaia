@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { onTool, prLink, updateNotebook } from '@/server/features/tickets/notebook';
+import { onTool, prLink, updateNotebook } from '@/server/features/tickets/running/notebook';
 import type { AppState } from '@/server/store/inMemory';
 import { createStore } from '@/server/store/saved';
 import type { Notebook } from '@/server/store/saved/tickets';

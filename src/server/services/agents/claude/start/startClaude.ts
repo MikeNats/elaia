@@ -1,5 +1,5 @@
 import { type AgentRunner, type AgentEvent, failed } from '@/server/services/agents/chatAgent';
-import { eventsOf, tokensSoFar } from './readClaudeLine';
+import { eventsOf, tokensSoFar } from '../output/readClaudeLine';
 import { readLine } from '@/server/services/agents/claude/guardrails/output/claudeLineCheck';
 import { BASH_MAX_MS } from '@/server/services/agents/claude/guardrails/tools/bashTimeout';
 import { NO_COMMIT_HOOK } from '@/server/services/agents/claude/guardrails/tools/noCommitHook';
@@ -8,7 +8,7 @@ import {
   READ_ONLY_HOOK,
   mcpMatcher,
 } from '@/server/services/agents/claude/guardrails/tools/readOnlyHook';
-import { agentsOf } from './subagents';
+import { agentsOf } from '../running/subagents';
 import type { ChatTools } from '@/server/services/workflow/pluginCalls';
 
 export interface ClaudeReply {

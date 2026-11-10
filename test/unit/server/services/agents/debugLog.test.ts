@@ -12,10 +12,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createClaudeChats } from '@/server/services/agents/claude/claudeChats';
-import { claudeArgs } from '@/server/services/agents/claude/startClaude';
-import { CUT, GOES_ON } from '@/server/services/agents/claude/wordsBetweenTurns';
+import { claudeArgs } from '@/server/services/agents/claude/start/startClaude';
+import { CUT, GOES_ON } from '@/server/services/agents/claude/running/wordsBetweenTurns';
 import { KEEP_DAYS, writeDebug } from '@/server/services/agents/debugLog';
-import { debugFile } from '@/server/services/memory/elaiaFolder';
+import { debugFile } from '@/server/store/inRepo/elaiaFolder';
 import { createStore, type Store } from '@/server/store/saved';
 import type { ChatLine, ChatRef } from '@/shared';
 

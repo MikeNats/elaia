@@ -2,8 +2,8 @@ import { chatKey, type ChatRef } from '@/shared';
 import { ticketOf, type AppState } from '@/server/store/inMemory';
 import { chatBusy, stepKey } from '@/server/features/chats/send';
 import { endingWhy } from '@/server/features/chats/guardrails/tools/ticketEnding';
-import { note } from '@/server/features/chats/chatLines';
-import { postScreenState } from '@/server/features/chats/screen';
+import { note } from '@/server/features/chats/output/chatLines';
+import { postScreenState } from '@/server/features/chats/output/screen';
 
 export type How = 'close' | 'cancel';
 

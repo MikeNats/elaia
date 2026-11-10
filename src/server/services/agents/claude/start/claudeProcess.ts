@@ -3,7 +3,7 @@ import { createInterface } from 'node:readline';
 import { cleanEnv, signalGroup } from '@/server/services/agents/runOnce';
 import type { DebugEntry } from '@/server/services/agents/debugLog';
 import type { SpawnSpec } from './oneClaudePerChat';
-import { claudeSelf, newsOf } from './claudeSelf';
+import { claudeSelf, newsOf } from '../running/claudeSelf';
 
 const STDERR_KEEP = 8_000;
 const KILL_AFTER_MS = 3_000;

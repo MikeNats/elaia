@@ -10,19 +10,19 @@ import {
   todoOf,
 } from '@/shared';
 import type { Image } from '@/shared/guardrails/input/photoLimits';
-import { planOnFirstLine } from '@/server/features/tickets/planTicket';
+import { planOnFirstLine } from '@/server/features/tickets/plan/planTicket';
 import type { AppState, QueuedReply } from '@/server/store/inMemory';
 import { closeTicket, push } from '@/server/features/tickets/ticketButtons';
-import { inboxDir } from '@/server/store/epics';
-import { ignoreElaiaDocs } from '@/server/services/memory/elaiaFolder';
+import { inboxDir } from '@/server/store/inRepo/epics';
+import { ignoreElaiaDocs } from '@/server/store/inRepo/elaiaFolder';
 import { runReply, type ReplyOptions } from './chatTurn';
-import { note, addLines, youLine, chatLineNow } from './chatLines';
-import { postScreenState } from './screen';
-import { folderFor } from './howClaudeStarts';
+import { note, addLines, youLine, chatLineNow } from './output/chatLines';
+import { postScreenState } from './output/screen';
+import { folderFor } from './start/howClaudeStarts';
 import { coderWorking } from '@/server/features/chats/guardrails/tools/coderOwnsFiles';
 import { chatRulesFor, noCommitFor } from '@/server/features/chats/guardrails/tools/chatLimits';
 import { MAX_BYTES, freeName } from '@/server/features/chats/guardrails/input/droppedFiles';
-import { NOT_PICKED, needsLogin, whichAgent } from './whichAgent';
+import { NOT_PICKED, needsLogin, whichAgent } from './start/whichAgent';
 
 // Photos always go to the agent: they never run a step.
 function sendPhotos(app: AppState, ref: ChatRef, text: string, images: Image[]) {

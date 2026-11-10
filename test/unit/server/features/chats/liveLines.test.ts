@@ -4,7 +4,7 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type Settings, newState } from '@/server/store/inMemory';
 import { addProject } from '@/server/features/projects/projectList';
-import { agentFor } from '@/server/features/chats/howClaudeStarts';
+import { agentFor } from '@/server/features/chats/start/howClaudeStarts';
 import { EpicSchema } from '@/server/store/guardrails/output/epicSchema';
 import { planHash } from '@/server/store/guardrails/tools/planHash';
 import { createStore } from '@/server/store/saved';

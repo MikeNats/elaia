@@ -1,6 +1,6 @@
 import type { AppState } from '@/server/store/inMemory';
 import type { ChatRef } from '@/shared';
-import { addLines, messageOf, note } from '@/server/features/chats/chatLines';
+import { addLines, messageOf, note } from '@/server/features/chats/output/chatLines';
 import { workflowOf } from '@/server/features/setup/projectTool';
 import type { Ask } from '@/server/store/saved/asks';
 import { askHash } from './askCard';

@@ -2,9 +2,9 @@ import path from 'node:path';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import MiniSearch from 'minisearch';
 import { type SearchHit, type ChatLine, type ChatRef, ChatLineSchema } from '@/shared';
-import { elaiaDocs } from '@/server/store/epics';
+import { elaiaDocs } from '@/server/store/inRepo/epics';
 import type { Store } from '@/server/store/saved';
-import { chatsDir } from './elaiaFolder';
+import { chatsDir } from '../../store/inRepo/elaiaFolder';
 import { insideProject } from '@/server/services/memory/guardrails/tools/insideProject';
 
 const LIMIT = 30;

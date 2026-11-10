@@ -6,7 +6,7 @@ import { workflowOf } from '@/server/features/setup/projectTool';
 import type { Workflow } from '@/server/services/workflow/workflow';
 import { epicLive } from '@/server/features/epics/epicChat';
 import { epicChatRules } from '@/server/features/epics/guardrails/input/epicChatRules';
-import { liveTicket } from '@/server/features/tickets/toldToClaude';
+import { liveTicket } from '@/server/features/tickets/running/toldToClaude';
 import { ticketOf, type AppState, type ReplyRights } from '@/server/store/inMemory';
 import {
   CHAT_RULES,

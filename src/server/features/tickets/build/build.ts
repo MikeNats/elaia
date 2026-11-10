@@ -1,7 +1,7 @@
 import type { ChatRef, Stage, Ticket } from '@/shared';
 import { chatReply } from '@/server/features/chats/chatTurn';
-import { chatLineNow, messageOf, note, addLines } from '@/server/features/chats/chatLines';
-import { postScreenState } from '@/server/features/chats/screen';
+import { chatLineNow, messageOf, note, addLines } from '@/server/features/chats/output/chatLines';
+import { postScreenState } from '@/server/features/chats/output/screen';
 import { workflowOf } from '@/server/features/setup/projectTool';
 import { stepKey } from '@/server/features/chats/send';
 import { endingWhy } from '@/server/features/chats/guardrails/tools/ticketEnding';

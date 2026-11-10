@@ -1,12 +1,17 @@
-import { allMerged, readyToStart, waitingOnCancelled, updateEpic } from '@/server/store/epics';
+import {
+  allMerged,
+  readyToStart,
+  waitingOnCancelled,
+  updateEpic,
+} from '@/server/store/inRepo/epics';
 import type { EpicTicket } from '@/server/store/guardrails/output/epicSchema';
 import type { SavedLinks } from '@/server/store/saved/projects';
 import { epicChat, isEnded, type Ticket } from '@/shared';
-import { note, messageOf } from '@/server/features/chats/chatLines';
+import { note, messageOf } from '@/server/features/chats/output/chatLines';
 import { workflowOf } from '@/server/features/setup/projectTool';
 import { running } from '@/server/features/chats/send';
-import { planOf, plannerOf, startTicketPlan } from '@/server/features/tickets/planTicket';
-import { startTicket } from '@/server/features/tickets/build';
+import { planOf, plannerOf, startTicketPlan } from '@/server/features/tickets/plan/planTicket';
+import { startTicket } from '@/server/features/tickets/build/build';
 import type { AppState } from '@/server/store/inMemory';
 import type { TicketBrief } from '@/server/services/workflow/pluginCalls';
 import { trustedEpic, trustedEpics } from '@/server/features/epics/guardrails/tools/approval';

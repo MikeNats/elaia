@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { modelFor } from '@/server/features/chats/chatModel';
+import { modelFor } from '@/server/features/chats/start/chatModel';
 
 const CLAUDE = [{ id: 'default' }, { id: 'opus' }, { id: 'sonnet' }, { id: 'haiku' }];
 const COPILOT = [{ id: 'default' }, { id: 'claude-sonnet-5.5' }, { id: 'claude-opus-5.5' }];

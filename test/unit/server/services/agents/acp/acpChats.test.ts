@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAcpChats } from '@/server/services/agents/acp/acpChats';
-import { copilotHome } from '@/server/services/agents/acp/copilotHome';
+import { copilotHome } from '@/server/services/agents/acp/start/copilotHome';
 import type { AgentChoice, ChatAgent } from '@/server/services/agents/chatAgent';
 import { createStore, type Store } from '@/server/store/saved';
 import type { ChatLine, ChatRef } from '@/shared';
-import { debugFile } from '@/server/services/memory/elaiaFolder';
+import { debugFile } from '@/server/store/inRepo/elaiaFolder';
 
 // The adapter, driven against a fake `copilot --acp` built with the same ACP library.
 const FAKE = path.resolve('test/fixtures/fake-acp-agent.mjs');

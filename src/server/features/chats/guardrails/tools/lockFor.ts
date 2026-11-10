@@ -3,7 +3,7 @@ import type { ChatRef } from '@/shared';
 import type { AppState } from '@/server/store/inMemory';
 import type { LockRules } from '@/server/services/agents/guardrails/tools/lock';
 import { ASKS_FOLDER } from '@/server/store/saved/asks';
-import { COPILOT_FOLDER } from '@/server/services/agents/acp/copilotHome';
+import { COPILOT_FOLDER } from '@/server/services/agents/acp/start/copilotHome';
 import { pluginsOf } from '@/server/features/setup/projectTool';
 import { ownPaths } from './ownPaths';
 

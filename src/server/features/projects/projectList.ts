@@ -11,13 +11,13 @@ import {
 } from '@/shared';
 import { epicViews, epicButtons } from '@/server/features/epics/epicChat';
 import { addGitHook } from '@/server/features/setup/gitHook';
-import { postScreenState } from '@/server/features/chats/screen';
+import { postScreenState } from '@/server/features/chats/output/screen';
 import {
   PICK_BUTTONS,
   loginCard,
   needsLogin,
   whichAgent,
-} from '@/server/features/chats/whichAgent';
+} from '@/server/features/chats/start/whichAgent';
 import { plainChatsOf } from '@/server/features/chats/plainChats';
 import type { AppState } from '@/server/store/inMemory';
 import { chatBusy, running } from '@/server/features/chats/send';
@@ -25,9 +25,9 @@ import {
   changedSinceApproved,
   trustedEpics,
 } from '@/server/features/epics/guardrails/tools/approval';
-import { planOf } from '@/server/features/tickets/planTicket';
+import { planOf } from '@/server/features/tickets/plan/planTicket';
 import { ticketButtons } from '@/server/features/tickets/ticketButtons';
-import { worktreeGone } from '@/server/features/tickets/followTickets';
+import { worktreeGone } from '@/server/features/tickets/running/followTickets';
 import { refresh } from './refresh';
 import { loadAttention } from './dots';
 import { askCard } from '@/server/features/settings/guardrails/tools/askCard';

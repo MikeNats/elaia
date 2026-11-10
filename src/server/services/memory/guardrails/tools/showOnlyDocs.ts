@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { realpathSync } from 'node:fs';
-import { elaiaDocs } from '@/server/store/epics';
+import { elaiaDocs } from '@/server/store/inRepo/epics';
 import type { MemoryProject } from '@/server/services/memory/search';
 import { insideProject } from '@/server/services/memory/guardrails/tools/insideProject';
 

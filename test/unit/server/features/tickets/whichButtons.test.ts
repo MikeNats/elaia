@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { onTool } from '@/server/features/tickets/notebook';
+import { onTool } from '@/server/features/tickets/running/notebook';
 import { ticketButtons } from '@/server/features/tickets/ticketButtons';
 import { NO_BUTTONS, type Stage, type Ticket } from '@/shared';
 import type { Notebook } from '@/server/store/saved/tickets';

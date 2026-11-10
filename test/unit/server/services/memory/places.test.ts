@@ -13,13 +13,13 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { epicFile } from '@/server/store/epics';
+import { epicFile } from '@/server/store/inRepo/epics';
 import {
   chatsDir,
   elaiaDir,
   ignoreElaiaDocs,
   prepareElaiaDir,
-} from '@/server/services/memory/elaiaFolder';
+} from '@/server/store/inRepo/elaiaFolder';
 
 const IGNORE = '# Elaia keeps chats here, on this machine only.\n*\n';
 let project: string;

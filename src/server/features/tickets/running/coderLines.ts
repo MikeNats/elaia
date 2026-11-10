@@ -1,5 +1,5 @@
 import { chatKey } from '@/shared';
-import { postScreenState } from '@/server/features/chats/screen';
+import { postScreenState } from '@/server/features/chats/output/screen';
 import { workflowOf } from '@/server/features/setup/projectTool';
 import type { AppState } from '@/server/store/inMemory';
 

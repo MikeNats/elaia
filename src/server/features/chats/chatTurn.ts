@@ -6,19 +6,19 @@ import {
   type ChatRef,
   type Photo,
 } from '@/shared';
-import { afterReply } from '@/server/features/tickets/planTicket';
+import { afterReply } from '@/server/features/tickets/plan/planTicket';
 import type { AppState, ReplyRights } from '@/server/store/inMemory';
 import { workflowOf, toolReady } from '@/server/features/setup/projectTool';
 import { queueIfBusy, takeQueued, waited, stoppedNow, plainTurn, turnRules } from './send';
-import { clearAgents, noteAgent, noteFirstLine } from './whileRunning';
+import { clearAgents, noteAgent, noteFirstLine } from './running/whileRunning';
 import { endingWhy } from '@/server/features/chats/guardrails/tools/ticketEnding';
 import { noLockWhy } from '@/server/features/chats/guardrails/tools/noAgentWithoutLock';
-import { chatLineNow, messageOf, note, addLines, youLine } from './chatLines';
+import { chatLineNow, messageOf, note, addLines, youLine } from './output/chatLines';
 import { showPlainChats } from './plainChats';
-import { postScreenState } from './screen';
-import { agentName } from './whichAgent';
-import { folderFor, replyAgent } from './howClaudeStarts';
-import { promptAndAgent } from './prompt';
+import { postScreenState } from './output/screen';
+import { agentName } from './start/whichAgent';
+import { folderFor, replyAgent } from './start/howClaudeStarts';
+import { promptAndAgent } from './input/prompt';
 
 // The chat counts as busy for the whole turn, from before the plugin is asked.
 export async function runReply(

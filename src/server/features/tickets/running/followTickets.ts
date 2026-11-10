@@ -10,8 +10,8 @@ import {
 } from '@/shared';
 import { workflowOf } from '@/server/features/setup/projectTool';
 import type { AppState } from '@/server/store/inMemory';
-import { keepNow } from '@/server/features/chats/saveToRepo';
-import { note, addLines } from '@/server/features/chats/chatLines';
+import { keepNow } from '@/server/features/chats/output/saveToRepo';
+import { note, addLines } from '@/server/features/chats/output/chatLines';
 import type { Notebook } from '@/server/store/saved/tickets';
 import { onTool, updateNotebook } from './notebook';
 import { noteRun } from './usageBar';

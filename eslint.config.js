@@ -74,7 +74,11 @@ export default [
   },
 
   {
-    files: ['src/server/services/**/*.ts', 'src/server/store/saved/**/*.ts'],
+    files: [
+      'src/server/services/**/*.ts',
+      'src/server/store/saved/**/*.ts',
+      'src/server/store/inRepo/**/*.ts',
+    ],
     rules: {
       'no-restricted-imports': [
         'error',

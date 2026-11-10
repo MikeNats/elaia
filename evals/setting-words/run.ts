@@ -17,7 +17,7 @@ import {
   SETTING_RULES,
 } from '../../src/server/features/chats/guardrails/input/rulesForClaude';
 import { lockProfile } from '../../src/server/services/agents/guardrails/tools/lock';
-import { settingsFor } from '../../src/server/services/agents/claude/startClaude';
+import { settingsFor } from '../../src/server/services/agents/claude/start/startClaude';
 import { cleanEnv } from '../../src/server/services/agents/runOnce';
 
 const ELAIA = path.resolve(import.meta.dirname, '../..');

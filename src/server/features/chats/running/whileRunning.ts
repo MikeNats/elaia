@@ -1,10 +1,10 @@
 import type { AgentEvent } from '@/server/services/agents/chatAgent';
 import { chatKey, type LiveAgent, type ProjectState, type ChatRef } from '@/shared';
 import type { AppState } from '@/server/store/inMemory';
-import { modelName } from '@/server/services/agents/claude/models';
-import { parseClaudeLine } from '@/server/services/agents/claude/readClaudeLine';
+import { modelName } from '@/server/services/agents/claude/start/models';
+import { parseClaudeLine } from '@/server/services/agents/claude/output/readClaudeLine';
 import { startProcess } from '@/server/services/agents/runOnce';
-import { postScreenState } from './screen';
+import { postScreenState } from '../output/screen';
 import {
   GIVE_UP_MS,
   LEARN_LIMITS,

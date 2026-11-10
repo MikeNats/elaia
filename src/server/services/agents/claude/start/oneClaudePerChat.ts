@@ -1,6 +1,6 @@
 import type { DebugEntry } from '@/server/services/agents/debugLog';
 import { openChild, type ChildHooks } from './claudeProcess';
-import { GRACE_MS, startTurn, type Turn } from './openTurn';
+import { GRACE_MS, startTurn, type Turn } from '../running/openTurn';
 
 // One open claude per chat. `fixed` = what must match to reuse it.
 export interface OpenChats {

@@ -1,5 +1,5 @@
-import type { Child, RawLineKind } from './claudeProcess';
-import type { TurnEnd } from './oneClaudePerChat';
+import type { Child, RawLineKind } from '../start/claudeProcess';
+import type { TurnEnd } from '../start/oneClaudePerChat';
 
 type Ending = Pick<TurnEnd, 'code' | 'sawResult' | 'missing'> & { error?: string };
 

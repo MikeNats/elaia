@@ -3,12 +3,12 @@ import { showPlainChats } from '@/server/features/chats/plainChats';
 import { ticketOf, type AppState } from '@/server/store/inMemory';
 import { chatBusy } from '@/server/features/chats/send';
 import { busyWhy, guardEnd, type How } from '@/server/features/tickets/guardrails/tools/endGuard';
-import { chatLineNow, messageOf, note, addLines } from '@/server/features/chats/chatLines';
-import { postScreenState } from '@/server/features/chats/screen';
+import { chatLineNow, messageOf, note, addLines } from '@/server/features/chats/output/chatLines';
+import { postScreenState } from '@/server/features/chats/output/screen';
 import { workflowOf } from '@/server/features/setup/projectTool';
 import { refresh } from '@/server/features/projects/refresh';
 import { forgetChat } from '@/server/store/saved/chats';
-import { keepNow } from '@/server/features/chats/saveToRepo';
+import { keepNow } from '@/server/features/chats/output/saveToRepo';
 import type { KeepRules } from '@/server/services/workflow/workflow';
 
 // The tool's own close or cancel. False: it refused, or could not run, and the chat says why.

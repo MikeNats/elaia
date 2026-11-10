@@ -4,7 +4,13 @@ import { isEnded, isProjectChat, MAIN_CHAT, type Ticket, type ChatRef } from '@/
 import type { TicketBrief } from '@/server/services/workflow/pluginCalls';
 import { chatReply } from '@/server/features/chats/chatTurn';
 import { trustedEpics } from '@/server/features/epics/guardrails/tools/approval';
-import { chatLineNow, messageOf, note, addLines, youLine } from '@/server/features/chats/chatLines';
+import {
+  chatLineNow,
+  messageOf,
+  note,
+  addLines,
+  youLine,
+} from '@/server/features/chats/output/chatLines';
 import { workflowOf } from '@/server/features/setup/projectTool';
 import { ticketOf, type AppState } from '@/server/store/inMemory';
 import { refresh } from '@/server/features/projects/refresh';

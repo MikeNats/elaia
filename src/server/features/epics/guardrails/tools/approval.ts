@@ -1,8 +1,14 @@
-import { readEpic, updateEpic, readEpics, type EpicRead, allMerged } from '@/server/store/epics';
+import {
+  readEpic,
+  updateEpic,
+  readEpics,
+  type EpicRead,
+  allMerged,
+} from '@/server/store/inRepo/epics';
 import type { Approval, Epic } from '@/server/store/guardrails/output/epicSchema';
 import { planHash } from '@/server/store/guardrails/tools/planHash';
 import { epicChat } from '@/shared';
-import { note, addLines } from '@/server/features/chats/chatLines';
+import { note, addLines } from '@/server/features/chats/output/chatLines';
 import { refresh } from '@/server/features/projects/refresh';
 import { chatBusy } from '@/server/features/chats/send';
 import type { AppState } from '@/server/store/inMemory';
