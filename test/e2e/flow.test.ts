@@ -13,18 +13,27 @@ import { createStore } from '@/server/store/saved';
 import { tinyShop } from './tinyShop';
 
 // The whole flow a person goes through, with no VS Code: add a project, tell its chat to set it up,
-// a feature, its ticket, plan, coder, review, QA, Create the PR. Real workflow tool, real plugin
+// ask it for a ticket, plan, coder, review, QA, Create the PR. Real workflow tool, real plugin
 // (it must be on your PATH), real agent: it costs tokens and takes 30–60 minutes. It presses the
 // right column's buttons like a person, and fails on silence (2 minutes with no button and nothing
-// working).
+// working). With no ticket by then, nothing more can happen: it stops. When a ticket chat asks
+// you something, it answers as a quick person would.
 // Run: `npm run test:e2e`. ELAIA_E2E_DIR=<folder> keeps the files, and a second run goes on.
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const DIR = process.env.ELAIA_E2E_DIR ?? mkdtempSync(path.join(tmpdir(), 'elaia-e2e-'));
 const FEATURE =
   'Add a function farewell(name) to src/greet.js that returns "Goodbye, <name>!", with a test. Keep it tiny.';
+// The main chat is plain Claude Code: it makes a ticket only when you ask for one.
+const ASK_TICKET =
+  "Make one ticket for this with this project's workflow tool, and stop there: the ticket's own " +
+  `chat plans and builds it. Do not plan or build it here. The idea: ${FEATURE}`;
 const SET_UP = 'set up this project';
 const SILENCE_MS = 120_000;
+// What a person types when a ticket chat asks: yes, and its own pick where there is a choice.
+const PERSON_ANSWER = 'Yes, looks right. Where there is a choice, take your pick. Go on.';
+const ANSWER_AFTER_MS = 15_000;
+const MAX_ANSWERS = 6;
 const LIMIT_MS = 100 * 60_000;
 const TICK_MS = 8_000;
 
@@ -163,9 +172,30 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
     const pressed = new Set<string>();
     let typedOk = false;
     let setupAsked = onScreen(main).some((e) => e.kind === 'you' && e.text === SET_UP);
-    let featureSent = onScreen(main).some((e) => e.kind === 'you' && e.text === FEATURE);
+    let featureSent = onScreen(main).some((e) => e.kind === 'you' && e.text === ASK_TICKET);
     let quietSince: number | null = null;
     let done = false;
+    let stopped = false;
+    const answered = new Map<string, number>();
+
+    // The ticket chat's last words are its own, nothing works and no button shows: it asked
+    // something. Answered the way a quick person would, a few times at most per ticket.
+    async function answerAsAPerson(tickets: { id: string }[]): Promise<boolean> {
+      for (const { id } of tickets) {
+        const ref = { project: repo, thread: id };
+        const said = onScreen(ref).filter((e) => e.kind !== 'tool' && e.kind !== 'tool-result');
+        const last = said.at(-1);
+        if (!last || (last.kind !== 'agent' && last.kind !== 'question')) continue;
+        const times = answered.get(id) ?? 0;
+        if (times >= MAX_ANSWERS) continue;
+        answered.set(id, times + 1);
+        log(`  >>> ANSWER in ${short(id)}: ${PERSON_ANSWER}`);
+        await a.send(ref, PERSON_ANSWER);
+        report();
+        return true;
+      }
+      return false;
+    }
 
     // One pass: press each chat's buttons, send the feature once the tool is found, watch
     // silence.
@@ -199,8 +229,8 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
       }
       if (!featureSent && a.store.projects.get(repo)?.tool) {
         featureSent = true;
-        log('  >>> SEND the feature to the main chat');
-        await a.send(main, FEATURE);
+        log('  >>> ASK the main chat for a ticket');
+        await a.send(main, ASK_TICKET);
         report();
       }
       const s = snap as ScreenState | null;
@@ -212,8 +242,25 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
         return;
       }
       quietSince ??= Date.now();
+      // A ticket chat plans with you: when it stops on its own words, it waits for your answer.
+      if (Date.now() - quietSince >= ANSWER_AFTER_MS && (await answerAsAPerson(tickets))) {
+        quietSince = null;
+        return;
+      }
       if (Date.now() - quietSince < SILENCE_MS) return;
       quietSince = null;
+      // No ticket: nothing more can happen, so stop and say why.
+      if (tickets.length === 0) {
+        stopped = true;
+        if (!featureSent) return problem('silence: the setup did not finish');
+        const git = ['status', '--porcelain', '--', 'src', 'test'];
+        const changed = execFileSync('git', git, { cwd: repo }).toString();
+        return problem(
+          changed.trim()
+            ? `no ticket: the main chat changed files itself: ${changed.trim().replace(/\n/g, ', ')}`
+            : 'no ticket: the main chat made none',
+        );
+      }
       const stages = tickets.map((t) => `${t.id} ${t.stage}`).join(' | ');
       problem(`silence for 2 minutes: no button, nothing working. Tickets: ${stages || 'none'}`);
       // Go on, to find what else breaks: ask what is next, as a person would.
@@ -228,19 +275,24 @@ describe.skipIf(!process.env.ELAIA_E2E)('the whole flow, for real', () => {
       log('going on with the run in this folder');
     } else await a.addProject(repo);
     report();
-    while (!done && Date.now() - t0 < LIMIT_MS) {
+    while (!done && !stopped && Date.now() - t0 < LIMIT_MS) {
       await tick().catch((err: unknown) =>
         problem(`tick: ${err instanceof Error ? err.message : String(err)}`),
       );
-      if (!done) await new Promise((r) => setTimeout(r, TICK_MS));
+      if (!done && !stopped) await new Promise((r) => setTimeout(r, TICK_MS));
     }
-    // The ticket chats stay quiet: status lines are for the right panel only.
-    const STATUS =
-      /^(Ticket found|Stage: |Coder started|Commit: |Checks passed|QA AC-|Review: |Review clean|Review started|QA started)/;
-    for (const thread of threads().filter((t) => t !== MAIN_CHAT))
-      for (const e of onScreen({ project: repo, thread }))
-        if (e.shown && e.source === 'tool' && STATUS.test(e.text))
-          problem(`a status line shows in ${short(thread)}: ${e.text}`);
+    // Every state change says one line in its ticket chat (his call, 2026-11-02): the coder and
+    // the review starting at least.
+    const MOVES = [/Coder started/, /Review started/];
+    if (done)
+      for (const thread of threads().filter((t) => t !== MAIN_CHAT)) {
+        const said = onScreen({ project: repo, thread }).filter(
+          (e) => e.shown && e.source === 'tool',
+        );
+        for (const move of MOVES)
+          if (!said.some((e) => move.test(e.text)))
+            problem(`no "${move.source}" line in ${short(thread)}`);
+      }
     // A run report never shows in a ticket chat, and no chat holds a card.
     const toolName = new RegExp(a.workflowFor(repo).id, 'i');
     for (const thread of threads().filter((t) => t !== MAIN_CHAT))
