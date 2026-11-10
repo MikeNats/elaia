@@ -97,7 +97,7 @@ describe('a free chat runs with no lock', { timeout: 30_000 }, () => {
 
 describe('a chat asks to add a rule', { timeout: 30_000 }, () => {
   it('shows a card; only Add rule adds it, once', async () => {
-    const { askRule } = await import('@/server/services/asks/askCommand');
+    const { askRule } = await import('@/server/services/asks/guardrails/tools/askCommand');
     const { askHash } = await import('@/server/features/settings/askCard');
     const a = app();
     await a.addProject(project);

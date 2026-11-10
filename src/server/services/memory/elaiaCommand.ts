@@ -3,7 +3,11 @@ import { parseArgs } from 'node:util';
 import { existsSync, readFileSync } from 'node:fs';
 import { createStore, type Store } from '@/server/store/saved';
 import { MAIN_CHAT, type ChatLine } from '@/shared';
-import { askRule, askSetting, settingsList } from '@/server/services/asks/askCommand';
+import {
+  askRule,
+  askSetting,
+  settingsList,
+} from '@/server/services/asks/guardrails/tools/askCommand';
 import { type MemoryProject, createSearch, memoryDocs, readChat } from './search';
 import { notInDocs } from '@/server/services/memory/guardrails/tools/showOnlyDocs';
 import { page } from '@/server/services/memory/guardrails/input/pageSize';
