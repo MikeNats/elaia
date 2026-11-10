@@ -1,4 +1,4 @@
-import { ownPaths } from '@/server/features/chats/guardrails/tools/ownPaths';
+import { withLockedPaths } from '@/server/features/setup/guardrails/tools/lockedPaths';
 import path from 'node:path';
 import { handshakeNow, startHandshake } from '@/server/services/workflow/pluginInfo';
 import { pluginList, workflowOfPlugin } from '@/server/services/workflow/pluginWorkflow';
@@ -39,9 +39,7 @@ export function pluginsOf(app: AppState): PluginCommand[] {
   const fallback = defaultPlugin(app);
   const all =
     fallback && !listed.some((p) => sameCommand(p, fallback)) ? [...listed, fallback] : listed;
-  // The agents a plugin starts (a coder, say) must not write these either: its tool locks them.
-  const locked = JSON.stringify(ownPaths(app));
-  return all.map((p) => ({ ...p, env: { ...p.env, ELAIA_LOCKED_PATHS: locked } }));
+  return withLockedPaths(app, all);
 }
 
 // A tool that cannot be used now: no tickets, nothing runs, and `problem` says why.
