@@ -1,7 +1,8 @@
 import ReactMarkdown, { type Components } from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import mermaid from 'mermaid';
 import { memo, useEffect, useState } from 'react';
+import { REMARK_PLUGINS } from '@/client/components/guardrails/output/markdownSafety';
+import { MERMAID_STRICT, pictureSrc } from '@/client/components/guardrails/output/mermaidSafety';
 
 type Node = {
   type: string;
@@ -34,7 +35,7 @@ const components: Components = {
 export const Markdown = memo(function Markdown({ text }: { text: string }) {
   return (
     <div className="markdown">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+      <ReactMarkdown remarkPlugins={REMARK_PLUGINS} components={components}>
         {text}
       </ReactMarkdown>
     </div>
@@ -57,7 +58,7 @@ export function MermaidPicture({ code }: { code: string }) {
     };
   }, [code]);
   if (svg) {
-    const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    const src = pictureSrc(svg);
     return (
       <div className="mermaid-box">
         <img className="mermaid-picture" alt="A diagram" src={src} />
@@ -85,13 +86,7 @@ const pictures = new Map<string, string>();
 function ready(): string {
   const now = isDark() ? 'dark' : 'default';
   if (theme !== now) {
-    // Strict: no script or click in a diagram runs. Plain SVG labels, as an image draws no HTML.
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: 'strict',
-      theme: now,
-      htmlLabels: false,
-    });
+    mermaid.initialize({ startOnLoad: false, theme: now, ...MERMAID_STRICT });
     theme = now;
   }
   return now;

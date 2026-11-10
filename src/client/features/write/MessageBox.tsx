@@ -1,11 +1,7 @@
 import { useRef, useState, type ClipboardEvent, type KeyboardEvent, type DragEvent } from 'react';
 import type { ChatRef } from '@/shared';
-import {
-  type Image,
-  PHOTO_TYPES,
-  MAX_PHOTO_BYTES,
-  MAX_PHOTOS,
-} from '@/shared/guardrails/input/photoLimits';
+import { type Image, PHOTO_TYPES } from '@/shared/guardrails/input/photoLimits';
+import { photoProblem } from '@/client/features/write/guardrails/input/photoChecks';
 import { type ChatBarInfo, ChatBar } from '@/client/features/chatBar/ChatBar';
 import type { Post } from '@/client/services/toServer';
 
@@ -123,8 +119,6 @@ export function PlusButton({ onFiles }: { onFiles(files: File[]): void }) {
   );
 }
 
-const TYPES: readonly string[] = PHOTO_TYPES;
-
 function readPhoto(file: File): Promise<Image> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -141,9 +135,8 @@ async function addPhotos(have: Image[], files: File[]) {
   let photos = have;
   let problem: string | null = null;
   for (const file of files) {
-    if (!TYPES.includes(file.type)) problem = `${file.name} is not a png, jpeg, gif or webp image.`;
-    else if (file.size > MAX_PHOTO_BYTES) problem = `${file.name} is over 5 MB.`;
-    else if (photos.length >= MAX_PHOTOS) problem = `At most ${MAX_PHOTOS} photos in one message.`;
+    const why = photoProblem(file, photos.length);
+    if (why) problem = why;
     else {
       const photo = await readPhoto(file).catch(() => null);
       if (photo) photos = [...photos, photo];
