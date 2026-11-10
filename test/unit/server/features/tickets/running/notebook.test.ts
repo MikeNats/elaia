@@ -6,7 +6,7 @@ import { onTool, prLink, updateNotebook } from '@/server/features/tickets/runnin
 import type { AppState } from '@/server/store/inMemory';
 import { createStore } from '@/server/store/saved';
 import type { Notebook } from '@/server/store/saved/tickets';
-import { makeTicket } from '../../../../support/ticket';
+import { makeTicket } from '../../../../../support/ticket';
 
 const AT = '2026-10-29T10:00:00Z';
 const PR = 'https://github.com/x/shop/pull/47';

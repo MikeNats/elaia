@@ -6,9 +6,9 @@ import { createApp } from '@/server/app';
 import type { Settings } from '@/server/store/inMemory';
 import { createStore } from '@/server/store/saved';
 import { chatKey, type ChatRef, type ToClient } from '@/shared';
-import { FAKE_CLAUDE } from '../../support/fakeClaude';
-import { fakePlugin, withPlugin } from '../../support/fakePlugin';
-import { makeTicket } from '../../support/ticket';
+import { FAKE_CLAUDE } from '../../../../support/fakeClaude';
+import { fakePlugin, withPlugin } from '../../../../support/fakePlugin';
+import { makeTicket } from '../../../../support/ticket';
 
 // The tree's dots and "seen" in the one window that runs Elaia.
 

@@ -6,9 +6,9 @@ import { createApp, type App } from '@/server/app';
 import type { Settings } from '@/server/store/inMemory';
 import { MAIN_CHAT, chatKey, type ScreenState, type ToClient } from '@/shared';
 import { createStore } from '@/server/store/saved';
-import { FAKE_CLAUDE, fakeClaude } from '../../../../../support/fakeClaude';
-import { fakePlugin, withPlugin } from '../../../../../support/fakePlugin';
-import { makeTicket } from '../../../../../support/ticket';
+import { FAKE_CLAUDE, fakeClaude } from '../../../../support/fakeClaude';
+import { fakePlugin, withPlugin } from '../../../../support/fakePlugin';
+import { makeTicket } from '../../../../support/ticket';
 
 const PROMPT =
   'Commit all the work in this folder now: one commit with a short, plain message. Do not add a co-author line.';

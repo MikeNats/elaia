@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RISKY } from '@/server/features/chats/guardrails/tools/riskyCommands';
-import { blockedBy } from '../../../../../support/claudeRules';
+import { blockedBy } from '../../../../../../support/claudeRules';
 
 describe('the risky commands', () => {
   it.each([

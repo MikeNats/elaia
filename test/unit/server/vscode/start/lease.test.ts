@@ -8,7 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createLease } from '@/server/vscode/start/lease';
 
 const SOURCE = fileURLToPath(
-  new URL('../../../../src/server/vscode/start/lease.ts', import.meta.url),
+  new URL('../../../../../src/server/vscode/start/lease.ts', import.meta.url),
 );
 
 // A real window: its own process, on the same folder. It tries once, at the same moment as the

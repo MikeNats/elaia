@@ -10,9 +10,11 @@ import {
 } from '@/server/services/agents/claude/start/oneClaudePerChat';
 import { userLine } from '@/server/services/agents/claude/start/startClaude';
 import { openChild } from '@/server/services/agents/claude/start/claudeProcess';
-import { FAKE_CLAUDE, fakeClaude } from '../../../../../support/fakeClaude';
+import { FAKE_CLAUDE, fakeClaude } from '../../../../../../support/fakeClaude';
 
-const TURN = fileURLToPath(new URL('../../../../../fixtures/claude/turn.jsonl', import.meta.url));
+const TURN = fileURLToPath(
+  new URL('../../../../../../fixtures/claude/turn.jsonl', import.meta.url),
+);
 const TURN_LINES = readFileSync(TURN, 'utf8').trim().split('\n').length;
 const COST = 0.19348350000000003;
 const SESSION = '1e0376de-5fc4-4e2e-afa9-cdf0da31174e';

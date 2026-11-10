@@ -7,9 +7,9 @@ import type { Settings } from '@/server/store/inMemory';
 import { pluginList } from '@/server/services/workflow/pluginWorkflow';
 import { MAIN_CHAT, type ToClient } from '@/shared';
 import { createStore } from '@/server/store/saved';
-import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
-import { fakePlugin, withPlugin } from '../../support/fakePlugin';
-import { makeTicket } from '../../support/ticket';
+import { FAKE_CLAUDE, fakeClaude } from '../../../../support/fakeClaude';
+import { fakePlugin, withPlugin } from '../../../../support/fakePlugin';
+import { makeTicket } from '../../../../support/ticket';
 
 let project: string;
 let root: string;

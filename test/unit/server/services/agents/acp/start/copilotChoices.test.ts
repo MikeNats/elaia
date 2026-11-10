@@ -6,7 +6,7 @@ import { effortsOf, modelsOf } from '@/server/services/agents/acp/start/copilotC
 // Real output of Copilot CLI 1.0.105 (`copilot help config`, `copilot --help`), cut short.
 const fixture = (name: string) =>
   readFileSync(
-    fileURLToPath(new URL(`../../../../../fixtures/copilot/${name}`, import.meta.url)),
+    fileURLToPath(new URL(`../../../../../../fixtures/copilot/${name}`, import.meta.url)),
     'utf8',
   );
 

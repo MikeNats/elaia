@@ -8,9 +8,9 @@ import { stopToTell } from '@/server/features/tickets/running/stopped';
 import { createStore } from '@/server/store/saved';
 import type { Notebook, NotebookLine } from '@/server/store/saved/tickets';
 import type { ChatLine, Ticket } from '@/shared';
-import { FAKE_CLAUDE, fakeClaude } from '../../../../support/fakeClaude';
-import { fakePlugin, withPlugin } from '../../../../support/fakePlugin';
-import { makeTicket } from '../../../../support/ticket';
+import { FAKE_CLAUDE, fakeClaude } from '../../../../../support/fakeClaude';
+import { fakePlugin, withPlugin } from '../../../../../support/fakePlugin';
+import { makeTicket } from '../../../../../support/ticket';
 
 const WHY = 'the speed test is too slow';
 const BEFORE = '2026-11-01T09:00:00.000Z';

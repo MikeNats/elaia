@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createStore } from '@/server/store/saved';
 import { projectKey } from '@/server/store/saved/files';
 import type { Notebook } from '@/server/store/saved/tickets';
-import { makeTicket } from '../../../../../support/ticket';
+import { makeTicket } from '../../../../support/ticket';
 
 let store: ReturnType<typeof createStore>;
 const project = '/repo/shop';

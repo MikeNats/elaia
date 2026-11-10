@@ -6,7 +6,7 @@ import { LONG_CALLS } from '@/server/services/workflow/pluginCalls';
 import { callPlugin } from '@/server/services/workflow/connect';
 import { closePluginsBut, handshake } from '@/server/services/workflow/pluginInfo';
 import { PluginEntrySchema, pluginWorkflow } from '@/server/services/workflow/pluginWorkflow';
-import { fakePlugin } from '../../../../../support/fakePlugin';
+import { fakePlugin } from '../../../../support/fakePlugin';
 
 describe('a plugin over MCP', () => {
   it('calls a tool with { project, args } and returns its checked result', async () => {

@@ -9,9 +9,9 @@ import type { Settings } from '@/server/store/inMemory';
 import { afterReply } from '@/server/features/tickets/plan/planTicket';
 import { createStore } from '@/server/store/saved';
 import { chatKey, type ChatRef, type ToClient } from '@/shared';
-import { FAKE_CLAUDE, fakeClaude } from '../../../../support/fakeClaude';
-import { fakePlugin, withPlugin } from '../../../../support/fakePlugin';
-import { makeTicket } from '../../../../support/ticket';
+import { FAKE_CLAUDE, fakeClaude } from '../../../../../support/fakeClaude';
+import { fakePlugin, withPlugin } from '../../../../../support/fakePlugin';
+import { makeTicket } from '../../../../../support/ticket';
 
 // afterTurn runs for real unless a test makes one call fail.
 vi.mock('@/server/features/tickets/plan/planTicket', async (importOriginal) => {

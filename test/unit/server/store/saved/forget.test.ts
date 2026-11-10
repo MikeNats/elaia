@@ -6,7 +6,7 @@ import type { ChatRef } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { forgetChat } from '@/server/store/saved/chats';
 import { projectKey } from '@/server/store/saved/files';
-import { makeTicket } from '../../../../../support/ticket';
+import { makeTicket } from '../../../../support/ticket';
 
 const project = '/repo/shop';
 const T: ChatRef = { project, thread: '2026-10-13-add-csv-export' };

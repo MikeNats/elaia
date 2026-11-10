@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { chatRulesFor, noCommitFor } from '@/server/features/chats/guardrails/tools/chatLimits';
 import { NO_COMMIT } from '@/server/services/agents/guardrails/tools/noCommitRules';
 import type { AppState } from '@/server/store/inMemory';
-import { blockedBy } from '../../../../../support/claudeRules';
+import { blockedBy } from '../../../../../../support/claudeRules';
 
 const project = '/repo';
 const T1 = '2026-10-13-add-csv-export';
