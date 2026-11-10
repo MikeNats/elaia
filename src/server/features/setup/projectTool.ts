@@ -1,4 +1,4 @@
-import { ownPaths } from '@/server/features/chats/ownPaths';
+import { ownPaths } from '@/server/features/chats/guardrails/tools/ownPaths';
 import path from 'node:path';
 import { handshakeNow, startHandshake } from '@/server/services/workflow/pluginInfo';
 import { pluginList, workflowOfPlugin } from '@/server/services/workflow/pluginWorkflow';

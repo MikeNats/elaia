@@ -1,12 +1,8 @@
 import type { AgentChoice } from '@/server/services/agents/chatAgent';
 import type { ChatLine, ChatRef } from '@/shared';
 import { ticketOf, type AppState } from '@/server/store/inMemory';
-
-const TAIL = 20;
-// Claude reads a hook's text in full only up to 10,000 characters; past that, a 2,000 preview.
-const HOOK_MAX = 9_000;
-// One old message in a cut-down thread.
-const ENTRY_MAX = 400;
+import { HOOK_MAX, TAIL, fitHistory } from '@/server/features/chats/guardrails/input/historyCaps';
+import { fencedHistory } from '@/server/features/chats/guardrails/input/historyFence';
 
 // What a fresh agent may see: the last shown lines after your last Clear.
 function sinceClear(app: AppState, ref: ChatRef): ChatLine[] {
@@ -46,12 +42,7 @@ function promptFor(
     text,
   };
   if (max === Infinity) return contextPrompt({ ...base, tail });
-  const short = tail.map((e) => ({ ...e, text: e.text.slice(0, ENTRY_MAX) }));
-  for (let keep = short.length; keep > 0; keep--) {
-    const prompt = contextPrompt({ ...base, tail: short.slice(short.length - keep) });
-    if (prompt.length <= max) return prompt;
-  }
-  return contextPrompt({ ...base, tail: [] }).slice(0, max);
+  return fitHistory(tail, (kept) => contextPrompt({ ...base, tail: kept }), max);
 }
 
 // What the agent gets, and the agent itself. A skill command (`/push 12`, say) works only
@@ -72,9 +63,6 @@ export function promptAndAgent(
   const liveText = [live, context].filter(Boolean).join('\n\n');
   return { prompt: text, agent: { ...agent, liveText } };
 }
-
-const speaker = (e: ChatLine) =>
-  e.kind === 'you' ? 'User' : e.source === 'tool' ? 'Elaia' : 'Agent';
 
 // A new session knows nothing. This hands it the ticket and the recent thread, so it can carry on.
 export function contextPrompt(opts: {
@@ -99,12 +87,7 @@ export function contextPrompt(opts: {
       ? `The whole chat so far: \`elaia show thread:${opts.thread}\`. Past work: \`elaia recall <words>\`.`
       : null,
   ];
-  // Marked blocks, not a "User: / Agent:" script: a script invites the model to write the next line.
-  if (opts.tail.length > 0) {
-    lines.push('', '<earlier-conversation oldest-first>');
-    lines.push(...opts.tail.map((e) => `[${speaker(e)}] ${e.text}`));
-    lines.push('</earlier-conversation>');
-  }
+  lines.push(...fencedHistory(opts.tail));
   // Empty when the message goes on its own (a skill command must be the prompt's first word).
   if (opts.text) lines.push('', 'My new message:', opts.text);
   return lines.filter((l) => l !== null).join('\n');

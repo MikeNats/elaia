@@ -1,6 +1,6 @@
 # Eval: setting words
 
-Do the chat's new words (`SETTING_RULES` in `src/server/features/chats/rulesForClaude.ts`) make a
+Do the chat's new words (`SETTING_RULES` in `src/server/features/chats/guardrails/input/rulesForClaude.ts`) make a
 chat ask for a setting or rule change the right way, inside the lock?
 
 - OLD: `CHAT_RULES` without `SETTING_RULES`. NEW: `CHAT_RULES` as it is now.

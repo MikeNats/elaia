@@ -7,7 +7,8 @@ import {
   type Ticket,
 } from '@/shared';
 import { chatReply } from '@/server/features/chats/chatTurn';
-import { endingWhy, stepKey } from '@/server/features/chats/send';
+import { stepKey } from '@/server/features/chats/send';
+import { endingWhy } from '@/server/features/chats/guardrails/tools/ticketEnding';
 import { chatLineNow, note, addLines } from '@/server/features/chats/chatLines';
 import { postScreenState } from '@/server/features/chats/screen';
 import { workflowOf } from '@/server/features/setup/projectTool';

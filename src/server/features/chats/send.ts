@@ -18,8 +18,10 @@ import { ignoreElaiaDocs } from '@/server/services/memory/elaiaFolder';
 import { runReply, type ReplyOptions } from './chatTurn';
 import { note, addLines, youLine, chatLineNow } from './chatLines';
 import { postScreenState } from './screen';
-import { coderWorking, folderFor } from './howClaudeStarts';
-import { chatRulesFor, noCommitFor } from './chatLimits';
+import { folderFor } from './howClaudeStarts';
+import { coderWorking } from '@/server/features/chats/guardrails/tools/coderOwnsFiles';
+import { chatRulesFor, noCommitFor } from '@/server/features/chats/guardrails/tools/chatLimits';
+import { MAX_BYTES, freeName } from '@/server/features/chats/guardrails/input/droppedFiles';
 import { NOT_PICKED, needsLogin, whichAgent } from './whichAgent';
 
 // Photos always go to the agent: they never run a step.
@@ -76,13 +78,6 @@ export function running(app: AppState, ref: ChatRef): boolean {
     app.runningTurns.has(key) ||
     app.ending.has(key)
   );
-}
-
-// The ticket's Close or Cancel runs now, or null: no agent starts in it.
-export function endingWhy(app: AppState, ref: ChatRef): string | null {
-  const how = app.ending.get(chatKey(ref));
-  if (!how) return null;
-  return `This ticket is being ${how === 'close' ? 'closed' : 'cancelled'}. Wait for it to finish.`;
 }
 
 // You wrote, or Elaia started a turn, while the chat was busy. Its line shows at once and
@@ -210,17 +205,6 @@ export async function notNow(
   // A plain turn of yours runs on the chat's open claude: your words go in now.
   if (steered(app, ref, text, photos)) return true;
   return queueIfBusy(app, ref, { text, prompt: null, photos });
-}
-
-const MAX_BYTES = 15 * 1024 * 1024;
-
-// A name that is safe on disk and does not overwrite a file already there.
-function freeName(dir: string, name: string): string {
-  const safe = path.basename(name).replace(/[^\w.\- ]/g, '_') || 'file';
-  const { name: stem, ext } = path.parse(safe);
-  let candidate = safe;
-  for (let n = 2; existsSync(path.join(dir, candidate)); n++) candidate = `${stem}-${n}${ext}`;
-  return candidate;
 }
 
 // Files dropped on the main chat land in docs/elaia/inbox/.

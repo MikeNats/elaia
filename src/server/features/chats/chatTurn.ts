@@ -1,4 +1,3 @@
-import { canLock } from '@/server/services/agents/guardrails/tools/lock';
 import {
   chatKey,
   isPlainChat,
@@ -10,16 +9,10 @@ import {
 import { afterReply } from '@/server/features/tickets/planTicket';
 import type { AppState, ReplyRights } from '@/server/store/inMemory';
 import { workflowOf, toolReady } from '@/server/features/setup/projectTool';
-import {
-  endingWhy,
-  queueIfBusy,
-  takeQueued,
-  waited,
-  stoppedNow,
-  plainTurn,
-  turnRules,
-} from './send';
+import { queueIfBusy, takeQueued, waited, stoppedNow, plainTurn, turnRules } from './send';
 import { clearAgents, noteAgent, noteFirstLine } from './whileRunning';
+import { endingWhy } from '@/server/features/chats/guardrails/tools/ticketEnding';
+import { noLockWhy } from '@/server/features/chats/guardrails/tools/noAgentWithoutLock';
 import { chatLineNow, messageOf, note, addLines, youLine } from './chatLines';
 import { showPlainChats } from './plainChats';
 import { postScreenState } from './screen';
@@ -194,17 +187,14 @@ function toolWaits(problem: string): string {
   return `${said}${end} No ticket or epic chat in this project starts an agent until the tool works.`;
 }
 
-// Agents, but free chats, start only inside the lock that keeps your settings: none here, so none start.
-const NO_LOCK =
-  'This system has no sandbox Elaia can lock agents in, so no agent starts: without one, an agent could change your settings. Elaia needs macOS, or Linux with bubblewrap (bwrap). On Windows, open the project in WSL.';
-
 // True when the agent may start now: no Stop, and no tool that cannot work. No tool at all stops
 // nothing. A free chat needs no lock and no working tool, as in Claude Code.
 export async function agentMayStart(app: AppState, ref: ChatRef): Promise<boolean> {
   if (stoppedNow(app, ref)) return false;
   const free = isProjectChat(ref.thread);
-  if (!free && !canLock()) {
-    note(app, ref, 'error', NO_LOCK);
+  const noLock = noLockWhy(free);
+  if (noLock) {
+    note(app, ref, 'error', noLock);
     return false;
   }
   // Just opened: wait for the tool's handshake, so "starting" never refuses a turn.

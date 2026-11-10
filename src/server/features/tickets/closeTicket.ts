@@ -1,7 +1,8 @@
 import { chatKey, isPlainChat, type ChatRef, MAIN_CHAT } from '@/shared';
 import { showPlainChats } from '@/server/features/chats/plainChats';
 import { ticketOf, type AppState } from '@/server/store/inMemory';
-import { chatBusy, endingWhy, stepKey } from '@/server/features/chats/send';
+import { chatBusy, stepKey } from '@/server/features/chats/send';
+import { endingWhy } from '@/server/features/chats/guardrails/tools/ticketEnding';
 import { chatLineNow, messageOf, note, addLines } from '@/server/features/chats/chatLines';
 import { postScreenState } from '@/server/features/chats/screen';
 import { workflowOf } from '@/server/features/setup/projectTool';

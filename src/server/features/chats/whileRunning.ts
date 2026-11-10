@@ -5,6 +5,10 @@ import { modelName } from '@/server/services/agents/claude/models';
 import { parseClaudeLine } from '@/server/services/agents/claude/readClaudeLine';
 import { startProcess } from '@/server/services/agents/runOnce';
 import { postScreenState } from './screen';
+import {
+  GIVE_UP_MS,
+  LEARN_LIMITS,
+} from '@/server/features/chats/guardrails/tools/commandListLimits';
 
 const QUIET_MS = 300;
 
@@ -100,19 +104,9 @@ export function noteFirstLine(app: AppState, ref: ChatRef, e: AgentEvent): void 
 export const slashCommandsView = (app: AppState) => Object.fromEntries(app.slashCommands);
 export const modelNamesView = (app: AppState) => Object.fromEntries(app.modelNames);
 
-// Claude's first line lists its slash commands; it comes before any answer, so Elaia stops it
-// there. A small model and no tools, in case it gets further.
-const ARGS = [
-  '-p',
-  '--output-format',
-  'stream-json',
-  '--verbose',
-  '--model',
-  'haiku',
-  '--tools',
-  '',
-];
-const GIVE_UP_MS = 20_000;
+// Claude's first line lists its slash commands; it comes before any answer, so Elaia stops
+// it there.
+const ARGS = ['-p', '--output-format', 'stream-json', '--verbose', ...LEARN_LIMITS];
 
 // A project whose / list Elaia does not know yet: Claude names its commands, once.
 export async function learnCommands(app: AppState, project: string): Promise<void> {
