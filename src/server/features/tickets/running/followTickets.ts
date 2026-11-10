@@ -1,4 +1,4 @@
-import { type FinishedRun, type Ticket, isEnded, type ChatRef } from '@/shared';
+import { type FinishedRun, type Ticket, isEnded, type ChatRef, chatKey } from '@/shared';
 import { workflowOf } from '@/server/features/setup/projectTool';
 import type { AppState, Uses } from '@/server/store/inMemory';
 import { keepNow } from '@/server/features/chats/output/saveToRepo';
@@ -25,6 +25,10 @@ export async function track(
   for (const ticket of tickets) {
     const ref = refOf(ticket.id);
     const before = store.notebooks.read(ref);
+    // A coder just started, and you wait for it anyway: the chat's next turn starts fresh.
+    if (ticket.builder === 'running' && before?.ticket.builder !== 'running') {
+      app.freshNext.add(chatKey(ref));
+    }
     // The first look marks old runs quietly: they are history, not news.
     tellNews(app, ref, ticket, runs[ticket.id] ?? [], before !== null);
     updateNotebook(app, ref, (book) => onTool(book, ticket, now()));

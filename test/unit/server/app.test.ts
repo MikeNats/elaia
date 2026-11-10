@@ -214,6 +214,29 @@ describe('app', { timeout: 30_000 }, () => {
     expect(readFileSync(call?.env.ELAIA_LIVE_FILE ?? '', 'utf8')).toMatch(/coder is working/);
   });
 
+  it('a coder that starts gives the ticket chat a fresh session, with the thread handed over', async () => {
+    const claude = fakeClaude('turn');
+    const worktree = path.join(project, '.worktrees', 'x');
+    mkdirSync(worktree, { recursive: true });
+    const ref = { project, thread: '2026-10-13-add-csv-export' };
+    fake.answer('tickets', [makeTicket({ worktree, stage: 'building' })]);
+    const a = app();
+    await a.addProject(project);
+    a.store.threads.append(ref, [
+      { at: 'x', kind: 'agent', text: 'Earlier answer.', shown: true, source: 'chat' },
+    ]);
+    a.store.sessions.set(ref, worktree, 'big-old-chat');
+    fake.answer('tickets', [makeTicket({ worktree, ...building })]);
+    await a.refresh(project);
+    await a.send(ref, 'how far?');
+    await a.send(ref, 'and now?');
+    const [first, second] = claude.calls();
+    expect(first?.args).not.toContain('big-old-chat');
+    expect(first?.text).toContain('[Agent] Earlier answer.');
+    // Once: the next turn goes on in the fresh session, so nothing is handed over again.
+    expect(second?.text).toBe('and now?');
+  });
+
   it('starts a fresh session with the thread when the saved one is gone', async () => {
     const claude = fakeClaude('turn');
     claude.resumeFails();

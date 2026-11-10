@@ -170,6 +170,11 @@ export async function replyOnce(
   const chosen = await replyAgent(app, ref, { commitNow: opts.commitNow, push: opts.push });
   // 3. Stopped, or VS Code began closing, while the agent was made ready: it never starts.
   if (stoppedNow(app, ref) || app.disposed) return { resumeFailed: false };
+  // 3b. A coder started since the last turn: a fresh session, so the old chat is not sent again.
+  if (app.freshNext.delete(chatKey(ref))) {
+    app.deps.store.sessions.forget(ref, folder);
+    await app.turns.close(ref);
+  }
   // 4. What the agent is told: your words, and the chat so far when it starts fresh.
   const { prompt, agent } = promptAndAgent(app, ref, folder, chosen, opts.prompt ?? text);
   // 5. The agent runs. Its lines go into the chat, each named after who wrote it, so switching

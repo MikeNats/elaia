@@ -237,7 +237,7 @@ describe('one open claude per chat', { timeout: 20_000 }, () => {
 
 describe('a changed setting starts a new claude on the same session', { timeout: 20_000 }, () => {
   // Read-only also adds the sandbox to --settings (a start flag), so this one still restarts.
-  it('HC7: a coder starts, then ends: each time a new one resumes; read-only only while it works', async () => {
+  it('HC7: a coder starts, then ends: a new claude each time; read-only only while it works', async () => {
     const a = await ready();
     await a.send(ticket(), 'one');
     expect(readOnlyFlag(a)).toBe(false);
@@ -248,7 +248,8 @@ describe('a changed setting starts a new claude on the same session', { timeout:
     expect(readOnlyFlag(a)).toBe(true);
     expect(flag(1, '--permission-mode')).toBe('bypassPermissions');
     expect(JSON.parse(flag(1, '--settings') ?? '{}').sandbox).toBeDefined();
-    expect(flag(1, '--resume')).toBe(SESSION);
+    // A coder started: a fresh session with the thread handed over, not the whole old chat.
+    expect(flag(1, '--resume')).toBeNull();
     await gone(pid(0));
     fake.answer('tickets', [makeTicket()]);
     await a.refresh(project);

@@ -123,6 +123,9 @@ export interface AppState {
   // Starting turns whose Stop you pressed, by thread key: their agent never starts, and they
   // no longer show busy.
   stopPressed: Set<string>;
+  // Ticket chats whose coder started since their last turn, by thread key. The next turn starts a
+  // fresh session with the thread handed over: a short start, not the whole old chat again.
+  freshNext: Set<string>;
   // A main-chat turn whose new tickets could not be read yet, by project: handed off later.
   pendingHandOffs: Map<string, ReplyStart>;
   // VS Code is closing: no turn starts any more.
@@ -190,6 +193,7 @@ export function newState(deps: AppDeps): AppState {
     startingTurns: new Set(),
     runningTurns: new Set(),
     stopPressed: new Set(),
+    freshNext: new Set(),
     pendingHandOffs: new Map(),
     disposed: false,
     heard: new WeakSet(),
