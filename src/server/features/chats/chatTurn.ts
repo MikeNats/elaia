@@ -1,4 +1,4 @@
-import { canLock } from '@/server/services/agents/lock';
+import { canLock } from '@/server/services/agents/guardrails/tools/lock';
 import {
   chatKey,
   isPlainChat,

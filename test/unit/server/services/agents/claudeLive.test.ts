@@ -3,7 +3,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { claudeArgs, claudeRunner, liveTextOf } from '@/server/services/agents/claude/startClaude';
+import { claudeArgs, claudeRunner } from '@/server/services/agents/claude/startClaude';
+import { liveTextOf } from '@/server/services/agents/claude/guardrails/input/readOnlyNote';
 
 // Live lines change every turn, so they go in with each message. The system prompt must stay
 // the same, so the chat stays cached.

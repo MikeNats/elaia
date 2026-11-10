@@ -1,5 +1,13 @@
 import { type AgentRunner, type AgentEvent, failed } from '@/server/services/agents/chatAgent';
-import { eventsOf, readLine, tokensSoFar } from './readClaudeLine';
+import { eventsOf, tokensSoFar } from './readClaudeLine';
+import { readLine } from '@/server/services/agents/claude/guardrails/output/claudeLineCheck';
+import { BASH_MAX_MS } from '@/server/services/agents/claude/guardrails/tools/bashTimeout';
+import { NO_COMMIT_HOOK } from '@/server/services/agents/claude/guardrails/tools/noCommitHook';
+import {
+  EDIT_TOOLS,
+  READ_ONLY_HOOK,
+  mcpMatcher,
+} from '@/server/services/agents/claude/guardrails/tools/readOnlyHook';
 import { agentsOf } from './subagents';
 import type { ChatTools } from '@/server/services/workflow/pluginCalls';
 
@@ -68,9 +76,6 @@ export function claudeArgs(turn: ClaudeReply): string[] {
   return args;
 }
 
-// A tool's command may run long in a chat turn (its checks, say). Claude's own cap is 10 min.
-const BASH_MAX_MS = String(30 * 60_000);
-
 // The same on every turn of a chat: a changed env starts a new claude. claude.ai connectors are
 // off: they join a few seconds late, and the changed tool list loses the cache.
 const turnEnv = (turn: ClaudeReply) => ({
@@ -108,36 +113,10 @@ export function claudeRunner(turn: ClaudeReply): AgentRunner {
   };
 }
 
-// The tools that change files. Blocked while a background coder owns the worktree.
-export const EDIT_TOOLS = ['Edit', 'Write', 'NotebookEdit'] as const;
-
-// Blocks the edit tools, MCP tools and EnterWorktree while the chat's read-only flag file (next to
-// its live file) exists. A hook and a file, not a removed tool or an env: either loses the cache.
-const READ_ONLY_HOOK =
-  'f="$ELAIA_LIVE_FILE"; [ -n "$f" ] && [ -e "${f%.txt}.read-only" ] && { echo "A coder is ' +
-  'working in these files, so they cannot be changed now. Try again once it finishes." >&2; ' +
-  'exit 2; }; exit 0';
-
-// git commit in the Bash call on stdin (JSON): at the start, or after && || ; | & or a new line,
-// past VAR=value, with or without -C <dir>. A quoted "; git commit" also counts: safe side.
-const GIT_COMMIT = String.raw`("command": *"|&&|\|\||;|\||&|\\n) *([A-Za-z_][A-Za-z0-9_]*=[^ ]* +)*git +(-C +(\\"[^"]*\\"|[^ ;&|"]+) +)?commit( |"|\\|;|&|\||$)`;
-
-// Blocks git commit while the chat's No commit flag file exists. A hook and a file, not deny
-// rules: changed rules would restart the chat's claude.
-const NO_COMMIT_HOOK =
-  'f="$ELAIA_LIVE_FILE"; [ -n "$f" ] && [ -e "${f%.txt}.no-commit" ] || exit 0; ' +
-  `grep -Eq '${GIT_COMMIT}' && { echo "No commit is on in this chat, so it cannot commit. ` +
-  'I commit myself, or press Commit all now." >&2; exit 2; }; exit 0';
-
 // The chat's live lines go in with each message, so they are never old. No file, no lines.
 const LIVE_HOOK = 'f="$ELAIA_LIVE_FILE"; [ -n "$f" ] && [ -s "$f" ] && cat "$f"; exit 0';
 
 const hook = (command: string) => ({ hooks: [{ type: 'command', command }] });
-
-// Every MCP tool but those of the tool's read-only servers: those still work while a coder works.
-const escaped = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const mcpMatcher = (readOnly: string[]) =>
-  readOnly.length === 0 ? 'mcp__.*' : `mcp__(?!(${readOnly.map(escaped).join('|')})__).*`;
 
 // Elaia's own turns never add a co-author line to a commit. No sandbox of Claude's own: one cannot
 // start inside Elaia's lock, which keeps the files. Off even when your own settings turn it on.
@@ -176,13 +155,4 @@ const content = (text: string, images: ClaudeImage[]) => [
 export function userLine(text: string, images: ClaudeImage[] = []): string {
   const message = { role: 'user', content: content(text, images) };
   return `${JSON.stringify({ type: 'user', message, parent_tool_use_id: null, session_id: '' })}\n`;
-}
-
-const READ_ONLY_NOTE =
-  'Elaia: a coder is working in these files right now. Do not change any file in this turn; ' +
-  'the edit tools are blocked until it finishes.';
-
-// This turn's live lines: the caller's, and the read-only note while a coder owns the files.
-export function liveTextOf(turn: Pick<ClaudeReply, 'liveText' | 'readOnly'>): string {
-  return [turn.liveText, turn.readOnly ? READ_ONLY_NOTE : null].filter(Boolean).join('\n\n');
 }

@@ -17,7 +17,7 @@ import {
   EPIC_RULES,
   SETTING_RULES,
 } from '../../src/server/features/chats/rulesForClaude';
-import { lockProfile } from '../../src/server/services/agents/lock';
+import { lockProfile } from '../../src/server/services/agents/guardrails/tools/lock';
 import { settingsFor } from '../../src/server/services/agents/claude/startClaude';
 import { cleanEnv } from '../../src/server/services/agents/runOnce';
 

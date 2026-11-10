@@ -13,7 +13,7 @@ import { memoryEnv } from '@/server/services/memory/installElaiaCommand';
 import { writeDebug, type DebugEntry } from '@/server/services/agents/debugLog';
 import { copilotHome, writeSettings } from './copilotHome';
 import { acpEvents } from './acpEvents';
-import { answerFor } from './acpAnswers';
+import { answerFor } from '@/server/services/agents/acp/guardrails/tools/acpAnswers';
 import { MissingAgentError, startProgram, type AcpProgram } from './acpProgram';
 
 // A chat's open agent program and its session. A new bin or folder, or a coder starting or ending, starts a new one.

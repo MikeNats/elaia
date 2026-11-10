@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs';
 import {
   claudeRunner,
-  liveTextOf,
   type ClaudeReply,
   userLine,
 } from '@/server/services/agents/claude/startClaude';
+import { liveTextOf } from '@/server/services/agents/claude/guardrails/input/readOnlyNote';
 import type { AgentRunner, AgentEvent } from '@/server/services/agents/chatAgent';
 import { memoryEnv } from '@/server/services/memory/installElaiaCommand';
 import { type Photo, type ChatLine, type ChatRef, chatKey } from '@/shared';
@@ -13,7 +13,7 @@ import { openChats, type OpenChats } from './oneClaudePerChat';
 import { idleLines, type IdleLines } from './wordsBetweenTurns';
 import type { Ended } from '@/server/services/agents/runOnce';
 import { eventHandler } from '@/server/services/agents/forwardToChat';
-import { lockedCommand } from '@/server/services/agents/lock';
+import { lockedCommand } from '@/server/services/agents/guardrails/tools/lock';
 import { writeDebug, type DebugEntry } from '@/server/services/agents/debugLog';
 import type {
   ChatAgent,

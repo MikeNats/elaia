@@ -1,5 +1,6 @@
 import type { RequestPermissionRequest, RequestPermissionResponse } from '@agentclientprotocol/sdk';
-import { NO_COMMIT, type AgentChoice } from '@/server/services/agents/chatAgent';
+import type { AgentChoice } from '@/server/services/agents/chatAgent';
+import { NO_COMMIT } from '@/server/services/agents/guardrails/tools/noCommitRules';
 
 // Copilot's own edit steps are refused while a coder owns the files. Shell commands may run: its
 // sandbox keeps the folder read-only (copilotHome.ts).

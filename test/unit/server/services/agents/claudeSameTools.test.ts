@@ -3,7 +3,8 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { claudeRunner, liveTextOf } from '@/server/services/agents/claude/startClaude';
+import { claudeRunner } from '@/server/services/agents/claude/startClaude';
+import { liveTextOf } from '@/server/services/agents/claude/guardrails/input/readOnlyNote';
 import { createStore } from '@/server/store/saved';
 
 // A coder starting or ending must not change Claude's tool list: a changed list makes Claude load

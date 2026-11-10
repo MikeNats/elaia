@@ -17,7 +17,7 @@ import {
   lockProfile,
   realPath,
   type LockRules,
-} from '@/server/services/agents/lock';
+} from '@/server/services/agents/guardrails/tools/lock';
 
 let dir: string;
 beforeEach(() => {

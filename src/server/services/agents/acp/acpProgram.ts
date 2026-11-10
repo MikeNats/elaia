@@ -11,7 +11,7 @@ import {
   type SessionUpdate,
 } from '@agentclientprotocol/sdk';
 import { cleanEnv, signalGroup } from '@/server/services/agents/runOnce';
-import { lockedCommand, type LockRules } from '@/server/services/agents/lock';
+import { lockedCommand, type LockRules } from '@/server/services/agents/guardrails/tools/lock';
 import type { DebugEntry } from '@/server/services/agents/debugLog';
 
 // Where the running turn sends the agent's news, and how it answers the agent's questions.

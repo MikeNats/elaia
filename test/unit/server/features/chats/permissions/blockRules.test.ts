@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { chatRulesFor, noCommitFor } from '@/server/features/chats/chatLimits';
-import { NO_COMMIT } from '@/server/services/agents/chatAgent';
+import { NO_COMMIT } from '@/server/services/agents/guardrails/tools/noCommitRules';
 import type { AppState } from '@/server/store/inMemory';
 import { blockedBy } from '../../../../../support/claudeRules';
 

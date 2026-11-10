@@ -1,5 +1,5 @@
 import type { ChatTools } from '@/server/services/workflow/pluginCalls';
-import type { LockRules } from './lock';
+import type { LockRules } from '@/server/services/agents/guardrails/tools/lock';
 import type { ChatLine, ChatRef, ChatTokens, LimitWindow, Photo } from '@/shared';
 import type { Store } from '@/server/store/saved';
 
@@ -83,16 +83,6 @@ export interface TypedWords {
   photos: Photo[];
   rules: string;
 }
-
-// No commit as deny rules: every usual spelling of git commit. ACP checks them itself; Claude
-// gets a flag file and a hook instead, as changed rules would restart it.
-export const NO_COMMIT = [
-  'Bash(git commit:*)',
-  'Bash(git commit)',
-  'Bash(git -C * commit*)',
-  'Bash(*&& git commit*)',
-  'Bash(*; git commit*)',
-];
 
 // Which agent answers a chat turn, and with what limits. Claude reads every field; ACP reads
 // `bin`, `readOnly`, `denyRules`, `noCommit`, `extraSystemPrompt`, `liveText` and `addDirs`.
