@@ -1,11 +1,12 @@
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createStore, type Store } from '@/server/store/saved';
-import { elaiaDocs } from '@/server/store/epics';
 import { MAIN_CHAT, type ChatLine } from '@/shared';
 import { askRule, askSetting, settingsList } from '@/server/services/asks/askCommand';
-import { type MemoryProject, createSearch, memoryDocs, insideProject, readChat } from './search';
+import { type MemoryProject, createSearch, memoryDocs, readChat } from './search';
+import { notInDocs } from '@/server/services/memory/guardrails/tools/showOnlyDocs';
+import { page } from '@/server/services/memory/guardrails/input/pageSize';
 
 const HELP = `elaia — what Elaia remembers, and this project's settings and rules.
 
@@ -109,23 +110,8 @@ export function recall(opts: RecallOptions): string {
   return lines.join('\n');
 }
 
-const PAGE = 12_000;
-
 const speaker = (e: ChatLine) =>
   e.kind === 'you' ? 'You' : e.source === 'tool' ? 'Elaia' : 'Agent';
-
-// Pages of one item, so a long chat never floods the agent's context.
-function page(items: string[], from: number, more: (next: number) => string): string {
-  const out: string[] = [];
-  let size = 0;
-  let i = from;
-  for (; i < items.length && (out.length === 0 || size + items[i]!.length <= PAGE); i++) {
-    out.push(items[i]!);
-    size += items[i]!.length;
-  }
-  if (i < items.length) out.push('', `… ${items.length - i} more. Next page: ${more(i)}`);
-  return out.join('\n');
-}
 
 // One chat (`thread:<name>`) or one file, from line or message `from`.
 export function show(store: Store, project: MemoryProject, ref: string, from: number): string {
@@ -138,15 +124,8 @@ export function show(store: Store, project: MemoryProject, ref: string, from: nu
   }
   const file = path.resolve(project.path, ref);
   if (!existsSync(file)) return `No file ${ref} in ${project.path}.`;
-  // Every chat may run this without asking, so it reads only the docs that recall searches.
-  // Real paths, so a link inside docs/ cannot point outside.
-  const allowed = [project.docsDir, elaiaDocs(project.path)].filter((r): r is string => r !== null);
-  const roots = allowed.filter((r) => insideProject(project.path, r));
-  const real = realpathSync(file);
-  if (!roots.some((root) => real.startsWith(`${realpathSync(root)}${path.sep}`))) {
-    const names = allowed.map((root) => `${path.relative(project.path, root)}/`);
-    return `elaia show reads only files under ${names.join(' or ')}.`;
-  }
+  const refused = notInDocs(project, file);
+  if (refused) return refused;
   return page(readFileSync(file, 'utf8').split('\n'), from, more);
 }
 

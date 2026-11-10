@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { recall, show } from '@/server/services/memory/elaiaCommand';
-import { insideProject } from '@/server/services/memory/search';
+import { insideProject } from '@/server/services/memory/guardrails/tools/insideProject';
 import { createStore } from '@/server/store/saved';
 
 const REFUSED = 'elaia show reads only files under docs/faketool/ or docs/elaia/.';

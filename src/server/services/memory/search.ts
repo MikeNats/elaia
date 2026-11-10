@@ -1,10 +1,11 @@
 import path from 'node:path';
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import MiniSearch from 'minisearch';
 import { type SearchHit, type ChatLine, type ChatRef, ChatLineSchema } from '@/shared';
 import { elaiaDocs } from '@/server/store/epics';
 import type { Store } from '@/server/store/saved';
 import { chatsDir } from './elaiaFolder';
+import { insideProject } from '@/server/services/memory/guardrails/tools/insideProject';
 
 const LIMIT = 30;
 const SNIPPET = 200;
@@ -80,15 +81,6 @@ function walk(dir: string, want: (name: string) => boolean = wanted): string[] {
     if (e.isDirectory()) return SKIP_DIRS.has(e.name) ? [] : walk(full, want);
     return want(e.name) && statSync(full).size <= MAX_BYTES ? [full] : [];
   });
-}
-
-// A docs folder counts only when no link sits between the project and it: every chat may read
-// these docs without asking, and a link could point anywhere. The project itself may be a link.
-export function insideProject(project: string, dir: string): boolean {
-  if (!existsSync(dir)) return false;
-  const rel = path.relative(project, dir);
-  if (rel === '' || rel.startsWith('..') || path.isAbsolute(rel)) return false;
-  return realpathSync(dir) === path.join(realpathSync(project), rel);
 }
 
 const titleOf = (text: string, fallback: string) =>
