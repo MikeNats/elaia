@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { epicButtons } from '@/server/features/epics/epicChat';
-import { EpicSchema, planHash } from '@/server/store/epics';
+import { EpicSchema } from '@/server/store/guardrails/output/epicSchema';
+import { planHash } from '@/server/store/guardrails/tools/planHash';
 import { NO_BUTTONS } from '@/shared';
 
 const brief = (key: string, dependsOn: string[] = []) => ({

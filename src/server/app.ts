@@ -10,7 +10,7 @@ import { changeSetting } from '@/server/features/settings/changeSetting';
 import { answerAsk } from '@/server/features/settings/answerAsk';
 import { cutTickets } from '@/server/features/epics/epicChat';
 import { saveInbox, dropQueued } from '@/server/features/chats/send';
-import type { Approval } from '@/server/store/epics';
+import type { Approval } from '@/server/store/guardrails/output/epicSchema';
 import { keepAllNow } from '@/server/features/chats/saveToRepo';
 import { setViewing } from '@/server/features/projects/dots';
 import { refresh } from '@/server/features/projects/refresh';

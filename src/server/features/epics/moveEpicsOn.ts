@@ -1,10 +1,5 @@
-import {
-  allMerged,
-  readyToStart,
-  waitingOnCancelled,
-  updateEpic,
-  type EpicTicket,
-} from '@/server/store/epics';
+import { allMerged, readyToStart, waitingOnCancelled, updateEpic } from '@/server/store/epics';
+import type { EpicTicket } from '@/server/store/guardrails/output/epicSchema';
 import type { SavedLinks } from '@/server/store/saved/projects';
 import { epicChat, isEnded, type Ticket } from '@/shared';
 import { note, messageOf } from '@/server/features/chats/chatLines';

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EpicSchema, type Epic, readyToStart, waitingOnCancelled } from '@/server/store/epics';
+import { readyToStart, waitingOnCancelled } from '@/server/store/epics';
+import { EpicSchema, type Epic } from '@/server/store/guardrails/output/epicSchema';
 
 const epic = (tickets: object[], ordered = false): Epic =>
   EpicSchema.parse({ title: 'Epic', status: 'approved', ordered, tickets });

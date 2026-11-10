@@ -1,4 +1,5 @@
-import { type Epic, planHash } from '@/server/store/epics';
+import type { Epic } from '@/server/store/guardrails/output/epicSchema';
+import { planHash } from '@/server/store/guardrails/tools/planHash';
 import { epicChat, MAIN_CHAT, type EpicView, NO_BUTTONS, type ChatButtons } from '@/shared';
 import { chatReply } from '@/server/features/chats/chatTurn';
 import { note, addLines } from '@/server/features/chats/chatLines';

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { z } from 'zod';
-import { APPROVALS, TICKET_STATES } from '@/server/store/epics';
+import { APPROVALS, TICKET_STATES } from '@/server/store/guardrails/output/epicSchema';
 import { chatKey, type ChatRef } from '@/shared';
 import { readJson, writeJson, projectKey } from './files';
 

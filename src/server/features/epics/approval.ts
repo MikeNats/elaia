@@ -1,13 +1,6 @@
-import {
-  planHash,
-  readEpic,
-  updateEpic,
-  readEpics,
-  type EpicRead,
-  type Approval,
-  type Epic,
-  allMerged,
-} from '@/server/store/epics';
+import { readEpic, updateEpic, readEpics, type EpicRead, allMerged } from '@/server/store/epics';
+import type { Approval, Epic } from '@/server/store/guardrails/output/epicSchema';
+import { planHash } from '@/server/store/guardrails/tools/planHash';
 import { epicChat } from '@/shared';
 import { note, addLines } from '@/server/features/chats/chatLines';
 import { refresh } from '@/server/features/projects/refresh';
