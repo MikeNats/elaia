@@ -3,7 +3,9 @@ import type { AgentRunner } from '@/server/services/agents/chatAgent';
 import type { ChatLine, ChatRef } from '@/shared';
 import { eventHandler } from '@/server/services/agents/output/forwardToChat';
 import type { CutBy, OpenChats } from '../start/oneClaudePerChat';
-import type { ChatDeps } from '@/server/services/agents/chatAgent';
+import type { AgentEvent, ChatDeps } from '@/server/services/agents/chatAgent';
+
+const HELPER_NEWS = new Set<AgentEvent['kind']>(['agent-start', 'agent-step', 'agent-end']);
 
 // A chat's last turn on its open claude: where its lines go, and how to read them.
 interface LastTurn {
@@ -47,9 +49,13 @@ export function idleLines(open: OpenChats) {
     if (now) return now;
     const record = (entries: ChatLine[]) => was.deps.addLines(was.ref, entries);
     const handler = { ...was.deps, ref: was.ref, folder: was.folder, record };
+    // A background agent goes on after its turn: its steps and its end still reach the screen.
+    const agents = (e: AgentEvent) => {
+      if (HELPER_NEWS.has(e.kind)) was.deps.agents?.(was.ref, e);
+    };
     const made = {
       adapter: claudeRunner(was.turn),
-      events: eventHandler({ ...handler, resumed: false, agents: () => undefined }),
+      events: eventHandler({ ...handler, resumed: false, agents }),
     };
     reading.set(key, made);
     return made;
@@ -66,12 +72,14 @@ export function idleLines(open: OpenChats) {
   open.onGone((key, cut) => {
     const was = last.get(key);
     if (was && cut) was.deps.addLines(was.ref, [said(was, 'error', CUT[cut])]);
+    if (was) was.deps.agentsGone?.(was.ref);
     last.delete(key);
     reading.delete(key);
   });
   open.onRestart((key) => {
     const was = last.get(key);
     if (was) was.deps.addLines(was.ref, [said(was, 'progress', GOES_ON)]);
+    if (was) was.deps.agentsGone?.(was.ref);
   });
   return {
     // A turn of this chat began on its open claude.

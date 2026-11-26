@@ -188,3 +188,39 @@ describe('the chat says when its claude was cut', { timeout: 15_000 }, () => {
     expect(shown.find((l) => l.text === CUT.itself)?.kind).toBe('error');
   });
 });
+
+describe('a background helper after its turn', { timeout: 15_000 }, () => {
+  it('its steps and its end still reach the screen once the turn is over', async () => {
+    const helper = [
+      "out({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'tu1', name: 'Agent', input: { description: 'Fake work' } }] }, session_id: S });",
+      "out({ type: 'system', subtype: 'task_started', tool_use_id: 'tu1', description: 'Fake work', is_backgrounded: true, session_id: S });",
+      "out({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'tu1', content: 'Async agent launched' }] }, session_id: S });",
+    ].join(' ');
+    const after = [
+      "out({ type: 'system', subtype: 'task_progress', tool_use_id: 'tu1', subagent_type: 'Explore', description: 'Count files', session_id: S });",
+      "out({ type: 'system', subtype: 'task_notification', tool_use_id: 'tu1', status: 'completed', session_id: S });",
+    ].join(' ');
+    const line = `state('running'); init(); ${helper} result(); state('idle'); setTimeout(() => { ${after} }, 200);`;
+    const seen: string[] = [];
+    const c = chats();
+    await c.run(
+      {
+        ...deps(),
+        agents: (_r, e) => {
+          if (e.kind.startsWith('agent-')) seen.push(e.kind);
+        },
+      },
+      {
+        ref: ref(),
+        folder: project,
+        text: 'hi',
+        prompt: 'hi',
+        agent: agent(standIn('', line), false),
+      },
+    );
+    const inTurn = [...seen];
+    await vi.waitFor(() => expect(seen).toContain('agent-end'), soon);
+    expect(inTurn).toEqual(['agent-start', 'agent-start']);
+    expect(seen.slice(inTurn.length)).toEqual(['agent-step', 'agent-end']);
+  });
+});

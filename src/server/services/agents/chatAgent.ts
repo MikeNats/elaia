@@ -8,6 +8,8 @@ export type AgentEvent =
   // The turn's first line: the real model in use and the slash commands it knows.
   | { kind: 'init'; model: string | null; slashCommands: string[] }
   | { kind: 'text'; text: string }
+  // A few words of a text the agent is still typing; its whole text line comes after them.
+  | { kind: 'words'; text: string; turn?: string }
   | { kind: 'tool'; name: string; summary: string }
   | { kind: 'tool-result'; isError: boolean; text: string }
   | {
@@ -23,8 +25,9 @@ export type AgentEvent =
   | { kind: 'compacted' }
   // The provider said how much of your plan's limits is used (Claude: rate_limit_event).
   | { kind: 'limits'; provider: string; windows: LimitWindow[] }
-  // Agents the chat started, live: one began, did a step, ended.
-  | { kind: 'agent-start'; id: string; about: string }
+  // Agents the chat started, live: one began, did a step, ended. A background one outlives its
+  // turn; its start comes again once Claude says so.
+  | { kind: 'agent-start'; id: string; about: string; background?: boolean }
   | { kind: 'agent-step'; id: string; doing: string }
   | { kind: 'agent-end'; id: string };
 
@@ -53,6 +56,8 @@ export interface ChatDeps {
   addLines(ref: ChatRef, entries: ChatLine[]): void;
   // Agents the chat started began, did a step, or ended; or the agent said its model and commands.
   agents?(ref: ChatRef, event: AgentEvent): void;
+  // The chat's claude went or started again: its background agents went with it.
+  agentsGone?(ref: ChatRef): void;
 }
 
 export interface ReplyRequest {

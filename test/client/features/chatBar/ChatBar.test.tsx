@@ -29,7 +29,7 @@ const claude: ChatBarInfo = {
   agents: [],
   commit: 'commit',
 };
-const agent = (about: string): LiveAgent => ({ about, doing: 'reading' });
+const agent = (about: string): LiveAgent => ({ id: about, about, doing: 'reading', steps: [] });
 
 function box(bar: ChatBarInfo = claude, post = vi.fn()) {
   render(<MessageBox threadRef={ref} busy={false} bar={bar} post={post} />);

@@ -110,7 +110,9 @@ export type ToClient =
   | { type: 'own-window'; on: boolean }
   | { type: 'error'; text: string }
   // A ticket was closed or cancelled: a page showing its chat goes back to the project chat.
-  | { type: 'closed'; ref: ChatRef };
+  | { type: 'closed'; ref: ChatRef }
+  // The words the agent is typing now in a chat; null once its whole text line came.
+  | { type: 'typing'; ref: ChatRef; typing: Typing | null };
 
 // An epic and how far each of its tickets is, for the tree.
 export interface EpicView {
@@ -197,10 +199,21 @@ export interface SearchHit {
   snippet: string;
 }
 
-// An agent a chat has running: what it was asked, and its latest step.
+// Words an agent is typing now: the turn they belong to, when they began, and the words so far.
+export interface Typing {
+  turn: string;
+  at: string;
+  text: string;
+}
+
+// An agent a chat has running: what it was asked, its latest step, and its steps so far.
 export interface LiveAgent {
+  id: string;
   about: string;
   doing: string;
+  steps: string[];
+  // It runs in the background: it goes on after the turn that started it.
+  background?: boolean;
 }
 
 // What the right column's top shows for a chat. A button is not a chat line: it shows when the

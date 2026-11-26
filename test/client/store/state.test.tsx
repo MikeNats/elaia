@@ -33,3 +33,14 @@ describe('webview state', () => {
     expect(reduce(s, { type: 'dismiss-error' }).error).toBeNull();
   });
 });
+
+describe('the words being typed', () => {
+  const ref = { project: '/p', thread: 't1' };
+  it('keeps the newest words of a chat, and drops them when they end', () => {
+    const typing = { turn: 'T1', at: 'A', text: 'Hel' };
+    let s = reduce(initialState, { type: 'typing', ref, typing });
+    expect(Object.values(s.typing)).toEqual([typing]);
+    s = reduce(s, { type: 'typing', ref, typing: null });
+    expect(s.typing).toEqual({});
+  });
+});

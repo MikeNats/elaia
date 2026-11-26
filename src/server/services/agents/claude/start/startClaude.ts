@@ -8,7 +8,7 @@ import {
   READ_ONLY_HOOK,
   mcpMatcher,
 } from '@/server/services/agents/claude/guardrails/tools/readOnlyHook';
-import { agentsOf } from '../running/subagents';
+import { agentsOf, type Helpers } from '../running/subagents';
 import type { ChatTools } from '@/server/services/workflow/pluginShapes';
 
 export interface ClaudeReply {
@@ -53,6 +53,8 @@ const WINDOW_ONLY_TOOLS = ['AskUserQuestion'] as const;
 export function claudeArgs(turn: ClaudeReply): string[] {
   // The coder's own words come too, on lines with its parent id: the chat skips them.
   const args = ['-p', '--output-format', 'stream-json', '--verbose', '--forward-subagent-text'];
+  // Words as Claude types them, so the answer shows while it is written.
+  args.push('--include-partial-messages');
   args.push('--settings', settingsFor(turn.chatTools));
   const servers = turn.chatTools?.servers ?? {};
   if (Object.keys(servers).length > 0) {
@@ -91,7 +93,7 @@ const turnEnv = (turn: ClaudeReply) => ({
 
 export function claudeRunner(turn: ClaudeReply): AgentRunner {
   let sawResult = false;
-  const running = new Set<string>();
+  const running: Helpers = new Map();
   const calls = new Map<string, Record<string, unknown>>();
   return {
     command: turn.bin,

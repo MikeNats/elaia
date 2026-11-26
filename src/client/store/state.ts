@@ -7,6 +7,7 @@ import {
   type ChatLine,
   type ChatRef,
   type ToClient,
+  type Typing,
 } from '@/shared';
 import { post, saveState, vscodeApi } from '@/client/services/toServer';
 
@@ -14,6 +15,8 @@ export interface ViewState {
   snapshot: ScreenState;
   // Loaded threads by key. A thread loads when you open it, then grows live.
   threads: Record<string, ChatLine[]>;
+  // The words the agent is typing now, by thread key.
+  typing: Record<string, Typing>;
   selected: ChatRef | null;
   error: string | null;
   // The Elaia tab is in its own window, so it shows its own tree.
@@ -25,6 +28,7 @@ export type ViewAction = ToClient | { type: 'select'; ref: ChatRef } | { type: '
 export const initialState: ViewState = {
   snapshot: { projects: [], busy: [] },
   threads: {},
+  typing: {},
   selected: null,
   error: null,
   ownWindow: false,
@@ -51,6 +55,12 @@ export function reduce(state: ViewState, action: ViewAction): ViewState {
       return { ...state, error: action.text };
     case 'dismiss-error':
       return { ...state, error: null };
+    case 'typing': {
+      const typing = { ...state.typing };
+      if (action.typing) typing[chatKey(action.ref)] = action.typing;
+      else delete typing[chatKey(action.ref)];
+      return { ...state, typing };
+    }
     case 'closed':
       return sameRef(state.selected, action.ref)
         ? { ...state, selected: { project: action.ref.project, thread: MAIN_CHAT } }

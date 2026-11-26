@@ -10,7 +10,7 @@ import type { AppState, ReplyRights, ReplyStart } from '@/server/store/inMemory'
 import { workflowOf, toolReady } from '@/server/features/setup/projectTool';
 import { plainTurn, turnRules } from './start/turnRules';
 import { queueIfBusy, takeQueued, waited, stoppedNow } from './running/queue';
-import { clearAgents, noteAgent, noteFirstLine } from './running/whileRunning';
+import { agentsGone, clearAgents, noteAgent, noteFirstLine } from './running/whileRunning';
 import { endingWhy } from '@/server/features/chats/guardrails/tools/ticketEnding';
 import { noLockWhy } from '@/server/features/chats/guardrails/tools/noAgentWithoutLock';
 import { chatLineNow, messageOf, note, addLines, youLine } from './output/chatLines';
@@ -188,6 +188,7 @@ export async function replyOnce(
       now: app.deps.now,
       addLines: (r, entries) => addLines(app, r, named(entries)),
       agents: (r, e) => (e.kind === 'init' ? noteFirstLine(app, r, e) : noteAgent(app, r, e)),
+      agentsGone: (r) => agentsGone(app, r),
     },
     {
       ref,

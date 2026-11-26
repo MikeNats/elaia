@@ -5,42 +5,60 @@ import { modelName } from '@/server/services/agents/claude/start/models';
 import { parseClaudeLine } from '@/server/services/agents/claude/output/readClaudeLine';
 import { startProcess } from '@/server/services/agents/start/runOnce';
 import { postScreenState } from '../output/screen';
+import { noteTyping, stopTyping } from './typing';
 import {
   GIVE_UP_MS,
   LEARN_LIMITS,
 } from '@/server/features/chats/guardrails/tools/commandListLimits';
 
 const QUIET_MS = 300;
+// A helper's steps, kept while it runs: enough to read back what it did, small to send.
+const MAX_STEPS = 50;
 
 // Agents a chat has running right now, by thread: what each was asked, and its latest step.
 export function noteAgent(app: AppState, ref: ChatRef, e: AgentEvent): void {
+  if (e.kind === 'words' || e.kind === 'text') return noteTyping(app, ref, e);
   const key = chatKey(ref);
   if (e.kind === 'tokens') {
     app.liveTokens.set(key, { ref, tokens: e.tokens });
     return snapshotSoon(app);
   }
   const now = app.live.get(key) ?? new Map<string, LiveAgent>();
-  if (e.kind === 'agent-start') now.set(e.id, { about: e.about, doing: 'starting…' });
-  else if (e.kind === 'agent-step') {
+  if (e.kind === 'agent-start') {
+    const old = now.get(e.id);
+    const started = { doing: 'starting…', steps: [], ...old, id: e.id, about: e.about };
+    now.set(e.id, { ...started, background: e.background === true });
+  } else if (e.kind === 'agent-step') {
     const agent = now.get(e.id);
-    if (agent) now.set(e.id, { ...agent, doing: e.doing });
+    const steps = [...(agent?.steps ?? []), e.doing].slice(-MAX_STEPS);
+    if (agent) now.set(e.id, { ...agent, doing: e.doing, steps });
   } else if (e.kind === 'agent-end') now.delete(e.id);
   else return;
   app.live.set(key, now);
   snapshotSoon(app);
 }
 
-// The turn ended: nothing it started is still running. The tool's own step (tool-…) is not
-// the turn's; it ends on its own.
+// The turn ended: what it waited for is done. A background agent goes on after it, and ends
+// with its own line. The tool's own step (tool-…) is not the turn's; it ends on its own.
 export function clearAgents(app: AppState, ref: ChatRef): void {
   const key = chatKey(ref);
+  stopTyping(app, ref);
   // Its real token total is saved by now: show that instead of the live count.
   app.liveTokens.delete(key);
   const state = app.projects.get(ref.project);
   if (state) state.chatTokens = app.deps.store.tokens.read(ref.project);
+  dropAgents(app, key, (a) => !a.background);
+}
+
+// The chat's claude went or started again: no agent of it runs any more.
+export function agentsGone(app: AppState, ref: ChatRef): void {
+  dropAgents(app, chatKey(ref), () => true);
+}
+
+function dropAgents(app: AppState, key: string, drop: (a: LiveAgent) => boolean): void {
   const now = app.live.get(key);
   if (!now) return;
-  for (const id of now.keys()) if (!id.startsWith('tool-')) now.delete(id);
+  for (const [id, a] of now) if (!id.startsWith('tool-') && drop(a)) now.delete(id);
   if (now.size === 0) app.live.delete(key);
   snapshotSoon(app);
 }

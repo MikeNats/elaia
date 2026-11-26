@@ -11,24 +11,61 @@ type Node = {
   properties?: { className?: unknown };
 };
 
+// All the words inside a node.
+const textOf = (node: Node | undefined): string =>
+  node?.value ?? (node?.children ?? []).map(textOf).join('');
+
 // The text of a code block, and whether it is a Mermaid diagram.
 function mermaidOf(pre: Node | undefined): string | null {
   const code = pre?.children?.[0];
   const names = code?.properties?.className;
   if (!Array.isArray(names) || !names.includes('language-mermaid')) return null;
-  return (code?.children ?? [])
-    .map((c) => c.value ?? '')
-    .join('')
-    .trim();
+  return textOf(code).trim();
 }
 
-// A ```mermaid block is drawn as a picture; every other block shows as code.
+// A ```mermaid block is drawn as a picture; every other block shows as code, with Copy at its right.
 const components: Components = {
   pre({ node, children, ...rest }) {
-    const diagram = mermaidOf(node as Node | undefined);
-    return diagram ? <MermaidPicture code={diagram} /> : <pre {...rest}>{children}</pre>;
+    const pre = node as Node | undefined;
+    const diagram = mermaidOf(pre);
+    if (diagram) return <MermaidPicture code={diagram} />;
+    return (
+      <div className="code-box">
+        <pre {...rest}>{children}</pre>
+        <CopyButton text={textOf(pre)} />
+      </div>
+    );
   },
 };
+
+// Copies the code. The last new line is left out, so a pasted command does not run at once.
+function CopyButton({ text }: { text: string }) {
+  const [shown, setShown] = useState('Copy');
+  useEffect(() => {
+    if (shown === 'Copy') return;
+    const timer = setTimeout(() => setShown('Copy'), 1500);
+    return () => clearTimeout(timer);
+  }, [shown]);
+  const copy = () =>
+    navigator.clipboard.writeText(text.replace(/\n+$/, '')).then(
+      () => setShown('Copied'),
+      () => setShown('Not copied'),
+    );
+  return (
+    <button type="button" className="copy-button" aria-label={shown} title={shown} onClick={copy}>
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor">
+        {shown === 'Copied' ? (
+          <path d="M3 8.5l3 3 7-7" strokeWidth="1.5" />
+        ) : (
+          <>
+            <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+            <path d="M10.5 3.5v-1a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1" />
+          </>
+        )}
+      </svg>
+    </button>
+  );
+}
 
 // The agent writes Markdown. Rendered here; raw HTML in it is never run. Drawn again only when
 // its text changes: a snapshot comes several times a second while an agent works.

@@ -515,7 +515,33 @@ button.link.tree-add {
   padding: var(--gap);
   border-top: 1px solid var(--vscode-panel-border);
 }
+/* What runs now, between the chat and the message box: it stays put while the chat scrolls,
+   and never takes more than a third of the height. */
+.work-panel {
+  flex: none;
+  max-height: 33%;
+  overflow-y: auto;
+  padding: 4px var(--gap);
+  border-top: 1px solid var(--vscode-panel-border);
+}
+button.work-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 2px 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.work-body {
+  padding-left: 16px;
+}
 /* The newest step, one line under "is working…": a long command is cut, not wrapped. */
+/* "Claude is working…" under the last message: the same space as between two messages. */
+.working {
+  margin-top: 14px;
+}
 .working-step {
   display: block;
   margin-left: 12px;
@@ -523,6 +549,42 @@ button.link.tree-add {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Helper agents in the work panel: one line each, its steps open below it. */
+.helpers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+button.helper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 2px 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.helper-about {
+  flex: none;
+}
+.helper-doing {
+  font-size: 0.9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* About ten steps show; the rest scroll inside the helper. */
+.helper-steps {
+  max-height: 12em;
+  overflow-y: auto;
+  margin: 0 0 4px;
+  font-size: 0.9em;
+}
+.helper-steps ol {
+  margin: 0;
+  padding-left: calc(2 * var(--gap));
 }
 .drop-hint {
   font-size: 0.85em;
@@ -555,7 +617,7 @@ button.link.tree-add {
   white-space: nowrap;
 }
 
-/* Chat header tools: Show details, and Own window in the main panel. */
+/* Chat header tools: Show history, and Own window in the main panel. */
 .thread-tools {
   display: flex;
   align-items: center;
@@ -783,6 +845,22 @@ button.terminal-bar:hover {
   padding: 2px 0 2px 12px;
   margin-top: 14px;
 }
+/* An earlier message of this answer: one grey line, in line with the message text. */
+.note-line {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin-top: 6px;
+  padding-left: 15px;
+  font-size: 0.9em;
+  color: var(--vscode-descriptionForeground);
+}
+.note-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .message.continued {
   margin-top: 0;
   padding-top: 8px;
@@ -821,8 +899,32 @@ button.terminal-bar:hover {
 .markdown ol,
 .markdown pre,
 .markdown table,
-.markdown blockquote {
+.markdown blockquote,
+.markdown .code-box {
   margin: 6px 0;
+}
+/* A code block with Copy at its right. The button stays put when a long line scrolls sideways,
+   and the code never runs under it. */
+.markdown .code-box {
+  position: relative;
+}
+.markdown .code-box pre {
+  margin: 0;
+  padding-right: 32px;
+}
+.markdown .code-box .copy-button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  padding: 3px;
+  color: var(--vscode-descriptionForeground);
+  background: none;
+  opacity: 0.6;
+}
+.markdown .code-box .copy-button:hover {
+  opacity: 1;
+  background: none;
 }
 .markdown ul,
 .markdown ol {

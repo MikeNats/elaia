@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { barOf } from '@/client/features/chatBar/ChatBar';
 import { Chat } from '@/client/features/chat/Chat';
@@ -46,7 +46,7 @@ describe('Thread', () => {
       <Chat bar={bar} title="t1" threadRef={ref} entries={entries} busy={false} post={vi.fn()} />,
     );
     expect(screen.queryByText('Read — a.ts')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /show details \(1 hidden\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /show history \(1\)/i }));
     expect(screen.getByText('Read — a.ts')).toBeTruthy();
   });
 
@@ -126,7 +126,7 @@ describe('an old saved chat', () => {
 
   it('old cards and their marks stay hidden with details on, and count for nothing', () => {
     const { container } = show([e('tool', 'Read — a.ts', false)]);
-    const toggle = screen.getByRole('button', { name: /show details \(1 hidden\)/i });
+    const toggle = screen.getByRole('button', { name: /show history \(1\)/i });
     fireEvent.click(toggle);
     const text = container.querySelector('.thread-entries')?.textContent ?? '';
     expect(text).toContain('Read — a.ts');
@@ -192,6 +192,29 @@ describe('copying chat text', () => {
     fireEvent.mouseDown(screen.getByText('Some words to copy.'));
     expect(document.activeElement).not.toBe(box);
   });
+
+  it('a code block has a Copy button at its right; it copies the code, without the last new line', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const text =
+      'Your part is `one command`:\n\n```\nDEPLOY_MAX_COMMITS=400 ./run deploy minor\n```';
+    render(
+      <Chat
+        bar={bar}
+        title="t1"
+        threadRef={ref}
+        entries={[e('agent', text)]}
+        busy={false}
+        post={vi.fn()}
+      />,
+    );
+    const copy = screen.getByRole('button', { name: 'Copy' });
+    fireEvent.click(copy);
+    expect(writeText).toHaveBeenCalledWith('DEPLOY_MAX_COMMITS=400 ./run deploy minor');
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeTruthy();
+    // Code inside a sentence gets no button.
+    expect(screen.getAllByRole('button', { name: /^Cop/ })).toHaveLength(1);
+  });
 });
 
 describe('a picture in the chat', () => {
@@ -211,5 +234,128 @@ describe('a picture in the chat', () => {
     );
     expect(await screen.findByText(/could not be drawn, so its text shows/)).toBeTruthy();
     expect(screen.getByText(/A --> \(\(\(\(/)).toBeTruthy();
+  });
+});
+
+describe('one question, one answer', () => {
+  const T = { turn: 'T1' };
+  const chat = (entries: ChatLine[], extra: Partial<Parameters<typeof Chat>[0]> = {}) =>
+    render(
+      <Chat
+        bar={bar}
+        title="t1"
+        threadRef={ref}
+        entries={entries}
+        busy={false}
+        post={vi.fn()}
+        {...extra}
+      />,
+    );
+  const working = () => document.querySelector('.working') as HTMLElement;
+  // The words that show as messages: yours and the answer, never the working line.
+  const messages = () => [...document.querySelectorAll('.message')].map((m) => m.textContent);
+  // The earlier words of an answer: one grey line each.
+  const notes = () =>
+    [...document.querySelectorAll('.note-line .note-text')].map((m) => m.textContent);
+  const panel = () => screen.queryByRole('region', { name: 'Helpers working' });
+  const helper = {
+    id: 'toolu_1',
+    about: 'Research days',
+    doing: 'Running B',
+    steps: ['Running A', 'Running B'],
+  };
+
+  it("a turn's earlier words stay in place as one grey line; only the last is a card", () => {
+    chat([
+      e('you', 'go'),
+      e('agent', '**Looking** at the code.\nMore words.', true, T),
+      e('tool', 'Read — a.ts', false, T),
+      e('agent', 'The answer.', true, T),
+    ]);
+    expect(notes()).toEqual(['Looking at the code.']);
+    // The card after the grey line has its own name line: a new message, not the one before.
+    expect(messages()).toHaveLength(2);
+    expect(messages()[1]).toMatch(/^Claude.*The answer\.$/);
+    fireEvent.click(screen.getByRole('button', { name: /show history \(2\)/i }));
+    expect(notes()).toEqual([]);
+    expect(messages().join()).toContain('More words.');
+  });
+
+  it('old lines, with no turn, all show as before', () => {
+    chat([e('you', 'go'), e('agent', 'first'), e('agent', 'second')]);
+    expect(screen.getByText('first')).toBeTruthy();
+    expect(screen.getByText('second')).toBeTruthy();
+  });
+
+  it('while it works, words turn into a grey line in place once a tool runs after them', () => {
+    chat(
+      [
+        e('you', 'go'),
+        e('agent', 'Looking at the code.', true, T),
+        e('tool', 'Read — a.ts', false, T),
+      ],
+      { busy: true },
+    );
+    expect(messages().join()).not.toContain('Looking at the code.');
+    expect(notes()).toEqual(['Looking at the code.']);
+    expect(working().textContent).toBe('Claude is working…Reading a file');
+    expect(panel()).toBeNull();
+  });
+
+  it('a new message: "is working…" shows no note of the answer before', () => {
+    chat(
+      [
+        e('you', 'first'),
+        e('agent', 'Old note.', true, T),
+        e('tool', 'Read — a.ts', false, T),
+        e('agent', 'Old answer.', true, T),
+        e('you', 'second'),
+      ],
+      { busy: true },
+    );
+    expect(working().textContent).toBe('Claude is working…');
+  });
+
+  it('the words being typed show in the chat as the answer', () => {
+    const typing = { turn: 'T1', at: '2026-10-13T10:00:05Z', text: 'The ans' };
+    chat([e('you', 'go'), e('agent', 'Looking at the code.', true, T)], { busy: true, typing });
+    expect(messages().join()).toContain('The ans');
+    expect(messages().join()).not.toContain('Looking at the code.');
+    expect(notes()).toEqual(['Looking at the code.']);
+  });
+
+  it('the box over the message box holds only helpers: each one, its step, every step', () => {
+    chat([e('you', 'go'), e('agent', 'Note.', true, T), e('tool', 'Read — a', false, T)], {
+      busy: true,
+      bar: { ...bar, agents: [helper] },
+    });
+    const box = panel()!;
+    expect(box.textContent).not.toContain('Note.');
+    expect(box.textContent).not.toContain('is working');
+    const line = within(box).getByRole('button', { name: /Research days/ });
+    expect(line.textContent).toContain('Running B');
+    expect(within(box).queryByText('Running A')).toBeNull();
+    fireEvent.click(line);
+    expect(within(box).getByText('Running A')).toBeTruthy();
+  });
+
+  it("a helper's long list of steps sits in its own scroll box, none left out", () => {
+    const steps = Array.from({ length: 40 }, (_, i) => `Step ${i + 1}`);
+    chat([e('you', 'go')], { busy: true, bar: { ...bar, agents: [{ ...helper, steps }] } });
+    fireEvent.click(within(panel()!).getByRole('button', { name: /Research days/ }));
+    const own = within(panel()!).getByLabelText('Its steps');
+    expect(own.className).toContain('helper-steps');
+    expect(within(own).getAllByRole('listitem')).toHaveLength(40);
+  });
+
+  it('the box folds to one line, and is gone once no helper runs', () => {
+    const entries = [e('you', 'go')];
+    const { rerender } = chat(entries, { busy: true, bar: { ...bar, agents: [helper] } });
+    const head = within(panel()!).getByRole('button', { name: /1 helper working/ });
+    fireEvent.click(head);
+    expect(head.getAttribute('aria-expanded')).toBe('false');
+    expect(within(panel()!).queryByText('Research days')).toBeNull();
+    rerender(<Chat bar={bar} title="t1" threadRef={ref} entries={entries} busy post={vi.fn()} />);
+    expect(panel()).toBeNull();
   });
 });

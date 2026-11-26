@@ -14,6 +14,8 @@ export function eventHandler(opts: {
 }) {
   const { store, ref, folder } = opts;
   let sawSession = false;
+  // This turn's mark on each of its lines.
+  const turn = opts.now();
   let resumeFailed = false;
   return {
     resumeFailed: () => resumeFailed,
@@ -41,7 +43,10 @@ export function eventHandler(opts: {
         // model and the commands.
         if (event.kind.startsWith('agent-') || event.kind === 'tokens' || event.kind === 'init')
           opts.agents(event);
-        opts.record(toLines(event, opts.now()));
+        // Words being typed show live; the whole text line ends them.
+        if (event.kind === 'words') opts.agents({ ...event, turn });
+        if (event.kind === 'text') opts.agents(event);
+        opts.record(toLines(event, opts.now()).map((line) => ({ ...line, turn })));
       }
     },
   };
@@ -59,6 +64,7 @@ export function toLines(event: AgentEvent, at: string): ChatLine[] {
   switch (event.kind) {
     case 'session':
     case 'init':
+    case 'words':
       return [];
     case 'text':
       return [textEntry(event.text, at)];

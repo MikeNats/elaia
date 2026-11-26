@@ -12,6 +12,7 @@ import {
   type ChatRef,
   type ToClient,
   type Ticket,
+  type Typing,
   MAIN_CHAT,
 } from '@/shared';
 import type { Store } from '@/server/store/saved';
@@ -150,6 +151,13 @@ export interface AppState {
   // Tokens each running turn used so far, by thread key. Gone when the turn ends.
   liveTokens: Map<string, { ref: ChatRef; tokens: Omit<ChatTokens, 'costUsd'> }>;
   liveTimer: NodeJS.Timeout | null;
+  // Words each chat's agent is typing now, by thread key; the chats whose words changed since
+  // the page last heard; and the timer that tells it.
+  typing: {
+    now: Map<string, { ref: ChatRef; typing: Typing }>;
+    changed: Map<string, ChatRef>;
+    timer: NodeJS.Timeout | null;
+  };
   // Dots for the tree, by thread key; and the thread on screen, scrolled to the bottom.
   attention: Map<string, ChatAttention>;
   viewing: string | null;
@@ -199,6 +207,7 @@ export function newState(deps: AppDeps): AppState {
     heard: new WeakSet(),
     offeredTools: new Map(),
     liveTimer: null,
+    typing: { now: new Map(), changed: new Map(), timer: null },
     viewing: null,
     loggedOut: new Set(),
   };

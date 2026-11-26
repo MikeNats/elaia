@@ -15,6 +15,7 @@ export function eventsOf(line: ClaudeLine): AgentEvent[] {
   if (line.type === 'system' && line.subtype === 'init') return initOf(line);
   if (line.type === 'system' && line.subtype === 'compact_boundary') return [{ kind: 'compacted' }];
   if (line.type === 'rate_limit_event') return limitsOf(line);
+  if (line.type === 'stream_event') return wordsOf(line);
   if (line.type === 'result') {
     const refused = line.permission_denials ?? [];
     const asked = refused.filter((d) => d.tool_name === ASK_TOOL).map((d) => d.tool_input);
@@ -39,6 +40,13 @@ export function eventsOf(line: ClaudeLine): AgentEvent[] {
     }
     return [];
   });
+}
+
+// A few words Claude just typed. A helper agent's words are not for you.
+export function wordsOf(line: ClaudeLine): AgentEvent[] {
+  const delta = line.event?.type === 'content_block_delta' ? line.event.delta : undefined;
+  if (line.parent_tool_use_id || delta?.type !== 'text_delta' || !delta.text) return [];
+  return [{ kind: 'words', text: delta.text }];
 }
 
 // Claude's running totals for its whole session, helper agents too. A resumed Claude goes on from
@@ -153,7 +161,7 @@ export function askedQuestions(inputs: unknown[]): AgentEvent[] {
   return [...new Set(texts)].map((text): AgentEvent => ({ kind: 'text', text }));
 }
 
-// One short line that says what a tool call did, for "show details".
+// One short line that says what a tool call did, for "show history".
 export function summarizeInput(name: string, input: unknown): string {
   const fields =
     typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : {};

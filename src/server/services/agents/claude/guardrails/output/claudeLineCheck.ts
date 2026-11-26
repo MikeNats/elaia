@@ -30,6 +30,12 @@ export const ClaudeLine = z.object({
   session_id: z.string().optional(),
   // Set on lines a subagent printed through the Task tool.
   parent_tool_use_id: z.string().nullable().optional(),
+  // On task_* lines: the Agent call they are about, what it does now, if it runs in the
+  // background, and which kind of agent it is (an agent's steps only).
+  tool_use_id: z.string().optional(),
+  description: z.string().optional(),
+  is_backgrounded: z.boolean().optional(),
+  subagent_type: z.string().optional(),
   result: z.string().optional(),
   // On the init line: the real model, and the slash commands. Read loosely, so an odd value
   // never loses the line's session.
@@ -44,6 +50,13 @@ export const ClaudeLine = z.object({
     })
     .optional(),
   is_error: z.boolean().optional(),
+  // On a stream_event line: a piece of a message being typed. Only typed text is read.
+  event: z
+    .object({
+      type: z.string(),
+      delta: z.object({ type: z.string().optional(), text: z.string().optional() }).optional(),
+    })
+    .optional(),
   total_cost_usd: z.number().optional(),
   modelUsage: z.record(z.string(), z.record(z.string(), z.unknown())).optional(),
   permission_denials: z

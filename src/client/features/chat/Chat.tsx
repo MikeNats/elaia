@@ -1,12 +1,13 @@
 import { useRef, useState, type MouseEvent } from 'react';
-import { chatKey, MAIN_CHAT, todoOf, type ChatLine, type ChatRef } from '@/shared';
+import { chatKey, MAIN_CHAT, todoOf, type ChatLine, type ChatRef, type Typing } from '@/shared';
 import { useFileDrop, MessageBox, photoUrl } from '@/client/features/write/MessageBox';
 import type { ChatBarInfo } from '@/client/features/chatBar/ChatBar';
 import type { Post } from '@/client/services/toServer';
 import { ENTRY_ICONS, time } from '@/client/utils/format';
 import { Markdown } from '@/client/components/Markdown';
 import { useAtBottom, useStickToBottom } from './scroll';
-import { latestStep, onScreen } from './whatShows';
+import { firstLine, latestStep, onScreen, typingLine } from './whatShows';
+import { WorkPanel } from './WorkPanel';
 
 interface ThreadProps {
   title: string;
@@ -21,6 +22,8 @@ interface ThreadProps {
   todoNote?: string | null;
   // Who answers now ("Claude", "Copilot").
   agentName?: string;
+  // The words it is typing now: shown as the answer while it is written.
+  typing?: Typing;
   post: Post;
 }
 
@@ -32,15 +35,16 @@ function letGoOfTheBox(event: MouseEvent) {
   if (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement) active.blur();
 }
 
-// One conversation. Only what matters shows; tool work waits behind "show details".
+// One conversation. Only what matters shows; tool work waits behind "show history".
 export function Chat(props: ThreadProps) {
   const { title, threadRef, entries, busy, queued, post } = props;
   const agentName = props.agentName ?? 'Claude';
   const [details, setDetails] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const { hidden, visible } = onScreen(entries, details);
-  const step = busy ? latestStep(entries, details) : null;
+  const all = props.typing ? [...entries, typingLine(props.typing)] : entries;
+  const { hidden, visible, notes } = onScreen(all, details, busy);
+  const step = busy ? latestStep(all, details) : null;
 
   // The main chat takes spec files: drop them here (VS Code wants Shift held while dropping).
   const mainChat = threadRef.thread === MAIN_CHAT;
@@ -56,21 +60,24 @@ export function Chat(props: ThreadProps) {
       <div className="thread-entries" ref={box} onMouseDown={letGoOfTheBox}>
         {visible.map((entry, i) => {
           const key = `${entry.at}-${i}`;
+          if (notes.has(entry)) return <Note key={key} entry={entry} />;
           const speaker = speakerOf(entry);
           if (!speaker) return <Line key={key} entry={entry} threadRef={threadRef} post={post} />;
           const before = visible[i - 1];
-          const continued = before !== undefined && speakerOf(before) === speaker;
+          const continued =
+            before !== undefined && !notes.has(before) && speakerOf(before) === speaker;
           const name = speaker === 'you' ? 'You' : (entry.agent ?? agentName);
           return <Message key={key} {...{ entry, speaker, name, continued }} />;
         })}
         {busy && (
-          <p className="muted working">
+          <div className="muted working">
             {agentName} is working…
             {step && <span className="working-step">{step}</span>}
-          </p>
+          </div>
         )}
         <div ref={end} />
       </div>
+      <WorkPanel agents={props.bar.agents} />
       {todoOf(threadRef.thread) ? (
         <p className="muted todo-note">{props.todoNote ?? 'This ticket has not started yet.'}</p>
       ) : (
@@ -87,7 +94,7 @@ export function Chat(props: ThreadProps) {
   );
 }
 
-// The chat's title, and Show details.
+// The chat's title, and Show history.
 export function ChatHeader(p: {
   title: string;
   hidden: number;
@@ -100,11 +107,21 @@ export function ChatHeader(p: {
       <div className="thread-tools">
         {p.hidden > 0 && (
           <button className="link" onClick={p.onToggle}>
-            {p.details ? 'Hide details' : `Show details (${p.hidden} hidden)`}
+            {p.details ? 'Hide history' : `Show history (${p.hidden})`}
           </button>
         )}
       </div>
     </header>
+  );
+}
+
+// An earlier message of this answer: one grey line in its place. Show history shows it whole.
+function Note({ entry }: { entry: ChatLine }) {
+  return (
+    <div className="note-line">
+      <span className="entry-time">{time(entry.at)}</span>
+      <span className="note-text">{firstLine(entry.text)}</span>
+    </div>
   );
 }
 

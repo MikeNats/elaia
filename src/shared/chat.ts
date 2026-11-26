@@ -96,7 +96,7 @@ export const ChatLineSchema = z.object({
   at: z.string(),
   kind: z.enum(ENTRY_KINDS),
   text: z.string(),
-  // Hidden entries sit behind "show details".
+  // Hidden entries sit behind "show history".
   shown: z.boolean(),
   source: z.preprocess(sourceOf, z.enum(SOURCES)),
   actions: z.preprocess(knownActions, z.array(LineActionSchema)).optional(),
@@ -106,6 +106,8 @@ export const ChatLineSchema = z.object({
   card: z.string().optional(),
   // Who wrote an agent's reply ("Claude", "Copilot"). Old lines have none.
   agent: z.string().optional(),
+  // The agent turn that wrote it: of a turn's words, only the last show. Old lines have none.
+  turn: z.string().optional(),
 });
 export type ChatLine = z.infer<typeof ChatLineSchema>;
 
