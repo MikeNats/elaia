@@ -4,6 +4,7 @@ import { handleMessage, type MessageContext } from '@/server/routes/fromClient';
 import type { TreeHost } from './sidebar';
 import { ownWindowState } from './ownWindow';
 import { buildHtml, elsewhereHtml, makeNonce } from './pageHtml';
+import { reloadTrace } from '@/server/vscode/start/reloadTrace';
 
 export const PANEL_TYPE = 'elaia.panel';
 
@@ -88,9 +89,11 @@ export function adoptPanel(
     if (wired) void handleMessage(raw, { ...wired, post });
   });
   panel.onDidChangeViewState(() => {
+    reloadTrace(`view visible=${panel.visible} active=${panel.active} column=${panel.viewColumn}`);
     if (!panel.visible) ctx()?.app.viewing(null, false);
   });
   panel.onDidDispose(() => {
+    reloadTrace('panel disposed');
     listener.dispose();
     ctx()?.app.viewing(null, false);
     onClose();
@@ -145,6 +148,7 @@ export function createPanelSlot(context: vscode.ExtensionContext) {
     own.tell();
   };
   const show = () => {
+    reloadTrace(`show panel-open=${panel !== null}`);
     panel ??= createPanel(context, ctx, closed);
     panel.reveal();
   };
@@ -175,6 +179,9 @@ export function createPanelSlot(context: vscode.ExtensionContext) {
     tree: tree.get,
     current: tree.current,
     adopt: (restored: vscode.WebviewPanel) => {
+      reloadTrace(
+        `adopt visible=${restored.visible} active=${restored.active} column=${restored.viewColumn} running=${wiring !== null}`,
+      );
       own.restore();
       panel = adoptPanel(context, restored, ctx, closed);
     },

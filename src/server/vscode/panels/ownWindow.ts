@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import type { PanelHost } from './elaiaTab';
+import { reloadTrace } from '@/server/vscode/start/reloadTrace';
 
 const MOVE = {
   on: 'workbench.action.moveEditorToNewWindow',
@@ -16,6 +17,7 @@ export function ownWindowState(
 ) {
   let own = false;
   const set = async (on: boolean) => {
+    reloadTrace(`own-window set ${on}`);
     own = on;
     void context.workspaceState.update(OWN_KEY, on);
     await vscode.commands.executeCommand('setContext', OWN_KEY, on);

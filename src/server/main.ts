@@ -11,6 +11,7 @@ import { addCoAuthorHook } from '@/server/vscode/git/coAuthorHook';
 import { BASE_SCHEME, baseContent } from '@/server/vscode/git/openDiff';
 import { followElaiaTab, registerTree } from '@/server/vscode/panels/sidebar';
 import { createLease, type Lease } from '@/server/vscode/start/lease';
+import { reloadTrace } from '@/server/vscode/start/reloadTrace';
 import { PANEL_TYPE, createPanelSlot, type PanelSlot } from '@/server/vscode/panels/elaiaTab';
 import { readSettings, startProblem } from '@/server/vscode/start/startCheck';
 import { findAgents } from '@/server/services/agents/start/findAgents';
@@ -69,7 +70,9 @@ function startElaia(context: vscode.ExtensionContext, slot: PanelSlot, lease: Le
   context.subscriptions.push(
     vscode.workspace.registerTextDocumentContentProvider(BASE_SCHEME, baseContent(app)),
     watchForUpdate(context),
-    { dispose: () => (watchers.dispose(), app.dispose(), lease.release()) },
+    {
+      dispose: () => (reloadTrace('dispose'), watchers.dispose(), app.dispose(), lease.release()),
+    },
   );
   slot.bind({ app, projectsChanged: () => watchers.sync() });
   app.load();
@@ -82,6 +85,7 @@ function startElaia(context: vscode.ExtensionContext, slot: PanelSlot, lease: Le
 }
 
 export function activate(context: vscode.ExtensionContext): ElaiaApi {
+  reloadTrace('activate');
   const problem = startProblem(context);
   if (problem) return problem;
 
@@ -94,7 +98,10 @@ export function activate(context: vscode.ExtensionContext): ElaiaApi {
     isTreeVisible: () => slot.tree()?.visible() ?? false,
   };
   const tryStart = () => {
-    if (api.app || !lease.take()) return;
+    if (api.app) return;
+    const took = lease.take();
+    reloadTrace(`tryStart lease=${took}`);
+    if (!took) return;
     trying.dispose();
     api.app = startElaia(context, slot, lease);
   };
