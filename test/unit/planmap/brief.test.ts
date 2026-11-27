@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { brief } from '@/planmap/brief';
+import { mapProblems } from '@/planmap/checks/mapChecks';
+import { PlanMapSchema } from '@/shared/planMap/shape';
 
 const text = brief({
   plan: 'docs/tickets/t1/plan.md',
@@ -23,5 +25,15 @@ describe('brief', () => {
     expect(text).toContain('REVIEW order');
     expect(text).toContain('little experience');
     expect(text).toContain('"next"');
+  });
+
+  it('shows an example that passes the shape and the map checks', () => {
+    const lines = text.split('\n');
+    const start = lines.indexOf('{');
+    const end = lines.indexOf('}', start);
+    const example: unknown = JSON.parse(lines.slice(start, end + 1).join('\n'));
+    const parsed = PlanMapSchema.safeParse(example);
+    expect(parsed.success).toBe(true);
+    expect(parsed.success && mapProblems(parsed.data)).toEqual([]);
   });
 });
