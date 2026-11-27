@@ -105,6 +105,13 @@ describe('checkMap', () => {
     expect(check(map).problems).toEqual([]);
   });
 
+  it('takes a task that changes no file', () => {
+    const map = good();
+    map.tasks[2]!.parts = [];
+    map.tasks[1]!.parts.push({ name: 'countPins', what: 'counts the pins', node: 'countPins' });
+    expect(check(map).problems).toEqual([]);
+  });
+
   it('still refuses a node file the plan never names, even with a short form around', () => {
     const map = good();
     map.nodes[4]!.file = 'src/features/map/store/countAll.ts';

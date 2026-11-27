@@ -33,7 +33,8 @@ export const TaskSchema = z.object({
   n: z.number().int().positive(),
   title: Line,
   why: Line,
-  parts: z.array(PartSchema).min(1),
+  // Empty for a task that changes no file, like a final check or a CI run.
+  parts: z.array(PartSchema),
 });
 
 export const StepSchema = z.object({ do: Line, why: z.string().trim(), next: z.string().trim() });

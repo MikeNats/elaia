@@ -23,10 +23,10 @@ describe('PlanMapSchema', () => {
     expect(parses(aMap('0123456789ab', 'abc'))).toBe(false);
   });
 
-  it('refuses a task with no parts', () => {
+  it('takes a task with no parts, for a task that changes no file', () => {
     const map = aMap();
     map.tasks[0]!.parts = [];
-    expect(parses(map)).toBe(false);
+    expect(parses(map)).toBe(true);
   });
 
   it('refuses help with no steps or no checks', () => {
