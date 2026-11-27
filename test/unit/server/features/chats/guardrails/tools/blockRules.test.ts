@@ -42,6 +42,12 @@ describe("Elaia's store", () => {
     expect(blockedBy(rules(), 'elaia recall csv export --all')).toBe(false);
     expect(blockedBy(rules(), 'elaia show "docs/faketool/x/spec.md"')).toBe(false);
   });
+
+  it('every chat may make, save and read a plan map', () => {
+    expect(blockedBy(rules(), 'elaia map make docs/tickets/t1/plan.md')).toBe(false);
+    expect(blockedBy(rules(), 'elaia map save docs/tickets/t1/plan.md /tmp/m.json')).toBe(false);
+    expect(blockedBy(rules(), 'elaia map read docs/tickets/t1/plan.md --node pins')).toBe(false);
+  });
 });
 
 describe('No commit', () => {

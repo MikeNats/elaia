@@ -4,7 +4,13 @@ import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 // The folder Elaia puts first on every agent's PATH, so `elaia recall` works in any chat.
 export const binDir = (storeRoot: string) => path.join(storeRoot, 'bin');
 
-export const MEMORY_TOOLS = ['Bash(elaia recall:*)', 'Bash(elaia show:*)'];
+export const MEMORY_TOOLS = [
+  'Bash(elaia recall:*)',
+  'Bash(elaia show:*)',
+  'Bash(elaia map make:*)',
+  'Bash(elaia map save:*)',
+  'Bash(elaia map read:*)',
+];
 
 // What every agent gets: the `elaia` command. The command sets its own store.
 export function memoryEnv(storeRoot: string): Record<string, string> {

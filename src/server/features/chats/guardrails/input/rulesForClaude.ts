@@ -26,6 +26,8 @@ export const CHAT_RULES = [
   'Memory: past epics, tickets, specs, plans, decisions and chats are searchable.',
   'Run `elaia recall <words>` (add --all for every project), then `elaia show <ref>` to read one.',
   'Look there before you ask me something that may already be decided.',
+  "Plan maps: `elaia map read <plan file>` prints a plan's map: tasks in review order, files,",
+  'and how each file works. `elaia map make <plan file>` prints how to make one.',
   '',
   SETTING_RULES,
 ].join('\n');
