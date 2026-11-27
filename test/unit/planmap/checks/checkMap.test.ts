@@ -73,6 +73,46 @@ describe('checkMap', () => {
     );
   });
 
+  it('takes a node file the plan names with others on one line, or in a short form', () => {
+    const text = PLAN_TEXT.replace(
+      '- Create: `src/features/pins/PinCount.tsx` (shows the number)',
+      '- Create: `src/features/pins/PinCount.tsx`, `src/features/pins/usePinCount.ts`, `pins/Extra.ts`',
+    );
+    const map = aMap(fingerprint(text), commit);
+    map.nodes.push({
+      id: 'extra',
+      file: 'src/features/pins/Extra.ts',
+      area: 'pins',
+      change: 'new',
+      role: 'one more file',
+    });
+    map.tasks[0]!.parts.push({ name: 'Extra', what: 'one more file', node: 'extra' });
+    map.help.extra = map.help.pinCount!;
+    expect(check(map, text).problems).toEqual([]);
+  });
+
+  it('takes a test file as a node when the plan names it on a Test line', () => {
+    const map = good();
+    map.nodes.push({
+      id: 'countTest',
+      file: 'test/unit/map/countPins.test.ts',
+      area: 'store',
+      change: 'new',
+      role: 'proves the count',
+    });
+    map.tasks[2]!.parts.push({ name: 'Test', what: 'proves it', node: 'countTest' });
+    map.help.countTest = map.help.countPins!;
+    expect(check(map).problems).toEqual([]);
+  });
+
+  it('still refuses a node file the plan never names, even with a short form around', () => {
+    const map = good();
+    map.nodes[4]!.file = 'src/features/map/store/countAll.ts';
+    expect(check(map).problems).toContain(
+      'src/features/map/store/countAll.ts is a new or changed node, but the plan does not create or change it.',
+    );
+  });
+
   it('warns, and does not fail, when the plan has no task headings or file lines', () => {
     const text = 'A plan with no headings.\n';
     const map = aMap(fingerprint(text), commit);

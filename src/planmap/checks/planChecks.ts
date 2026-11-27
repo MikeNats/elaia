@@ -45,17 +45,23 @@ function taskProblems(map: PlanMap, plan: PlanFacts): string[] {
   ];
 }
 
+// A node file is fine when the plan names it: whole, or as the end of its path (a short form).
+function planNames(plan: PlanFacts, file: string): boolean {
+  return (
+    plan.files.includes(file) || plan.allowed.some((a) => file === a || file.endsWith(`/${a}`))
+  );
+}
+
 function fileProblems(map: PlanMap, plan: PlanFacts): string[] {
   const changed = new Set(
     map.nodes.filter((n) => n.change === 'new' || n.change === 'changed').map((n) => n.file),
   );
-  const named = new Set(plan.files);
   return [
     ...plan.files
       .filter((f) => !changed.has(f))
       .map((f) => `The plan creates or changes ${f}, but no new or changed node has it.`),
     ...[...changed]
-      .filter((f) => !named.has(f))
+      .filter((f) => !planNames(plan, f))
       .map((f) => `${f} is a new or changed node, but the plan does not create or change it.`),
   ];
 }
