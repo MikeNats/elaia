@@ -32,6 +32,15 @@ describe('checkMap', () => {
     expect(result.map?.id).toBe('pin-count');
   });
 
+  it('saves a map that is over a size limit, with a warning', () => {
+    const map = good();
+    map.help.toolbar!.steps = Array.from({ length: 9 }, () => ({ do: 'x', why: '', next: '' }));
+    const result = check(map);
+    expect(result.problems).toEqual([]);
+    expect(result.map).not.toBeNull();
+    expect(result.warnings).toEqual(['Help "toolbar" has 9 steps: at most 8.']);
+  });
+
   it('names the field when the shape is wrong, and gives no map', () => {
     const result = check({ ...good(), version: 2 });
     expect(result.map).toBeNull();

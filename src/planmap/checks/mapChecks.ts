@@ -1,17 +1,12 @@
 import type { PlanMap } from '@/shared/planMap/shape';
 
-const MAX = { areas: 14, nodes: 40, tasks: 12, steps: 8, checks: 5, line: 120 };
+// Size aims: a map over them is saved with a warning, not refused.
+export const MAX = { areas: 14, nodes: 40, tasks: 12, steps: 8, checks: 5, line: 120 };
 const CHANGES = new Set(['new', 'changed']);
 
-// Problems inside the map itself: ids, places, help, review order and size. One sentence each.
+// Problems inside the map itself: ids, places, help and review order. One sentence each.
 export function mapProblems(map: PlanMap): string[] {
-  return [
-    ...idProblems(map),
-    ...placeProblems(map),
-    ...helpProblems(map),
-    ...orderProblems(map),
-    ...sizeProblems(map),
-  ];
+  return [...idProblems(map), ...placeProblems(map), ...helpProblems(map), ...orderProblems(map)];
 }
 
 function twice(ids: string[], what: string): string[] {
@@ -97,7 +92,8 @@ function orderProblems(map: PlanMap): string[] {
   return out;
 }
 
-function sizeProblems(map: PlanMap): string[] {
+// A map over a size aim is hard to read, but still right: the person who signs off decides.
+export function mapWarnings(map: PlanMap): string[] {
   const out: string[] = [];
   const count = (n: number, max: number, what: string) => {
     if (n > max) out.push(`${n} ${what}: at most ${max}. Group them, or split the ticket.`);

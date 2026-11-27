@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapProblems } from '@/planmap/checks/mapChecks';
+import { MAX, mapProblems, mapWarnings } from '@/planmap/checks/mapChecks';
 import { aMap } from '../../../support/planMap';
 
 describe('mapProblems', () => {
@@ -91,12 +91,44 @@ describe('mapProblems', () => {
     ]);
   });
 
-  it('finds a map that is too big, and a line that is too long', () => {
+  it('does not call a big map a problem: size is for mapWarnings', () => {
     const map = aMap();
     map.help.toolbar!.steps = Array.from({ length: 9 }, () => ({ do: 'x', why: '', next: '' }));
-    map.tasks[0]!.why = 'w'.repeat(121);
-    const problems = mapProblems(map);
-    expect(problems).toContain('Help "toolbar" has 9 steps: at most 8.');
-    expect(problems).toContain(`"${'w'.repeat(40)}…" has 121 characters: at most 120.`);
+    expect(mapProblems(map)).toEqual([]);
+  });
+});
+
+describe('mapWarnings', () => {
+  it('has nothing to say about a small map', () => {
+    expect(mapWarnings(aMap())).toEqual([]);
+  });
+
+  it('says a map is too big, a help has too many steps or checks, a line is too long', () => {
+    const map = aMap();
+    map.help.toolbar!.steps = Array.from({ length: MAX.steps + 1 }, () => ({
+      do: 'x',
+      why: '',
+      next: '',
+    }));
+    map.help.toolbar!.check = Array.from({ length: MAX.checks + 1 }, () => 'x');
+    map.tasks[0]!.why = 'w'.repeat(MAX.line + 1);
+    const warnings = mapWarnings(map);
+    expect(warnings).toContain('Help "toolbar" has 9 steps: at most 8.');
+    expect(warnings).toContain('Help "toolbar" has 6 checks: at most 5.');
+    expect(warnings).toContain(`"${'w'.repeat(40)}…" has 121 characters: at most 120.`);
+  });
+
+  it('says there are too many areas, nodes or tasks', () => {
+    const map = aMap();
+    const area = map.areas[0]!;
+    const node = map.nodes[5]!;
+    map.areas = Array.from({ length: MAX.areas + 1 }, (_, i) => ({ ...area, id: `area${i}` }));
+    map.nodes = Array.from({ length: MAX.nodes + 1 }, (_, i) => ({ ...node, id: `node${i}` }));
+    map.tasks = Array.from({ length: MAX.tasks + 1 }, (_, i) => ({ ...map.tasks[0]!, n: i + 1 }));
+    expect(mapWarnings(map)).toEqual([
+      '15 areas: at most 14. Group them, or split the ticket.',
+      '41 nodes: at most 40. Group them, or split the ticket.',
+      '13 tasks: at most 12. Group them, or split the ticket.',
+    ]);
   });
 });

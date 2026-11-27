@@ -1,7 +1,7 @@
 import { PlanMapSchema, type PlanMap } from '@/shared/planMap/shape';
 import { fingerprint } from '../fingerprint';
 import { readPlan } from '../readPlan';
-import { mapProblems } from './mapChecks';
+import { mapProblems, mapWarnings } from './mapChecks';
 import { planFindings, type Findings } from './planChecks';
 import { repoProblems, type RepoLook } from './repoChecks';
 
@@ -25,5 +25,6 @@ export function checkMap(draft: unknown, input: CheckInput): Findings & { map: P
   const now = { plan: input.planPath, fingerprint: fingerprint(input.planText) };
   const fromPlan = planFindings(map, readPlan(input.planText), now);
   const problems = [...fromPlan.problems, ...mapProblems(map), ...repoProblems(map, input.repo)];
-  return { map: problems.length === 0 ? map : null, problems, warnings: fromPlan.warnings };
+  const warnings = [...fromPlan.warnings, ...mapWarnings(map)];
+  return { map: problems.length === 0 ? map : null, problems, warnings };
 }

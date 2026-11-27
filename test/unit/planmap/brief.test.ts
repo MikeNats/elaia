@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { brief } from '@/planmap/brief';
-import { mapProblems } from '@/planmap/checks/mapChecks';
+import { mapProblems, mapWarnings } from '@/planmap/checks/mapChecks';
 import { PlanMapSchema } from '@/shared/planMap/shape';
 
 const text = brief({
@@ -35,5 +35,6 @@ describe('brief', () => {
     const parsed = PlanMapSchema.safeParse(example);
     expect(parsed.success).toBe(true);
     expect(parsed.success && mapProblems(parsed.data)).toEqual([]);
+    expect(parsed.success && mapWarnings(parsed.data)).toEqual([]);
   });
 });
