@@ -33,6 +33,12 @@ const NO_CLIENT = {
   message: 'the server talks to the client by messages',
 };
 
+// The plan map core runs in any harness: no VS Code, no Elaia app, no page.
+const NO_APP = {
+  group: ['@/server', '@/server/*', '@/client', '@/client/*', '../**/server/*', '../**/client/*'],
+  message: 'the plan map core stands alone: it uses only Node and @/shared/planMap',
+};
+
 // Features sit in this order, and each imports only the ones before it. A call up to a later one
 // goes through app.hooks (store/inMemory.ts), which app.ts sets.
 const FEATURES = ['setup', 'chats', 'tickets', 'epics', 'settings', 'projects'];
@@ -123,6 +129,13 @@ export default [
         'error',
         { paths: [NO_VSCODE], patterns: [NO_NODE, NO_SERVER, NO_CLIENT] },
       ],
+    },
+  },
+
+  {
+    files: ['src/planmap/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: [NO_VSCODE], patterns: [NO_APP] }],
     },
   },
 

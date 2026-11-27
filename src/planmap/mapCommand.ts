@@ -1,0 +1,107 @@
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import type { PlanMap } from '@/shared/planMap/shape';
+import { brief } from './brief';
+import { checkMap } from './checks/checkMap';
+import { fingerprint } from './fingerprint';
+import { commonDir, headCommit, repoLook, repoRoot } from './git';
+import { loadMap, saveMap } from './store';
+
+export const MAP_HELP = `elaia map — a picture of a plan, for a person to review.
+
+  elaia map make <plan>            print the brief: how to make the map of this plan
+  elaia map save <plan> <file>     check a map you made; store it when every check passes
+  elaia map read <plan>            print the map of this version of the plan
+  elaia map read <plan> --node ID  print one node: its file, its tasks and its help`;
+
+interface Plan {
+  // The plan file, from the repo's top folder, with / between folders.
+  rel: string;
+  text: string;
+  root: string;
+}
+
+// The plan file, and the repo it sits in, spelled the way git spells them.
+function findPlan(cwd: string, arg: string): Plan | string {
+  const asked = path.resolve(cwd, arg);
+  if (!existsSync(asked)) return `No plan file at ${asked}.`;
+  const file = realpathSync(asked);
+  const root = repoRoot(path.dirname(file));
+  const rel = path.relative(root, file).split(path.sep).join('/');
+  return { rel, root, text: readFileSync(file, 'utf8') };
+}
+
+// STORY: an agent of any harness makes, saves or reads the map of a plan.
+export function runMap(argv: string[], cwd: string): string {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: { node: { type: 'string' } },
+  });
+  const [verb, planArg, fileArg] = positionals;
+  // 1. Which command, and which plan.
+  if (!verb || verb === 'help') return MAP_HELP;
+  if (!['make', 'save', 'read'].includes(verb))
+    return `Unknown map command "${verb}".\n\n${MAP_HELP}`;
+  if (!planArg) return `Say which plan: elaia map ${verb} <plan file>`;
+  const plan = findPlan(cwd, planArg);
+  if (typeof plan === 'string') return plan;
+  // 2. The brief, a checked save, or a read.
+  if (verb === 'make')
+    return brief({
+      plan: plan.rel,
+      fingerprint: fingerprint(plan.text),
+      commit: headCommit(plan.root),
+      saveAs: planArg,
+    });
+  if (verb === 'save') return save(plan, cwd, fileArg);
+  return read(plan, values.node);
+}
+
+function save(plan: Plan, cwd: string, fileArg: string | undefined): string {
+  if (!fileArg) return 'Say which map file: elaia map save <plan> <file>';
+  const file = path.resolve(cwd, fileArg);
+  if (!existsSync(file)) return `No map file at ${file}.`;
+  let draft: unknown;
+  try {
+    draft = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (err) {
+    return `${fileArg} is not JSON: ${err instanceof Error ? err.message : String(err)}`;
+  }
+  const result = checkMap(draft, {
+    planText: plan.text,
+    planPath: plan.rel,
+    repo: repoLook(plan.root),
+  });
+  const notes = result.warnings.map((w) => `Note: ${w}`);
+  if (!result.map) {
+    const numbered = result.problems.map((p, i) => `${i + 1}. ${p}`);
+    return ['The map was not saved. Fix these, then save again:', ...numbered, ...notes].join('\n');
+  }
+  const stored = saveMap(commonDir(plan.root), result.map);
+  return [`Saved: ${stored}`, ...openQuestions(result.map), ...notes].join('\n');
+}
+
+// What the map maker could not explain: the person sees it before they sign off.
+function openQuestions(map: PlanMap): string[] {
+  if (map.unclear.length === 0) return [];
+  return [
+    'Open questions for the person who signs off:',
+    ...map.unclear.map((u) => `- ${u.where ? `${u.where}: ` : ''}${u.question}`),
+  ];
+}
+
+function read(plan: Plan, node: string | undefined): string {
+  const map = loadMap(commonDir(plan.root), fingerprint(plan.text));
+  if (!map)
+    return `No map for this version of ${plan.rel} yet. Make one: elaia map make ${plan.rel}`;
+  if (!node) return JSON.stringify(map, null, 2);
+  const found = map.nodes.find((n) => n.id === node);
+  if (!found)
+    return `No node "${node}" in this map. Nodes: ${map.nodes.map((n) => n.id).join(', ')}`;
+  const tasks = map.tasks
+    .filter((t) => t.parts.some((p) => p.node === node))
+    .map((t) => ({ n: t.n, title: t.title }));
+  return JSON.stringify({ node: found, tasks, help: map.help[node] ?? null }, null, 2);
+}

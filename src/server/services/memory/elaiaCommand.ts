@@ -11,6 +11,7 @@ import {
 import { type MemoryProject, createSearch, memoryDocs, readChat } from './search';
 import { notInDocs } from '@/server/services/memory/guardrails/tools/showOnlyDocs';
 import { page } from '@/server/services/memory/guardrails/input/pageSize';
+import { runMap } from '@/planmap/mapCommand';
 
 const HELP = `elaia — what Elaia remembers, and this project's settings and rules.
 
@@ -20,6 +21,7 @@ const HELP = `elaia — what Elaia remembers, and this project's settings and ru
   elaia settings                list this project's settings
   elaia setting <name> <value>  ask the person to change one: they decide on a card
   elaia rule <text>             ask the person to add a rule every agent here follows
+  elaia map <make|save|read> …  a plan map: run "elaia map" for its own help
 
 Options: --limit N (recall, default 5) · --from N (show: start at line or message N)
          --project PATH (instead of the folder you are in)`;
@@ -37,6 +39,8 @@ function projectOf(known: string[], folder: string): string | null {
 }
 
 function main(argv: string[]): string {
+  // A plan map needs no Elaia store: any harness may run it.
+  if (argv[0] === 'map') return runMap(argv.slice(1), process.cwd());
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
