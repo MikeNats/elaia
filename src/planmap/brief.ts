@@ -1,3 +1,5 @@
+import { MAX } from './checks/mapChecks';
+
 export interface BriefInput {
   plan: string;
   fingerprint: string;
@@ -80,15 +82,21 @@ AREAS
 - An area is a folder of the app, like \`src/features/tenancy\`. "path" is that folder.
 - change: "new" (the plan makes the folder), "changed" (it changes files in it), "used" (its
   code is called, nothing in it changes). "what": a few words on what the area does.
-- At most 14 areas. Join small folders that do one job.
+- At most ${MAX.areas} areas. Join small folders that do one job.
 
 NODES
-- One node for each file on the plan's "- Create:" and "- Modify:" lines. Leave out test files.
+- One node for each file on the plan's "- Create:" and "- Modify:" lines.
   change is "new" for Create and "changed" for Modify.
+- If one plan line names several files, each file is its own node.
+- "file" is spelled exactly as on the plan line, without line numbers like ":12-30".
+- Every new or changed node must be a part of some task.
+- Test files are files under test/, tests/ or __tests__/, or named *.test.* or *.spec.*.
+  Leave them out. Add them as nodes only for a task that changes only tests; put them in one
+  area named "Tests".
 - Add "used" nodes for files the new code calls without changing them, only when the reader
   needs them to follow the flow. At most 6.
 - Add "outside" nodes (area null) for callers outside the app, like "AI agent" or "Browser".
-- id: short camelCase, unique. role: 2 to 5 words. At most 40 nodes.
+- id: short camelCase, unique. role: 2 to 5 words. At most ${MAX.nodes} nodes.
 
 LINKS
 - "from" calls, reads or shows "to". words: 1 to 3 words, like "checks token".
@@ -101,16 +109,17 @@ TASKS
 - A later task must never call into an earlier one: the check refuses that.
 - title: what it solves, in user words. why: one short line.
 - parts: the pieces of the task, top-down. Each part points at one node.
+- A task that changes no file (a final check, a CI run) has an empty "parts" list.
 
 HELP: one entry for each new or changed node, under the node's id
 - planned: the names the plan adds (+), changes (~) or removes (-), each with a few words.
   These are names, not code.
 - what: one or two lines, with the real route or function name.
 - calledBy: who uses it, with the real call.
-- steps: 1 to 8 steps, in the order things happen. "do": the action, with real names. "why":
-  one short reason. "next": what this step gets ready for the next one.
+- steps: 1 to ${MAX.steps} steps, in the order things happen. "do": the action, with real names.
+  "why": one short reason. "next": what this step gets ready for the next one.
 - whyThisWay: one or two lines: the choice the plan made, and the option it did not take.
-- check: 1 to 5 points a reviewer must check in the real code.
+- check: 1 to ${MAX.checks} points a reviewer must check in the real code.
 
 UNCLEAR
 - If the plan does not say enough to explain something, do not guess. Add
@@ -118,7 +127,13 @@ UNCLEAR
   The person sees these questions before they sign off.
 
 LIMITS
-- A task title or why, a part name or what, a node role: at most 120 characters each.
+- A task title or why, a part name or what, a node role: at most ${MAX.line} characters each.
+- The size numbers in this brief are aims: going over gives a warning, not a refusal.
+
+SAVING
+- Write your draft file outside the repo, for example in /tmp, so nobody commits it.
+- For a plan that is already built, the person running the trial passes the commit where the
+  plan started: \`elaia map make <plan> --commit <ref>\`.
 `;
 
 // What a fresh agent needs to make the map of one version of a plan, and save it.
