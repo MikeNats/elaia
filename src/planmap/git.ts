@@ -22,6 +22,17 @@ export const commonDir = (cwd: string): string =>
 
 export const headCommit = (cwd: string): string => git(cwd, ['rev-parse', 'HEAD']);
 
+// The full commit id a name stands for (a branch, HEAD~1, a short id), or null when there is none.
+export function resolveCommit(cwd: string, ref: string): string | null {
+  // A name that starts with - would be read as a git option.
+  if (ref.startsWith('-')) return null;
+  try {
+    return git(cwd, ['rev-parse', '--verify', `${ref}^{commit}`]);
+  } catch {
+    return null;
+  }
+}
+
 export function repoLook(cwd: string): RepoLook {
   return {
     isCommit: (commit) => works(cwd, ['cat-file', '-e', `${commit}^{commit}`]),

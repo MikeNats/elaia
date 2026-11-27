@@ -3,7 +3,7 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { checkMap } from '@/planmap/checks/checkMap';
 import { fingerprint } from '@/planmap/fingerprint';
-import { commonDir, headCommit, repoLook, repoRoot } from '@/planmap/git';
+import { commonDir, headCommit, repoLook, repoRoot, resolveCommit } from '@/planmap/git';
 import { git, makeRepo } from '../../../support/gitRepo';
 import { aMap, PLAN_TEXT, REPO_FILES } from '../../../support/planMap';
 
@@ -155,5 +155,34 @@ describe('git', () => {
     const sub = path.join(repo, 'src');
     expect(repoRoot(sub)).toBe(repoRoot(repo));
     expect(commonDir(sub)).toBe(path.join(repoRoot(repo), '.git'));
+  });
+});
+
+describe('resolveCommit', () => {
+  it('gives the full commit id for HEAD, a branch, a short id and an older commit', () => {
+    git(repo, 'branch', 'old');
+    git(
+      repo,
+      '-c',
+      'user.email=t@t',
+      '-c',
+      'user.name=t',
+      'commit',
+      '-q',
+      '--allow-empty',
+      '-m',
+      'x',
+    );
+    expect(resolveCommit(repo, 'HEAD')).toBe(headCommit(repo));
+    expect(resolveCommit(repo, 'old')).toBe(commit);
+    expect(resolveCommit(repo, 'HEAD~1')).toBe(commit);
+    expect(resolveCommit(repo, commit.slice(0, 8))).toBe(commit);
+  });
+
+  it('gives null for a name git does not know, for a tree, and for an option', () => {
+    expect(resolveCommit(repo, 'nope')).toBeNull();
+    expect(resolveCommit(repo, 'HEAD~50')).toBeNull();
+    expect(resolveCommit(repo, 'HEAD^{tree}')).toBeNull();
+    expect(resolveCommit(repo, '--all')).toBeNull();
   });
 });

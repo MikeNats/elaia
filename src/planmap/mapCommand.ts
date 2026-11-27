@@ -5,15 +5,17 @@ import type { PlanMap } from '@/shared/planMap/shape';
 import { brief } from './brief';
 import { checkMap } from './checks/checkMap';
 import { fingerprint } from './fingerprint';
-import { commonDir, headCommit, repoLook, repoRoot } from './git';
+import { commonDir, repoLook, repoRoot, resolveCommit } from './git';
 import { loadMap, saveMap } from './store';
 
 export const MAP_HELP = `elaia map — a picture of a plan, for a person to review.
 
-  elaia map make <plan>            print the brief: how to make the map of this plan
-  elaia map save <plan> <file>     check a map you made; store it when every check passes
-  elaia map read <plan>            print the map of this version of the plan
-  elaia map read <plan> --node ID  print one node: its file, its tasks and its help`;
+  elaia map make <plan>                  print the brief: how to make the map of this plan
+  elaia map make <plan> --commit REF     the same for a plan already built: REF is the commit
+                                         where the plan started (default HEAD)
+  elaia map save <plan> <file>           check a map you made; store it when every check passes
+  elaia map read <plan>                  print the map of this version of the plan
+  elaia map read <plan> --node ID        print one node: its file, its tasks and its help`;
 
 interface Plan {
   // The plan file, from the repo's top folder, with / between folders.
@@ -42,7 +44,7 @@ export function runMap(argv: string[], cwd: string): string {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: { node: { type: 'string' } },
+    options: { node: { type: 'string' }, commit: { type: 'string' } },
   });
   const [verb, planArg, fileArg] = positionals;
   // 1. Which command, and which plan.
@@ -53,17 +55,17 @@ export function runMap(argv: string[], cwd: string): string {
   const plan = findPlan(cwd, planArg);
   if (typeof plan === 'string') return plan;
   // 2. The brief, a checked save, or a read.
-  if (verb === 'make') return make(plan, planArg);
+  if (verb === 'make') return make(plan, planArg, values.commit);
   if (verb === 'save') return save(plan, cwd, fileArg);
   return read(plan, values.node);
 }
 
-function make(plan: Plan, saveAs: string): string {
-  let commit: string;
-  try {
-    commit = headCommit(plan.root);
-  } catch {
-    return 'The repo has no commit yet. Commit once, then make the map.';
+function make(plan: Plan, saveAs: string, ref: string | undefined): string {
+  const commit = resolveCommit(plan.root, ref ?? 'HEAD');
+  if (!commit) {
+    return !ref || ref === 'HEAD'
+      ? 'The repo has no commit yet. Commit once, then make the map.'
+      : `${ref} is not a commit in this repo.`;
   }
   return brief({ plan: plan.rel, fingerprint: fingerprint(plan.text), commit, saveAs });
 }

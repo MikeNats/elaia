@@ -45,6 +45,22 @@ describe('elaia map', () => {
     expect(out).toContain('elaia map save docs/plan.md <your file>');
   });
 
+  it('make --commit: names the commit where the plan started, as a full id', () => {
+    const first = git(repo, 'rev-parse', 'HEAD~1');
+    expect(runMap(['make', 'docs/plan.md', '--commit', 'HEAD~1'], repo)).toContain(
+      `"commit": "${first}"`,
+    );
+    expect(runMap(['make', 'docs/plan.md', '--commit', first.slice(0, 8)], repo)).toContain(
+      `"commit": "${first}"`,
+    );
+  });
+
+  it('make --commit: says so when the commit is not in this repo', () => {
+    expect(runMap(['make', 'docs/plan.md', '--commit', 'nope'], repo)).toBe(
+      'nope is not a commit in this repo.',
+    );
+  });
+
   it('save: lists the problems and stores nothing when a check fails', () => {
     const out = runMap(['save', 'docs/plan.md', draft({ version: 1 })], repo);
     expect(out).toMatch(/^The map was not saved\. Fix these, then save again:\n1\. /);
