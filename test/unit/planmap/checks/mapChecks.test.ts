@@ -74,6 +74,23 @@ describe('mapProblems', () => {
     ]);
   });
 
+  it('takes a node in two tasks, with a caller in each', () => {
+    const map = aMap();
+    // pins is held by task 2 and by task 3, and both tasks call it.
+    map.tasks[0]!.parts.push({ name: 'Pins read', what: 'the toolbar reads it', node: 'pins' });
+    map.links.push({ from: 'pinCount', to: 'pins', words: 'reads' });
+    expect(mapProblems(map)).toEqual([]);
+  });
+
+  it('names the first task of the caller and the last task of what it calls', () => {
+    const map = aMap();
+    map.tasks[0]!.parts.push({ name: 'Pins read', what: 'x', node: 'pins' });
+    map.links.push({ from: 'countPins', to: 'pins', words: 'reads' });
+    expect(mapProblems(map)).toEqual([
+      'Review order: in task 1, "countPins" reads "pins" in task 2, so task 1 must come before task 2.',
+    ]);
+  });
+
   it('finds a map that is too big, and a line that is too long', () => {
     const map = aMap();
     map.help.toolbar!.steps = Array.from({ length: 9 }, () => ({ do: 'x', why: '', next: '' }));

@@ -71,21 +71,24 @@ function helpProblems(map: PlanMap): string[] {
 }
 
 // A person reads the caller before what it calls: a link from a later task into an earlier one
-// means the tasks are in the wrong order.
+// means the tasks are in the wrong order. A node in two tasks counts from its first task as a
+// caller, and from its last task as what is called.
 function orderProblems(map: PlanMap): string[] {
-  const place = new Map<string, number>();
+  const first = new Map<string, number>();
+  const last = new Map<string, number>();
   map.tasks.forEach((t, i) =>
     t.parts.forEach((p) => {
-      if (!place.has(p.node)) place.set(p.node, i);
+      if (!first.has(p.node)) first.set(p.node, i);
+      last.set(p.node, i);
     }),
   );
   const out: string[] = [];
   for (const link of map.links) {
-    const from = place.get(link.from);
-    const to = place.get(link.to);
+    const from = first.get(link.from);
+    const to = last.get(link.to);
     const a = from === undefined ? undefined : map.tasks[from];
     const b = to === undefined ? undefined : map.tasks[to];
-    if (!a || !b || from === undefined || to === undefined || from <= to) continue;
+    if (!a || !b || from === undefined || to === undefined || to >= from) continue;
     const words = link.words || 'links to';
     out.push(
       `Review order: in task ${a.n}, "${link.from}" ${words} "${link.to}" in task ${b.n}, so task ${a.n} must come before task ${b.n}.`,
