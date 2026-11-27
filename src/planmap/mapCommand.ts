@@ -39,46 +39,68 @@ function findPlan(cwd: string, arg: string): Plan | string {
   return { rel, root, text: readFileSync(file, 'utf8') };
 }
 
+// What a map command prints, and whether it did what was asked (the exit code follows it).
+export interface MapResult {
+  out: string;
+  ok: boolean;
+}
+
+const good = (out: string): MapResult => ({ out, ok: true });
+const bad = (out: string): MapResult => ({ out, ok: false });
+
+const OPTIONS = {
+  node: { type: 'string' },
+  commit: { type: 'string' },
+  help: { type: 'boolean', short: 'h' },
+} as const;
+
+const readArgs = (argv: string[]) =>
+  parseArgs({ args: argv, allowPositionals: true, options: OPTIONS });
+
 // STORY: an agent of any harness makes, saves or reads the map of a plan.
-export function runMap(argv: string[], cwd: string): string {
-  const { values, positionals } = parseArgs({
-    args: argv,
-    allowPositionals: true,
-    options: { node: { type: 'string' }, commit: { type: 'string' } },
-  });
+export function runMap(argv: string[], cwd: string): MapResult {
+  let args: ReturnType<typeof readArgs>;
+  try {
+    args = readArgs(argv);
+  } catch (err) {
+    return bad(`${err instanceof Error ? err.message : String(err)}\n\n${MAP_HELP}`);
+  }
+  const { values, positionals } = args;
   const [verb, planArg, fileArg] = positionals;
   // 1. Which command, and which plan.
-  if (!verb || verb === 'help') return MAP_HELP;
+  if (values.help || !verb || verb === 'help') return good(MAP_HELP);
   if (!['make', 'save', 'read'].includes(verb))
-    return `Unknown map command "${verb}".\n\n${MAP_HELP}`;
-  if (!planArg) return `Say which plan: elaia map ${verb} <plan file>`;
+    return bad(`Unknown map command "${verb}".\n\n${MAP_HELP}`);
+  if (!planArg) return bad(`Say which plan: elaia map ${verb} <plan file>`);
   const plan = findPlan(cwd, planArg);
-  if (typeof plan === 'string') return plan;
+  if (typeof plan === 'string') return bad(plan);
   // 2. The brief, a checked save, or a read.
   if (verb === 'make') return make(plan, planArg, values.commit);
   if (verb === 'save') return save(plan, cwd, fileArg);
   return read(plan, values.node);
 }
 
-function make(plan: Plan, saveAs: string, ref: string | undefined): string {
+function make(plan: Plan, saveAs: string, ref: string | undefined): MapResult {
   const commit = resolveCommit(plan.root, ref ?? 'HEAD');
   if (!commit) {
-    return !ref || ref === 'HEAD'
-      ? 'The repo has no commit yet. Commit once, then make the map.'
-      : `${ref} is not a commit in this repo.`;
+    return bad(
+      !ref || ref === 'HEAD'
+        ? 'The repo has no commit yet. Commit once, then make the map.'
+        : `${ref} is not a commit in this repo.`,
+    );
   }
-  return brief({ plan: plan.rel, fingerprint: fingerprint(plan.text), commit, saveAs });
+  return good(brief({ plan: plan.rel, fingerprint: fingerprint(plan.text), commit, saveAs }));
 }
 
-function save(plan: Plan, cwd: string, fileArg: string | undefined): string {
-  if (!fileArg) return 'Say which map file: elaia map save <plan> <file>';
+function save(plan: Plan, cwd: string, fileArg: string | undefined): MapResult {
+  if (!fileArg) return bad('Say which map file: elaia map save <plan> <file>');
   const file = path.resolve(cwd, fileArg);
-  if (!existsSync(file)) return `No map file at ${file}.`;
+  if (!existsSync(file)) return bad(`No map file at ${file}.`);
   let draft: unknown;
   try {
     draft = JSON.parse(readFileSync(file, 'utf8'));
   } catch (err) {
-    return `${fileArg} is not JSON: ${err instanceof Error ? err.message : String(err)}`;
+    return bad(`${fileArg} is not JSON: ${err instanceof Error ? err.message : String(err)}`);
   }
   const result = checkMap(draft, {
     planText: plan.text,
@@ -88,10 +110,12 @@ function save(plan: Plan, cwd: string, fileArg: string | undefined): string {
   const notes = result.warnings.map((w) => `Note: ${w}`);
   if (!result.map) {
     const numbered = result.problems.map((p, i) => `${i + 1}. ${p}`);
-    return ['The map was not saved. Fix these, then save again:', ...numbered, ...notes].join('\n');
+    return bad(
+      ['The map was not saved. Fix these, then save again:', ...numbered, ...notes].join('\n'),
+    );
   }
   const stored = saveMap(commonDir(plan.root), result.map);
-  return [`Saved: ${stored}`, ...openQuestions(result.map), ...notes].join('\n');
+  return good([`Saved: ${stored}`, ...openQuestions(result.map), ...notes].join('\n'));
 }
 
 // What the map maker could not explain: the person sees it before they sign off.
@@ -103,16 +127,17 @@ function openQuestions(map: PlanMap): string[] {
   ];
 }
 
-function read(plan: Plan, node: string | undefined): string {
+function read(plan: Plan, node: string | undefined): MapResult {
   const map = loadMap(commonDir(plan.root), fingerprint(plan.text));
   if (!map)
-    return `No map for this version of ${plan.rel} yet. Make one: elaia map make ${plan.rel}`;
-  if (!node) return JSON.stringify(map, null, 2);
+    return bad(`No map for this version of ${plan.rel} yet. Make one: elaia map make ${plan.rel}`);
+  if (!node) return good(JSON.stringify(map, null, 2));
   const found = map.nodes.find((n) => n.id === node);
   if (!found)
-    return `No node "${node}" in this map. Nodes: ${map.nodes.map((n) => n.id).join(', ')}`;
+    return bad(`No node "${node}" in this map. Nodes: ${map.nodes.map((n) => n.id).join(', ')}`);
   const tasks = map.tasks
     .filter((t) => t.parts.some((p) => p.node === node))
     .map((t) => ({ n: t.n, title: t.title }));
-  return JSON.stringify({ node: found, tasks, help: map.help[node] ?? null }, null, 2);
+  const help = Object.hasOwn(map.help, node) ? (map.help[node] ?? null) : null;
+  return good(JSON.stringify({ node: found, tasks, help }, null, 2));
 }

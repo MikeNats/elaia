@@ -39,8 +39,12 @@ function projectOf(known: string[], folder: string): string | null {
 }
 
 function main(argv: string[]): string {
-  // A plan map needs no Elaia store: any harness may run it.
-  if (argv[0] === 'map') return runMap(argv.slice(1), process.cwd());
+  // A plan map needs no Elaia store: any harness may run it. A map that did not work exits 1.
+  if (argv[0] === 'map') {
+    const result = runMap(argv.slice(1), process.cwd());
+    if (!result.ok) process.exitCode = 1;
+    return result.out;
+  }
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
