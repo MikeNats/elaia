@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { brief } from '@/planmap/brief';
+
+const text = brief({
+  plan: 'docs/tickets/t1/plan.md',
+  fingerprint: '0123456789ab',
+  commit: 'c'.repeat(40),
+  saveAs: 'docs/tickets/t1/plan.md',
+});
+
+describe('brief', () => {
+  it('gives the values the map must carry', () => {
+    expect(text).toContain('"plan": "docs/tickets/t1/plan.md"');
+    expect(text).toContain('"fingerprint": "0123456789ab"');
+    expect(text).toContain(`"commit": "${'c'.repeat(40)}"`);
+  });
+
+  it('says how to save, and that the checks must pass', () => {
+    expect(text).toContain('elaia map save docs/tickets/t1/plan.md <your file>');
+  });
+
+  it('asks for review order, plain words, and steps with why and next', () => {
+    expect(text).toContain('REVIEW order');
+    expect(text).toContain('little experience');
+    expect(text).toContain('"next"');
+  });
+});
