@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fingerprint } from '@/planmap/fingerprint';
@@ -78,5 +79,22 @@ describe('elaia map', () => {
     const out = runMap(['make', '../docs/plan.md'], path.join(repo, 'src'));
     expect(out).toContain('"plan": "docs/plan.md"');
     expect(out).toContain('elaia map save ../docs/plan.md <your file>');
+  });
+
+  it('make: says so when the plan is not inside a git repo', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'elaia-plain-'));
+    writeFileSync(path.join(dir, 'plan.md'), PLAN_TEXT);
+    expect(runMap(['make', 'plan.md'], dir)).toBe(
+      'plan.md is not inside a git repository. Plan maps are stored in its .git folder, so the plan must be in a repo.',
+    );
+  });
+
+  it('make: says so when the repo has no commit yet', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'elaia-empty-'));
+    git(dir, 'init', '-q', '-b', 'main');
+    writeFileSync(path.join(dir, 'plan.md'), PLAN_TEXT);
+    expect(runMap(['make', 'plan.md'], dir)).toBe(
+      'The repo has no commit yet. Commit once, then make the map.',
+    );
   });
 });

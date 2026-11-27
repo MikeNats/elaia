@@ -27,7 +27,12 @@ function findPlan(cwd: string, arg: string): Plan | string {
   const asked = path.resolve(cwd, arg);
   if (!existsSync(asked)) return `No plan file at ${asked}.`;
   const file = realpathSync(asked);
-  const root = repoRoot(path.dirname(file));
+  let root: string;
+  try {
+    root = repoRoot(path.dirname(file));
+  } catch {
+    return `${arg} is not inside a git repository. Plan maps are stored in its .git folder, so the plan must be in a repo.`;
+  }
   const rel = path.relative(root, file).split(path.sep).join('/');
   return { rel, root, text: readFileSync(file, 'utf8') };
 }
@@ -48,15 +53,19 @@ export function runMap(argv: string[], cwd: string): string {
   const plan = findPlan(cwd, planArg);
   if (typeof plan === 'string') return plan;
   // 2. The brief, a checked save, or a read.
-  if (verb === 'make')
-    return brief({
-      plan: plan.rel,
-      fingerprint: fingerprint(plan.text),
-      commit: headCommit(plan.root),
-      saveAs: planArg,
-    });
+  if (verb === 'make') return make(plan, planArg);
   if (verb === 'save') return save(plan, cwd, fileArg);
   return read(plan, values.node);
+}
+
+function make(plan: Plan, saveAs: string): string {
+  let commit: string;
+  try {
+    commit = headCommit(plan.root);
+  } catch {
+    return 'The repo has no commit yet. Commit once, then make the map.';
+  }
+  return brief({ plan: plan.rel, fingerprint: fingerprint(plan.text), commit, saveAs });
 }
 
 function save(plan: Plan, cwd: string, fileArg: string | undefined): string {
