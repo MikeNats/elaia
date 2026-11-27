@@ -96,6 +96,21 @@ describe('mapProblems', () => {
     map.help.toolbar!.steps = Array.from({ length: 9 }, () => ({ do: 'x', why: '', next: '' }));
     expect(mapProblems(map)).toEqual([]);
   });
+
+  it('refuses a node that has no help, even when its id is an object word', () => {
+    const map = aMap();
+    map.nodes.push({
+      id: 'constructor',
+      file: 'src/features/pins/New.ts',
+      area: 'pins',
+      change: 'new',
+      role: 'one more file',
+    });
+    map.tasks[0]!.parts.push({ name: 'New', what: 'x', node: 'constructor' });
+    expect(mapProblems(map)).toContain(
+      'Node "constructor" (src/features/pins/New.ts) is new or changed, but has no help.',
+    );
+  });
 });
 
 describe('mapWarnings', () => {

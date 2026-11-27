@@ -58,7 +58,7 @@ function helpProblems(map: PlanMap): string[] {
   const nodes = new Set(map.nodes.map((n) => n.id));
   const out: string[] = [];
   for (const n of map.nodes)
-    if (CHANGES.has(n.change) && !map.help[n.id])
+    if (CHANGES.has(n.change) && !Object.hasOwn(map.help, n.id))
       out.push(`Node "${n.id}" (${n.file}) is new or changed, but has no help.`);
   for (const id of Object.keys(map.help))
     if (!nodes.has(id)) out.push(`Help "${id}" is for a node the map does not have.`);
