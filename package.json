@@ -1,7 +1,7 @@
 {
   "name": "elaia",
   "displayName": "Elaia",
-  "description": "Every ticket a worktree. Every worktree an agent. Every project at once. A multi-agent orchestrator for agentic workflow tools.",
+  "description": "Beta. Every ticket a worktree. Every worktree an agent. Every project at once. A multi-agent orchestrator for agentic workflow tools.",
   "version": "0.1.0",
   "preview": true,
   "publisher": "mtsougkranis",
@@ -15,6 +15,7 @@
     "url": "https://github.com/MikeNats/elaia/issues"
   },
   "homepage": "https://github.com/MikeNats/elaia#readme",
+  "qna": "https://github.com/MikeNats/elaia/issues",
   "keywords": [
     "workflow",
     "claude",
@@ -229,7 +230,8 @@
     "test:coverage": "vitest run --project unit --project client --coverage",
     "test:vscode": "npm run build && node test/vscode/run.mjs",
     "test:e2e": "npm run build && ELAIA_E2E=1 vitest run --project e2e",
-    "package": "npm run build && vsce package --pre-release --no-dependencies --no-rewrite-relative-links -o dist/elaia.vsix"
+    "package": "npm run build && vsce package --pre-release --no-dependencies --no-rewrite-relative-links -o dist/elaia.vsix",
+    "publish:beta": "npm run package && vsce publish --pre-release --packagePath dist/elaia.vsix"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "2.0.0",
