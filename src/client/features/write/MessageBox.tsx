@@ -59,12 +59,16 @@ export function MessageBox(p: {
 }
 
 // Project chat only: forget the agent; the next message starts a fresh one.
+// Clear: a fresh agent, a fresh screen. The chat is still saved, and memory still finds it.
+const CLEAR_SAYS =
+  'Start a fresh agent that forgets this chat. The screen starts empty; old messages stay saved.';
+
 function ClearLink({ threadRef, busy, post }: { threadRef: ChatRef; busy: boolean; post: Post }) {
   return (
     <button
       className="link clear"
       disabled={busy}
-      title={busy ? 'Wait for the answer, or press Stop' : 'Start a fresh agent'}
+      title={busy ? 'Wait for the answer, or press Stop' : CLEAR_SAYS}
       onClick={() => post({ type: 'clear-chat', ...threadRef })}
     >
       Clear

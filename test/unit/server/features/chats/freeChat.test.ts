@@ -61,7 +61,7 @@ describe('a free chat runs like Claude Code, with the persona', { timeout: 20_00
   });
 
   it.each(free)(
-    '%s: no pop-ups, the tool setup words and the persona, nothing more',
+    '%s: no pop-ups, the plugin words, the tool setup words and the persona, nothing more',
     async (_, ref) => {
       const a = await start();
       await a.send(ref(a), 'hello');
@@ -69,6 +69,9 @@ describe('a free chat runs like Claude Code, with the persona', { timeout: 20_00
       expect(rules).toContain('Never use AskUserQuestion');
       expect(rules).toContain(FAKE_INFO.chatRules);
       expect(rules).toContain(STYLE);
+      // "Build an Elaia plugin for X" needs nothing more from you.
+      expect(rules).toContain('elaia plugin-guide');
+      expect(rules).toContain('Never change the tool');
       for (const gone of [
         'Epics:',
         'Settings and rules are mine',

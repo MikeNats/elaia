@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Say "build an Elaia plugin for X" in the project chat, and that is all. The chat knows what an
+  Elaia plugin is, reads the guide that ships with Elaia (`elaia plugin-guide`), never changes
+  the tool, builds every part the tool has data for, and ends with the settings entry to add.
+- Commit, No commit, Commit all now and Clear say on hover what they do.
 - A plugin can say its coder runs in the ticket's chat (`coder: in-chat` in `describe`), for a
   tool whose skills start their coder there. Elaia then keeps that chat as it is
   while the coder works: no read-only lock and no fresh `claude`, so the coder is never stopped.

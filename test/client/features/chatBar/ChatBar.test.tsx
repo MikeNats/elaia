@@ -230,6 +230,18 @@ describe('the commit pill', () => {
     expect(post).toHaveBeenCalledWith({ type: 'set-commit', ...ref, commit: 'no-commit' });
   });
 
+  it('Commit and Commit all now say on hover what they do', () => {
+    box({ ...claude, commit: 'no-commit' });
+    const pill = screen.getByRole('button', { name: 'No commit' });
+    expect(pill.getAttribute('title')).toBe(
+      'Commit: the agent in this chat may make git commits. No commit: it may not, so you see one diff first.',
+    );
+    const now = screen.getByRole('button', { name: 'Commit all now' });
+    expect(now.getAttribute('title')).toBe(
+      'One turn: the agent commits all the changes now. No commit stays on after it.',
+    );
+  });
+
   it('with No commit: the bar shows Commit all now, which asks for that one turn', () => {
     const post = box({ ...claude, commit: 'no-commit' });
     expect(screen.getByRole('button', { name: 'No commit' })).toBeTruthy();

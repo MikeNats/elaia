@@ -157,6 +157,8 @@ Elaia ── MCP over stdio ──► plugin ──► workflow tool
 A plugin is an MCP server, in any language. Only its `describe` tool is required. A tool it leaves
 out turns that feature off. How to build one: [docs/build-a-plugin.md](https://github.com/MikeNats/elaia/blob/main/docs/build-a-plugin.md).
 
+Or tell the project chat: build an Elaia plugin for X. It follows the guide that ships with Elaia.
+
 Add it in your User settings. A repo can never add a plugin.
 
 ```json

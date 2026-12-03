@@ -45,7 +45,7 @@ export function CommitPill(p: { threadRef: ChatRef; commit: CommitChoice; post: 
   return (
     <>
       <PickPill
-        title="Commits in this chat"
+        title="Commit: the agent in this chat may make git commits. No commit: it may not, so you see one diff first."
         items={CHOICES}
         chosen={p.commit}
         onPick={(commit) => p.post({ type: 'set-commit', ...p.threadRef, commit })}
@@ -53,6 +53,7 @@ export function CommitPill(p: { threadRef: ChatRef; commit: CommitChoice; post: 
       {p.commit === 'no-commit' && (
         <button
           className="link bar-link"
+          title="One turn: the agent commits all the changes now. No commit stays on after it."
           onClick={() => p.post({ type: 'commit-now', ...p.threadRef })}
         >
           Commit all now

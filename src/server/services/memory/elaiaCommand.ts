@@ -12,6 +12,7 @@ import { type MemoryProject, createSearch, memoryDocs, readChat } from './search
 import { notInDocs } from '@/server/services/memory/guardrails/tools/showOnlyDocs';
 import { page } from '@/server/services/memory/guardrails/input/pageSize';
 import { runMap } from '@/planmap/mapCommand';
+import { pluginGuide } from './pluginGuide';
 
 const HELP = `elaia — what Elaia remembers, and this project's settings and rules.
 
@@ -22,6 +23,7 @@ const HELP = `elaia — what Elaia remembers, and this project's settings and ru
   elaia setting <name> <value>  ask the person to change one: they decide on a card
   elaia rule <text>             ask the person to add a rule every agent here follows
   elaia map <make|save|read> …  a plan map: run "elaia map" for its own help
+  elaia plugin-guide            how to build an Elaia plugin for a workflow tool
 
 Options: --limit N (recall, default 5) · --from N (show: start at line or message N)
          --project PATH (instead of the folder you are in)`;
@@ -45,6 +47,7 @@ function main(argv: string[]): string {
     if (!result.ok) process.exitCode = 1;
     return result.out;
   }
+  if (argv[0] === 'plugin-guide') return pluginGuide(__dirname);
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,

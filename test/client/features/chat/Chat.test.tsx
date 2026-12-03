@@ -137,6 +137,14 @@ describe('an old saved chat', () => {
 });
 
 describe('MessageBox', () => {
+  it('Clear says on hover what it does', () => {
+    render(<MessageBox bar={bar} threadRef={ref} busy={false} canClear post={vi.fn()} />);
+    const clear = screen.getByRole('button', { name: 'Clear' });
+    expect(clear.getAttribute('title')).toBe(
+      'Start a fresh agent that forgets this chat. The screen starts empty; old messages stay saved.',
+    );
+  });
+
   it('in the main chat, asks for the next feature or epic', () => {
     render(<MessageBox bar={bar} threadRef={ref} busy={false} canClear post={vi.fn()} />);
     expect(screen.getByRole('textbox').getAttribute('placeholder')).toMatch(

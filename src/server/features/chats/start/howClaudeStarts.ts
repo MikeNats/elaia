@@ -10,6 +10,7 @@ import { ticketOf, type AppState, type ReplyRights, type Uses } from '@/server/s
 import {
   CHAT_RULES,
   NO_POPUPS,
+  PLUGIN_RULES,
   TICKET_RULES,
 } from '@/server/features/chats/guardrails/input/rulesForClaude';
 import { chatRulesFor, noCommitFor } from '@/server/features/chats/guardrails/tools/chatLimits';
@@ -94,9 +95,9 @@ export async function agentFor(
   }
   if (!isProjectChat(ref.thread)) return { ...claude, ...(await ticketChat(app, ref, copilot)) };
   // A free chat (the main chat, or one from +) is Claude Code with your persona: no pop-ups here,
-  // and the tool's words for "set up this project". Nothing else (your call, 2026-11-08).
+  // how to build a plugin, and the tool's words for "set up this project" (your call, 2026-12-03).
   const style = await styleOf(workflow, ref.project);
-  const rules = [NO_POPUPS, workflow.chatRules, style];
+  const rules = [NO_POPUPS, PLUGIN_RULES, workflow.chatRules, style];
   return { ...claude, extraSystemPrompt: rules.filter(Boolean).join('\n\n') };
 }
 

@@ -13,6 +13,18 @@ export const NO_POPUPS = [
   'Ask questions as plain text, one question per message. I answer in my own words.',
 ].join('\n');
 
+// "Build an Elaia plugin for X" needs nothing more from the person.
+export const PLUGIN_RULES = [
+  'When I ask for an Elaia plugin for a tool, I mean an Elaia workflow plugin: an MCP server that',
+  "lets Elaia run that tool's tickets. Not a Claude Code plugin, mod or skill.",
+  'Read the whole guide first: run `elaia plugin-guide`. Follow it and its checklist to the end.',
+  'Never change the tool: the plugin adapts. Build the plugin in its own git repo, next to this',
+  'project, named <tool>-elaia-plugin.',
+  'Build every tool in the guide that the tool has data for. Leave one out only when the tool has',
+  'no such data, and tell me which file or command you checked.',
+  'At the end, give me the exact `elaia.plugins` entry for my VS Code User settings.',
+].join('\n');
+
 // Told to Claude on every ticket and epic chat turn.
 export const CHAT_RULES = [
   NO_POPUPS,
