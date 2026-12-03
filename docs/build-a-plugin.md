@@ -179,7 +179,8 @@ use it:
    to tell it "set up this project". Your `chatRules` reach that chat, so they must say what to do.
    Once `detect` says `installed`, the plugin is saved.
 4. No plugin starts: no tool. The main chat says, in one line, which settings to use and how to
-   install the default one. The chat still helps with the code.
+   install the default one, then how to ask the chat for a plugin for your own tool, with a link to
+   this guide. The chat still helps with the code.
 
 Elaia never runs an install command, and never starts the setup by itself.
 

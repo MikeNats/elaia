@@ -150,6 +150,8 @@ const NOT_SET_UP =
   'This project is not set up yet. To set it up, tell this chat: set up this project';
 const NO_TOOL_FOUND =
   'No workflow tool was found, so this project has no tickets. This chat still helps with the code. Add a tool in your User settings: elaia.plugins or elaia.defaultWorkflow.';
+const OWN_TOOL =
+  ' Have your own workflow tool? Ask this chat to build an Elaia plugin for it and your coder workflow, from this guide: https://github.com/MikeNats/elaia/blob/main/docs/build-a-plugin.md';
 
 // One plain line in the main chat. Once per chat, until your next Clear hides it.
 function sayOnce(app: AppState, project: string, text: string): void {
@@ -159,11 +161,12 @@ function sayOnce(app: AppState, project: string, text: string): void {
   if (!shown.some((e) => e.text === text)) note(app, ref, 'progress', text);
 }
 
-// No tool found: which settings to use, and how to install the default one. Elaia runs nothing.
+// No tool found: which settings to use, how to install the default one, and how to plug in your
+// own. Elaia runs nothing.
 export function sayNoTool(app: AppState, project: string): void {
   const install = app.deps.settings().defaultWorkflow?.install;
   const how = install ? ` To install the default one, run: ${install}` : '';
-  sayOnce(app, project, `${NO_TOOL_FOUND}${how}`);
+  sayOnce(app, project, `${NO_TOOL_FOUND}${how}${OWN_TOOL}`);
 }
 
 // The project's tool says it is not installed here. You start the setup; Elaia never does.

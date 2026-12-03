@@ -97,6 +97,10 @@ describe("a project's workflow tool", { timeout: 20_000 }, () => {
     expect(said).toHaveLength(1);
     expect(said[0]).toContain('elaia.plugins or elaia.defaultWorkflow');
     expect(said[0]).toContain(`touch ${marker}`);
+    // Last, the way for a person who has a workflow tool of their own.
+    expect(said[0]).toMatch(
+      /touch .*Have your own workflow tool\? Ask this chat to build an Elaia plugin/,
+    );
     expect(existsSync(marker)).toBe(false);
     expect(toolOf(a)).toBeNull();
     // The chat still helps with the code.

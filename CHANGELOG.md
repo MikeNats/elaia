@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A project with no workflow tool now also says how to get a plugin for your own tool: ask the
+  chat to build one, from the guide it links.
 - Which real ticket each epic ticket became, and its state, is kept in Elaia's own store, as
   approvals are. A chat that rewrites `epic.json` without them no longer makes a second ticket for
   the same work: Elaia writes them back into the file. An open ticket whose key left the plan stops
