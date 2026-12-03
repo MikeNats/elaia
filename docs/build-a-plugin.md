@@ -20,7 +20,10 @@ A plugin sits between Elaia and one tool, and turns Elaia's questions into the t
   its default (section 6) and goes on with **no error and no message**: that feature is just
   off. So start small, and add tools one by one.
 - Elaia calls a tool with `{ project, args }`. You answer `{ result }`.
-- Your tool does not need to know Elaia. Only the plugin does.
+- Your tool does not need to know Elaia. Only the plugin does. **Never change your tool to fit
+  Elaia**: the plugin adapts.
+- Your tool's coder may run outside the chat, or in the ticket's chat (its skill starts it there,
+  with an Agent tool call, say). Both work. Say which with `coder` in `describe` (section 5).
 - The plugin can be written in any language that has an MCP server library.
 
 The contract lives in this repo:
@@ -521,6 +524,7 @@ example, it answers `start-work` and `close` with `code: 0`, where Elaia's defau
 - [ ] Run keys use safe characters. Killed runs have `exitCode: null`.
 - [ ] `ready` only when all checks passed on the current code.
 - [ ] Your build step never pushes.
+- [ ] `coder` is `in-chat` if your tool starts its coder from the chat. Otherwise leave it out.
 - [ ] `chatRules` say what to do for "set up this project", and that only setup's own files are
       committed.
 - [ ] Every tool you leave out is fine: Elaia uses its default and says nothing.
