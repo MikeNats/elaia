@@ -143,6 +143,7 @@ export const noTool: Workflow = {
   tokens: nothing,
   create: async () => Promise.reject(new Error(NOT_HERE)),
   planFile: () => '',
+  coderInChat: false,
   startWork: refused,
   close: refused,
   cancel: refused,

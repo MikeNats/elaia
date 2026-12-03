@@ -64,6 +64,7 @@ export function pluginWorkflow(plugin: PluginCommand, { info, offers }: Handshak
     tokens: (p) => call(p, 'tokens'),
     create: async (p, idea) => (await call(p, 'create', { idea })).id,
     planFile: (id) => fill(info.planFile, id),
+    coderInChat: info.coder === 'in-chat',
     startWork: (p, id) => call(p, 'start-work', { id }),
     close: (p, id, keep) => call(p, 'close', keep ? { id, keep } : { id }),
     cancel: (p, id) => call(p, 'cancel', { id }),

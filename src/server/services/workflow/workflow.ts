@@ -26,6 +26,8 @@ export interface Workflow {
   create(project: string, idea: string): Promise<string>;
   // Where the planning chat writes a ticket's plan, relative to the project.
   planFile(id: string): string;
+  // The coder runs in the ticket's chat, so that chat is never locked or restarted while it works.
+  coderInChat: boolean;
   // A planned ticket gets its worktree; then its chat starts the build.
   startWork(project: string, id: string): Promise<CommandResult>;
   // Close a ticket: its worktree goes; the tool may refuse and say why. `keep`: what happens to

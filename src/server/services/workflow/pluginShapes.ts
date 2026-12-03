@@ -48,6 +48,8 @@ export const DescribeSchema = z.object({
   chatRules: z.string(),
   // Where the planning chat writes a ticket's plan; {id} stands for the ticket.
   planFile: z.string(),
+  // Where the coder runs: outside the chat (the default), or in the ticket's chat itself.
+  coder: z.enum(['outside', 'in-chat']).default('outside'),
   // The tool's own steps, in order, with plain labels: the right panel draws them. Optional.
   // `shows`: what that step lists when opened. Elaia reads these facts from the ticket.
   stages: z

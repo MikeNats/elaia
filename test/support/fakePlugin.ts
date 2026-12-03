@@ -15,6 +15,7 @@ export const FAKE_INFO = {
   allowedTools: ['Bash(faketool:*)'],
   chatRules: 'Run faketool as `faketool …`.',
   planFile: 'docs/faketool/{id}/plan.md',
+  coder: 'outside' as const,
   stages: [],
 };
 

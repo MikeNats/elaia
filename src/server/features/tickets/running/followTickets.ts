@@ -19,14 +19,17 @@ export async function track(
   const refOf = (id: string) => ({ project: projectPath, thread: id });
   // One ask for every ticket's ended runs. Not now (a close running, say): the next look again.
   const ids = tickets.map((t) => t.id);
-  const runs = await workflowOf(app, projectPath)
+  const workflow = workflowOf(app, projectPath);
+  const runs = await workflow
     .finishedRuns(projectPath, ids)
     .catch(() => ({}) as Record<string, FinishedRun[]>);
   for (const ticket of tickets) {
     const ref = refOf(ticket.id);
     const before = store.notebooks.read(ref);
-    // A coder just started, and you wait for it anyway: the chat's next turn starts fresh.
-    if (ticket.builder === 'running' && before?.ticket.builder !== 'running') {
+    // A coder just started, and you wait for it anyway: the chat's next turn starts fresh. Not
+    // when the chat is the coder: a fresh claude would stop it.
+    const started = ticket.builder === 'running' && before?.ticket.builder !== 'running';
+    if (started && !workflow.coderInChat) {
       app.freshNext.add(chatKey(ref));
     }
     // The first look marks old runs quietly: they are history, not news.

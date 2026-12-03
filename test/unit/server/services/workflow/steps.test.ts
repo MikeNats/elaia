@@ -64,4 +64,14 @@ describe("the tool's steps (optional)", () => {
     const used = TicketSchema.parse(makeTicket({ usedSteps: ['changes'] }));
     expect(used.usedSteps).toEqual(['changes']);
   });
+
+  it('where the coder runs: outside the chat unless the plugin says in-chat', () => {
+    const plugin = { id: 'faketool', command: '/nowhere/plugin', args: [], env: {} };
+    const of = (info: object) =>
+      pluginWorkflow(plugin, { info: DescribeSchema.parse(info), offers: new Set() });
+    expect(of(FAKE_INFO).coderInChat).toBe(false);
+    expect(of({ ...FAKE_INFO, coder: 'outside' }).coderInChat).toBe(false);
+    expect(of({ ...FAKE_INFO, coder: 'in-chat' }).coderInChat).toBe(true);
+    expect(() => DescribeSchema.parse({ ...FAKE_INFO, coder: 'somewhere' })).toThrow();
+  });
 });

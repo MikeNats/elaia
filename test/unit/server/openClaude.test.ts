@@ -16,7 +16,7 @@ import type { Settings } from '@/server/store/settings';
 import { MAIN_CHAT, type ChatRef } from '@/shared';
 import { createStore } from '@/server/store/saved';
 import { FAKE_CLAUDE, fakeClaude } from '../../support/fakeClaude';
-import { fakePlugin, withPlugin } from '../../support/fakePlugin';
+import { FAKE_INFO, fakePlugin, withPlugin } from '../../support/fakePlugin';
 import { makeTicket } from '../../support/ticket';
 
 // Chat turns go to one claude per chat that stays open, as long as nothing it was started with
@@ -255,6 +255,18 @@ describe('a changed setting starts a new claude on the same session', { timeout:
     await a.refresh(project);
     await a.send(ticket(), 'three');
     expect(pid(2)).not.toBe(pid(1));
+    expect(readOnlyFlag(a)).toBe(false);
+  });
+
+  // The chat is the coder: a new claude or a lock would stop the coder it runs.
+  it('a plugin whose coder runs in the chat: the same claude, never read-only, while it works', async () => {
+    fake.answer('describe', { ...FAKE_INFO, coder: 'in-chat' });
+    const a = await ready();
+    await a.send(ticket(), 'one');
+    fake.answer('tickets', [makeTicket(building)]);
+    await a.refresh(project);
+    await a.send(ticket(), 'two');
+    expect(pid(1)).toBe(pid(0));
     expect(readOnlyFlag(a)).toBe(false);
   });
 

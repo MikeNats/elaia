@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A plugin can say its coder runs in the ticket's chat (`coder: in-chat` in `describe`), for a
+  tool whose skills start their coder there. Elaia then keeps that chat as it is
+  while the coder works: no read-only lock and no fresh `claude`, so the coder is never stopped.
 - A project with no workflow tool now also says how to get a plugin for your own tool: ask the
   chat to build one, from the guide it links.
 - Which real ticket each epic ticket became, and its state, is kept in Elaia's own store, as
