@@ -52,6 +52,8 @@ export const ToServerSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('cancel-ticket'), project: z.string(), ticket: name }),
   z.strictObject({ type: z.literal('start-ticket'), project: z.string(), ticket: name }),
+  // One turn in the ticket's chat that draws its plan as a picture.
+  z.strictObject({ type: z.literal('draw-plan'), project: z.string(), ticket: name }),
   // Open the ticket's running app: only an http or https address.
   z.strictObject({ type: z.literal('open-app'), url: z.string().regex(/^https?:\/\/\S+$/) }),
   z.strictObject({ type: z.literal('open-file'), project: z.string(), path: z.string().max(500) }),

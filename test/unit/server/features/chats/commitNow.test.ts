@@ -68,6 +68,18 @@ describe('the commit choice of a chat', { timeout: 30_000 }, () => {
     expect(noCommitFlag(a)).toBe(true);
   });
 
+  it('Show the plan map: one turn that draws the plan file as a Mermaid picture, changing nothing', async () => {
+    const a = await ready();
+    const ticket = { project, thread: makeTicket().id };
+    await a.drawPlan(ticket);
+    const text = claude.calls()[0]?.text ?? '';
+    expect(text).toContain(path.join(project, `docs/faketool/${ticket.thread}/plan.md`));
+    expect(text).toContain('Mermaid');
+    expect(text).toContain('Change no file');
+    const yours = a.store.threads.read(ticket).filter((e) => e.kind === 'you');
+    expect(yours.at(-1)?.text).toBe('Show the plan map');
+  });
+
   it('HC4: Commit all now: one turn with its prompt and no flag, on the same claude', async () => {
     const a = await ready();
     a.store.commits.set(main(), 'no-commit');

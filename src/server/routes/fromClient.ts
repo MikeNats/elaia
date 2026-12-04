@@ -70,13 +70,11 @@ async function route(msg: ToServer, ctx: MessageContext): Promise<void> {
     case 'commit-now':
       return app.commitNow({ project: msg.project, thread: msg.thread });
     case 'push':
-      return app.push({ project: msg.project, thread: msg.ticket });
     case 'close-ticket':
-      return app.closeTicket({ project: msg.project, thread: msg.ticket }, msg.keep);
     case 'cancel-ticket':
-      return app.cancelTicket({ project: msg.project, thread: msg.ticket });
     case 'start-ticket':
-      return app.startTicket({ project: msg.project, thread: msg.ticket });
+    case 'draw-plan':
+      return ticketRoute(msg, app);
     case 'cut-epic':
       return app.cutTickets(msg.project, msg.slug);
     case 'approve-epic':
@@ -96,6 +94,28 @@ async function route(msg: ToServer, ctx: MessageContext): Promise<void> {
       return openWorktree(msg.project, msg.ticket, ctx);
     default:
       return settingsRoute(msg, ctx);
+  }
+}
+
+type TicketMessage = Extract<
+  ToServer,
+  { type: 'push' | 'close-ticket' | 'cancel-ticket' | 'start-ticket' | 'draw-plan' }
+>;
+
+// A ticket's buttons: build, draw its plan, push, close or cancel.
+function ticketRoute(msg: TicketMessage, app: MessageContext['app']): Promise<void> {
+  const ref = { project: msg.project, thread: msg.ticket };
+  switch (msg.type) {
+    case 'push':
+      return app.push(ref);
+    case 'close-ticket':
+      return app.closeTicket(ref, msg.keep);
+    case 'cancel-ticket':
+      return app.cancelTicket(ref);
+    case 'start-ticket':
+      return app.startTicket(ref);
+    case 'draw-plan':
+      return app.drawPlan(ref);
   }
 }
 

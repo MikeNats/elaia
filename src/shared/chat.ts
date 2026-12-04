@@ -64,6 +64,8 @@ export const ACTION_KINDS = [
   'open-app',
   // Open a file of the project in the editor: `value` is its path inside the project.
   'open-file',
+  // Draw a ticket's plan as a picture in its chat: `value` is the ticket.
+  'draw-plan',
   // Who answers the chats: `value` is claude or copilot.
   'pick-agent',
   // Ask the agents again whether they are logged in. No `value`.

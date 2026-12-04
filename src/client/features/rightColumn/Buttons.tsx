@@ -31,6 +31,8 @@ function pressMessage(a: LineAction, ref: ChatRef): ToServer | null {
       return { type: 'open-app', url: a.value };
     case 'open-file':
       return { type: 'open-file', project, path: a.value };
+    case 'draw-plan':
+      return { type: 'draw-plan', project, ticket: a.value };
     case 'pick-agent':
       return a.value === 'copilot' || a.value === 'claude'
         ? { type: 'pick-agent', agent: a.value }

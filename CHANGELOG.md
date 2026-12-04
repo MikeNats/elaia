@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A planned ticket has **Show the plan map** next to **Open the plan**: one turn in its chat
+  draws the plan as a picture (tasks in order, their files, how they connect). It works for every
+  workflow tool, and changes nothing.
 - Say "build an Elaia plugin for X" in the project chat, and that is all. The chat knows what an
   Elaia plugin is, reads the guide that ships with Elaia (`elaia plugin-guide`), never changes
   the tool, builds every part the tool has data for, and ends with the settings entry to add.

@@ -10,6 +10,7 @@ import { note } from './output/chatLines';
 import { postScreenState } from './output/screen';
 import { learnCommands } from './running/whileRunning';
 import { chatReply } from './chatTurn';
+import { drawPlan } from './drawPlan';
 
 const CLEARED = 'Cleared. Your next message starts a fresh agent. Old messages are still saved.';
 
@@ -41,13 +42,14 @@ function setModel(app: AppState, ref: ChatRef, model: string): void {
   postScreenState(app);
 }
 
-// What you do in a chat: send, stop, clear, pick a model, and commit now.
+// What you do in a chat: send, stop, clear, pick a model, commit now, and draw the plan.
 export const chatActions = (app: AppState) => ({
   send: (ref: ChatRef, text: string, images: Image[] = []) => send(app, ref, text, images),
   stop: (ref: ChatRef) => stopChat(app, ref),
   clearChat: (ref: ChatRef) => clearChat(app, ref),
   setModel: (ref: ChatRef, model: string) => setModel(app, ref, model),
   commitNow: (ref: ChatRef) => commitNow(app, ref),
+  drawPlan: (ref: ChatRef) => drawPlan(app, ref),
 });
 
 // STORY: you open a chat: its page, and the / list.

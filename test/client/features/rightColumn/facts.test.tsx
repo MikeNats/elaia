@@ -217,14 +217,17 @@ describe('the top of the right column: what you can do now', () => {
         links: [
           { kind: 'open-app', label: 'Open the app', value: 'http://localhost:4170' },
           { kind: 'open-file', label: 'Open the plan', value: 'docs/plan.md' },
+          { kind: 'draw-plan', label: 'Show the plan map', value: 't1' },
         ],
       }),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Open the app' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open the plan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show the plan map' }));
     expect(post.mock.calls).toEqual([
       [{ type: 'open-app', url: 'http://localhost:4170' }],
       [{ type: 'open-file', project: project.path, path: 'docs/plan.md' }],
+      [{ type: 'draw-plan', project: project.path, ticket: 't1' }],
     ]);
   });
 

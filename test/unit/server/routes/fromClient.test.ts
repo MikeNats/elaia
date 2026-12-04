@@ -175,6 +175,13 @@ describe('handleMessage: the commit choice', () => {
     expect(errors()[0]).toContain('does not understand');
   });
 
+  it('Show the plan map runs the drawing turn in that ticket chat', async () => {
+    const drawPlan = vi.spyOn(app, 'drawPlan').mockResolvedValue();
+    await handleMessage({ type: 'draw-plan', project, ticket: 't1' }, ctx);
+    expect(errors()).toEqual([]);
+    expect(drawPlan).toHaveBeenCalledWith({ project, thread: 't1' });
+  });
+
   it('Commit all now runs the commit turn in that chat', async () => {
     const commitNow = vi.spyOn(app, 'commitNow').mockResolvedValue();
     await handleMessage({ type: 'commit-now', project, thread: 'project' }, ctx);

@@ -24,7 +24,10 @@ describe('the buttons of a ticket chat, from its notebook', () => {
     const b = ticketButtons(seen(makeTicket({ started: false })), PLAN, false);
     expect(b.says).toEqual(['Plan ready: add csv export', 'Goal: csv export', '1 task']);
     expect(b.buttons).toEqual([{ kind: 'start', label: 'Build', value: T }]);
-    expect(b.links).toEqual([{ kind: 'open-file', label: 'Open the plan', value: PLAN.file }]);
+    expect(b.links).toEqual([
+      { kind: 'open-file', label: 'Open the plan', value: PLAN.file },
+      { kind: 'draw-plan', label: 'Show the plan map', value: T },
+    ]);
     expect(b.says.join(' ')).not.toContain('docs/');
   });
 

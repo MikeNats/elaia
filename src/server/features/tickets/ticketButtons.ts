@@ -114,7 +114,10 @@ const readyButtons = (t: Ticket): ChatButtons => ({
 const planButtons = (t: Ticket, plan: Plan): ChatButtons => ({
   says: [`Plan ready: ${t.title ?? t.id}`, ...plan.facts],
   buttons: [{ kind: 'start', label: 'Build', value: t.id }],
-  links: [{ kind: 'open-file', label: 'Open the plan', value: plan.file }],
+  links: [
+    { kind: 'open-file', label: 'Open the plan', value: plan.file },
+    { kind: 'draw-plan', label: 'Show the plan map', value: t.id },
+  ],
 });
 
 // What a ticket's chat offers now, from its notebook, its written plan and if its worktree is gone.
