@@ -1,9 +1,17 @@
-import { useRef, useState, type ClipboardEvent, type KeyboardEvent, type DragEvent } from 'react';
+import {
+  useCallback,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type KeyboardEvent,
+  type DragEvent,
+} from 'react';
 import type { ChatRef } from '@/shared';
 import { type Image, PHOTO_TYPES } from '@/shared/guardrails/input/photoLimits';
 import { photoProblem } from '@/client/features/write/guardrails/input/photoChecks';
 import { type ChatBarInfo, ChatBar } from '@/client/features/chatBar/ChatBar';
 import type { Post } from '@/client/services/toServer';
+import { useVoice, VoiceButton, VoiceNote } from './Voice';
 
 const placeholder = (busy: boolean, canClear: boolean) =>
   busy
@@ -24,6 +32,7 @@ export function MessageBox(p: {
 }) {
   const { threadRef, busy, queued = 0, canClear = false, bar, post } = p;
   const m = useMessage(threadRef, post);
+  const voice = useVoice(threadRef, post, m.addWords);
   const waiting = queued === 1 ? '1 message waits' : `${queued} messages wait`;
   // A / at the start, no space yet: you are picking a command.
   const typed = /^\/\S*$/.test(m.text) ? m.text.slice(1) : null;
@@ -47,12 +56,14 @@ export function MessageBox(p: {
               Stop
             </button>
           )}
+          <VoiceButton voice={voice} />
           <button onClick={m.send} disabled={m.empty}>
             Send
           </button>
         </ChatBar>
       </div>
       {m.photos.problem && <p className="small photo-problem">{m.photos.problem}</p>}
+      <VoiceNote voice={voice} />
       {queued > 0 && <p className="muted small queued">{waiting} for the agent to finish.</p>}
     </div>
   );
@@ -219,7 +230,12 @@ export function useMessage(threadRef: ChatRef, post: Post) {
     setText((old) => `/${name} ${old.replace(/^\/\S*\s*/, '')}`);
     box.current?.focus();
   };
-  return { text, setText, box, photos, empty, send, onKeyDown, onPaste, command };
+  // Words from 🎤 go after what you typed; you read them, then press Enter.
+  const addWords = useCallback((words: string) => {
+    setText((old) => (old.trim() ? `${old.trimEnd()} ${words}` : words));
+    box.current?.focus();
+  }, []);
+  return { text, setText, box, photos, empty, send, onKeyDown, onPaste, command, addWords };
 }
 
 function readAsBase64(file: File): Promise<{ name: string; data: string }> {

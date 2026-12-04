@@ -29,6 +29,10 @@ export const ToServerSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('set-commit'), ...ref, commit: z.enum(COMMIT_CHOICES) }),
   // One turn that commits all the work, in a chat with No commit.
   z.strictObject({ type: z.literal('commit-now'), ...ref }),
+  // 🎤: start or stop listening for this chat's box, or fetch the speech model once.
+  z.strictObject({ type: z.literal('voice-start'), ...ref }),
+  z.strictObject({ type: z.literal('voice-stop'), ...ref }),
+  z.strictObject({ type: z.literal('voice-model'), ...ref }),
   // This thread is on screen; atBottom = you have scrolled to its last message.
   z.strictObject({ type: z.literal('viewing'), ...ref, atBottom: z.boolean() }),
   // Words, photos, or both.
@@ -101,6 +105,8 @@ export const ToServerSchema = z.discriminatedUnion('type', [
 ]);
 export type ToServer = z.infer<typeof ToServerSchema>;
 
+export type VoiceState = 'idle' | 'listening' | 'working' | 'needs-model' | 'downloading';
+
 // Host → webview.
 export type ToClient =
   | { type: 'snapshot'; snapshot: ScreenState }
@@ -113,6 +119,8 @@ export type ToClient =
   | { type: 'error'; text: string }
   // A ticket was closed or cancelled: a page showing its chat goes back to the project chat.
   | { type: 'closed'; ref: ChatRef }
+  // 🎤 for a chat's box: what it does now, the words it heard, or what to do first.
+  | { type: 'voice'; ref: ChatRef; state: VoiceState; text?: string; says?: string }
   // The words the agent is typing now in a chat; null once its whole text line came.
   | { type: 'typing'; ref: ChatRef; typing: Typing | null };
 

@@ -61,6 +61,9 @@ export function reduce(state: ViewState, action: ViewAction): ViewState {
       else delete typing[chatKey(action.ref)];
       return { ...state, typing };
     }
+    // The message box of that chat listens for it itself.
+    case 'voice':
+      return state;
     case 'closed':
       return sameRef(state.selected, action.ref)
         ? { ...state, selected: { project: action.ref.project, thread: MAIN_CHAT } }

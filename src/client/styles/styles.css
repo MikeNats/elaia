@@ -1135,6 +1135,20 @@ button.link.bar-link {
   margin: 2px 0 0;
   color: var(--vscode-errorForeground);
 }
+.chat-bar-right .bar-icon.voice {
+  padding: 2px 6px;
+  background: none;
+}
+/* Red while it listens, so you always see that the microphone is on. */
+.chat-bar-right .bar-icon.voice.listening {
+  background: var(--vscode-errorForeground);
+}
+.voice-note {
+  margin: 2px 0 0;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
 .message-photos {
   display: flex;
   flex-wrap: wrap;

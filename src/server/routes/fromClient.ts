@@ -56,19 +56,15 @@ async function route(msg: ToServer, ctx: MessageContext): Promise<void> {
       await app.send({ project: msg.project, thread: msg.thread }, msg.text, msg.images ?? []);
       return ctx.projectsChanged();
     case 'stop':
-      return app.stop(msg);
     case 'clear-chat':
-      return app.clearChat(msg);
     case 'set-model':
-      return app.setModel({ project: msg.project, thread: msg.thread }, msg.model);
     case 'set-effort':
-      app.store.efforts.set({ project: msg.project, thread: msg.thread }, msg.effort);
-      return app.snapshot();
     case 'set-commit':
-      app.store.commits.set({ project: msg.project, thread: msg.thread }, msg.commit);
-      return app.snapshot();
     case 'commit-now':
-      return app.commitNow({ project: msg.project, thread: msg.thread });
+    case 'voice-start':
+    case 'voice-stop':
+    case 'voice-model':
+      return boxRoute(msg, app);
     case 'push':
     case 'close-ticket':
     case 'cancel-ticket':
@@ -94,6 +90,49 @@ async function route(msg: ToServer, ctx: MessageContext): Promise<void> {
       return openWorktree(msg.project, msg.ticket, ctx);
     default:
       return settingsRoute(msg, ctx);
+  }
+}
+
+type BoxMessage = Extract<
+  ToServer,
+  {
+    type:
+      | 'stop'
+      | 'clear-chat'
+      | 'set-model'
+      | 'set-effort'
+      | 'set-commit'
+      | 'commit-now'
+      | 'voice-start'
+      | 'voice-stop'
+      | 'voice-model';
+  }
+>;
+
+// A chat box's own buttons: Stop, Clear, the bar's picks, Commit all now, and 🎤.
+async function boxRoute(msg: BoxMessage, app: MessageContext['app']): Promise<void> {
+  const ref = { project: msg.project, thread: msg.thread };
+  switch (msg.type) {
+    case 'stop':
+      return app.stop(ref);
+    case 'clear-chat':
+      return app.clearChat(ref);
+    case 'set-model':
+      return app.setModel(ref, msg.model);
+    case 'set-effort':
+      app.store.efforts.set(ref, msg.effort);
+      return app.snapshot();
+    case 'set-commit':
+      app.store.commits.set(ref, msg.commit);
+      return app.snapshot();
+    case 'commit-now':
+      return app.commitNow(ref);
+    case 'voice-start':
+      return app.voiceStart(ref);
+    case 'voice-stop':
+      return app.voiceStop(ref);
+    case 'voice-model':
+      return app.voiceModel(ref);
   }
 }
 

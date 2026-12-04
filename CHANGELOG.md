@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 🎤 next to Send (macOS): press, talk, press again, and your words go into the box. Free and
+  local (Whisper), in any language; the recording is deleted once it is words.
 - A planned ticket has **Show the plan map** next to **Open the plan**: one turn in its chat
   draws the plan as a picture (tasks in order, their files, how they connect). It works for every
   workflow tool, and changes nothing.

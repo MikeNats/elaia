@@ -1,6 +1,7 @@
 // The core: creates Elaia's state and returns the functions the VS Code side calls. No VS Code here.
 // Exports: createApp, App
 import type { ChatRef } from '@/shared';
+import { stopVoice, voiceActions } from '@/server/features/voice/voice';
 import { chatActions, openChat } from '@/server/features/chats/chatActions';
 import { closeTicket, push, ticketActions } from '@/server/features/tickets/ticketButtons';
 import { afterReply, planOnFirstLine } from '@/server/features/tickets/plan/planTicket';
@@ -70,12 +71,14 @@ export function createApp(deps: AppDeps) {
     ...ticketActions(app),
     workflowFor: (p: string) => workflowOf(app, p),
     ...chatActions(app),
+    ...voiceActions(app),
     ticket: (ref: ChatRef) => ticketOf(app, ref),
     // Done once every chat's open claude has exited.
     dispose: (): Promise<void> => {
       // Nothing new may start now; waiting messages are dropped, and their chats say so.
       app.disposed = true;
       dropQueued(app);
+      stopVoice(app);
       app.turns.stopAll();
       const closing = app.turns.closeAll();
       // Every plugin's MCP server stops with Elaia.

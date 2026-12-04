@@ -98,6 +98,10 @@ message: "ok" or "yes" starts nothing.
 - Words you type while the agent works go into the running turn (Claude; on Copilot they wait for
   the next turn).
 - The bar under the box picks the model and effort (Claude), and if this chat's agent may commit.
+- 🎤 (macOS): press, talk, press again. Your words go into the box; you read them and press Enter.
+  It runs on your Mac with Whisper, free, in any language. Once: `brew install whisper-cpp ffmpeg`,
+  then a one-click download of the speech model (148 MB). VS Code gives its panels no microphone,
+  so Elaia records with `ffmpeg`. The recording is deleted as soon as it is words.
 - The top of the sidebar shows your plan's limits, as the agent last reported them. Hover for what
   Elaia spent. Elaia starts no model just to read them.
 
