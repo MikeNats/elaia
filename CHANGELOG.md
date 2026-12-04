@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Show the plan map** now draws how the feature works for you (your action to what you see),
+  with a real example and the steps in plain words, instead of a map of files.
 - 🎤 next to Send (macOS): press, talk, press again, and your words go into the box. Free and
   local (Whisper), in any language; the recording is deleted once it is words.
 - A planned ticket has **Show the plan map** next to **Open the plan**: one turn in its chat

@@ -68,7 +68,7 @@ describe('the commit choice of a chat', { timeout: 30_000 }, () => {
     expect(noCommitFlag(a)).toBe(true);
   });
 
-  it('Show the plan map: one turn that draws the plan file as a Mermaid picture, changing nothing', async () => {
+  it('Show the plan map: one turn that draws how the plan works as a Mermaid picture, changing nothing', async () => {
     const a = await ready();
     const ticket = { project, thread: makeTicket().id };
     await a.drawPlan(ticket);
@@ -76,6 +76,10 @@ describe('the commit choice of a chat', { timeout: 30_000 }, () => {
     expect(text).toContain(path.join(project, `docs/faketool/${ticket.thread}/plan.md`));
     expect(text).toContain('Mermaid');
     expect(text).toContain('Change no file');
+    // A picture of how it works for the person, never a map of the code.
+    expect(text).toContain('from what I do to what I see');
+    expect(text).toContain('a real example');
+    expect(text).toContain('No file names');
     const yours = a.store.threads.read(ticket).filter((e) => e.kind === 'you');
     expect(yours.at(-1)?.text).toBe('Show the plan map');
   });
