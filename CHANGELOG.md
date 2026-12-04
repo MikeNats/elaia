@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Chats get your claude.ai connectors (Google Drive, Gmail and the like), as Claude itself does.
+  They join from a chat's second message: the first one starts before they connect.
 - **Show the plan map** now draws how the feature works for you (your action to what you see),
   with a real example and the steps in plain words, instead of a map of files.
 - 🎤 next to Send (macOS): press, talk, press again, and your words go into the box. Free and

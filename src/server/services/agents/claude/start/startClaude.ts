@@ -78,12 +78,11 @@ export function claudeArgs(turn: ClaudeReply): string[] {
   return args;
 }
 
-// The same on every turn of a chat: a changed env starts a new claude. claude.ai connectors are
-// off: they join a few seconds late, and the changed tool list loses the cache.
+// The same on every turn of a chat: a changed env starts a new claude. claude.ai connectors are on,
+// as in Claude itself: they join from the 2nd turn, which costs one cache write (12k, 2026-12-04).
 const turnEnv = (turn: ClaudeReply) => ({
   BASH_MAX_TIMEOUT_MS: BASH_MAX_MS,
   ELAIA_LIVE_FILE: turn.liveFile ?? '',
-  ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
   // Claude says when it works and when it is idle: a working claude is never closed.
   CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1',
   // Tells a workflow tool which agent runs this chat.
