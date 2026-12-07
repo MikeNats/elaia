@@ -31,6 +31,7 @@ export default defineConfig({
         test: {
           name: 'client',
           include: ['test/client/**/*.test.tsx'],
+          setupFiles: ['test/support/emptyDrafts.ts'],
           environment: 'jsdom',
           testTimeout: 5_000,
         },

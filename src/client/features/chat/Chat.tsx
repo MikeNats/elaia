@@ -83,7 +83,9 @@ export function Chat(props: ThreadProps) {
       {todoOf(threadRef.thread) ? (
         <p className="muted todo-note">{props.todoNote ?? 'This ticket has not started yet.'}</p>
       ) : (
+        // One box per chat: its unsent words never show in another chat.
         <MessageBox
+          key={chatKey(threadRef)}
           threadRef={threadRef}
           busy={busy}
           queued={queued}

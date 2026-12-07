@@ -1,12 +1,13 @@
 import {
   useCallback,
+  useEffect,
   useRef,
   useState,
   type ClipboardEvent,
   type KeyboardEvent,
   type DragEvent,
 } from 'react';
-import type { ChatRef } from '@/shared';
+import { chatKey, type ChatRef, type ToClient } from '@/shared';
 import { type Image, PHOTO_TYPES } from '@/shared/guardrails/input/photoLimits';
 import { photoProblem } from '@/client/features/write/guardrails/input/photoChecks';
 import { type ChatBarInfo, ChatBar } from '@/client/features/chatBar/ChatBar';
@@ -161,14 +162,36 @@ async function addPhotos(have: Image[], files: File[]) {
   return { photos, problem };
 }
 
+// Each chat's unsent words and photos, kept while you look at another chat.
+const drafts = new Map<string, { text: string; photos: Image[] }>();
+// 🎤 words for a chat whose box is not on screen (you moved on while it listened) wait in its draft.
+const onScreen = new Set<string>();
+if (typeof window !== 'undefined')
+  window.addEventListener('message', (event: MessageEvent<ToClient>) => {
+    const m = event.data;
+    if (m?.type !== 'voice' || !m.text || onScreen.has(chatKey(m.ref))) return;
+    const old = draftOf(chatKey(m.ref)).text;
+    keepDraft(chatKey(m.ref), { text: old.trim() ? `${old.trimEnd()} ${m.text}` : m.text });
+  });
+
+// Every chat's draft goes: each test starts with empty boxes.
+export const forgetDrafts = () => drafts.clear();
+const draftOf = (key: string) => drafts.get(key) ?? { text: '', photos: [] };
+const keepDraft = (key: string, part: Partial<{ text: string; photos: Image[] }>) => {
+  const next = { ...draftOf(key), ...part };
+  if (!next.text && next.photos.length === 0) drafts.delete(key);
+  else drafts.set(key, next);
+};
+
 // The photos waiting in a message box. Adds run one after another, so the limit always holds.
-export function usePhotos() {
-  const list = useRef<Image[]>([]);
+export function usePhotos(key = '') {
+  const list = useRef<Image[]>(draftOf(key).photos);
   const chain = useRef(Promise.resolve());
-  const [photos, setPhotos] = useState<Image[]>([]);
+  const [photos, setPhotos] = useState<Image[]>(list.current);
   const [problem, setProblem] = useState<string | null>(null);
   const put = (next: Image[], why: string | null) => {
     list.current = next;
+    keepDraft(key, { photos: next });
     setPhotos(next);
     setProblem(why);
   };
@@ -200,9 +223,23 @@ export const dataUrl = (photo: Image) => `data:${photo.mediaType};base64,${photo
 
 // What you are writing in a chat: the words, the photos, and how they are sent.
 export function useMessage(threadRef: ChatRef, post: Post) {
-  const [text, setText] = useState('');
+  const key = chatKey(threadRef);
+  const [text, setWords] = useState(() => draftOf(key).text);
+  const setText = useCallback(
+    (next: string | ((old: string) => string)) =>
+      setWords((old) => {
+        const words = typeof next === 'function' ? next(old) : next;
+        keepDraft(key, { text: words });
+        return words;
+      }),
+    [key],
+  );
   const box = useRef<HTMLTextAreaElement>(null);
-  const photos = usePhotos();
+  const photos = usePhotos(key);
+  useEffect(() => {
+    onScreen.add(key);
+    return () => void onScreen.delete(key);
+  }, [key]);
   const empty = !text.trim() && photos.photos.length === 0;
   const send = () => {
     if (empty) return;
@@ -231,10 +268,13 @@ export function useMessage(threadRef: ChatRef, post: Post) {
     box.current?.focus();
   };
   // Words from 🎤 go after what you typed; you read them, then press Enter.
-  const addWords = useCallback((words: string) => {
-    setText((old) => (old.trim() ? `${old.trimEnd()} ${words}` : words));
-    box.current?.focus();
-  }, []);
+  const addWords = useCallback(
+    (words: string) => {
+      setText((old) => (old.trim() ? `${old.trimEnd()} ${words}` : words));
+      box.current?.focus();
+    },
+    [setText],
+  );
   return { text, setText, box, photos, empty, send, onKeyDown, onPaste, command, addWords };
 }
 

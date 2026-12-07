@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Each chat keeps its own unsent words and photos. Another chat's box no longer shows them, and
+  they are back when you return. 🎤 words that come after you moved on wait in their own chat.
 - ✎ next to a chat from + renames it: you edit only its name, and "Chat:" stays. Enter saves,
   Esc keeps the old name. The name stays after a Clear; the agent never sees it.
 - The Marketplace page no longer shows the Develop part.

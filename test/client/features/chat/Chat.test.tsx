@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { barOf } from '@/client/features/chatBar/ChatBar';
 import { Chat } from '@/client/features/chat/Chat';
@@ -137,6 +137,38 @@ describe('an old saved chat', () => {
 });
 
 describe('MessageBox', () => {
+  it('each chat keeps its own unsent words: another chat starts empty, and they come back', () => {
+    const other = { project: '/p', thread: 't2' };
+    const view = (r: typeof ref) => (
+      <Chat bar={bar} title="t" threadRef={r} entries={[]} busy={false} post={vi.fn()} />
+    );
+    const { rerender } = render(view(ref));
+    const box = () => screen.getByRole('textbox') as HTMLTextAreaElement;
+    fireEvent.change(box(), { target: { value: 'not sent yet' } });
+    rerender(view(other));
+    expect(box().value).toBe('');
+    rerender(view(ref));
+    expect(box().value).toBe('not sent yet');
+  });
+
+  it('🎤 words that arrive after you moved to another chat wait in their own chat', () => {
+    const other = { project: '/p', thread: 't2' };
+    const view = (r: typeof ref) => (
+      <Chat bar={bar} title="t" threadRef={r} entries={[]} busy={false} post={vi.fn()} />
+    );
+    const { rerender } = render(view(ref));
+    rerender(view(other));
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', { data: { type: 'voice', ref, state: 'idle', text: 'hello' } }),
+      );
+    });
+    const box = () => screen.getByRole('textbox') as HTMLTextAreaElement;
+    expect(box().value).toBe('');
+    rerender(view(ref));
+    expect(box().value).toBe('hello');
+  });
+
   it('Clear says on hover what it does', () => {
     render(<MessageBox bar={bar} threadRef={ref} busy={false} canClear post={vi.fn()} />);
     const clear = screen.getByRole('button', { name: 'Clear' });
