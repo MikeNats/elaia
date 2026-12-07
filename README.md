@@ -43,20 +43,10 @@ shop                         ×
 └──────────────────────────────────────────────┘
 ```
 
-## Install
+## Getting started
 
-You need VS Code 1.95+, Node 22.12+, the `code` command, and `claude` (or `copilot`, for chats on
-Copilot). Agents run inside a lock, so you also need macOS, or Linux with bubblewrap (`bwrap`). On
-Windows, open your projects in WSL2 (VS Code's WSL extension) and install `bubblewrap` there.
-
-```bash
-npm install
-./run install-ext
-```
-
-1. In VS Code, run **Developer: Reload Window**.
-2. Click the olive tree in the left bar, or run **Elaia: Open Panel**.
-3. Press `+ Add project`.
+1. Click the olive tree in the left bar, or run **Elaia: Open Panel**.
+2. Press `+ Add project`.
 
 Elaia then looks for the project's workflow tool:
 
@@ -70,6 +60,20 @@ builds the plugin and gives you one line for your VS Code User settings. Add it 
 project can use that tool.
 
 Elaia never runs an install or a setup by itself.
+
+You need `claude` (or `copilot`, for chats on Copilot). Agents run inside a lock, so you also need
+macOS, or Linux with bubblewrap (`bwrap`). On Windows, open your projects in WSL2.
+
+## Why Elaia
+
+Agents across several projects soon mean a pile of terminals and chats. Elaia keeps them in order.
+
+- **Many chats, one place.** Every project, epic and ticket has its own chat, all in one tree. A
+  dot shows where something waits for you, so you can follow many chats at once and lose none.
+- **A clear way to work.** Every ticket goes the same way: plan, build, review, pull request,
+  close. Each one works in its own git worktree, so tickets never get in each other's way.
+- **Room to move.** For a quick question or a small fix, open a chat with `+ New chat`, outside
+  any ticket. And bring the workflow tool you like, through a plugin.
 
 ## How a ticket goes
 

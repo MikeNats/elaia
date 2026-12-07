@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The README starts with how to begin, not how to build Elaia from source, and says why Elaia:
+  many chats in one place, one clear way for every ticket, and room for your own chats and tools.
 - Hover text shows: VS Code's panels show no browser hover text, so Elaia draws its own box, in
   VS Code's hover colours, for every button and icon that has one.
 - A new project says how to use any other workflow tool: tell the chat `build an Elaia plugin for
