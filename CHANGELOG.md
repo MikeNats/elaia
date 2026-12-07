@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Marketplace description says what Elaia does on its own: one organized place for your
+  agent chats and tickets; your workflow tool decides how each ticket goes.
 - The README starts with how to begin, not how to build Elaia from source, and says why Elaia:
   many chats in one place, one clear way for every ticket, and room for your own chats and tools.
 - Hover text shows: VS Code's panels show no browser hover text, so Elaia draws its own box, in

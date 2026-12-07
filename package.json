@@ -1,8 +1,8 @@
 {
   "name": "elaia",
   "displayName": "Elaia",
-  "description": "Beta. Every ticket a worktree. Every worktree an agent. Every project at once. A multi-agent orchestrator for agentic workflow tools.",
-  "version": "0.2.14",
+  "description": "Beta. One organized place for your agent chats and tickets, across all your projects. Plug in your agentic workflow tool, and every ticket follows the workflow you want.",
+  "version": "0.2.15",
   "preview": true,
   "publisher": "mtsougkranis",
   "icon": "media/icon.png",
