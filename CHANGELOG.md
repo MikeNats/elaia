@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- An answer that comes in a new turn, after a helper finished, is its own message with its own
+  name and time, never glued to the answer before it.
 - Chats get your claude.ai connectors (Google Drive, Gmail and the like), as Claude itself does.
   They join from a chat's second message: the first one starts before they connect.
 - **Show the plan map** now draws how the feature works for you (your action to what you see),

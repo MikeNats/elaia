@@ -64,8 +64,10 @@ export function Chat(props: ThreadProps) {
           const speaker = speakerOf(entry);
           if (!speaker) return <Line key={key} entry={entry} threadRef={threadRef} post={post} />;
           const before = visible[i - 1];
+          // A new turn (after a helper finished, say) is a new message, never glued to the last.
+          const sameTurn = before?.turn === entry.turn;
           const continued =
-            before !== undefined && !notes.has(before) && speakerOf(before) === speaker;
+            before !== undefined && !notes.has(before) && speakerOf(before) === speaker && sameTurn;
           const name = speaker === 'you' ? 'You' : (entry.agent ?? agentName);
           return <Message key={key} {...{ entry, speaker, name, continued }} />;
         })}

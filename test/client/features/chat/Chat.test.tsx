@@ -266,6 +266,17 @@ describe('one question, one answer', () => {
   const notes = () =>
     [...document.querySelectorAll('.note-line .note-text')].map((m) => m.textContent);
   const panel = () => screen.queryByRole('region', { name: 'Helpers working' });
+  it('an answer from a new turn (after a helper finished) is its own message, with its own head', () => {
+    chat([
+      e('you', 'where does the rule check live?'),
+      e('agent', 'In the new tool.', true, { turn: 'T1' }),
+      e('agent', 'The research is done.', true, { turn: 'T2', at: '2026-10-13T10:05:00Z' }),
+    ]);
+    const heads = [...document.querySelectorAll('.message-agent .message-head')];
+    expect(heads).toHaveLength(2);
+    expect(document.querySelectorAll('.message-agent.continued')).toHaveLength(0);
+  });
+
   const helper = {
     id: 'toolu_1',
     about: 'Research days',
