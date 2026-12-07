@@ -20,6 +20,8 @@ export const ENTRY_KINDS = [
   'intro',
   // Your Clear: the next agent starts fresh and sees nothing above this line.
   'cleared',
+  // Your new name for a chat from +: hidden, and the agent never sees it. The last one wins.
+  'renamed',
   // Old marks that closed a card. Elaia makes none now: they stay readable and never show.
   'answered',
   'dropped',

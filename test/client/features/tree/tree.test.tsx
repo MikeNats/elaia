@@ -136,6 +136,26 @@ describe('plain chats in the tree', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it('✎ renames a chat: only its name is edited, Enter saves, Esc keeps the old one', () => {
+    const post = vi.fn();
+    const onSelect = vi.fn();
+    render(<ProjectTree projects={[withChats]} selected={null} post={post} onSelect={onSelect} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Rename this chat' }));
+    const box = screen.getByRole('textbox', { name: 'Chat name' }) as HTMLInputElement;
+    expect(box.value).toBe('why is it slow');
+    fireEvent.change(box, { target: { value: 'Speed of the map' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(post).toHaveBeenCalledWith({ type: 'rename-chat', ...ref, title: 'Speed of the map' });
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Rename this chat' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Chat name' }), {
+      target: { value: 'dropped' },
+    });
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Chat name' }), { key: 'Escape' });
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Chat: why is it slow')).toBeTruthy();
+  });
+
   it('only plain chats have a × of their own', () => {
     render(<ProjectTree projects={[project]} selected={null} post={vi.fn()} onSelect={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'Delete this chat' })).toBeNull();

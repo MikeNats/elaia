@@ -94,7 +94,7 @@ message: "ok" or "yes" starts nothing.
 ## In a chat
 
 - `+ New chat` opens a chat with no ticket, in the project of the chat you are on, else the first
-  project. `×` deletes it and keeps a copy in `.elaia/chats/`.
+  project. `✎` renames it, `×` deletes it and keeps a copy in `.elaia/chats/`.
 - Words you type while the agent works go into the running turn (Claude; on Copilot they wait for
   the next turn).
 - The bar under the box picks the model and effort (Claude), and if this chat's agent may commit.

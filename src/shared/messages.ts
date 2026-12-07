@@ -29,6 +29,8 @@ export const ToServerSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('set-commit'), ...ref, commit: z.enum(COMMIT_CHOICES) }),
   // One turn that commits all the work, in a chat with No commit.
   z.strictObject({ type: z.literal('commit-now'), ...ref }),
+  // Your own name for a chat from +.
+  z.strictObject({ type: z.literal('rename-chat'), ...ref, title: z.string().max(200) }),
   // 🎤: start or stop listening for this chat's box, or fetch the speech model once.
   z.strictObject({ type: z.literal('voice-start'), ...ref }),
   z.strictObject({ type: z.literal('voice-stop'), ...ref }),

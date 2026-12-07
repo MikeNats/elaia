@@ -17,6 +17,7 @@ import { IDLE, ticketStatus } from '@/client/utils/format';
 import type { ViewState } from '@/client/store/state';
 import { UsageBar } from '@/client/features/chatBar/Usage';
 import { useEpicFold } from './epicFold';
+import { ChatRow } from './ChatRow';
 import { EpicIcon, MainChat, PlainChat, SettingsIcon, TicketIcon } from './treeIcons';
 
 interface TreeProps {
@@ -81,24 +82,20 @@ function OwnChats({ projects, ...rest }: TreeProps) {
       {projects.flatMap((project) =>
         (project.chats ?? []).map((chat) => {
           const refValue = { project: project.path, thread: chat.thread };
+          const row = (
+            <Row
+              {...rest}
+              refValue={refValue}
+              icon={<PlainChat />}
+              label={`Chat: ${chat.title}`}
+              title={`Chat in ${project.name}`}
+            />
+          );
           return (
-            <div key={chatKey(refValue)} className="tree-chat">
-              <Row
-                {...rest}
-                refValue={refValue}
-                icon={<PlainChat />}
-                label={`Chat: ${chat.title}`}
-                title={`Chat in ${project.name}`}
-              />
-              <button
-                className="link tree-remove"
-                title="Delete this chat"
-                aria-label="Delete this chat"
-                onClick={() => rest.post({ type: 'delete-chat', ...refValue })}
-              >
-                ×
-              </button>
-            </div>
+            <ChatRow
+              key={chatKey(refValue)}
+              {...{ refValue, row, title: chat.title, post: rest.post }}
+            />
           );
         }),
       )}

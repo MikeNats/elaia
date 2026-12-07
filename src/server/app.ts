@@ -21,7 +21,7 @@ import { setViewing } from '@/server/features/chats/output/dots';
 import { refresh } from '@/server/features/projects/refresh';
 import { lookAtCoders } from '@/server/features/tickets/running/coderLines';
 import { deletePlainChat } from '@/server/features/tickets/end/closeTicket';
-import { newPlainChat } from '@/server/features/chats/plainChats';
+import { newPlainChat, renameChat } from '@/server/features/chats/plainChats';
 import { newState, ticketOf, type AppDeps } from '@/server/store/inMemory';
 import { closePlugins } from '@/server/services/workflow/connect';
 import { closePluginsBut } from '@/server/services/workflow/pluginInfo';
@@ -57,6 +57,7 @@ export function createApp(deps: AppDeps) {
     lookAtCoders: () => lookAtCoders(app),
     newChat: (p: string) => newPlainChat(app, p),
     deleteChat: (ref: ChatRef) => deletePlainChat(app, ref),
+    renameChat: (ref: ChatRef, title: string) => renameChat(app, ref, title),
     openThread: (ref: ChatRef) => openChat(app, ref),
     // The webview says which thread is on screen and whether it is scrolled to the bottom.
     viewing: (ref: ChatRef | null, atBottom: boolean) => {

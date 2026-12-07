@@ -43,6 +43,8 @@ async function route(msg: ToServer, ctx: MessageContext): Promise<void> {
       return;
     case 'delete-chat':
       return app.deleteChat({ project: msg.project, thread: msg.thread });
+    case 'rename-chat':
+      return app.renameChat({ project: msg.project, thread: msg.thread }, msg.title);
     case 'open-thread':
       ctx.opened({ project: msg.project, thread: msg.thread });
       // The Settings page has no chat: a fresh look at the settings is all it needs.

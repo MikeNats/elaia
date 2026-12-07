@@ -14,6 +14,7 @@ export const ENTRY_ICONS: Record<LineKind, string> = {
   error: '✗',
   intro: '',
   cleared: '🧹',
+  renamed: '✎',
   answered: '',
   dropped: '',
 };

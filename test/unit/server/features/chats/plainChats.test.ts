@@ -54,6 +54,28 @@ describe('a plain chat from the + button', { timeout: 20_000 }, () => {
     made = [];
   });
 
+  it('a rename sticks: the row and the tab show the new name; blank or too long changes nothing', async () => {
+    const a = await start();
+    const ref = a.newChat(project);
+    await a.send(ref, 'why is the map slow on a phone');
+    a.renameChat(ref, '  Map speed  ');
+    expect(rows()).toEqual([{ thread: ref.thread, title: 'Map speed' }]);
+    a.renameChat(ref, '   ');
+    a.renameChat(ref, 'x'.repeat(81));
+    expect(rows().at(-1)?.title).toBe('Map speed');
+    // Saved as a hidden line: nothing shows in the chat, and the agent never sees it.
+    expect(said(a, ref).map((e) => e.text)).not.toContain('Map speed');
+    expect(a.store.threads.read(ref).filter((e) => e.kind === 'renamed')).toHaveLength(1);
+  });
+
+  it('a rename of a ticket or the project chat changes nothing', async () => {
+    const a = await start();
+    a.renameChat({ project, thread: MAIN_CHAT }, 'mine');
+    expect(
+      a.store.threads.read({ project, thread: MAIN_CHAT }).some((e) => e.kind === 'renamed'),
+    ).toBe(false);
+  });
+
   it('opens with a new row, starts no Claude, and says nothing in the chat', async () => {
     const a = await start();
     const ref = a.newChat(project);

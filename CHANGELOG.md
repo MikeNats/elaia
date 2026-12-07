@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- ✎ next to a chat from + renames it: you edit only its name, and "Chat:" stays. Enter saves,
+  Esc keeps the old name. The name stays after a Clear; the agent never sees it.
 - The Marketplace page no longer shows the Develop part.
 - The tree, branch, sprig and bubble icons on the page show again (they were broken links), olive
   green and bigger, so they show
