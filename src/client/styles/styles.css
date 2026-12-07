@@ -71,7 +71,8 @@ button {
 button:hover {
   background: var(--vscode-button-hoverBackground);
 }
-button:disabled {
+button:disabled,
+button[aria-disabled='true'] {
   opacity: 0.5;
   cursor: default;
 }

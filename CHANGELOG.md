@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Every button under the box says on hover what it does: the agents count (even at 0), the
+  model and effort, and Clear while the agent works (it says why it waits).
 - Each chat keeps its own unsent words and photos. Another chat's box no longer shows them, and
   they are back when you return. 🎤 words that come after you moved on wait in their own chat.
 - ✎ next to a chat from + renames it: you edit only its name, and "Chat:" stays. Enter saves,

@@ -169,6 +169,18 @@ describe('MessageBox', () => {
     expect(box().value).toBe('hello');
   });
 
+  it('while the agent works, Clear still says on hover why it waits, and does nothing', () => {
+    const post = vi.fn();
+    render(<MessageBox bar={bar} threadRef={ref} busy canClear post={post} />);
+    const clear = screen.getByRole('button', { name: 'Clear' });
+    expect(clear.getAttribute('title')).toBe(
+      'Clear waits until the agent stops. Wait, or press Stop.',
+    );
+    expect(clear.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(clear);
+    expect(post).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'clear-chat' }));
+  });
+
   it('Clear says on hover what it does', () => {
     render(<MessageBox bar={bar} threadRef={ref} busy={false} canClear post={vi.fn()} />);
     const clear = screen.getByRole('button', { name: 'Clear' });

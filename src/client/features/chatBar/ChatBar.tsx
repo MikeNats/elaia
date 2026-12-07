@@ -88,7 +88,7 @@ export function ModelPill({
     <div className="bar-menu-anchor" ref={anchor}>
       <button
         className="bar-pill"
-        title="Model and effort for this chat"
+        title={MODEL_SAYS}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
@@ -141,12 +141,16 @@ function Group(p: { title: string; items: Choice[]; chosen: string; onPick(id: s
 
 // ● N agents: the helper agents this chat runs now. The dot is lit while any run; hover for
 // their names.
+export const AGENTS_SAYS = 'Helper agents this chat runs now. Each one does a part of the work.';
+export const MODEL_SAYS =
+  'Model and effort for this chat. Effort: how long the agent thinks before it answers. A pick counts from your next message.';
+
 export function AgentsPill({ agents }: { agents: LiveAgent[] }) {
   const n = agents.length;
   return (
     <span
       className={`bar-agents${n > 0 ? ' lit' : ''}`}
-      title={agents.map((a) => a.about).join('\n')}
+      title={[AGENTS_SAYS, ...agents.map((a) => `• ${a.about}`)].join('\n')}
     >
       <span className="dot">●</span> {n} {n === 1 ? 'agent' : 'agents'}
     </span>

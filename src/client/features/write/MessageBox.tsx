@@ -79,9 +79,12 @@ function ClearLink({ threadRef, busy, post }: { threadRef: ChatRef; busy: boolea
   return (
     <button
       className="link clear"
-      disabled={busy}
-      title={busy ? 'Wait for the answer, or press Stop' : CLEAR_SAYS}
-      onClick={() => post({ type: 'clear-chat', ...threadRef })}
+      // Not `disabled`: a disabled button shows no hover text, so you would not know why.
+      aria-disabled={busy}
+      title={busy ? 'Clear waits until the agent stops. Wait, or press Stop.' : CLEAR_SAYS}
+      onClick={() => {
+        if (!busy) post({ type: 'clear-chat', ...threadRef });
+      }}
     >
       Clear
     </button>

@@ -3,7 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LiveAgent, ChatLine } from '@/shared';
 import { MessageBox } from '@/client/features/write/MessageBox';
 import { Chat } from '@/client/features/chat/Chat';
-import { barOf, type ChatBarInfo } from '@/client/features/chatBar/ChatBar';
+import {
+  AGENTS_SAYS,
+  MODEL_SAYS,
+  barOf,
+  type ChatBarInfo,
+} from '@/client/features/chatBar/ChatBar';
 
 afterEach(() => {
   cleanup();
@@ -61,6 +66,8 @@ describe('the chat bar', () => {
     );
     expect(pill().textContent).toBe('● 0 agents');
     expect(pill().className).not.toContain('lit');
+    // Even with none, hover says what the pill counts.
+    expect(pill().title).toBe(AGENTS_SAYS);
     rerender(
       <MessageBox
         threadRef={ref}
@@ -70,13 +77,14 @@ describe('the chat bar', () => {
       />,
     );
     expect(pill().textContent).toBe('● 1 agent');
+    expect(pill().title).toBe(`${AGENTS_SAYS}\n• Explore`);
     expect(pill().className).toContain('lit');
     const three = [agent('Explore'), agent('Plan'), agent('Review')];
     rerender(
       <MessageBox threadRef={ref} busy={false} bar={{ ...claude, agents: three }} post={vi.fn()} />,
     );
     expect(pill().textContent).toBe('● 3 agents');
-    expect(pill().getAttribute('title')).toBe('Explore\nPlan\nReview');
+    expect(pill().getAttribute('title')).toBe(`${AGENTS_SAYS}\n• Explore\n• Plan\n• Review`);
   });
 });
 
@@ -117,18 +125,18 @@ describe('the model pill', () => {
     expect(screen.getByRole('button', { name: 'Haiku' })).toBeTruthy();
     const real = { ...claude, model: 'opus', modelName: 'Opus 5.5', effort: 'xhigh' };
     rerender(<MessageBox threadRef={ref} busy={false} bar={real} post={vi.fn()} />);
-    const pill = screen.getByTitle('Model and effort for this chat');
+    const pill = screen.getByTitle(MODEL_SAYS);
     expect(within(pill).getByText('Opus 5.5')).toBeTruthy();
     expect(within(pill).getByText('Extra high')).toBeTruthy();
   });
 
   it('opens a menu with Model and Effort, and each pick goes to the host', () => {
     const post = box();
-    fireEvent.click(screen.getByTitle('Model and effort for this chat'));
+    fireEvent.click(screen.getByTitle(MODEL_SAYS));
     const menu = screen.getByRole('menu');
     fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Opus' }));
     expect(post).toHaveBeenCalledWith({ type: 'set-model', ...ref, model: 'opus' });
-    fireEvent.click(screen.getByTitle('Model and effort for this chat'));
+    fireEvent.click(screen.getByTitle(MODEL_SAYS));
     fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitemradio', { name: 'High' }));
     expect(post).toHaveBeenCalledWith({ type: 'set-effort', ...ref, effort: 'high' });
   });
