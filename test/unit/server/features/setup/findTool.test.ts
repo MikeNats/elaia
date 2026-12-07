@@ -13,6 +13,7 @@ import { makeTicket } from '../../../../support/ticket';
 
 const FAKE = fileURLToPath(new URL('../../../../fixtures/fake-mcp-plugin.mjs', import.meta.url));
 const NOT_SET_UP = 'To set it up, tell this chat: set up this project';
+const OWN_TOOL_WORDS = 'Add it once, and every project can use that tool.';
 let project: string;
 let store: ReturnType<typeof createStore>;
 let settings: Settings;
@@ -99,7 +100,7 @@ describe("a project's workflow tool", { timeout: 20_000 }, () => {
     expect(said[0]).toContain(`touch ${marker}`);
     // Last, the way for a person who has a workflow tool of their own.
     expect(said[0]).toMatch(
-      /touch .*Have your own workflow tool\? Ask this chat to build an Elaia plugin/,
+      /touch .*Use another workflow tool\? Tell this chat: build an Elaia plugin for <your tool>\./,
     );
     expect(existsSync(marker)).toBe(false);
     expect(toolOf(a)).toBeNull();
@@ -129,8 +130,10 @@ describe("a project's workflow tool", { timeout: 20_000 }, () => {
     expect(lines(a).filter((t) => t.includes(NOT_SET_UP))).toHaveLength(1);
     // It says who does the setup.
     expect(lines(a).find((t) => t.includes(NOT_SET_UP))).toMatch(
-      /set up this project\. Claude will do it\.$/,
+      /set up this project\. Claude will do it\./,
     );
+    // Another tool is one sentence away, here too, and its plugin serves every project.
+    expect(lines(a).find((t) => t.includes(NOT_SET_UP))).toContain(OWN_TOOL_WORDS);
     expect(claude.calls()).toEqual([]);
     expect(toolOf(a)).toBeNull();
     // Your words reach a chat that knows the tool's rules.

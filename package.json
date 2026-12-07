@@ -2,7 +2,7 @@
   "name": "elaia",
   "displayName": "Elaia",
   "description": "Beta. Every ticket a worktree. Every worktree an agent. Every project at once. A multi-agent orchestrator for agentic workflow tools.",
-  "version": "0.2.11",
+  "version": "0.2.12",
   "preview": true,
   "publisher": "mtsougkranis",
   "icon": "media/icon.png",

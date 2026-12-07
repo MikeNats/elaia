@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A new project says how to use any other workflow tool: tell the chat `build an Elaia plugin for
+<your tool>`, add the one settings line it gives you, and every project can use that tool. It
+  shows when no tool is found, and when a project is not set up yet.
 - Every button under the box says on hover what it does: the agents count (even at 0), the
   model and effort, and Clear while the agent works (it says why it waits).
 - Each chat keeps its own unsent words and photos. Another chat's box no longer shows them, and

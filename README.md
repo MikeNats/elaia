@@ -65,6 +65,10 @@ Elaia then looks for the project's workflow tool:
 3. A plugin that starts, in a repo not set up yet: tell the project chat "set up this project".
 4. No plugin: the project chat shows how to install the default tool.
 
+**Your own workflow tool**: tell the project chat `build an Elaia plugin for <your tool>`. The chat
+builds the plugin and gives you one line for your VS Code User settings. Add it once, and every
+project can use that tool.
+
 Elaia never runs an install or a setup by itself.
 
 ## How a ticket goes
@@ -161,7 +165,8 @@ Elaia ── MCP over stdio ──► plugin ──► workflow tool
 A plugin is an MCP server, in any language. Only its `describe` tool is required. A tool it leaves
 out turns that feature off. How to build one: [docs/build-a-plugin.md](https://github.com/MikeNats/elaia/blob/main/docs/build-a-plugin.md).
 
-Or tell the project chat: build an Elaia plugin for X. It follows the guide that ships with Elaia.
+Or tell the project chat: `build an Elaia plugin for <your tool>`. It follows the guide that ships
+with Elaia, and gives you the settings line.
 
 Add it in your User settings. A repo can never add a plugin.
 

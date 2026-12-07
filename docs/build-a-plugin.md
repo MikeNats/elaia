@@ -179,11 +179,12 @@ use it:
 1. The tool saved for the project. A saved tool that is gone is an error, never another tool.
 2. None saved: the first plugin whose `detect` says `installed`. It is saved for the project.
 3. None says so, but a plugin starts: it is on offer, not saved. The main chat says, in one line,
-   to tell it "set up this project". Your `chatRules` reach that chat, so they must say what to do.
+   to tell it "set up this project", and how to ask for a plugin for another tool. Your `chatRules`
+   reach that chat, so they must say what to do.
    Once `detect` says `installed`, the plugin is saved.
 4. No plugin starts: no tool. The main chat says, in one line, which settings to use and how to
-   install the default one, then how to ask the chat for a plugin for your own tool, with a link to
-   this guide. The chat still helps with the code.
+   install the default one, then how to ask the chat for a plugin for your own tool:
+   `build an Elaia plugin for <your tool>`. The chat still helps with the code.
 
 Elaia never runs an install command, and never starts the setup by itself.
 

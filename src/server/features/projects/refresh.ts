@@ -150,8 +150,9 @@ const NOT_SET_UP =
   'This project is not set up yet. To set it up, tell this chat: set up this project';
 const NO_TOOL_FOUND =
   'No workflow tool was found, so this project has no tickets. This chat still helps with the code. Add a tool in your User settings: elaia.plugins or elaia.defaultWorkflow.';
+// Any other tool is one sentence away: the chat knows the rest (PLUGIN_RULES).
 const OWN_TOOL =
-  ' Have your own workflow tool? Ask this chat to build an Elaia plugin for it and your coder workflow, from this guide: https://github.com/MikeNats/elaia/blob/main/docs/build-a-plugin.md';
+  ' Use another workflow tool? Tell this chat: build an Elaia plugin for <your tool>. It builds the plugin and gives you one line for your VS Code User settings. Add it once, and every project can use that tool.';
 
 // One plain line in the main chat. Once per chat, until your next Clear hides it.
 function sayOnce(app: AppState, project: string, text: string): void {
@@ -173,5 +174,6 @@ export function sayNoTool(app: AppState, project: string): void {
 // It names who will do it, once one is picked.
 export function sayNotSetUp(app: AppState, project: string): void {
   const who = agentName(app);
-  sayOnce(app, project, who ? `${NOT_SET_UP}. ${who} will do it.` : NOT_SET_UP);
+  const line = who ? `${NOT_SET_UP}. ${who} will do it.` : `${NOT_SET_UP}.`;
+  sayOnce(app, project, `${line}${OWN_TOOL}`);
 }
