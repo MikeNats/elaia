@@ -23,10 +23,10 @@ shop                         ×
 + Add project
 ```
 
-<img src="media/icon-main-chat.svg" width="22" alt="tree"> project chat ·
-<img src="media/icon-epic.svg" width="22" alt="branch"> epic ·
-<img src="media/icon-ticket.svg" width="22" alt="sprig"> idle ticket ·
-<img src="media/icon-chat.svg" width="22" alt="bubble"> your own chat ·
+<img src="https://raw.githubusercontent.com/MikeNats/elaia/main/media/readme-main-chat.png" width="22" alt="tree"> project chat ·
+<img src="https://raw.githubusercontent.com/MikeNats/elaia/main/media/readme-epic.png" width="22" alt="branch"> epic ·
+<img src="https://raw.githubusercontent.com/MikeNats/elaia/main/media/readme-ticket.png" width="22" alt="sprig"> idle ticket ·
+<img src="https://raw.githubusercontent.com/MikeNats/elaia/main/media/readme-chat.png" width="22" alt="bubble"> your own chat ·
 ⏳ working · ✔ closed · a dot: something you have not seen
 
 ```

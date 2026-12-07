@@ -3,7 +3,8 @@
 ## Unreleased
 
 - The Marketplace page no longer shows the Develop part.
-- The tree, branch, sprig and bubble icons on the page are olive green and bigger, so they show
+- The tree, branch, sprig and bubble icons on the page show again (they were broken links), olive
+  green and bigger, so they show
   on light and dark pages. The panel still paints them in your theme's text colour.
 - An answer that comes in a new turn, after a helper finished, is its own message with its own
   name and time, never glued to the answer before it.
