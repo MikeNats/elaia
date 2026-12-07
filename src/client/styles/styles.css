@@ -1232,3 +1232,23 @@ button.link.bar-link {
   width: 16px;
   text-align: left;
 }
+
+/* Elaia's own hover text (components/hoverTips.ts), in VS Code's hover colours. */
+.hover-tip {
+  position: fixed;
+  z-index: 1000;
+  max-width: 320px;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: pre-line;
+  pointer-events: none;
+  color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground));
+  background: var(--vscode-editorHoverWidget-background, var(--vscode-editor-background));
+  border: 1px solid var(--vscode-editorHoverWidget-border, var(--vscode-widget-border, #555));
+  border-radius: 3px;
+  box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
+}
+.hover-tip[hidden] {
+  display: none;
+}

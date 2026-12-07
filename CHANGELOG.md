@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hover text shows: VS Code's panels show no browser hover text, so Elaia draws its own box, in
+  VS Code's hover colours, for every button and icon that has one.
 - A new project says how to use any other workflow tool: tell the chat `build an Elaia plugin for
 <your tool>`, add the one settings line it gives you, and every project can use that tool. It
   shows when no tool is found, and when a project is not set up yet.
