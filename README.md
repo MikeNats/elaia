@@ -23,10 +23,10 @@ shop                         ×
 + Add project
 ```
 
-<img src="media/icon-main-chat.svg" width="16" alt="tree"> project chat ·
-<img src="media/icon-epic.svg" width="16" alt="branch"> epic ·
-<img src="media/icon-ticket.svg" width="16" alt="sprig"> idle ticket ·
-<img src="media/icon-chat.svg" width="16" alt="bubble"> your own chat ·
+<img src="media/icon-main-chat.svg" width="22" alt="tree"> project chat ·
+<img src="media/icon-epic.svg" width="22" alt="branch"> epic ·
+<img src="media/icon-ticket.svg" width="22" alt="sprig"> idle ticket ·
+<img src="media/icon-chat.svg" width="22" alt="bubble"> your own chat ·
 ⏳ working · ✔ closed · a dot: something you have not seen
 
 ```
@@ -190,16 +190,3 @@ Only your User settings can set these.
 - The lock does not cover git hooks and git config, MCP servers in `~/.claude.json`, skills, or a
   command put earlier on your PATH. On Linux, a locked file that does not exist yet is not locked,
   and a symlink's target is locked, not the link.
-
-## Develop
-
-```bash
-./run check        # format, lint, typecheck
-./run test         # unit and webview tests
-./run test:vscode  # a throwaway VS Code with Elaia loaded
-./run test:e2e     # the whole flow, no VS Code: real tool, real agent, costs tokens
-./run package      # dist/elaia.vsix
-```
-
-`./run test:e2e` needs the plugin on your `PATH`. It stops at `Create the PR` and never opens a PR.
-`ELAIA_E2E_DIR=<folder>` keeps its files there, and a second run goes on from them.
